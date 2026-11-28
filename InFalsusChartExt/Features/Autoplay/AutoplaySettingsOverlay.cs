@@ -1,4 +1,5 @@
 using System;
+using InFalsusChartExt.CustomSong.Discovery;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -20,6 +21,9 @@ namespace InFalsusChartExt
         private static RuntimeCanvasUi.CanvasButton _auto;
         private static RuntimeCanvasUi.CanvasButton _engine;
         private static RuntimeCanvasUi.CanvasButton _ground;
+        private static RuntimeCanvasUi.CanvasButton _storyReplay;
+        private static PluginConfigEntry<bool> _storyReplayEntry;
+        private static PluginConfigCategory _storyReplayCategory;
         private static bool _failed;
         private static bool _visible;
         private static int _clickFrame = -1;
@@ -28,6 +32,7 @@ namespace InFalsusChartExt
         private static AutoplayMode _lastMode =
             (AutoplayMode)(-1);
         private static bool _lastGround;
+        private static bool _lastStoryReplay;
         private static Il2CppStr.Strings.Localization _lastLanguage =
             (Il2CppStr.Strings.Localization)(-1);
 
@@ -40,6 +45,16 @@ namespace InFalsusChartExt
             _panelPointer = panel.Pointer;
             _panel = panel;
             Sync(panel);
+        }
+
+        internal static void BindStoryReplay(
+            PluginConfigCategory category,
+            PluginConfigEntry<bool> entry)
+        {
+            _storyReplayCategory = category;
+            _storyReplayEntry = entry;
+            StoryTransitionLaunchRuntime.StoryReplayMode =
+                entry?.Value == true;
         }
 
         internal static void Sync(
@@ -126,7 +141,7 @@ namespace InFalsusChartExt
                 _root = canvas.gameObject;
                 RectTransform panel = RuntimeCanvasUi.CreatePanel(
                     canvas.transform,
-                    new Vector2(370f, 270f),
+                    new Vector2(370f, 500f),
                     new Vector2(-24f, 0f),
                     new Color(0f, 0f, 0f, 0.84f),
                     new Vector2(1f, 0.5f),
@@ -167,6 +182,18 @@ namespace InFalsusChartExt
                     new Vector2(334f, 38f),
                     new Vector2(18f, -216f),
                     ToggleGround);
+                RuntimeCanvasUi.CreateText(
+                    panel,
+                    "STORY TRANSITION",
+                    18,
+                    new Vector2(330f, 30f),
+                    new Vector2(18f, -260f));
+                _storyReplay = RuntimeCanvasUi.CreateButton(
+                    panel,
+                    string.Empty,
+                    new Vector2(334f, 38f),
+                    new Vector2(18f, -288f),
+                    ToggleStoryReplay);
                 Refresh();
                 if (_logs++ < 2)
                 {
@@ -196,22 +223,40 @@ namespace InFalsusChartExt
             Refresh();
         }
 
+        private static void ToggleStoryReplay()
+        {
+            bool enabled =
+                !StoryTransitionLaunchRuntime.StoryReplayMode;
+            StoryTransitionLaunchRuntime.StoryReplayMode = enabled;
+            if (_storyReplayEntry is not null)
+            {
+                _storyReplayEntry.Value = enabled;
+                _storyReplayCategory?.Save();
+            }
+            Refresh();
+        }
+
         private static void Refresh()
         {
             if (_root is null ||
                 _none is null ||
                 _auto is null ||
                 _engine is null ||
-                _ground is null)
+                _ground is null ||
+                _storyReplay is null)
                 return;
             Il2CppStr.Strings.Localization language =
                 Il2CppStr.Strings.GetCurrentLocalization();
             if (_lastMode == AutoplayRuntime.Mode &&
                 _lastGround == AutoplayRuntime.GroundOnly &&
+                _lastStoryReplay ==
+                    StoryTransitionLaunchRuntime.StoryReplayMode &&
                 _lastLanguage == language)
                 return;
             _lastMode = AutoplayRuntime.Mode;
             _lastGround = AutoplayRuntime.GroundOnly;
+            _lastStoryReplay =
+                StoryTransitionLaunchRuntime.StoryReplayMode;
             _lastLanguage = language;
             string[] mode = ModeLabels(language);
             _none.Label.text =
@@ -223,6 +268,9 @@ namespace InFalsusChartExt
             _ground.Label.text = GroundLabel(
                 language,
                 AutoplayRuntime.GroundOnly);
+            _storyReplay.Label.text = StoryReplayLabel(
+                language,
+                StoryTransitionLaunchRuntime.StoryReplayMode);
         }
 
         private static string Mark(
@@ -293,6 +341,12 @@ namespace InFalsusChartExt
             {
                 _clickFrame = Time.frameCount;
                 ToggleGround();
+                return true;
+            }
+            if (Contains(_storyReplay, position))
+            {
+                _clickFrame = Time.frameCount;
+                ToggleStoryReplay();
                 return true;
             }
             return false;
@@ -366,6 +420,31 @@ namespace InFalsusChartExt
                     return enabled
                         ? "GROUND ONLY: ON"
                         : "GROUND ONLY: OFF";
+            }
+        }
+
+        private static string StoryReplayLabel(
+            Il2CppStr.Strings.Localization localization,
+            bool enabled)
+        {
+            switch (localization)
+            {
+                case Il2CppStr.Strings.Localization.ChineseSC:
+                    return enabled
+                        ? "剧情过场重演：开启"
+                        : "剧情过场重演：关闭";
+                case Il2CppStr.Strings.Localization.ChineseTC:
+                    return enabled
+                        ? "劇情過場重演：開啟"
+                        : "劇情過場重演：關閉";
+                case Il2CppStr.Strings.Localization.Japanese:
+                    return enabled
+                        ? "ストーリー演出：オン"
+                        : "ストーリー演出：オフ";
+                default:
+                    return enabled
+                        ? "STORY TRANSITION: ON"
+                        : "STORY TRANSITION: OFF";
             }
         }
 

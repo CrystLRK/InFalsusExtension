@@ -6,6 +6,7 @@ namespace InFalsusChartExt
     internal enum SkyBlockMode
     {
         Normal,
+        BombArea,
     }
 
     internal struct SkyBandRange
@@ -71,8 +72,34 @@ namespace InFalsusChartExt
         internal bool WasJudged;
         internal bool JudgementSettled;
         internal byte LastJudgement;
+        internal bool BombAreaFailed;
+        internal int BombAreaPassedRecords;
+        internal int BombAreaTotalRecords;
         internal double PastEndSinceMs = double.NaN;
         internal long GlowSerial;
+
+        internal bool BombAreaRetained =>
+            Mode == SkyBlockMode.BombArea &&
+            JudgementSettled &&
+            !BombAreaFailed &&
+            BombAreaPassedRecords >= BombAreaTotalRecords;
+
+        internal float BombAreaDarkProgress
+        {
+            get
+            {
+                if (Mode != SkyBlockMode.BombArea ||
+                    BombAreaFailed ||
+                    BombAreaTotalRecords <= 0)
+                    return 0f;
+                float progress =
+                    BombAreaPassedRecords /
+                    (float)BombAreaTotalRecords;
+                if (progress < 0f) return 0f;
+                if (progress > 1f) return 1f;
+                return progress;
+            }
+        }
 
         internal SkyBandRange RangeAt(double timeMs)
         {
@@ -213,6 +240,21 @@ namespace InFalsusChartExt
 
         internal bool IsJudgeMember(long id)
             => JudgeMemberIds.Contains(id);
+
+        /// <summary>
+        /// Removes only the visual ownership of selected members. Their
+        /// native judge membership and record data stay untouched.
+        /// </summary>
+        internal void ExcludeVisualMembers(
+            IReadOnlyCollection<long> ids)
+        {
+            if (ids == null || ids.Count == 0) return;
+            var excluded = new HashSet<long>(ids);
+            VisualMembers.RemoveAll(
+                member => excluded.Contains(member.Id));
+            foreach (long id in excluded)
+                VisualMemberIds.Remove(id);
+        }
 
         /// <summary>
         /// Writes the monotonic runtime-group alias into the in-memory payload
@@ -548,7 +590,8 @@ namespace InFalsusChartExt
                             member.HasNextEdge);
                 }
                 BuildGroupStates(block);
-                if (block.Mode == SkyBlockMode.Normal)
+                if (block.Mode == SkyBlockMode.Normal ||
+                    block.Mode == SkyBlockMode.BombArea)
                     BuildTimeline(block);
             }
 
@@ -708,7 +751,12 @@ namespace InFalsusChartExt
             for (int bi = 0; bi < Blocks.Count; bi++)
             {
                 SkyBlock block = Blocks[bi];
-                if (block.Mode != SkyBlockMode.Normal) continue;
+                bool bombArea =
+                    block.Mode == SkyBlockMode.BombArea;
+                if (block.Mode != SkyBlockMode.Normal &&
+                    !bombArea)
+                    continue;
+                block.RequiresIndependentJudge = true;
                 bool visual = block.RequiresIndependentJudge;
                 long authoredGroup = block.Members.Count > 0
                     ? block.Members[0].AuthoredGroup
@@ -731,7 +779,8 @@ namespace InFalsusChartExt
                 }
                 if (!visual) continue;
 
-                if (_chartLastEnd > 0 &&
+                if (!bombArea &&
+                    _chartLastEnd > 0 &&
                     block.EndMs >= _chartLastEnd)
                 {
                     // Fully native tail: native visual + native judgement,
@@ -745,12 +794,19 @@ namespace InFalsusChartExt
 
                 block.RequiresIndependentJudge = true;
 
-                for (int mi = 0; mi < block.Members.Count; mi++)
+                // BombArea keeps the native SkyArea visual object. Only its
+                // colour details and judgement ownership move to the Mod, so
+                // there is no cloned strip left behind after the native
+                // SkyArea has moved or expired.
+                if (!bombArea)
                 {
-                    SkyBlockMember member = block.Members[mi];
-                    member.VisualIndex = VisualMembers.Count;
-                    VisualMembers.Add(member);
-                    VisualMemberIds.Add(member.Id);
+                    for (int mi = 0; mi < block.Members.Count; mi++)
+                    {
+                        SkyBlockMember member = block.Members[mi];
+                        member.VisualIndex = VisualMembers.Count;
+                        VisualMembers.Add(member);
+                        VisualMemberIds.Add(member.Id);
+                    }
                 }
 
                 for (int mi = 0; mi < block.Members.Count; mi++)
@@ -1057,6 +1113,8 @@ namespace InFalsusChartExt
             SkyBlockMember current)
         {
             if (previous.StartMs >= current.StartMs) return false;
+            if (previous.Mode != current.Mode)
+                return false;
             if (Math.Abs(
                     (long)current.StartMs -
                     previous.EndMs) >
@@ -1087,7 +1145,10 @@ namespace InFalsusChartExt
 
         private static SkyBlockMode ModeOf(Icp1Codec.Note note)
         {
-            // Visual-only notes are removed before SkyBlock planning.
+            if (note.Type != 5)
+                return SkyBlockMode.Normal;
+            if (ChartExtState.BombAreaIds.Contains(note.Index))
+                return SkyBlockMode.BombArea;
             return SkyBlockMode.Normal;
         }
 

@@ -12,6 +12,13 @@ namespace InFalsusChartExt.CustomSong.Discovery
         internal static int DifficultySlot { get; private set; }
         internal static bool HasSelection { get; private set; }
 
+        internal static bool TryGetDifficulty(
+            out ChartDifficultyFlag difficulty)
+        {
+            difficulty = DifficultyForSlot(DifficultySlot);
+            return HasSelection;
+        }
+
         internal static void Set(
             ushort songId,
             ChartDifficultyFlag difficulty)
@@ -37,6 +44,15 @@ namespace InFalsusChartExt.CustomSong.Discovery
                 ChartDifficultyFlag.Ultimate => 2,
                 ChartDifficultyFlag.Forbidden => 3,
                 _ => 0,
+            };
+
+        private static ChartDifficultyFlag DifficultyForSlot(int slot) =>
+            slot switch
+            {
+                1 => ChartDifficultyFlag.Evolved,
+                2 => ChartDifficultyFlag.Ultimate,
+                3 => ChartDifficultyFlag.Forbidden,
+                _ => ChartDifficultyFlag.Minimal,
             };
     }
 }

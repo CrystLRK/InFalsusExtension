@@ -4,6 +4,13 @@ using System.Runtime.InteropServices;
 using HarmonyLib;
 using InFalsusChartExt.CustomSong.Assets;
 using UnityEngine;
+#if MELONLOADER
+using C2D = Il2Cppifapp.Game.UI.Common.Constrained2D;
+using C2DAlignment = Il2Cppifapp.Game.UI.Common.Constrained2DAlignment;
+#elif BEPINEX
+using C2D = ifapp.Game.UI.Common.Constrained2D;
+using C2DAlignment = ifapp.Game.UI.Common.Constrained2DAlignment;
+#endif
 
 namespace InFalsusChartExt
 {
@@ -53,6 +60,14 @@ namespace InFalsusChartExt
         private static string _inactiveBackgroundKey;
         private static int _logs;
         private static int _errors;
+        private static IntPtr _fitOwner;
+        private static Vector2 _fitOriginalSize;
+        private static Vector2 _fitOriginalAnchor;
+        private static C2DAlignment _fitOriginalAlignment;
+        private static string _fitPath;
+        private static int _fitWidth;
+        private static int _fitHeight;
+        private static int _fitLogs;
 
         internal static void Reload()
         {
@@ -131,6 +146,19 @@ namespace InFalsusChartExt
             _inactiveBackgroundKey = null;
         }
 
+        // Read-only texture source for a separately owned special-scene background instance.
+        internal static Texture ScreenSourceTexture
+        {
+            get
+            {
+                if (_resolvedBackgroundGeneration != ChartExtState.ChartGeneration ||
+                    !string.Equals(_resolvedBackgroundKey, ChartExtState.LastChartName, StringComparison.Ordinal)) return null;
+                Texture video = VideoBackgroundRuntime.CurrentTexture;
+                if (video != null) return video;
+                return _texture != null ? _texture : _baseTexture;
+            }
+        }
+
         internal static string CurrentFile
         {
             get
@@ -205,9 +233,15 @@ namespace InFalsusChartExt
                 // output materials every frame.
                 if (_nativeMaterial != null &&
                     _nativeMaterial.Pointer != IntPtr.Zero)
+                {
+                    EnsureNativePngFit(backgroundPath);
                     return;
+                }
                 if (HasAttachedNativeMaterial())
+                {
+                    EnsureNativePngFit(backgroundPath);
                     return;
+                }
                 if (_lastMaterial == IntPtr.Zero)
                 {
                     TryFindBackgroundMaterial();
@@ -537,7 +571,7 @@ namespace InFalsusChartExt
             Texture currentMain = material.mainTexture;
             if (currentMain != null && currentMain.Pointer != IntPtr.Zero &&
                 currentMain != _texture &&
-                currentMain != VideoBackgroundRuntime.CurrentTexture)
+                currentMain != VideoBackgroundRuntime.OwnedTexture)
             {
                 _baseTexture = currentMain;
                 try
@@ -643,6 +677,7 @@ namespace InFalsusChartExt
         private static void RestoreAppliedBackground()
         {
             VideoBackgroundRuntime.Stop();
+            RestoreNativeBackgroundFit();
             RestoreNativeMaterial();
             if (_baseMaterial != IntPtr.Zero &&
                 _baseTexture != null &&
@@ -704,6 +739,95 @@ namespace InFalsusChartExt
             _nativeMaterialOwner = IntPtr.Zero;
         }
 
+        private static void EnsureNativePngFit(string path)
+        {
+            if (string.IsNullOrEmpty(path) ||
+                !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+                _texture == null ||
+                _texture.Pointer == IntPtr.Zero ||
+                _nativeMaterial == null ||
+                _nativeMaterial.Pointer == IntPtr.Zero)
+                return;
+            if (!TryFindNativeMaterialOwner(
+                    _nativeMaterial.Pointer, out IntPtr owner) ||
+                owner == IntPtr.Zero)
+                return;
+            int width = _texture.width;
+            int height = _texture.height;
+            if (width <= 0 || height <= 0)
+                return;
+            if (_fitOwner == owner &&
+                string.Equals(_fitPath, path, StringComparison.OrdinalIgnoreCase) &&
+                _fitWidth == width &&
+                _fitHeight == height)
+                return;
+            try
+            {
+                if (_fitOwner != IntPtr.Zero && _fitOwner != owner)
+                    RestoreNativeBackgroundFit();
+                var constrained = new C2D(owner);
+                var transform = constrained.constrained2DTransform;
+                Vector2 target = transform.sizeInPixels;
+                if (target.x <= 1f || target.y <= 1f)
+                    return;
+                if (_fitOwner != owner)
+                {
+                    _fitOwner = owner;
+                    _fitOriginalSize = target;
+                    _fitOriginalAnchor = transform.anchor;
+                    _fitOriginalAlignment = transform.parentAlignment;
+                }
+                float scale = Math.Max(
+                    target.x / width,
+                    target.y / height);
+                if (!float.IsFinite(scale) || scale <= 0f)
+                    return;
+                var fitted = new Vector2(
+                    width * scale,
+                    height * scale);
+                constrained._YQA(fitted);
+                constrained._yQA(new Vector2(0.5f, 1f));
+                constrained._arA(C2DAlignment.Top);
+                _fitPath = path;
+                _fitWidth = width;
+                _fitHeight = height;
+                if (_fitLogs++ < 6)
+                {
+                    ;
+                }
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 10)
+                    ChartExtMod.Log.Warning(
+                        "[ChartExt] background PNG fit failed: " +
+                        e.Message);
+            }
+        }
+
+        private static void RestoreNativeBackgroundFit()
+        {
+            if (_fitOwner == IntPtr.Zero)
+                return;
+            try
+            {
+                var constrained = new C2D(_fitOwner);
+                constrained._YQA(_fitOriginalSize);
+                constrained._yQA(_fitOriginalAnchor);
+                constrained._arA(_fitOriginalAlignment);
+            }
+            catch
+            {
+            }
+            _fitOwner = IntPtr.Zero;
+            _fitOriginalSize = default;
+            _fitOriginalAnchor = default;
+            _fitOriginalAlignment = default;
+            _fitPath = null;
+            _fitWidth = 0;
+            _fitHeight = 0;
+        }
+
         /// <summary>
         /// Called by the native background hook after the game has loaded its
         /// own gameplay background material. The clone keeps the exact shader and
@@ -717,6 +841,7 @@ namespace InFalsusChartExt
             Material material = null;
             try
             {
+                RestoreNativeBackgroundFit();
                 RestoreNativeMaterial();
                 IntPtr materialClass = Il2CppInterop.Runtime.IL2CPP.GetIl2CppClass(
                     "UnityEngine.CoreModule.dll", "UnityEngine", "Material");
@@ -766,10 +891,7 @@ namespace InFalsusChartExt
                 _nativeMaterialOwner = IntPtr.Zero;
                 try
                 {
-                    ChartExtMod.Log.Msg(
-                        $"[ChartExt] background native clone created shader='" +
-                        $"{(material.shader != null ? material.shader.name : "?")}' " +
-                        $"texture='{texture.width}x{texture.height}'");
+                    ;
                 }
                 catch { }
                 return clone;

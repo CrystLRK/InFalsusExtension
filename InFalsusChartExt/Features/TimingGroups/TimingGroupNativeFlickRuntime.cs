@@ -19,12 +19,6 @@ namespace InFalsusChartExt
     internal static class TimingGroupNativeFlickRuntime
     {
         private static int _errors;
-#if IFCE_DIAGNOSTICS
-        private static readonly HashSet<long> DiagnosticInjected =
-            new HashSet<long>();
-        private static int _diagnosticGeneration = -1;
-        private static int _diagnosticLogs;
-#endif
 
         internal static void InjectSpawnList(
             Il2CppSystem.Collections.Generic.Dictionary<
@@ -47,16 +41,6 @@ namespace InFalsusChartExt
                 double maxLeadMs = Math.Min(2000.0, Math.Abs(a / b) * 1000.0);
                 double nowMs = TimingGroupRuntime.CurrentMs();
                 if (double.IsNaN(nowMs)) return;
-#if IFCE_DIAGNOSTICS
-                if (_diagnosticGeneration !=
-                    ChartExtState.ChartGeneration)
-                {
-                    _diagnosticGeneration =
-                        ChartExtState.ChartGeneration;
-                    DiagnosticInjected.Clear();
-                    _diagnosticLogs = 0;
-                }
-#endif
 
                 for (int i = 0; i < ChartExtState.GroupedSlots.Count; i++)
                 {
@@ -84,22 +68,6 @@ namespace InFalsusChartExt
                     if (list == null || list.Pointer == IntPtr.Zero) continue;
                     bool appended =
                         AppendUnique(list.Pointer, slot.Position);
-#if IFCE_DIAGNOSTICS
-                    long diagnosticKey =
-                        ((long)(uint)slot.Side << 32) |
-                        (uint)slot.Position;
-                    if (appended &&
-                        _diagnosticLogs < 32 &&
-                        DiagnosticInjected.Add(diagnosticKey))
-                    {
-                        _diagnosticLogs++;
-                        ChartExtMod.Log.Msg(
-                            "[timing-spawn] " +
-                            $"group={slot.Group} type={slot.Type} " +
-                            $"side={slot.Side} pos={slot.Position} " +
-                            $"visualLead={visualLead:F1}");
-                    }
-#endif
                 }
             }
             catch (Exception e)

@@ -21,7 +21,6 @@ namespace InFalsusChartExt
         internal static void MarkChartActive()
         {
             _sceneCleanupPending = false;
-            FrameProfiler.ResetWindow();
             GameplayStateGuard.Reset();
             CustomSongAudioController.OnChartActivated();
             AutoplayScoreGuard.BeginChartSession();
@@ -87,9 +86,11 @@ namespace InFalsusChartExt
                 Run("custom-song-selection", CustomSongRuntime.ClearSelection);
             }
             Run("showtext", ShowTextRuntime.DisposeResources);
+            Run("custom-prepared-bindings", CustomPreparedBindingScope.Clear);
             Run("special-level", SpecialLevelRuntime.ResetForScene);
             Run("bomb", BombSkinRuntime.DisposeForSceneUnload);
             Run("timing-group", TimingGroupRuntime.ResetForChartSwitch);
+            Run("independent-visual-clock", IndependentVisualClock.ResetForChartSwitch);
             Run("timing-group-visual", TimingGroupVisualRuntime.ResetForChartSwitch);
             Run(
                 "negative-speed-visual",
@@ -98,7 +99,10 @@ namespace InFalsusChartExt
                 "negative-flick-visual",
                 NegativeFlickVisualRuntime.ResetForChartSwitch);
             Run("timing-noinput-sky", TimingNoInputSkyVisualRuntime.ResetForChartSwitch);
+            Run("line-visual", LineVisualRuntime.ResetForChartSwitch);
+            Run("arc-visual", ArcVisualRuntime.ResetForChartSwitch);
             Run("visual-notes", VisualNoteRuntime.ResetForChartSwitch);
+            Run("flick-3d-visual", Flick3DVisualRuntime.ResetForChartSwitch);
             Run("normal-sky-edge", NormalSkyInternalEdgeRuntime.ResetForChartSwitch);
             Run("sky-color", SkyColorRuntime.ResetForChartSwitch);
             Run("scene-control", SceneControlRuntime.DisposeForSceneUnload);
@@ -111,6 +115,14 @@ namespace InFalsusChartExt
             Run("background-native", BackgroundNativeHook.ResetForChartSwitch);
             Run("background", BackgroundSkin.DisposeForSceneUnload);
             NativeNoteSlotTable.Reset();
+        }
+
+        internal static void DisposeForModUnload()
+        {
+            Dispose();
+            Run(
+                "story-transition",
+                StoryTransitionLaunchRuntime.Reset);
         }
 
         private static void Run(string name, Action action)

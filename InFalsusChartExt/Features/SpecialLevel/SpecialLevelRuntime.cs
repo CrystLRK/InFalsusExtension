@@ -62,10 +62,8 @@ namespace InFalsusChartExt
         private static int _currentSlot = -1;
         private static bool _hasCurrent;
         private static int _logs;
-        private static int _cardLogs;
         private static int _errors;
         private static int _lastGuiFrame = -1;
-        private static int _hudDiag;
         private static bool _lateInstalled;
 
         internal static void ResetForScene()
@@ -152,23 +150,6 @@ namespace InFalsusChartExt
                     }
                 }
                 if (_hud == null) return;
-                if (_hudDiag++ < 4)
-                {
-                    var levels = _hud.difficultyLevelText;
-                    int length = levels?.Length ?? 0;
-                    for (int i = 0; i < length; i++)
-                    {
-                        var text = levels[i];
-                        if (text == null) continue;
-                        string value = "";
-                        string family = "";
-                        try { value = text.TextParameters.Param0_String; } catch { }
-                        try { family = text.fontFamilyAsset?.name; } catch { }
-                        ChartExtMod.Log.Msg(
-                            $"[ChartExt] sp hud diag[{i}] text='{value}' " +
-                            $"family='{family}' active={text.gameObject.activeInHierarchy}");
-                    }
-                }
                 ApplyTextArray(
                     _hud.difficultyLevelText,
                     _currentSong, _currentSlot,
@@ -731,12 +712,6 @@ namespace InFalsusChartExt
             {
                 SongInfo song = scene._wr;
                 int slot = SlotOf(scene._Sr);
-                if (_cardLogs++ < 4)
-                {
-                    ChartExtMod.Log.Msg(
-                        $"[ChartExt] sp selection id={song.Id.Value} " +
-                        $"slot={slot} text='{SpecialOf(song, slot) ?? "(none)"}'");
-                }
                 _currentSong = song;
                 _currentSlot = slot;
                 _hasCurrent = true;
@@ -803,12 +778,6 @@ namespace InFalsusChartExt
                     }
                     SongInfo song = selection._a;
                     int slot = SlotOf(selection._e);
-                    if (_cardLogs++ < 8)
-                    {
-                        ChartExtMod.Log.Msg(
-                            $"[ChartExt] sp card id={song.Id.Value} " +
-                            $"slot={slot} text='{SpecialOf(song, slot) ?? "(none)"}'");
-                    }
                     ApplyConstrainedArray(
                         __instance.difficultyNumbers,
                         song, slot, DonorFromCard(__instance), true);

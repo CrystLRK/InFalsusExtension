@@ -484,7 +484,10 @@ namespace InFalsusChartExt
                         new[] { "Game.UI.Common.dll", "Game.Common.dll", "Game.dll" },
                         "ifapp.Game.UI.Common",
                         "Constrained2D", out string classError) == IntPtr.Zero)
+                {
+                    ok = false;
                     AddFailure("Constrained2D", classError, failures);
+                }
 
                 if (ok && !InteropUtil.ResolveRecordLayout())
                 {

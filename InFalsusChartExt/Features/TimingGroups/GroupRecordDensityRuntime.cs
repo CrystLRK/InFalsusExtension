@@ -184,15 +184,18 @@ namespace InFalsusChartExt
             }
 
             int planned = 0;
+            var plans = new List<List<double>>(entries.Count);
             foreach (var entry in entries)
             {
                 int count = entry.Mem.Length;
+                List<double> times = null;
                 if (targets.TryGetValue(entry.Key, out Target target))
                 {
-                    int density = CountDensityRecords(target, baseBpm);
-                    if (density > 0) count = density;
+                    times = BuildDensityTimes(target, baseBpm);
+                    if (times != null) count = times.Count;
                 }
-                planned += count;
+                plans.Add(times);
+                planned = checked(planned + count);
             }
             if (planned <= 0)
                 return 0;
@@ -204,20 +207,30 @@ namespace InFalsusChartExt
             int rebuiltCount = 0;
             var newStarts = new List<(long Key, int Start, int Length)>(
                 entries.Count);
-            foreach (var entry in entries)
+            for (int entryIndex = 0; entryIndex < entries.Count; entryIndex++)
             {
-                if (targets.TryGetValue(entry.Key, out Target target))
+                var entry = entries[entryIndex];
+                List<double> times = plans[entryIndex];
+                int expected = times == null ? entry.Mem.Length : times.Count;
+                if (write > planned - expected)
+                    throw new InvalidOperationException("Record plan exceeds new pool.");
+                if (times != null &&
+                    targets.TryGetValue(entry.Key, out Target target))
                 {
-                    int added = WriteDensityRecords(
-                        dstBase, write, entry.Mem, target, baseBpm);
+                    int added = WritePlannedDensityRecords(
+                        dstBase, write, entry.Mem, target, times);
                     if (added > 0)
                     {
+                        if (added != expected)
+                            throw new InvalidOperationException("Record write differs from plan.");
                         newStarts.Add((entry.Key, write, added));
                         write += added;
                         rebuiltCount++;
                         continue;
                     }
                 }
+                if (entry.Mem.Length != expected)
+                    throw new InvalidOperationException("Unchanged record slice differs from plan.");
                 IntPtr src = new IntPtr(
                     entry.Mem.Array.ToInt64() +
                     NativeLayoutCatalog.ArrayDataOffset +
@@ -240,6 +253,17 @@ namespace InFalsusChartExt
 
             if (rebuiltCount == 0)
                 return 0;
+
+            int sliceEnd = 0;
+            foreach (var item in newStarts)
+            {
+                if (item.Start != sliceEnd || item.Length <= 0 ||
+                    item.Length > planned - sliceEnd)
+                    throw new InvalidOperationException("Invalid rebuilt record slice.");
+                sliceEnd += item.Length;
+            }
+            if (write != planned || sliceEnd != write)
+                throw new InvalidOperationException("Record pool total differs from plan.");
 
             IntPtr memory = Marshal.AllocHGlobal(16);
             try
@@ -282,6 +306,14 @@ namespace InFalsusChartExt
             Target target,
             double baseBpm)
         {
+            List<double> times = BuildDensityTimes(target, baseBpm);
+            return times == null ? 0 : WritePlannedDensityRecords(
+                dstBase, writeIndex, source, target, times);
+        }
+
+        private static List<double> BuildDensityTimes(
+            Target target, double baseBpm)
+        {
             double bpm = Math.Abs(
                 TimingGroupRuntime.GroupBpmAt(target.Group, target.StartMs));
             if (!(bpm > 0.0))
@@ -289,15 +321,18 @@ namespace InFalsusChartExt
             if (!(bpm > 0.0) ||
                 double.IsNaN(bpm) ||
                 double.IsInfinity(bpm))
-                return 0;
+                return null;
             double effective = bpm >= 249.99 ? bpm * 0.5 : bpm;
             double interval = 60000.0 / effective * 0.5;
             if (!(interval > 0.0) || double.IsInfinity(interval))
-                return 0;
+                return null;
 
             double duration = target.EndMs - target.StartMs;
-            // 记录从 start+interval 开始，末尾按 >=2ms 规则补一条 end。
+            // Native Hold owns a separate head before interval/tail records.
+            // Sky has no head. Preserve its existing minimum-record fallback.
             var times = new List<double>();
+            if (target.Type == 2)
+                times.Add(target.StartMs);
             double acc = 0.0;
             while (duration >= acc + interval)
             {
@@ -308,36 +343,47 @@ namespace InFalsusChartExt
                 times.Add(target.EndMs);
             if (times.Count == 0)
                 times.Add(target.EndMs);
+            return times;
+        }
 
-            // A hold with a single record must keep that record at its
-            // authored end: moving it to 0 makes the whole hold end at the
-            // judgement line and disappear.
-            bool hasHead = target.Type == 2 && times.Count > 1;
+        private static int WritePlannedDensityRecords(
+            IntPtr dstBase, int writeIndex, Memory16 source,
+            Target target, List<double> times)
+        {
+            bool hasHead = target.Type == 2;
             int headType = 1;
-            bool sourceHeadAtZero = false;
-            IntPtr sourceHead = IntPtr.Zero;
             if (hasHead && source.Length > 0)
             {
-                sourceHead = new IntPtr(
+                IntPtr sourceHead = new IntPtr(
                     source.Array.ToInt64() +
                     NativeLayoutCatalog.ArrayDataOffset +
                     (long)source.Start * RecordStride);
                 int sourceType = Marshal.ReadInt32(
                     sourceHead + RecType);
-                double sourceRelative =
-                    BitConverter.Int64BitsToDouble(
-                        Marshal.ReadInt64(
-                            sourceHead + RecTime));
                 if (sourceType == 1 || sourceType == 3)
                     headType = sourceType;
-                sourceHeadAtZero =
-                    Math.Abs(sourceRelative) <= 1e-6;
-                times[0] = target.StartMs;
             }
 
-            if (times.Count == source.Length &&
-                (!hasHead || sourceHeadAtZero))
-                return 0;
+            if (times.Count == source.Length)
+            {
+                bool identical = true;
+                for (int i = 0; i < times.Count; i++)
+                {
+                    IntPtr old = new IntPtr(source.Array.ToInt64() +
+                        NativeLayoutCatalog.ArrayDataOffset +
+                        (long)(source.Start + i) * RecordStride);
+                    int type = hasHead && i == 0 ? headType : 3;
+                    if (Marshal.ReadInt32(old + RecType) != type ||
+                        BitConverter.Int64BitsToDouble(Marshal.ReadInt64(old + RecTime)) !=
+                            times[i] - target.StartMs ||
+                        BitConverter.Int64BitsToDouble(Marshal.ReadInt64(old + RecAbs)) != times[i])
+                    {
+                        identical = false;
+                        break;
+                    }
+                }
+                if (identical) return 0;
+            }
 
             for (int i = 0; i < times.Count; i++)
             {
@@ -363,31 +409,7 @@ namespace InFalsusChartExt
         private static int CountDensityRecords(
             Target target, double baseBpm)
         {
-            double bpm = Math.Abs(
-                TimingGroupRuntime.GroupBpmAt(
-                    target.Group, target.StartMs));
-            if (!(bpm > 0.0))
-                bpm = baseBpm;
-            if (!(bpm > 0.0) ||
-                double.IsNaN(bpm) ||
-                double.IsInfinity(bpm))
-                return 0;
-            double effective = bpm >= 249.99 ? bpm * 0.5 : bpm;
-            double interval = 60000.0 / effective * 0.5;
-            if (!(interval > 0.0) || double.IsInfinity(interval))
-                return 0;
-
-            double duration = target.EndMs - target.StartMs;
-            int count = 0;
-            double acc = 0.0;
-            while (duration >= acc + interval)
-            {
-                acc += interval;
-                count++;
-            }
-            if (duration - acc >= 2.0)
-                count++;
-            return count > 0 ? count : 1;
+            return BuildDensityTimes(target, baseBpm)?.Count ?? 0;
         }
 
         private static bool ResolveSetter(IntPtr dictionary)

@@ -32,6 +32,7 @@ namespace InFalsusChartExt
         private static PluginConfigEntry<float> _skyOverlapHitPaddingEntry;
         private static PluginConfigEntry<bool> _negativeSpeedEntry;
         private static PluginConfigEntry<bool> _hideNoInputBracketsEntry;
+        private static PluginConfigEntry<bool> _storyReplayEntry;
         private static int _errors;
 
         internal static void Init()
@@ -77,7 +78,15 @@ namespace InFalsusChartExt
                     "隐藏 noinput/noclip SkyArea 方括号",
                     "默认开启：noinput / noclip 的 SkyArea 不显示入口"
                     + "方括号；条带本体、端帽、影子与判定不变。");
+                _storyReplayEntry = _category.Bind(
+                    "StoryReplayMode", false,
+                    "原版挑战过场重演",
+                    "在游戏“音符设定”页控制；默认关闭。开启后可在"
+                    + "最近一次原版挑战后重演其视频转场。");
                 DisplayModeRuntime.Initialize(_category);
+                AutoplaySettingsOverlay.BindStoryReplay(
+                    _category,
+                    _storyReplayEntry);
                 AutoplayScoreGuard.SuppressScores =
                     !_autoplaySaveScoresEntry.Value;
                 // AUTO / GROUND ONLY are session-only. A previous session

@@ -2,19 +2,19 @@
 
 ------
 
-**当前 main 分支版本：0.3.0**
+**当前 main 分支版本：0.4.0**
 
-**当前 dev 分支版本：0.3.0**
+**当前 dev 分支版本：0.4.0**
 
-**[SPCConverter](https://github.com/CrystLRK/SPCConverter) 当前 main 分支版本：1.2.4-patch2，最低支持版本：0.2.0**
+**[SPCConverter](https://github.com/CrystLRK/SPCConverter) 当前 main 分支版本：1.3.0，推荐配套版本：1.3.0**
 
-**[SPCConverter](https://github.com/CrystLRK/SPCConverter) 当前 dev 分支版本：1.2.4-patch2，最低支持版本：0.2.0**
+**[SPCConverter](https://github.com/CrystLRK/SPCConverter) 当前 dev 分支版本：1.3.0，推荐配套版本：1.3.0**
 
 ------
 
 InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加载自制谱面、自动游玩、扩展语句等一系列功能。
 
-**警告：本模组较大程度上修改了原版的逻辑，尤其是 SkyArea 相关部分，游玩前请自行备份存档数据，如有模组相关问题请附上对应日志进行提问！**
+**使用前请备份存档数据；如有模组相关问题，请附上游戏版本、模组版本及对应日志进行反馈。**
 
 ## 主要功能
 
@@ -23,10 +23,10 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
   - 支持自定义背景图片 / 视频。
   - 支持自定义难度角标文本。
 
-- 自动游玩，包括模拟正常操作的轮椅模式及修改判定的自动游玩模式；
+- 自动游玩，包括轮椅模式及自动游玩模式；
 
   - 提供 Ground-Only 选项，开启时只会自动判定地面 Note。
-  - 默认情况下，只要开启任何形式的自动游玩模式，该次游玩将不会记录成绩。
+  - 默认情况下，只要开启任何形式的自动游玩模式，该次游玩**将不会记录成绩**。
 
 - 新增了对以下自定义语句的支持：
 
@@ -52,17 +52,21 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
   - `showtext(time_ms, id, [size])`
 
-  - `setcolor(time_ms, skyarea_groupId, #RRGGBB[AA], [edge_glow])`
+  - `setcolor(time_ms, skyarea_groupId, #RRGGBB[AA], [edge_glow, mode])`
 
   - `scenecontrol(time_ms, params[params...])`
 
     - `scenecontrol(time_ms, trackdisplay, duration_ms, alpha)`
     - `scenecontrol(time_ms, hidegroup, groupId, flag)`
-
+    - `scenecontrol(time_ms, screen, source.effect, params..., transition_ms)`
+      - 支持公共效果及来源命名的专属效果；参数和图片清单详见`docs/SYNTAX_SCREEN.md` 。
+    
   - `audiooffset(offset_ms)`
-
-  - 以上语句的具体使用方法及语义请查看 docs/SYNTAX.md。
-
+  
+  - `line(...)` ：装饰线与曲线物件。
+  
+  - 以上语句的具体使用方法及语义请查看 `docs/SYNTAX.md` 。
+  
 - 在显示设置中新增了独占全屏模式选项。
 
 ## 配置项
@@ -75,7 +79,7 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
 ## 使用要求
 
-- 截至当前最新版 **0.3.0**，模组支持 Steam 最新版 **1.0.7b**。
+- 截至当前版本 **0.4.0**，模组支持 Steam 正式版 **1.0.7b**。
 - 游戏本体需要已安装 MelonLoader 0.7.x **或** BepInEx 6 IL2CPP 模组加载器。
 - 需在 Release 内获取**符合当前加载器**的模组文件。
 
@@ -85,7 +89,7 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
 1. 完全退出游戏；
 
-2. 解压 Melonloader 版发行包，把其中的 `Mods/` 文件夹覆盖到**游戏根目录**；
+2. 完整解压 MelonLoader 版发行包，将其中的 `Mods/` 和附带资源目录放入**游戏根目录**；
 
 3. 安装后游戏目录结构应如下所示：
 
@@ -93,10 +97,8 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 In Falsus/
   Mods/
     InFalsusChartExt.dll
-    InFalsusChartExt/
-      native-profiles.json
-      profiles/
-      bomb.png
+  InFalsusChartExt/
+    ...
 ```
 
 4. 启动游戏。
@@ -105,7 +107,7 @@ In Falsus/
 
 1. 完全退出游戏；
 
-2. 解压 BepInEx 版发行包，把其中的 `BepInEx/` 文件夹覆盖到**游戏根目录**；
+2. 完整解压 BepInEx 版发行包，将其中的 `BepInEx/` 和附带资源目录放入**游戏根目录**；
 
 3. 安装后游戏目录结构应如下所示：
 
@@ -114,16 +116,14 @@ In Falsus/
      BepInEx/
        plugins/
          InFalsusChartExt.dll
-         InFalsusChartExt/
-           native-profiles.json
-           profiles/
-           bomb.png
+     InFalsusChartExt/
+       ...
    ```
 
 4. 启动游戏。
 
 如无特殊说明，两种版本的模组更新方法均为直接覆盖旧模组文件。
-更新前请完全退出游戏，并保留 `profiles/`、配置文件和成绩文件。
+更新前请完全退出游戏，并保留已有配置文件和成绩文件；不要只更新 DLL。
 
 
 ## 导入自制谱

@@ -34,6 +34,8 @@ namespace InFalsusChartExt
             internal UnityEngine.MeshRenderer[] ShadowRenderers;
             internal Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails
                 BaseColorDetails;
+            internal Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails
+                BombColorDetails;
             internal bool BracketsActive;
             internal bool BandActive;
             internal bool ShadowActive;
@@ -49,14 +51,21 @@ namespace InFalsusChartExt
             new Stack<Entry>(64);
         private static Entry[] _entries = Array.Empty<Entry>();
         private static int _generation = -1;
-        private static int _cursor;
+        private static SkyVisualWindowIndex _windowIndex;
+        private static SkyBlockPlan _windowPlan;
+        private static int _windowGeneration = -1;
+        private static int _windowSlotVersion = -1;
+        private static bool _windowUsesFallback;
+        private static readonly List<int> WindowCandidates = new List<int>(64);
+        private static readonly List<int> RetainedCandidates = new List<int>();
+        private static int[] _lastWindowVisit = Array.Empty<int>();
+        private static bool[] _memberActive = Array.Empty<bool>();
+        private static int _windowVisit;
         private static double _lastNow = double.NaN;
         private static double _visualNowInput = double.NaN;
         private static double _visualNowValue = double.NaN;
         private static double _spawnLeadMs =
             VisualSpawnTiming.NativeQuickLeadMs;
-        private static double _lastVisualNow = double.NaN;
-        private static bool _lastVisualBackward;
         private static int _creationsThisFrame;
         private static int _errors;
         private static bool _lineActive;
@@ -116,12 +125,10 @@ namespace InFalsusChartExt
             DestroyAll();
             AbandonedVisualIds.Clear();
             _generation = generation;
-            _cursor = 0;
+            ClearWindowIndex();
             _lastNow = double.NaN;
             _visualNowInput = double.NaN;
             _visualNowValue = double.NaN;
-            _lastVisualNow = double.NaN;
-            _lastVisualBackward = false;
             ActiveMembers.Clear();
             _entries = plan == null ||
                        plan.VisualMembers.Count == 0
@@ -147,7 +154,6 @@ namespace InFalsusChartExt
         internal static void Tick(
             Il2Cppifapp.Game.Scenes.Game.Track track)
         {
-            long profileStart = FrameProfiler.Begin(out long profileAlloc);
             if (!BuildProfile.Supports(NativeCapability.SkyBlock))
                 return;
             try
@@ -183,6 +189,8 @@ namespace InFalsusChartExt
                 {
                     SkyBlockMember member =
                         ActiveMembers[i];
+                    bool continuousBomb =
+                        member.BombAreaRetained;
                     if (SceneControlRuntime.IsNoteHidden(member.Id))
                     {
                         Entry hiddenEntry =
@@ -190,6 +198,8 @@ namespace InFalsusChartExt
                         if (hiddenEntry != null)
                             SetEntryRenderVisible(
                                 hiddenEntry, false);
+                        if (continuousBomb)
+                            continue;
                         if (now <
                             member.EndMs + EndRetainMs)
                             continue;
@@ -212,14 +222,19 @@ namespace InFalsusChartExt
                         }
                         continue;
                     }
-                    if (now >= member.EndMs &&
+                    if (!continuousBomb &&
+                        now >= member.EndMs &&
                         !member.JudgementSettled)
                         SyncFinalRecordState(member);
                     // Safety valve: a member must never outlive its authored
                     // interval indefinitely. The normal release path still
                     // uses the visual timeline; this cap only catches a
                     // stalled or inconsistent visual window.
-                    if (now >= member.EndMs)
+                    if (continuousBomb)
+                    {
+                        member.PastEndSinceMs = double.NaN;
+                    }
+                    else if (now >= member.EndMs)
                     {
                         if (double.IsNaN(member.PastEndSinceMs))
                             member.PastEndSinceMs = now;
@@ -248,6 +263,8 @@ namespace InFalsusChartExt
                     {
                         continue;
                     }
+                    if (continuousBomb && visualNow < visualEnd)
+                        visualNow = visualEnd;
 
                     double leadMs = PositionLeadMs(
                         visualStart, visualNow);
@@ -289,7 +306,7 @@ namespace InFalsusChartExt
                     }
                     if (ShouldReleaseAfterLine(
                             member, lifetimeProgress, lifetimeEndDelta,
-                            now))
+                            now) && !continuousBomb)
                     {
                         ReleaseActiveAt(i);
                         i--;
@@ -330,12 +347,6 @@ namespace InFalsusChartExt
             {
                 LogError("tick", e);
             }
-            finally
-            {
-                FrameProfiler.End(
-                    FrameProfiler.SkyVisual,
-                    profileStart, profileAlloc);
-            }
         }
 
         internal static void ResetForChartSwitch()
@@ -343,86 +354,144 @@ namespace InFalsusChartExt
             DestroyAll();
             AbandonedVisualIds.Clear();
             _lineActive = false;
-            _lastVisualNow = double.NaN;
-            _lastVisualBackward = false;
             ActiveMembers.Clear();
             _entries = Array.Empty<Entry>();
             _generation = -1;
-            _cursor = 0;
+            ClearWindowIndex();
             _lastNow = double.NaN;
             _visualNowInput = double.NaN;
             _visualNowValue = double.NaN;
         }
 
-        private static void RefreshActiveMembers(
-            SkyBlockPlan plan, double now)
+        private static void ClearWindowIndex()
         {
-            double visualNow = GlobalVisualNow(now);
-            bool visualBackward =
-                !double.IsNaN(_lastVisualNow) &&
-                !double.IsNaN(visualNow) &&
-                visualNow + 1.0 < _lastVisualNow;
-            bool visualDirectionChanged =
-                !double.IsNaN(_lastVisualNow) &&
-                visualBackward != _lastVisualBackward;
-            if (!double.IsNaN(visualNow))
-                _lastVisualNow = visualNow;
-            _lastVisualBackward = visualBackward;
-            bool rewind =
-                !double.IsNaN(_lastNow) &&
-                now + 0.001 < _lastNow;
-            if (double.IsNaN(_lastNow) || rewind ||
-                visualDirectionChanged)
+            _windowIndex = null;
+            _windowPlan = null;
+            _windowGeneration = -1;
+            _windowSlotVersion = -1;
+            _windowUsesFallback = false;
+            WindowCandidates.Clear();
+            RetainedCandidates.Clear();
+            _lastWindowVisit = Array.Empty<int>();
+            _memberActive = Array.Empty<bool>();
+            _windowVisit = 0;
+        }
+
+        private static void RefreshActiveMembers(SkyBlockPlan plan, double now)
+        {
+            bool newPlan = !ReferenceEquals(_windowPlan, plan) ||
+                _windowGeneration != ChartExtState.ChartGeneration;
+            bool rebuild = newPlan || _windowIndex == null ||
+                (_windowUsesFallback &&
+                 _windowSlotVersion != SkyBlockRuntimeSlots.BindingVersion);
+            bool rewind = !double.IsNaN(_lastNow) && now + 0.001 < _lastNow;
+            if (newPlan || rewind)
             {
                 ActiveMembers.Clear();
-                _cursor = 0;
-                if (rewind)
+                if (newPlan)
                 {
-                    for (int i = 0; i < _entries.Length; i++)
-                    {
-                        // A pause/resume can move the shared clock backward by
-                        // a fraction of a frame. Destroying every entry here
-                        // made paused SkyAreas reappear from prefab-space and
-                        // be rebuilt over several frames. Keep ownership and
-                        // hide until the rebuilt active set updates in place.
-                        if (_entries[i] != null)
-                            Hide(_entries[i]);
-                    }
+                    _lastWindowVisit = new int[plan.VisualMembers.Count];
+                    _memberActive = new bool[plan.VisualMembers.Count];
+                    _windowVisit = 0;
                 }
-                AdvanceVisualCursor(plan, now);
+                else
+                {
+                    Array.Clear(_lastWindowVisit, 0, _lastWindowVisit.Length);
+                    Array.Clear(_memberActive, 0, _memberActive.Length);
+                }
+                for (int i = 0; rewind && i < _entries.Length; i++)
+                    if (_entries[i] != null) Hide(_entries[i]);
             }
-            else
+            if (rebuild) BuildWindowIndex(plan, now);
+            if (_windowVisit == int.MaxValue)
             {
-                AdvanceVisualCursor(plan, now);
+                Array.Clear(_lastWindowVisit, 0, _lastWindowVisit.Length);
+                _windowVisit = 0;
+            }
+            int previousVisit = _windowVisit;
+            int visit = ++_windowVisit;
+            WindowCandidates.Clear();
+            for (int clock = 0; clock < _windowIndex.ClockCount; clock++)
+            {
+                int domain = _windowIndex.ClockAt(clock);
+                double visualNow = domain < 0 ? now :
+                    IndependentVisualClock.VisualTimeMs(domain, now);
+                _windowIndex.Query(clock, visualNow, _spawnLeadMs,
+                    EndRetainMs, WindowCandidates);
+            }
+            for (int i = 0; i < RetainedCandidates.Count; i++)
+                WindowCandidates.Add(RetainedCandidates[i]);
+            for (int i = 0; i < WindowCandidates.Count; i++)
+            {
+                int index = WindowCandidates[i];
+                SkyBlockMember member = plan.VisualMembers[index];
+                if (!member.BombAreaRetained &&
+                    (!TryGetVisualTiming(member, now, out double vn,
+                        out double vs, out double ve) ||
+                     vs - vn > _spawnLeadMs || vn >= ve + EndRetainMs ||
+                     !ShouldTrackMember(member, now)))
+                    continue;
+                int lastVisit = _lastWindowVisit[index];
+                _lastWindowVisit[index] = visit;
+                // Releasing a judged member inside one continuous window
+                // must not recreate it every frame. A genuine exit/re-entry
+                // (including a local/group reversal) can activate it again.
+                if (_memberActive[index] ||
+                    (previousVisit != 0 && lastVisit == previousVisit))
+                    continue;
+                _memberActive[index] = true;
+                ActiveMembers.Add(member);
             }
             _lastNow = now;
         }
 
-        private static void AdvanceVisualCursor(
-            SkyBlockPlan plan,
-            double now)
+        private static void BuildWindowIndex(SkyBlockPlan plan, double now)
         {
-            while (_cursor < plan.VisualMembers.Count)
+            var windows = new List<SkyVisualWindowIndex.Window>(
+                plan.VisualMembers.Count);
+            RetainedCandidates.Clear();
+            _windowUsesFallback = false;
+            for (int i = 0; i < plan.VisualMembers.Count; i++)
             {
-                SkyBlockMember member =
-                    plan.VisualMembers[_cursor];
-                if (!TryGetVisualTiming(
-                        member, now,
-                        out double visualNow,
-                        out double visualStart,
-                        out _))
+                SkyBlockMember member = plan.VisualMembers[i];
+                if (member.BombAreaRetained)
                 {
-                    // A single member without a usable visual timeline must
-                    // not freeze every later SkyArea in the chart.
-                    _cursor++;
+                    RetainedCandidates.Add(i);
                     continue;
                 }
-                if (visualStart - visualNow > _spawnLeadMs)
-                    break;
-                _cursor++;
-                if (ShouldTrackMember(member, now))
-                    ActiveMembers.Add(member);
+                int domain = member.TimingGroup;
+                double start = IndependentVisualClock.VisualTimeMs(domain, member.StartMs);
+                double end = IndependentVisualClock.VisualTimeMs(domain, member.EndMs);
+                if (domain == 0 &&
+                    (!IsFinite(start) || !IsFinite(end) || Math.Abs(end - start) <= 1e-6))
+                {
+                    // Same fallback contract as TryGetVisualTiming; a late
+                    // slot binding invalidates only this fallback index.
+                    _windowUsesFallback = true;
+                    double globalNow = GlobalVisualNow(now);
+                    if (!TryGetCachedGlobalVisualTiming(member, out start, out end) ||
+                        !IsFinite(globalNow) || end == start)
+                    {
+                        domain = -1;
+                        start = member.StartMs;
+                        end = member.EndMs;
+                    }
+                    else if (end < start)
+                    {
+                        double swap = start;
+                        start = end;
+                        end = swap;
+                    }
+                }
+                if (IsFinite(start) && IsFinite(end) && end > start)
+                    windows.Add(new SkyVisualWindowIndex.Window(i, domain, start, end));
             }
+            _windowIndex = new SkyVisualWindowIndex(windows);
+            _windowPlan = plan;
+            _windowGeneration = ChartExtState.ChartGeneration;
+            _windowSlotVersion = SkyBlockRuntimeSlots.BindingVersion;
+            if (WindowCandidates.Capacity < plan.VisualMembers.Count)
+                WindowCandidates.Capacity = plan.VisualMembers.Count;
         }
 
         private static double PositionLeadMs(
@@ -452,9 +521,9 @@ namespace InFalsusChartExt
                 // 避免 `_IA`（编译期时钟）与 WGlobal 混用导致忽略慢速段。
                 double globalNow = GlobalVisualNow(now);
                 double globalStart =
-                    TimingGroupRuntime.VisualTimeMs(0, member.StartMs);
+                    IndependentVisualClock.VisualTimeMs(0, member.StartMs);
                 double globalEnd =
-                    TimingGroupRuntime.VisualTimeMs(0, member.EndMs);
+                    IndependentVisualClock.VisualTimeMs(0, member.EndMs);
                 if (IsFinite(globalNow) &&
                     IsFinite(globalStart) &&
                     IsFinite(globalEnd) &&
@@ -505,11 +574,11 @@ namespace InFalsusChartExt
                 // managed SkyBlock 由本模块自绘，不需要原生坐标系。
                 // 全局速度为 0/负时 InvGlobal 不可逆，走原生投影会把
                 // 距离算成 now±60000；这里直接用组时间线的相对距离。
-                double groupNow = TimingGroupRuntime.VisualTimeMs(
+                double groupNow = IndependentVisualClock.VisualTimeMs(
                     member.TimingGroup, now);
-                double groupStart = TimingGroupRuntime.VisualTimeMs(
+                double groupStart = IndependentVisualClock.VisualTimeMs(
                     member.TimingGroup, member.StartMs);
-                double groupEnd = TimingGroupRuntime.VisualTimeMs(
+                double groupEnd = IndependentVisualClock.VisualTimeMs(
                     member.TimingGroup, member.EndMs);
                 if (!IsFinite(groupNow) ||
                     !IsFinite(groupStart) ||
@@ -570,7 +639,7 @@ namespace InFalsusChartExt
                 now == _visualNowInput)
                 return _visualNowValue;
             double value =
-                TimingGroupRuntime.VisualTimeMs(0, now);
+                IndependentVisualClock.VisualTimeMs(0, now);
             _visualNowInput = now;
             _visualNowValue = value;
             return value;
@@ -595,6 +664,8 @@ namespace InFalsusChartExt
         private static bool ShouldTrackMember(
             SkyBlockMember member, double now)
         {
+            if (member != null && member.BombAreaRetained)
+                return true;
             if (!TryGetEffectiveVisualWindow(
                     member, now,
                     out double visualNow,
@@ -608,6 +679,8 @@ namespace InFalsusChartExt
         {
             if (member == null)
                 return false;
+            if (member.BombAreaRetained)
+                return true;
             if (!TryGetEffectiveVisualWindow(
                     member, now,
                     out double visualNow,
@@ -631,7 +704,7 @@ namespace InFalsusChartExt
             if (member.TimingGroup == 0)
             {
                 double authoredEnd =
-                    TimingGroupRuntime.VisualTimeMs(
+                    IndependentVisualClock.VisualTimeMs(
                         0, member.EndMs);
                 if (IsFinite(authoredEnd) && authoredEnd > visualEnd)
                     visualEnd = authoredEnd;
@@ -689,6 +762,8 @@ namespace InFalsusChartExt
         private static void ReleaseActiveAt(int index)
         {
             SkyBlockMember member = ActiveMembers[index];
+            if (member.VisualIndex >= 0 && member.VisualIndex < _memberActive.Length)
+                _memberActive[member.VisualIndex] = false;
             ReleaseMember(member);
             int last = ActiveMembers.Count - 1;
             ActiveMembers[index] = ActiveMembers[last];
@@ -968,6 +1043,15 @@ namespace InFalsusChartExt
             double visualLength =
                 durationSeconds * visualScale;
             double displayLeadMs = leadMs;
+            double displayProgress = progress;
+            if (member.BombAreaRetained)
+            {
+                // The authored strip has finished; keep its final geometry
+                // exactly on the judgement line while hit records continue
+                // to be evaluated by the independent judge.
+                displayLeadMs = 0.0;
+                displayProgress = 0.0;
+            }
             double chartSeconds = visualNowMs / 1000.0;
             double noteStartSeconds =
                 chartSeconds + displayLeadMs / 1000.0;
@@ -977,12 +1061,14 @@ namespace InFalsusChartExt
                         member, rawNowMs, out float currentRed)
                     ? currentRed
                     : 0f;
+            if (member.Mode == SkyBlockMode.BombArea)
+                redFactor = 0f;
             // Native visual lifetime is decided by the last record, not by
             // whether any earlier record was successful. Keep the full strip
             // while the last record is pending or is Miss.
             double meshProgress = retainWholeStrip
                 ? 0.0
-                : progress;
+                : displayProgress;
 
             if (entry.BandArea != null)
             {
@@ -1060,6 +1146,48 @@ namespace InFalsusChartExt
             Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails details =
                 entry.BaseColorDetails ??
                 track.safeAreaColorDetails;
+            if (entry.Member != null &&
+                entry.Member.Mode == SkyBlockMode.BombArea)
+            {
+                bool failed = entry.Member.BombAreaFailed;
+                uint bombRgba = failed
+                    ? SkyColorRuntime.GetDefaultSkyAreaRgba(track)
+                    : BombAreaDarkRgba(entry.Member, nowMs);
+                Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails
+                    source = entry.BaseColorDetails ??
+                             track.safeAreaColorDetails;
+                if (failed)
+                {
+                    details = source ?? details;
+                }
+                else if (source != null &&
+                         source.Pointer != IntPtr.Zero)
+                {
+                    if (entry.BombColorDetails == null)
+                        entry.BombColorDetails =
+                            SkyColorRuntime.CreateOwnedClone(
+                                source.Pointer);
+                    if (entry.BombColorDetails != null &&
+                        (!SkyColorRuntime.TryGetOwnedRgba(
+                             entry.BombColorDetails.Pointer.ToInt64(),
+                             out uint appliedRgba) ||
+                         appliedRgba != bombRgba))
+                    {
+                        SkyColorRuntime.ApplyOwnedColors(
+                            source.Pointer,
+                            entry.BombColorDetails,
+                            bombRgba,
+                            true);
+                    }
+                    if (entry.BombColorDetails != null)
+                        details = entry.BombColorDetails;
+                }
+                if (entry.BandArea != null)
+                    entry.BandArea.colorDetails = details;
+                if (entry.ShadowArea != null)
+                    entry.ShadowArea.colorDetails = details;
+                return;
+            }
             if (ChartExtState.SkyColorEvents.Count == 0)
             {
                 if (entry.BandArea != null)
@@ -1084,6 +1212,19 @@ namespace InFalsusChartExt
                 entry.BandArea.colorDetails = details;
             if (entry.ShadowArea != null)
                 entry.ShadowArea.colorDetails = details;
+        }
+
+        private static uint BombAreaDarkRgba(
+            SkyBlockMember member, double nowMs)
+        {
+            if (member == null || !member.BombAreaRetained)
+                return 0x6A1010FFu;
+            double u = member.BombAreaDarkProgress;
+            double eased = u * u * (3.0 - 2.0 * u);
+            uint r = (uint)Math.Round(0x6A * (1.0 - eased));
+            uint g = (uint)Math.Round(0x10 * (1.0 - eased));
+            uint b = (uint)Math.Round(0x10 * (1.0 - eased));
+            return (r << 24) | (g << 16) | (b << 8) | 0xFFu;
         }
 
         private static void UpdateBrackets(
@@ -1318,6 +1459,19 @@ namespace InFalsusChartExt
             if (entry == null) return;
             DestroyMaterials(entry.OwnedMaterials);
             entry.OwnedMaterials.Clear();
+            try
+            {
+                if (entry.BombColorDetails != null &&
+                    entry.BombColorDetails.Pointer != IntPtr.Zero)
+                {
+                    SkyColorRuntime.ForgetOwned(
+                        entry.BombColorDetails.Pointer);
+                    UnityEngine.Object.Destroy(
+                        entry.BombColorDetails);
+                }
+            }
+            catch { }
+            entry.BombColorDetails = null;
             TryDestroy(entry.Band);
             TryDestroy(entry.Shadow);
             TryDestroy(entry.LeftBracket);
@@ -1384,143 +1538,6 @@ namespace InFalsusChartExt
                 : null;
         }
 
-#if IFCE_DIAGNOSTICS
-        internal static string DiagnosticSnapshot(
-            Il2Cppifapp.Game.Scenes.Game.Track track,
-            double now)
-        {
-            var text = new System.Text.StringBuilder(1024);
-            double depth =
-                BitConverter.Int64BitsToDouble(
-                    Marshal.ReadInt64(
-                        track.Pointer +
-                        NativeLayoutCatalog.Track.DepthFactor));
-            double baseSpeed =
-                BitConverter.Int64BitsToDouble(
-                    Marshal.ReadInt64(
-                        track.Pointer +
-                        NativeLayoutCatalog.Track.BaseSpeed));
-            double rawNow = double.NaN;
-            try
-            {
-                Il2Cpp_E._VD judge =
-                    Il2Cppifapp.Game.Scenes.GameScene._DN;
-                if (judge != null &&
-                    judge.Pointer != IntPtr.Zero)
-                    rawNow = judge._c * 1000.0;
-            }
-            catch { }
-            Vector3 notesLocal =
-                track.notesContainer.localPosition;
-            Vector3 notesWorld =
-                track.notesContainer.position;
-            text.Append("now=")
-                .Append(now.ToString("F1"))
-                .Append(" raw=")
-                .Append(rawNow.ToString("F1"))
-                .Append(" depth=")
-                .Append(depth.ToString("F4"))
-                .Append(" base=")
-                .Append(baseSpeed.ToString("F4"))
-                .Append(" notesLocalZ=")
-                .Append(notesLocal.z.ToString("F4"))
-                .Append(" notesWorldZ=")
-                .Append(notesWorld.z.ToString("F4"))
-                .Append(" active=")
-                .Append(ActiveMembers.Count);
-            int emitted = 0;
-            AppendActiveFlicks(
-                text, "left", track._QMA, ref emitted);
-            AppendActiveFlicks(
-                text, "right", track._rMA, ref emitted);
-            for (int i = 0;
-                 i < ActiveMembers.Count && emitted < 5;
-                 i++)
-            {
-                SkyBlockMember member = ActiveMembers[i];
-                if (member.VisualIndex < 0 ||
-                    member.VisualIndex >= _entries.Length)
-                    continue;
-                Entry entry = _entries[member.VisualIndex];
-                if (entry?.Band == null)
-                    continue;
-                double nativeLead = double.NaN;
-                if (SkyBlockRuntimeSlots.TryNote(
-                        member, out IntPtr note))
-                {
-                    nativeLead =
-                        BitConverter.Int64BitsToDouble(
-                            Marshal.ReadInt64(
-                                note +
-                                NativeLayoutCatalog.Note
-                                    .RuntimeLead));
-                }
-                Vector3 local =
-                    entry.Band.transform.localPosition;
-                text.Append(" {id=")
-                    .Append(member.Id)
-                    .Append(",group=")
-                    .Append(member.TimingGroup)
-                    .Append(",start=")
-                    .Append(member.StartMs)
-                    .Append(",end=")
-                    .Append(member.EndMs)
-                    .Append(",lead=")
-                    .Append(nativeLead.ToString("F1"))
-                    .Append(",z=")
-                    .Append(local.z.ToString("F4"))
-                    .Append('}');
-                emitted++;
-            }
-            return text.ToString();
-        }
-
-        private static void AppendActiveFlicks(
-            System.Text.StringBuilder text,
-            string side,
-            Il2Cpp_k._Lg<IFCEFlickNoteV3> pool,
-            ref int emitted)
-        {
-            if (pool == null ||
-                pool.Pointer == IntPtr.Zero)
-                return;
-            var iterator = pool._A;
-            try
-            {
-                while (emitted < 5 &&
-                       iterator.MoveNext())
-                {
-                    var item = iterator.Current;
-                    GameObject gameObject = item.Item2;
-                    Transform transform = item.Item3;
-                    if (gameObject == null ||
-                        transform == null ||
-                        !gameObject.activeSelf)
-                        continue;
-                    Vector3 local =
-                        transform.localPosition;
-                    Vector3 world =
-                        transform.position;
-                    text.Append(" {flick=")
-                        .Append(side)
-                        .Append(",flag=")
-                        .Append(item.Item1 ? 1 : 0)
-                        .Append(",localX=")
-                        .Append(local.x.ToString("F4"))
-                        .Append(",localZ=")
-                        .Append(local.z.ToString("F4"))
-                        .Append(",worldZ=")
-                        .Append(world.z.ToString("F4"))
-                        .Append('}');
-                    emitted++;
-                }
-            }
-            finally
-            {
-                iterator.Dispose();
-            }
-        }
-#endif
 
         private static bool IsFinite(double value)
             => !double.IsNaN(value) &&

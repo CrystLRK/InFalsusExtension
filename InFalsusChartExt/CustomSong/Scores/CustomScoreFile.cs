@@ -136,9 +136,14 @@ namespace InFalsusChartExt.CustomSong.Scores
             string packId,
             string songId,
             string difficulty) =>
-            (packId ?? string.Empty) + "\n" +
-            (songId ?? string.Empty) + "\n" +
-            (difficulty ?? string.Empty);
+            "ifce-score:2:" + KeyPart(packId) + KeyPart(songId) + KeyPart(difficulty);
+
+        private static string KeyPart(string value)
+        {
+            value ??= string.Empty;
+            return value.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                ":" + value;
+        }
 
         private static bool TryReadValid(
             string path,

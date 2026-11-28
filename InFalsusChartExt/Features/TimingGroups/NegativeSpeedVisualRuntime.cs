@@ -68,6 +68,20 @@ namespace InFalsusChartExt
             new HashSet<long>();
         private static readonly List<ChartExtState.NegativeSlot> SkyTargets =
             new List<ChartExtState.NegativeSlot>();
+        private static readonly HashSet<long> IndependentSkyIds =
+            new HashSet<long>();
+        private static readonly HashSet<long> IndependentSkyKeys =
+            new HashSet<long>();
+
+        internal static void RegisterIndependentSky(long id)
+        {
+            if (id >= 0) IndependentSkyIds.Add(id);
+        }
+
+        internal static void ReserveCustomIndependentSky(int count)
+        {
+            IndependentSkyIds.EnsureCapacity(count);
+        }
 
         private sealed class SkyVisual
         {
@@ -75,8 +89,9 @@ namespace InFalsusChartExt
             internal GameObject Go;
             internal Transform Transform;
             internal Il2Cppifapp.Game.Scenes.Game.SkySafeArea Area;
+            internal MeshRenderer Renderer;
+            internal Material OriginalMaterial;
             internal Material OwnedMaterial;
-            internal Material MirrorMaterial;
             internal Vector3 BaseScale = Vector3.one;
             internal bool Mirrored;
             internal bool MeshProbed;
@@ -92,8 +107,6 @@ namespace InFalsusChartExt
             new Dictionary<long, bool>();
         private static int _skyScanFrame;
         private static bool _skyScanDone;
-        private static int _skyMirrorLogs;
-        private static int _axisMirrorLogs;
 
         private sealed class IaEdit
         {
@@ -706,7 +719,10 @@ namespace InFalsusChartExt
                     }
                 }
                 for (int i = 0; i < SkyVisualPrune.Count; i++)
+                {
+                    ReleaseMirrorMaterial(SkyVisuals[SkyVisualPrune[i]]);
                     SkyVisuals.Remove(SkyVisualPrune[i]);
+                }
                 // 入场括号的距离裁剪会误伤近处括号，已移除；
                 // 远处括号属于原版生成窗口行为。
             }
@@ -758,28 +774,12 @@ namespace InFalsusChartExt
                 {
                     if (visual.Transform != null)
                         visual.BaseScale = visual.Transform.localScale;
-                    Material shared = renderer == null ||
-                        renderer.Pointer == IntPtr.Zero
-                        ? null
-                        : renderer.sharedMaterial;
-                    if (shared != null &&
-                        shared.Pointer != IntPtr.Zero &&
-                        shared.HasProperty("_Cull"))
-                    {
-                        visual.OwnedMaterial = renderer!.material;
-                        visual.OwnedMaterial.SetInt("_Cull", 0);
-                    }
+                    // Enumeration never instantiates or changes native materials.
+                    visual.Renderer = renderer;
                 }
                 catch { }
                 ProbeMesh(visual);
                 SkyVisuals[area.Pointer] = visual;
-                if (_skyMirrorLogs++ < 12)
-                    ChartExtMod.Log.Msg(
-                        "[neg-speed] sky mirror target id=" + id +
-                        " centerY=" + visual.BoundsCenterY.ToString("F3") +
-                        " size=(" + visual.BoundsSize.x.ToString("F2") +
-                        "," + visual.BoundsSize.y.ToString("F2") +
-                        "," + visual.BoundsSize.z.ToString("F2") + ")");
             }
         }
 
@@ -799,6 +799,7 @@ namespace InFalsusChartExt
 
         private static void RestoreMirror(SkyVisual visual)
         {
+            ReleaseMirrorMaterial(visual);
             if (!visual.Mirrored) return;
             visual.Mirrored = false;
             Transform tr = visual.Transform;
@@ -850,21 +851,6 @@ namespace InFalsusChartExt
                     mesh.triangles = triangles;
                 }
                 mesh.RecalculateBounds();
-                if (!reverse && _axisMirrorLogs < 6)
-                {
-                    _axisMirrorLogs++;
-                    Bounds bounds = mesh.bounds;
-                    ChartExtMod.Log.Msg(
-                        "[neg-speed] axis mirror id=" + visual.NoteId +
-                        " verts=" + vertices.Length +
-                        " bounds=(" +
-                        bounds.center.x.ToString("F2") + "," +
-                        bounds.center.y.ToString("F2") + "," +
-                        bounds.center.z.ToString("F2") + ") size=(" +
-                        bounds.size.x.ToString("F2") + "," +
-                        bounds.size.y.ToString("F2") + "," +
-                        bounds.size.z.ToString("F2") + ")");
-                }
             }
             catch { }
         }
@@ -874,28 +860,39 @@ namespace InFalsusChartExt
         {
             try
             {
-                if (visual.MirrorMaterial == null ||
-                    visual.MirrorMaterial.Pointer == IntPtr.Zero)
-                {
-                    var renderer = visual.Area?.meshRenderer;
-                    if (renderer == null && visual.Go != null &&
-                        visual.Go.Pointer != IntPtr.Zero)
-                    {
-                        try
-                        {
-                            renderer = visual.Go.GetComponent<MeshRenderer>();
-                        }
-                        catch { }
-                    }
-                    if (renderer == null ||
-                        renderer.Pointer == IntPtr.Zero)
-                        return;
-                    visual.MirrorMaterial = renderer.material;
-                }
-                Material material = visual.MirrorMaterial;
-                if (material == null ||
-                    material.Pointer == IntPtr.Zero)
+                MeshRenderer renderer = visual.Renderer;
+                if (renderer == null || renderer.Pointer == IntPtr.Zero)
                     return;
+                // _KZ caches and updates its native-owned _zfA, not the current
+                // renderer material. Leave that cache untouched and copy its
+                // complete prepared properties into our target-only clone.
+                Material source = visual.Area?._zfA;
+                if (source == null || source.Pointer == IntPtr.Zero)
+                    return; // Shadows do not own a prepared _zfA.
+                Material current = renderer.sharedMaterial;
+                if (visual.OwnedMaterial != null &&
+                    (visual.OriginalMaterial == null ||
+                     visual.OriginalMaterial.Pointer != source.Pointer))
+                    ReleaseMirrorMaterial(visual);
+                if (visual.OwnedMaterial == null)
+                {
+                    current = renderer.sharedMaterial;
+                    if (current == null || current.Pointer != source.Pointer)
+                        return; // Another owner has selected this renderer.
+                    Material owned = new Material(source);
+                    visual.OriginalMaterial = source;
+                    visual.OwnedMaterial = owned;
+                    try { renderer.sharedMaterial = owned; }
+                    catch { ReleaseMirrorMaterial(visual); throw; }
+                }
+                else if (current == null ||
+                         current.Pointer != visual.OwnedMaterial.Pointer)
+                {
+                    ReleaseMirrorMaterial(visual);
+                    return;
+                }
+                Material material = visual.OwnedMaterial;
+                material.CopyPropertiesFromMaterial(source);
                 if (!material.HasProperty("_VisualStart") ||
                     !material.HasProperty("_VisualLength"))
                     return;
@@ -910,21 +907,24 @@ namespace InFalsusChartExt
                 // [start, start+length] 映射为 [-(start+length), -start]。
                 float target = reverse ? start : -(start + length);
                 material.SetFloat("_VisualStart", target);
-                if (!reverse && _axisMirrorLogs < 6)
-                {
-                    ChartExtMod.Log.Msg(
-                        "[neg-speed] axis material id=" + visual.NoteId +
-                        " start=" + start.ToString("F3") +
-                        " len=" + length.ToString("F3") +
-                        " trackLen=" +
-                        material.GetFloat("_TrackVisualLength")
-                            .ToString("F3") +
-                        " progress=" +
-                        material.GetFloat("_VisualChartProgress")
-                            .ToString("F3"));
-                }
             }
             catch { }
+        }
+
+        private static void ReleaseMirrorMaterial(SkyVisual visual)
+        {
+            Material owned = visual.OwnedMaterial;
+            if (owned == null) return;
+            // Never restore over a newer renderer owner or destroy _KZ's cache.
+            if (visual.Renderer != null && visual.Renderer.Pointer != IntPtr.Zero)
+            {
+                Material current = visual.Renderer.sharedMaterial;
+                if (current != null && current.Pointer == owned.Pointer)
+                    visual.Renderer.sharedMaterial = visual.OriginalMaterial;
+            }
+            visual.OwnedMaterial = null;
+            visual.OriginalMaterial = null;
+            UnityEngine.Object.Destroy(owned);
         }
 
         private static void RestoreAllSkyMirrors()
@@ -1406,6 +1406,7 @@ namespace InFalsusChartExt
             TargetKeys.Clear();
             SkyTargets.Clear();
             SkyTargetIds.Clear();
+            IndependentSkyKeys.Clear();
             var slots = ChartExtState.NegativeSpeedSlots;
             for (int i = 0; i < slots.Count; i++)
             {
@@ -1422,6 +1423,13 @@ namespace InFalsusChartExt
                 if (!complex) continue;
                 if (slot.Type == 5)
                 {
+                    if (IndependentSkyIds.Contains(slot.Id))
+                    {
+                        IndependentSkyKeys.Add(
+                            ((long)(uint)slot.Side << 32) |
+                            (uint)slot.Position);
+                        continue;
+                    }
                     // SkyArea 不做独立视觉：保留原版对象，只在其渲染相
                     // 临时改写编译 _IA 表项（见 ApplySkyWarp）。
                     SkyTargets.Add(slot);
@@ -1457,7 +1465,9 @@ namespace InFalsusChartExt
             try
             {
                 EnsureChart();
-                if (TargetKeys.Count == 0) return;
+                if (TargetKeys.Count == 0 &&
+                    IndependentSkyKeys.Count == 0)
+                    return;
                 for (int side = 0;
                      side < NativeLayoutCatalog.SideCount;
                      side++)
@@ -1497,6 +1507,7 @@ namespace InFalsusChartExt
                 int position = Marshal.ReadInt32(data + 4 * read);
                 long key = ((long)(uint)side << 32) |
                            (uint)position;
+                if (IndependentSkyKeys.Contains(key)) continue;
                 if (TargetKeys.Contains(key)) continue;
                 if (write != read)
                     Marshal.WriteInt32(data + 4 * write, position);
@@ -1516,10 +1527,11 @@ namespace InFalsusChartExt
             TargetKeys.Clear();
             SkyTargets.Clear();
             SkyTargetIds.Clear();
+            IndependentSkyIds.Clear();
+            IndependentSkyKeys.Clear();
             ClearSkyVisuals();
             _skyScanFrame = 0;
             _skyScanDone = false;
-            _skyMirrorLogs = 0;
             _skyWarpLogged = false;
             DestroyAll();
         }
@@ -1529,11 +1541,7 @@ namespace InFalsusChartExt
             foreach (var pair in SkyVisuals)
             {
                 RestoreMirror(pair.Value);
-                Material material = pair.Value.OwnedMaterial;
-                if (material == null || material.Pointer == IntPtr.Zero)
-                    continue;
-                try { UnityEngine.Object.Destroy(material); }
-                catch { }
+                ReleaseMirrorMaterial(pair.Value);
             }
             SkyVisuals.Clear();
             SkyMirrorNow.Clear();

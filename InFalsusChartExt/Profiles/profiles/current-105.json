@@ -289,6 +289,24 @@
       "rva": "0x727df0",
       "prologue": "48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57"
     },
+    "songSelectStoryPlay": {
+      "managedType": "Il2Cppifapp.Game.Scenes.SongSelectScene+_Jc",
+      "assembly": "Game.dll",
+      "namespace": "",
+      "class": "_Jc",
+      "method": "_Wp",
+      "parameterTypes": [
+        "Il2Cppifapp.Game.UI.Common.UIButton",
+        "UnityEngine.RaycastHit&"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "SceneControl"
+      ],
+      "rva": "0x54a370",
+      "prologue": ""
+    },
     "gameResultsTryUpdate": {
       "assembly": "Game.Data.dll",
       "namespace": "ifapp.Game.Data",

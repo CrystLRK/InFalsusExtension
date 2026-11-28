@@ -96,6 +96,7 @@ namespace InFalsusChartExt
         private static int _screenShadowErrors;
         internal static void ResetForChartSwitch()
         {
+            SpecialScreenRuntime.Reset();
             ClearTrackTint();
             DestroyScreenShadowResources();
             TrackRenderers.Clear();
@@ -176,11 +177,14 @@ namespace InFalsusChartExt
                 return;
             try
             {
-                if (ChartExtState.SceneControls.Count == 0 || double.IsNaN(nowMs)) return;
+                if (ChartExtState.SceneControls.Count == 0 ||
+                    double.IsNaN(nowMs))
+                    return;
                 int frame = Time.frameCount;
                 if (_lastPreparedFrame == frame) return;
                 _lastPreparedFrame = frame;
                 EnsureTimeline();
+                SceneScreenRuntime.Tick(nowMs);
                 if (double.IsNaN(_hideLastNow) ||
                     nowMs + 0.5 < _hideLastNow)
                 {
@@ -213,6 +217,7 @@ namespace InFalsusChartExt
             HiddenGroups.Clear();
             HideGroupEvents.Clear();
             TrackDisplayTimeline.Clear();
+            SceneScreenRuntime.ResetForChartSwitch();
             MeasureLineRenderers.Clear();
             MeasureLineRendererPtrs.Clear();
             MeasureLineIsFloor.Clear();
@@ -352,6 +357,7 @@ namespace InFalsusChartExt
             {
                 if (track == null || track.Pointer == IntPtr.Zero) return;
                 EnsureTimeline();
+                SpecialScreenRuntime.ObserveOwner(track);
                 if (!HasTrackDisplayEvents())
                 {
                     if (_appliedAlpha >= 0f) ClearTrackTint();
@@ -415,7 +421,8 @@ namespace InFalsusChartExt
         private static float AdvanceAlpha(
             float start, double fromMs, double toMs, int durationMs, float target)
         {
-            if (durationMs <= 0 || toMs <= fromMs) return target;
+            if (durationMs <= 0) return target;
+            if (toMs <= fromMs) return start;
             float k = (float)Math.Max(0.0, Math.Min(1.0, (toMs - fromMs) / durationMs));
             return start + (target - start) * k;
         }

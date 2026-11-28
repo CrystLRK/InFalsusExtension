@@ -12,6 +12,7 @@ namespace InFalsusChartExt
         internal double BaseSpeed;
         internal double DepthFactor;
         internal double Scale;
+        internal double BaseScale;
         internal double MaxLeadMs;
         internal double NoClipTailMs;
         internal float LaneScale;
@@ -40,8 +41,8 @@ namespace InFalsusChartExt
 
         internal double Lead(int group, uint sourceMs)
         {
-            return TimingGroupRuntime.VisualTimeMs(group, sourceMs) -
-                   TimingGroupRuntime.VisualTimeMs(group, NowMs);
+            return IndependentVisualClock.VisualTimeMs(group, sourceMs) -
+                   IndependentVisualClock.VisualTimeMs(group, NowMs);
         }
 
         internal double Distance(double leadMs)
@@ -63,6 +64,16 @@ namespace InFalsusChartExt
         {
             return LaneScale * 0.125f * (Math.Max(1, width) - 1) +
                    LaneCenter(lane);
+        }
+
+        internal float VisualYToWorld(float visualY)
+        {
+            float homeY = ReadFloat(
+                Track, NativeLayoutCatalog.Track.HomePosition + 4);
+            float restY = ReadFloat(
+                Track, NativeLayoutCatalog.Track.RestPosition + 4);
+            float span = restY - homeY;
+            return homeY + (visualY + 0.2f) / 1.2f * span;
         }
 
         internal float Alpha(double leadMs, bool noClip)
@@ -122,6 +133,7 @@ namespace InFalsusChartExt
                     NowMs = now,
                     BaseSpeed = baseSpeed,
                     DepthFactor = depthFactor,
+                    BaseScale = (baseSpeed / 3.333333334) / 1000.0,
                     Scale = (baseSpeed / 3.333333334) *
                             depthFactor / 1000.0,
                     MaxLeadMs = VisualSpawnTiming.MaxLeadMs(
@@ -302,27 +314,12 @@ namespace InFalsusChartExt
                         descriptor.VisualStartMs - visualNow;
                     double endLead =
                         descriptor.VisualEndMs - visualNow;
-                    bool active = startLead <= frame.MaxLeadMs &&
-                        (descriptor.Lifetime == VisualNoteLifetime.NoClip
-                            ? endLead >= -frame.NoClipTailMs
-                            : endLead >= 0.0);
+                    bool active = IsVisualWindowActive(descriptor.Lifetime,
+                        descriptor.EndMs, frame.NowMs, startLead, endLead,
+                        frame.MaxLeadMs, frame.NoClipTailMs);
 
                     if (!active)
                     {
-#if IFCE_DIAGNOSTICS
-                        if (descriptor.Kind == VisualNoteKind.Hold &&
-                            descriptor.Lifetime == VisualNoteLifetime.NoInput &&
-                            Instances.ContainsKey(descriptor.VisualId))
-                        {
-                            ChartExtMod.Log.Msg(
-                                "[r7-hold] destroy " +
-                                $"id={descriptor.SourceId} " +
-                                $"group={descriptor.TimingGroup} " +
-                                $"now={frame.NowMs:F1} " +
-                                $"startLead={startLead:F1} " +
-                                $"endLead={endLead:F1}");
-                        }
-#endif
                         DestroyInstance(descriptor.VisualId);
                         continue;
                     }
@@ -371,14 +368,43 @@ namespace InFalsusChartExt
             _track = IntPtr.Zero;
         }
 
+        internal static bool IsVisualWindowActive(VisualNoteLifetime lifetime,
+            uint endMs, double nowMs, double startLead, double endLead,
+            double maxLeadMs, double noClipTailMs)
+        {
+            if (!double.IsFinite(nowMs) || !double.IsFinite(startLead) ||
+                !double.IsFinite(endLead) || !double.IsFinite(maxLeadMs) ||
+                !double.IsFinite(noClipTailMs)) return false;
+            if (lifetime == VisualNoteLifetime.NoInput && nowMs > endMs + 0.5)
+                return false;
+            // Signed W describes position, not whether authored ownership has
+            // ended. In reverse travel the near endpoint may be the tail.
+            double low = Math.Min(startLead, endLead);
+            double high = Math.Max(startLead, endLead);
+            double behind = lifetime == VisualNoteLifetime.NoClip
+                ? noClipTailMs : maxLeadMs;
+            return low <= maxLeadMs && high >= -behind;
+        }
+
+        internal static float HoldTrimProgress(VisualNoteLifetime lifetime,
+            uint startMs, uint endMs, double nowMs, double startLead, double endLead)
+        {
+            if (lifetime == VisualNoteLifetime.NoClip || nowMs < startMs) return 0f;
+            double span = endLead - startLead;
+            double progress = Math.Abs(span) > 1e-6
+                ? -startLead / span
+                : endMs > startMs ? (nowMs - startMs) / (endMs - startMs) : 1.0;
+            return (float)Math.Clamp(progress, 0.0, 1.0);
+        }
+
         private static void CacheVisualTimes(
             VisualNoteDescriptor descriptor)
         {
             descriptor.VisualStartMs =
-                TimingGroupRuntime.VisualTimeMs(
+                IndependentVisualClock.VisualTimeMs(
                     descriptor.TimingGroup, descriptor.StartMs);
             descriptor.VisualEndMs =
-                TimingGroupRuntime.VisualTimeMs(
+                IndependentVisualClock.VisualTimeMs(
                     descriptor.TimingGroup, descriptor.EndMs);
             descriptor.VisualTimingGeneration =
                 ChartExtState.CompileGeneration;
@@ -389,7 +415,7 @@ namespace InFalsusChartExt
         {
             if (VisualNowCache.TryGetValue(group, out double value))
                 return value;
-            value = TimingGroupRuntime.VisualTimeMs(group, nowMs);
+            value = IndependentVisualClock.VisualTimeMs(group, nowMs);
             VisualNowCache[group] = value;
             return value;
         }

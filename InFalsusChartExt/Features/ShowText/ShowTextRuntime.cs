@@ -48,9 +48,17 @@ namespace InFalsusChartExt
             public float Rot;
             public float Stagger;
             public float Pop = 1f;
+
+            internal Style ForEvent(int size)
+            {
+                var copy = (Style)MemberwiseClone();
+                if (size > 0) copy.Size = size;
+                return copy;
+            }
         }
 
         private static readonly Dictionary<long, Style> Styles = new Dictionary<long, Style>();
+        private static readonly Dictionary<long, Style> EventStyles = new Dictionary<long, Style>();
         private static readonly List<(double Time, int Order, long Id)>
             Sorted = new List<(double, int, long)>();
         private static string _loadedFor;
@@ -175,11 +183,22 @@ namespace InFalsusChartExt
                 if (!names.Contains(keyFallback, StringComparer.OrdinalIgnoreCase))
                     names.Add(keyFallback);
 
-                string found = song?.Directory == null
-                    ? null
-                    : names
-                        .Select(name => Path.Combine(song.Directory, name))
-                        .FirstOrDefault(File.Exists);
+                string content = null;
+                string found;
+                if (CustomPreparedBindingScope.TryGet(key, out var prepared))
+                {
+                    if (prepared.Text.Error != null)
+                    {
+                        if (prepared.Text.Path != null) throw new IOException(prepared.Text.Error);
+                        MarkIgnored(key, prepared.Text.Error);
+                        return;
+                    }
+                    found=prepared.Text.Path; content=prepared.Text.Content;
+                }
+                else
+                    found = song?.Directory == null
+                        ? null
+                        : names.Select(name => Path.Combine(song.Directory, name)).FirstOrDefault(File.Exists);
                 if (found == null)
                 {
                     MarkIgnored(
@@ -189,7 +208,7 @@ namespace InFalsusChartExt
                     return;
                 }
 
-                using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(found));
+                using JsonDocument doc = JsonDocument.Parse(content ?? File.ReadAllText(found));
                 JsonElement arr = doc.RootElement;
                 if (arr.ValueKind == JsonValueKind.Object && arr.TryGetProperty("texts", out JsonElement texts))
                     arr = texts;
@@ -243,14 +262,14 @@ namespace InFalsusChartExt
                 for (int i = 0; i < ChartExtState.ShowTextEntries.Count; i++)
                 {
                     ChartExtState.ShowTextEntry entry = ChartExtState.ShowTextEntries[i];
-                    if (entry.Size > 0 && Styles.TryGetValue(entry.Id, out Style overrideStyle))
-                        overrideStyle.Size = entry.Size;
-                    else if (!Styles.ContainsKey(entry.Id))
+                    if (!Styles.TryGetValue(entry.Id, out Style baseStyle))
+                    {
                         missingIds.Add(entry.Id);
-                    Sorted.Add((
-                        entry.TimeMs,
-                        entry.SourceOrder,
-                        entry.Id));
+                        continue;
+                    }
+                    long eventKey = Sorted.Count;
+                    EventStyles.Add(eventKey, baseStyle.ForEvent(entry.Size));
+                    Sorted.Add((entry.TimeMs, entry.SourceOrder, eventKey));
                 }
                 if (missingIds.Count > 0)
                 {
@@ -293,6 +312,7 @@ namespace InFalsusChartExt
             _fatalTitle = null;
             _fatalDetail = null;
             Styles.Clear();
+            EventStyles.Clear();
             Sorted.Clear();
             ResetFastSchedule();
             ResetFast();
@@ -418,7 +438,7 @@ namespace InFalsusChartExt
                     (double time, int sourceOrder, long id) =
                         Sorted[i];
                     _ = sourceOrder;
-                    if (!Styles.TryGetValue(id, out Style st)) continue;
+                    if (!EventStyles.TryGetValue(id, out Style st)) continue;
                     double duration = st.Duration <= 0 ? 1e12 : st.Duration;
                     double rel = nowMs - time;
                     if (rel < 0 || rel > duration) continue;
@@ -661,6 +681,7 @@ namespace InFalsusChartExt
             }
             ResetFast();
             Styles.Clear();
+            EventStyles.Clear();
             Sorted.Clear();
             ResetFastSchedule();
         }
@@ -671,6 +692,7 @@ namespace InFalsusChartExt
         {
             _ignoredFor = chartKey;
             Styles.Clear();
+            EventStyles.Clear();
             Sorted.Clear();
             ResetFastSchedule();
             try
@@ -862,7 +884,7 @@ namespace InFalsusChartExt
                 (double time, int sourceOrder, long id) =
                     Sorted[_sortedCursor++];
                 _ = sourceOrder;
-                if (!Styles.TryGetValue(id, out Style st))
+                if (!EventStyles.TryGetValue(id, out Style st))
                     continue;
                 double duration = st.Duration <= 0 ? 1e12 : st.Duration;
                 if (!Fast.TryGetValue(id, out FastEntry entry) ||
@@ -895,7 +917,7 @@ namespace InFalsusChartExt
             for (int i = 0; i < ActiveFastOrder.Count; i++)
             {
                 long id = ActiveFastOrder[i];
-                if (!Styles.TryGetValue(id, out Style st) ||
+                if (!EventStyles.TryGetValue(id, out Style st) ||
                     !Fast.TryGetValue(id, out FastEntry entry) ||
                     entry.Go == null || entry.Text == null)
                     continue;

@@ -1,5 +1,5 @@
 using System;
-using System.Runtime.InteropServices;
+using Il2CppInterop.Runtime;
 using InFalsusChartExt.CustomSong.Audio;
 #if MELONLOADER
 using Il2Cppifapp.Game;
@@ -20,8 +20,12 @@ namespace InFalsusChartExt
     /// </summary>
     internal static class GameplayStateGuard
     {
-        private const int StaticClassRva = 0x31B1248;
-        private const int StaticDataOffset = 184;
+        private const string VerifiedGameHash =
+            "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
+        private static bool _layoutChecked;
+        private static bool _layoutValid;
+        private static IntPtr _ownerJudge;
+        private static IntPtr _ownerPlayer;
         private static int _generation = -1;
         private static double _lastEndMs;
         private static double _forceStartMs;
@@ -29,10 +33,6 @@ namespace InFalsusChartExt
         private static double _audioEndMs;
         private static bool _forcing;
         private static bool _finishTimeApplied;
-        private static IntPtr _staticData;
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-        private static extern IntPtr GetModuleHandle(string name);
 
         internal static void Reset()
         {
@@ -43,13 +43,18 @@ namespace InFalsusChartExt
             _audioEndMs = 0.0;
             _forcing = false;
             _finishTimeApplied = false;
-            _staticData = IntPtr.Zero;
+            _ownerJudge = IntPtr.Zero;
+            _ownerPlayer = IntPtr.Zero;
         }
 
         internal static void Tick()
         {
             try
             {
+                ChartRuntimeFrame frame = ChartRuntimeContext.Current;
+                if (!HasValidOwner(frame, ChartExtState.ChartGeneration,
+                        ChartExtState.LastChartName) || !ValidateWriteBoundary())
+                    return;
                 if (ChartExtState.ChartGeneration != _generation)
                 {
                     _generation = ChartExtState.ChartGeneration;
@@ -58,14 +63,24 @@ namespace InFalsusChartExt
                 }
                 if (_lastEndMs <= 0.0)
                     return;
-                if (!_finishTimeApplied)
-                    _finishTimeApplied =
-                        ApplyNativeFinishTime(_audioEndMs);
                 Il2Cpp_E._VD judge = GameScene._DN;
                 if (judge is null ||
                     judge.Pointer == IntPtr.Zero)
                     return;
+                LogicalNotePlayer player = LogicalNotePlayer._Qe;
+                if (player is null || player.Pointer == IntPtr.Zero)
+                    return;
+                if (_ownerJudge != judge.Pointer || _ownerPlayer != player.Pointer)
+                {
+                    _ownerJudge = judge.Pointer;
+                    _ownerPlayer = player.Pointer;
+                    _forcing = false;
+                    _finishTimeApplied = false;
+                }
+                if (!_finishTimeApplied)
+                    _finishTimeApplied = ApplyNativeFinishTime(_audioEndMs);
                 double now = judge._c * 1000.0;
+                if (!double.IsFinite(now)) return;
                 if (now < _forceStartMs)
                     return;
                 if (now > _restoreAtMs)
@@ -99,6 +114,17 @@ namespace InFalsusChartExt
                 if (dues[i].EndMs > _lastEndMs)
                     _lastEndMs = dues[i].EndMs;
             }
+            for (int i = 0;
+                 i < ChartExtState.SceneControls.Count;
+                 i++)
+            {
+                ChartExtState.SceneControlEntry entry =
+                    ChartExtState.SceneControls[i];
+                if (entry.Mode == ChartExtState.SceneScreen &&
+                    entry.TimeMs + entry.DurationMs > _lastEndMs)
+                    _lastEndMs =
+                        entry.TimeMs + entry.DurationMs;
+            }
             if (_lastEndMs <= 0.0)
                 return;
             double audioEndMs = _lastEndMs + 3000.0;
@@ -123,37 +149,16 @@ namespace InFalsusChartExt
                 if (player is null ||
                     player.Pointer == IntPtr.Zero)
                     return false;
-                IntPtr pointer = player.Pointer;
-                double desired = Math.Max(
-                    _lastEndMs + 1000.0,
-                    audioEndMs + 1000.0);
-                double finish = BitConverter.Int64BitsToDouble(
-                    Marshal.ReadInt64(
-                        new IntPtr(pointer.ToInt64() + 0x68)));
-                if (double.IsFinite(finish) &&
-                    finish < desired)
-                {
-                    Marshal.WriteInt64(
-                        new IntPtr(pointer.ToInt64() + 0x68),
-                        BitConverter.DoubleToInt64Bits(desired));
-                }
-                double forceComplete =
-                    BitConverter.Int64BitsToDouble(
-                        Marshal.ReadInt64(
-                            new IntPtr(
-                                pointer.ToInt64() + 0x60)));
-                double forceCompleteTarget =
-                    _lastEndMs - 1000.0;
-                if (double.IsFinite(forceComplete) &&
-                    forceCompleteTarget > 0.0 &&
-                    Math.Abs(forceComplete -
-                        forceCompleteTarget) > 0.5)
-                {
-                    Marshal.WriteInt64(
-                        new IntPtr(pointer.ToInt64() + 0x60),
-                        BitConverter.DoubleToInt64Bits(
-                            forceCompleteTarget));
-                }
+                if (player.Pointer != _ownerPlayer) return false;
+                double desired = Math.Max(_lastEndMs + 1000.0, audioEndMs + 1000.0);
+                double finish = player._Xe;
+                if (double.IsFinite(finish) && finish < desired)
+                    player._Xe = desired;
+                double forceComplete = player._xe;
+                double target = _lastEndMs - 1000.0;
+                if (double.IsFinite(forceComplete) && target > 0.0 &&
+                    Math.Abs(forceComplete - target) > 0.5)
+                    player._xe = target;
             }
             catch
             {
@@ -162,31 +167,40 @@ namespace InFalsusChartExt
             return true;
         }
 
+        internal static bool HasValidOwner(ChartRuntimeFrame frame,
+            int generation, string chartKey)
+        {
+            return frame != null && frame.IsExtension &&
+                frame.Generation == generation &&
+                string.Equals(frame.ChartKey, chartKey, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool ValidateWriteBoundary()
+        {
+            GameBuildProfile profile = BuildProfile.Current;
+            if (profile.Abi == null || !profile.CoreAbiValidated ||
+                !profile.Supports(NativeCapability.NativeRead | NativeCapability.AudioOffset) ||
+                !string.Equals(profile.GameAssemblyHash, VerifiedGameHash,
+                    StringComparison.OrdinalIgnoreCase)) return false;
+            if (_layoutChecked) return _layoutValid;
+            _layoutChecked = true;
+            IntPtr player = Il2CppClassPointerStore<LogicalNotePlayer>.NativeClassPtr;
+            IntPtr judge = Il2CppClassPointerStore<Il2Cpp_E._VD>.NativeClassPtr;
+            _layoutValid = player != IntPtr.Zero && judge != IntPtr.Zero &&
+                InteropUtil.FieldOffset(player, "_xe") == 0x60 &&
+                InteropUtil.FieldOffset(player, "_Xe") == 0x68 &&
+                InteropUtil.FieldOffset(judge, "_nEA") == 0 &&
+                InteropUtil.FieldOffset(judge, "_NEA") == 1;
+            return _layoutValid;
+        }
+
         private static void WriteState(byte value)
         {
-            if (_staticData == IntPtr.Zero)
-            {
-                IntPtr module = GetModuleHandle(
-                    "GameAssembly.dll");
-                if (module == IntPtr.Zero)
-                    return;
-                IntPtr klass = Marshal.ReadIntPtr(
-                    new IntPtr(
-                        module.ToInt64() +
-                        StaticClassRva));
-                if (klass == IntPtr.Zero)
-                    return;
-                _staticData = Marshal.ReadIntPtr(
-                    new IntPtr(
-                        klass.ToInt64() +
-                        StaticDataOffset));
-            }
-            if (_staticData == IntPtr.Zero)
-                return;
-            Marshal.WriteByte(_staticData, value);
-            Marshal.WriteByte(
-                new IntPtr(_staticData.ToInt64() + 1),
-                value);
+            // Called only inside the authenticated, same-generation tail path.
+            // The generated field accessors resolve static storage through the
+            // current metadata; no image RVA or IL2CPP class-header offset.
+            Il2Cpp_E._VD._nEA = (Il2Cpp_E._VD._WD)value;
+            Il2Cpp_E._VD._NEA = (Il2Cpp_E._VD._WD)value;
         }
     }
 }

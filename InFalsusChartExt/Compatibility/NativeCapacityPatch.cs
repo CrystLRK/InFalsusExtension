@@ -66,7 +66,7 @@ namespace InFalsusChartExt
             internal int NewValue { get; }
         }
 
-        private readonly struct PatchTarget
+        private sealed class PatchTarget
         {
             internal PatchTarget(
                 IntPtr method,
@@ -78,6 +78,8 @@ namespace InFalsusChartExt
 
             internal IntPtr Method { get; }
             internal ImmediateSite Site { get; }
+            internal bool Touched;
+            internal uint OriginalProtection;
         }
 
         [DllImport("kernel32.dll", SetLastError = true)]
@@ -197,12 +199,13 @@ namespace InFalsusChartExt
                 int written = 0;
                 try
                 {
-                    for (; written < targets.Count; written++)
+                    while (written < targets.Count)
                     {
-                        if (WriteImmediate(targets[written]))
+                        PatchTarget current = targets[written++];
+                        if (WriteImmediate(current))
                             continue;
                         throw new InvalidOperationException(
-                            targets[written].Site.Name +
+                            current.Site.Name +
                             ": write failed");
                     }
                     for (int i = 0; i < targets.Count; i++)
@@ -217,10 +220,10 @@ namespace InFalsusChartExt
                 }
                 catch (Exception exception)
                 {
-                    Rollback(targets, written);
-                    Abort(
-                        "capacity transaction failed and was rolled " +
-                        "back: " + exception.Message);
+                    bool restored = Rollback(targets, written);
+                    Abort("capacity transaction failed; " +
+                        (restored ? "rollback verified: " : "rollback INCOMPLETE: ") +
+                        exception.Message);
                     return;
                 }
 
@@ -445,6 +448,8 @@ namespace InFalsusChartExt
                         $"err={Marshal.GetLastWin32Error()}");
                     return false;
                 }
+                target.OriginalProtection = oldProtect;
+                target.Touched = true;
                 Marshal.WriteInt32(
                     immediate, target.Site.NewValue);
                 bool flushed = FlushInstructionCache(
@@ -453,35 +458,8 @@ namespace InFalsusChartExt
                     immediate, new UIntPtr(4), oldProtect, out _);
                 if (!flushed || !restored)
                 {
-                    try
-                    {
-                        if (VirtualProtect(
-                                immediate,
-                                new UIntPtr(4),
-                                PageExecuteReadWrite,
-                                out uint retryProtection))
-                        {
-                            Marshal.WriteInt32(
-                                immediate,
-                                target.Site.OldValue);
-                            FlushInstructionCache(
-                                GetCurrentProcess(),
-                                immediate,
-                                new UIntPtr(4));
-                            VirtualProtect(
-                                immediate,
-                                new UIntPtr(4),
-                                retryProtection,
-                                out _);
-                        }
-                    }
-                    catch
-                    {
-                    }
-                    Warn(
-                        $"{target.Site.Name}: flush={flushed}, " +
-                        $"protectionRestore={restored}");
-                    return false;
+                    Warn($"{target.Site.Name}: flush={flushed}, protectionRestore={restored}");
+                    return false; // Outer transaction includes this touched site.
                 }
                 return true;
             }
@@ -501,44 +479,44 @@ namespace InFalsusChartExt
             => Marshal.ReadInt32(
                 ReadImmediateAddress(target));
 
-        private static void Rollback(
-            List<PatchTarget> targets,
-            int written)
+        private static bool Rollback(List<PatchTarget> targets, int attempted)
         {
-            for (int i = Math.Min(written, targets.Count) - 1;
-                 i >= 0;
-                 i--)
+            bool complete = true;
+            for (int i = Math.Min(attempted, targets.Count) - 1; i >= 0; i--)
             {
                 PatchTarget target = targets[i];
+                if (!target.Touched) continue;
                 try
                 {
-                    IntPtr immediate =
-                        ReadImmediateAddress(target);
-                    if (!VirtualProtect(
-                            immediate,
-                            new UIntPtr(4),
-                            PageExecuteReadWrite,
-                            out uint oldProtect))
-                        continue;
-                    Marshal.WriteInt32(
-                        immediate, target.Site.OldValue);
-                    FlushInstructionCache(
-                        GetCurrentProcess(),
-                        immediate,
-                        new UIntPtr(4));
-                    if (!VirtualProtect(
-                        immediate,
-                        new UIntPtr(4),
-                        oldProtect,
-                        out _))
+                    IntPtr immediate = ReadImmediateAddress(target);
+                    if (!VirtualProtect(immediate, new UIntPtr(4),
+                            PageExecuteReadWrite, out _))
                     {
-                        Warn(
-                            $"{target.Site.Name}: rollback " +
-                            "protection restore failed");
+                        complete = false;
+                        Warn($"{target.Site.Name}: rollback write protection failed");
+                        continue;
                     }
+                    Marshal.WriteInt32(immediate, target.Site.OldValue);
+                    bool flushed = FlushInstructionCache(GetCurrentProcess(),
+                        immediate, new UIntPtr(4));
+                    bool restored = VirtualProtect(immediate, new UIntPtr(4),
+                        target.OriginalProtection, out _);
+                    bool valueRestored = ReadImmediate(target) == target.Site.OldValue;
+                    if (!flushed || !restored || !valueRestored)
+                    {
+                        complete = false;
+                        Warn($"{target.Site.Name}: rollback incomplete; " +
+                            $"flush={flushed}, protection={restored}, value={valueRestored}");
+                    }
+                    else target.Touched = false;
                 }
-                catch { }
+                catch (Exception error)
+                {
+                    complete = false;
+                    Warn($"{target.Site.Name}: rollback failed: {error.Message}");
+                }
             }
+            return complete;
         }
 
         private static void Log(string message)

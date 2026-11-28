@@ -32,7 +32,6 @@ namespace InFalsusChartExt
         internal static void Tick(
             Il2Cppifapp.Game.Scenes.Game.Track track)
         {
-            long profileStart = FrameProfiler.Begin(out long profileAlloc);
             if (!BuildProfile.Supports(NativeCapability.SkyBlock))
                 return;
             try
@@ -124,12 +123,6 @@ namespace InFalsusChartExt
             catch (Exception e)
             {
                 LogError("tick", e);
-            }
-            finally
-            {
-                FrameProfiler.End(
-                    FrameProfiler.SkyGlow,
-                    profileStart, profileAlloc);
             }
         }
 

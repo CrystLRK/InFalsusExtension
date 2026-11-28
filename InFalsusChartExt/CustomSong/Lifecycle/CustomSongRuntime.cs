@@ -128,9 +128,22 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
         private static readonly object Gate = new object();
         private static InstalledCustomLibrary _installed;
         private static CustomLibraryPlan _plan;
-        private static CustomChartPayloadSource _payloads;
         private static bool _scanCompleted;
         private static string _scanReport;
+        private static CustomStartupValidationJob _startup;
+        private static ValidatedCustomLibrary _preparedLibrary;
+        private static ValidatedCustomLibrary _validated;
+        private static bool _startupFailed;
+        internal static long ValidatedGeneration => _validated?.Generation ?? 0;
+        internal static bool StartupFailed => _startupFailed;
+        internal static bool TryGetValidatedChart(CustomChartPlan chart, out ValidatedCustomChartBlueprint blueprint)
+        {
+            blueprint=null;
+            return chart!=null && _installed!=null && _validated!=null &&
+                ReferenceEquals(_installed.Plan,_validated.Plan) &&
+                _installed.TryGetChartByLogicalKey(chart.LogicalChartKey,out var current) &&
+                ReferenceEquals(current,chart) && _validated.TryGet(chart.LogicalChartKey,out blueprint);
+        }
 
         internal static bool IsInstalled =>
             _installed is not null;
@@ -154,28 +167,32 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
         {
             lock (Gate)
             {
-                if (_scanCompleted)
+                if (_scanCompleted || _startupFailed)
                     return _plan;
-                _scanCompleted = true;
-                LegacyConfigMigrator.EnsureMigrated(
-                    out string migrationReport);
-                if (!string.IsNullOrWhiteSpace(migrationReport))
+                if (!StartupLoadingScreen.MigrationCompleted) return null;
+                if (_startup==null)
                 {
-                    ChartExtMod.Log.Msg(
-                        "[CustomSong] migration report:\n" +
-                        migrationReport);
+                    if(!CustomSongLaunchRoutes.IsReady)
+                        throw new InvalidOperationException("Validated custom launch routes are unavailable; refusing library publication");
+                    StartupLoadingScreen.SetStatus("CHECKING CUSTOM CHARTS...");
+                    var policy=new CustomCompilePolicy(SkyBlockPolicy.OverlapHitPadding,
+                        SkyBlockPolicy.MergeAcrossAuthoredGroups,SkyBlockPolicy.EnableSharedBranchJudgement);
+                    _startup=new CustomStartupValidationJob(CustomSongPaths.ChartsRoot,policy);
+                    return null;
                 }
-                StartupLoadingScreen.SetStatus(
-                    "SCANNING CHART LIBRARY...");
-                _plan =
-                    CustomLibraryDiscovery.Scan(out _scanReport);
-                StartupLoadingScreen.SetStatus(
-                    "PREPARING SONG DATA...");
-                ChartExtMod.Log.Msg(
-                    string.IsNullOrWhiteSpace(_scanReport)
-                        ? "[CustomSong] no custom packs discovered"
-                        : "[CustomSong] discovery:\n" + _scanReport);
-                return _plan;
+                if(!_startup.IsCompleted) return null;
+                try
+                {
+                    _preparedLibrary=_startup.GetCompleted();
+                    _plan=_preparedLibrary.Plan;
+                    _scanCompleted=true;
+                    _scanReport=string.Join(Environment.NewLine,_preparedLibrary.Diagnostics);
+                    StartupLoadingScreen.SetValidationSummary(_preparedLibrary.Checked,_preparedLibrary.Rejected);
+                    StartupLoadingScreen.SetStatus("PREPARING SONG DATA...");
+                    ChartExtMod.Log.Msg($"[CustomSong] startup validation generation={_preparedLibrary.Generation}, checked={_preparedLibrary.Checked}, rejected={_preparedLibrary.Rejected}, cache={_preparedLibrary.AccountedBytes}\n"+_scanReport);
+                    return _plan;
+                }
+                finally { _startup.Dispose(); _startup=null; }
             }
         }
 
@@ -183,11 +200,13 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
         {
             lock (Gate)
             {
-                _payloads?.Dispose();
-                _payloads = new CustomChartPayloadSource();
+                if(_preparedLibrary==null || !ReferenceEquals(plan,_preparedLibrary.Plan) || !CustomSongLaunchRoutes.IsReady)
+                    throw new InvalidOperationException("Custom library publication is not the validated generation");
+                var installed=new InstalledCustomLibrary(plan);
                 _plan = plan;
-                _installed = new InstalledCustomLibrary(plan);
-                StartupLoadingScreen.SetStatus("READY");
+                _validated=_preparedLibrary;
+                _installed = installed;
+                StartupLoadingScreen.ShowLibraryReadyStatus();
             }
         }
 
@@ -270,16 +289,15 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
         internal static CustomChartPayload GetPayload(
             CustomChartPlan chart)
         {
-            if (_payloads is null)
-                throw new InvalidOperationException(
-                    "CustomSong runtime has not been installed.");
-            return _payloads.GetOrLoad(chart);
+            throw new InvalidOperationException("Legacy custom Span payload access has been retired; use the validated launch request.");
         }
 
         internal static void Tick()
         {
+            _startup?.Tick();
+            CustomSongLaunchRoutes.Tick();
             SongLibraryInstaller.Tick();
-            if (_installed is not null)
+            if (_installed is not null && _installed.Plan.Packs.Count>0)
             {
                 CustomScoreRuntime.Tick();
                 CustomSongAudioController.Tick();
@@ -303,8 +321,8 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
         {
             lock (Gate)
             {
-                _payloads?.Dispose();
-                _payloads = null;
+                _startup?.Dispose(); _startup=null;
+                _validated=null; _preparedLibrary=null; _startupFailed=false;
                 _installed = null;
                 _plan = null;
                 CustomSongAudioController.Reset();
@@ -315,6 +333,22 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
                 _scanCompleted = false;
                 _scanReport = null;
                 SongSelectionState.Reset();
+            }
+        }
+        internal static void MarkStartupFailed(Exception error)
+        {
+            lock(Gate)
+            {
+                if(_startupFailed) return;
+                _startupFailed=true;
+                _startup?.Dispose(); _startup=null;
+                _plan=null; _preparedLibrary=null;
+                _installed=null; _validated=null;
+                SongLibraryInstaller.ResetInstalledSongInfo();
+                JacketMaterialService.Dispose(); PackAssetInstaller.Dispose();
+                CustomScoreRuntime.Reset(); CustomSongAudioController.Reset();
+                StartupLoadingScreen.SetLibraryFailureSummary();
+                ChartExtMod.Log.Error("[CustomSong] startup checking/publication unavailable; original library retained: "+error);
             }
         }
     }

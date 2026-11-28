@@ -53,12 +53,13 @@ namespace InFalsusChartExt.CustomSong.Install
             SongId __0,
             ChartDifficultyFlag __1)
         {
+            SongSelectionState.Set(__0.Value, __1);
             if (!CustomSongRuntime.IsInstalled)
                 return;
-            SongSelectionState.Set(__0.Value, __1);
             SongLibraryInstaller.UpdatePreviewForSelection(
                 __0.Value,
                 SongSelectionState.DifficultySlot);
         }
+
     }
 }

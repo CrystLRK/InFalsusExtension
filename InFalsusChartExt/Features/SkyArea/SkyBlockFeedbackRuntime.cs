@@ -25,6 +25,7 @@ namespace InFalsusChartExt
         private static bool _resolutionAttempted;
         private static bool _resolutionFailedLogged;
         private static bool _managedActive;
+        private static bool _nativeActive;
         private static bool _autoplayActive;
         private static bool _busStartedByMod;
         private static int _lastStartFrame = -1;
@@ -40,6 +41,7 @@ namespace InFalsusChartExt
             bool nativeActive)
         {
             _managedActive = independentActive;
+            _nativeActive = nativeActive;
             UpdateHoldBus();
         }
 
@@ -76,8 +78,30 @@ namespace InFalsusChartExt
             }
             // Only the owner that started the bus may stop it. Native-only
             // ownership is left untouched.
-            if (_busStartedByMod && Dispatch(HoldEventType, false))
+            if (ShouldStopOwnedBus(_managedActive, _autoplayActive,
+                    _nativeActive, _busStartedByMod) &&
+                Dispatch(HoldEventType, false))
                 _busStartedByMod = false;
+        }
+
+        internal static bool IsNativeHoldObservation(double warning,
+            double penalty, bool covered, bool fullRecordAuto)
+        {
+            // Full record Auto supplies its own current authored-span owner.
+            // Its PinSkyBar warning/penalty are synthetic and cannot retain a
+            // voice after that owner ends. Ground-only and Engine do not pin.
+            return !fullRecordAuto && double.IsFinite(warning) &&
+                double.IsFinite(penalty) && warning > 0.0 &&
+                penalty <= 0.0 && covered;
+        }
+
+        internal static bool ShouldStopOwnedBus(bool managedActive,
+            bool autoplayActive, bool nativeActive, bool startedByMod)
+        {
+            // Native observation is a veto, never permission to start a bus.
+            // Auto can pin the same bar fields, so native=true alone must not
+            // create a new voice or claim native ownership as our own.
+            return startedByMod && !managedActive && !autoplayActive && !nativeActive;
         }
 
         private static bool TryGetHoldBusRunning(out bool running)
@@ -100,10 +124,11 @@ namespace InFalsusChartExt
 
         internal static void ResetForChartSwitch()
         {
-            if (_busStartedByMod)
+            if (_busStartedByMod && !_nativeActive)
                 Dispatch(HoldEventType, false);
             _errors = 0;
             _managedActive = false;
+            _nativeActive = false;
             _autoplayActive = false;
             _busStartedByMod = false;
             _lastStartFrame = -1;

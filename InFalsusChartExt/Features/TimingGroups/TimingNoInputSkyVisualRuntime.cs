@@ -71,6 +71,7 @@ namespace InFalsusChartExt
             public bool IsHead;
             public bool IsFirst = true;
             public bool IsLast = true;
+            public bool NegativeSpan;
             public Vector2 PreviousRange = new Vector2(0f, 1f);
             public Vector2 NextRange = new Vector2(0f, 1f);
             public readonly List<Vector2> PreviousRanges =
@@ -88,11 +89,62 @@ namespace InFalsusChartExt
             new List<RangeInfo>();
         private static readonly List<RangeInfo> ActiveRanges =
             new List<RangeInfo>();
+        private static readonly List<RangeInfo> NegativeRanges =
+            new List<RangeInfo>();
+        // Each immutable index belongs to one W_g time domain. Querying by
+        // interval, rather than advancing a cursor, also supports time reversal.
+        private sealed class GroupRangeIndex
+        {
+            internal readonly int Group;
+            private readonly RangeInfo[] _items;
+            private readonly double[] _maxEnds;
+
+            internal GroupRangeIndex(int group, List<RangeInfo> items)
+            {
+                Group = group;
+                // BuildRanges supplies the existing sorted order.
+                _items = items.ToArray();
+                _maxEnds = new double[_items.Length];
+                BuildMaxEnds(0, _items.Length);
+            }
+
+            private double BuildMaxEnds(int first, int end)
+            {
+                if (first >= end) return double.NegativeInfinity;
+                int mid = first + (end - first) / 2;
+                double left = BuildMaxEnds(first, mid);
+                double right = BuildMaxEnds(mid + 1, end);
+                return _maxEnds[mid] = Math.Max(
+                    _items[mid].VisualEndMs, Math.Max(left, right));
+            }
+
+            internal void Query(
+                double lower, double upper, List<RangeInfo> result)
+            {
+                QueryNode(0, _items.Length, lower, upper, result);
+            }
+
+            private void QueryNode(
+                int first, int end, double lower, double upper,
+                List<RangeInfo> result)
+            {
+                if (first >= end) return;
+                int mid = first + (end - first) / 2;
+                if (_maxEnds[mid] < lower ||
+                    _items[first].VisualStartMs > upper) return;
+                QueryNode(first, mid, lower, upper, result);
+                RangeInfo item = _items[mid];
+                if (item.VisualStartMs > upper) return;
+                if (item.VisualEndMs >= lower) result.Add(item);
+                QueryNode(mid + 1, end, lower, upper, result);
+            }
+        }
+
+        private static readonly List<GroupRangeIndex> GroupRanges =
+            new List<GroupRangeIndex>();
         private static readonly List<long> DeadIds = new List<long>();
         private static int _generation = -1;
         private static int _errors;
-        private static int _rangeCursor;
-        private static double _lastRangeNow = double.NaN;
         private const double RangeWindowMarginMs = 15000.0;
 
         internal static unsafe void Tick(
@@ -118,31 +170,7 @@ namespace InFalsusChartExt
                     return;
 
                 int frame = Time.frameCount;
-                double addUntil =
-                    now + maxLeadMs + RangeWindowMarginMs;
-                double keepFrom =
-                    now - noClipTailMs - RangeWindowMarginMs;
-                if (double.IsNaN(_lastRangeNow) ||
-                    now + 2000.0 < _lastRangeNow ||
-                    now > _lastRangeNow + 5000.0)
-                {
-                    _rangeCursor = 0;
-                    ActiveRanges.Clear();
-                }
-                while (_rangeCursor < OrderedRanges.Count &&
-                       OrderedRanges[_rangeCursor].VisualStartMs <= addUntil)
-                {
-                    RangeInfo candidate = OrderedRanges[_rangeCursor++];
-                    if (candidate.VisualEndMs >= keepFrom)
-                        ActiveRanges.Add(candidate);
-                }
-                for (int i = ActiveRanges.Count - 1; i >= 0; i--)
-                {
-                    if (ActiveRanges[i].VisualEndMs >= keepFrom) continue;
-                    ActiveRanges[i] = ActiveRanges[ActiveRanges.Count - 1];
-                    ActiveRanges.RemoveAt(ActiveRanges.Count - 1);
-                }
-                _lastRangeNow = now;
+                CollectActiveRanges(now, maxLeadMs, noClipTailMs);
 
                 for (int i = 0; i < ActiveRanges.Count; i++)
                 {
@@ -235,6 +263,25 @@ namespace InFalsusChartExt
             }
         }
 
+        private static void CollectActiveRanges(
+            double now, double maxLeadMs, double noClipTailMs)
+        {
+            ActiveRanges.Clear();
+            for (int i = 0; i < GroupRanges.Count; i++)
+            {
+                GroupRangeIndex index = GroupRanges[i];
+                double visualNow = IndependentVisualClock.VisualTimeMs(index.Group, now);
+                index.Query(
+                    visualNow - noClipTailMs - RangeWindowMarginMs,
+                    visualNow + maxLeadMs + RangeWindowMarginMs,
+                    ActiveRanges);
+            }
+            // Negative spans retain their existing final visibility path and
+            // are excluded from the indexes, so no linear Contains is needed.
+            for (int i = 0; i < NegativeRanges.Count; i++)
+                ActiveRanges.Add(NegativeRanges[i]);
+        }
+
         internal static bool TryGetGroupMotion(
             int timingGroup,
             double nowMs,
@@ -244,34 +291,25 @@ namespace InFalsusChartExt
             out double durationMs,
             out double progress)
         {
-            double visualNow = TimingGroupRuntime.VisualTimeMs(
-                timingGroup, nowMs);
-            double visualStart = TimingGroupRuntime.VisualTimeMs(
-                timingGroup, startMs);
-            double visualEnd = TimingGroupRuntime.VisualTimeMs(
-                timingGroup, endMs);
             leadMs = 0.0;
             durationMs = 0.0;
             progress = 0.0;
-            if (double.IsNaN(visualNow) ||
-                double.IsNaN(visualStart) ||
-                double.IsNaN(visualEnd))
+            if (!ContinuousVisualTiming.TryResolve(
+                    timingGroup, nowMs, startMs, endMs,
+                    out ContinuousVisualMotion motion))
                 return false;
             // 负速组里 W(t) 单调递减，visualEnd < visualStart；
             // 这是合法跨度，长度取负值后由 UpdateEntry 渲染到线后。
-            if (Math.Abs(visualEnd - visualStart) < 1e-9)
+            if (!motion.HasVisualSpan)
                 return false;
 
             // The scroll lead belongs entirely to this timing group.
             // UpdateEntry applies the existing display scale; global time
             // normalization here would create a one-frame position jump when
             // the main timeline changes speed.
-            leadMs = visualStart - visualNow;
-            durationMs = visualEnd - visualStart;
-            progress = Math.Max(0.0, Math.Min(
-                1.0,
-                (visualNow - visualStart) /
-                (visualEnd - visualStart)));
+            leadMs = motion.LeadMs;
+            durationMs = motion.DurationMs;
+            progress = motion.Progress;
             return true;
         }
 
@@ -290,8 +328,8 @@ namespace InFalsusChartExt
             Ranges.Clear();
             OrderedRanges.Clear();
             ActiveRanges.Clear();
-            _rangeCursor = 0;
-            _lastRangeNow = double.NaN;
+            NegativeRanges.Clear();
+            GroupRanges.Clear();
             BuildRanges();
             _generation = generation;
             return Ranges.Count > 0;
@@ -303,9 +341,9 @@ namespace InFalsusChartExt
             Ranges.Clear();
             OrderedRanges.Clear();
             ActiveRanges.Clear();
+            NegativeRanges.Clear();
+            GroupRanges.Clear();
             DeadIds.Clear();
-            _rangeCursor = 0;
-            _lastRangeNow = double.NaN;
             _generation = -1;
         }
 
@@ -313,6 +351,8 @@ namespace InFalsusChartExt
         {
             Ranges.Clear();
             OrderedRanges.Clear();
+            NegativeRanges.Clear();
+            GroupRanges.Clear();
             ChartRuntimeFrame frame = ChartRuntimeContext.Current;
             if (frame?.VisualChart == null) return;
 
@@ -345,16 +385,20 @@ namespace InFalsusChartExt
                         descriptor.EndWidth * 0.5),
                     Descriptor = descriptor,
                 };
-                info.VisualStartMs = TimingGroupRuntime.VisualTimeMs(
+                info.VisualStartMs = IndependentVisualClock.VisualTimeMs(
                     info.TimingGroup, info.StartMs);
-                info.VisualEndMs = TimingGroupRuntime.VisualTimeMs(
+                info.VisualEndMs = IndependentVisualClock.VisualTimeMs(
                     info.TimingGroup, info.EndMs);
+                info.NegativeSpan =
+                    info.VisualEndMs < info.VisualStartMs;
                 if (!double.IsFinite(info.VisualStartMs))
                     info.VisualStartMs = info.StartMs;
                 if (!double.IsFinite(info.VisualEndMs))
                     info.VisualEndMs = info.EndMs;
                 OrderedRanges.Add(info);
                 Ranges[info.Id] = info;
+                if (info.NegativeSpan)
+                    NegativeRanges.Add(info);
             }
             OrderedRanges.Sort((a, b) =>
             {
@@ -363,6 +407,18 @@ namespace InFalsusChartExt
                 c = a.VisualEndMs.CompareTo(b.VisualEndMs);
                 return c != 0 ? c : a.Id.CompareTo(b.Id);
             });
+
+            var byTimingGroup = new Dictionary<int, List<RangeInfo>>();
+            for (int i = 0; i < OrderedRanges.Count; i++)
+            {
+                RangeInfo info = OrderedRanges[i];
+                if (info.NegativeSpan) continue;
+                if (!byTimingGroup.TryGetValue(info.TimingGroup, out var group))
+                    byTimingGroup[info.TimingGroup] = group = new List<RangeInfo>();
+                group.Add(info);
+            }
+            foreach (var pair in byTimingGroup)
+                GroupRanges.Add(new GroupRangeIndex(pair.Key, pair.Value));
 
             var tailsByEndBucket = new Dictionary<long, List<int>>();
             var edges = new List<(int Earlier, int Later, float Lo,

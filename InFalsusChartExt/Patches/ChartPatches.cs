@@ -23,6 +23,10 @@ namespace InFalsusChartExt
         private static int _logged;
         private static string _lastKey;
         private static int _gabCallDepth;
+        private sealed class GabCallScope
+        {
+            internal bool Completed;
+        }
 
         [HarmonyPrepare]
         private static bool Prepare() =>
@@ -33,20 +37,21 @@ namespace InFalsusChartExt
             NativePatchTargetResolver.ResolveHarmony("chartParse");
 
         [HarmonyPrefix]
-        private static void Prefix(ref Il2CppSystem.ReadOnlySpan<byte> __0, string __1)
+        private static void Prefix(ref Il2CppSystem.ReadOnlySpan<byte> __0, string __1, out GabCallScope __state)
         {
+            __state = new GabCallScope();
             _gabCallDepth++;
             TransformSpan(ref __0, __1 ?? string.Empty, "GabPrefix");
         }
 
         [HarmonyPostfix]
-        private static void Postfix()
-            => EndGabCall();
+        private static void Postfix(GabCallScope __state)
+            => EndGabCall(__state);
 
         [HarmonyFinalizer]
-        private static Exception Finalizer(Exception __exception)
+        private static Exception Finalizer(Exception __exception, GabCallScope __state)
         {
-            EndGabCall();
+            EndGabCall(__state);
             return __exception;
         }
 
@@ -137,7 +142,12 @@ namespace InFalsusChartExt
                          containerMagic == ChartExtState.ShowTextMagic ||
                          containerMagic == ChartExtState.AudioOffsetMagic ||
                          containerMagic == ChartExtState.SceneControlMagic ||
-                         containerMagic == ChartExtState.SetColorMagic))
+                         containerMagic == ChartExtState.SetColorMagic ||
+                         containerMagic == ChartExtState.LineMagic ||
+                         containerMagic == ChartExtState.ArcMagic ||
+                         containerMagic == ChartExtState.Flick3DMagic ||
+                         containerMagic == ChartExtState.BombAreaMagic ||
+                         containerMagic == ChartExtState.TimingGroupAngleMagic))
                         markerNotes++;
                     // bomb / noinput 标记位（同一 bit）：原版 303 张谱里 type1 的 flags 恒为 0、
                     // type5 从无 0x8000，因此该位可作为"本 Mod 扩展谱面"的安全入口判据。
@@ -238,6 +248,8 @@ namespace InFalsusChartExt
                         noInputGroups.Add((long)BitConverter.Int64BitsToDouble((long)ev.Value1));
 
                 var keptNotes = new System.Collections.Generic.List<Icp1Codec.Note>(chart.Notes.Count);
+                var bombAreaSourceTargets =
+                    new HashSet<long>();
                 int noteSourceOrder = 0;
                 foreach (Icp1Codec.Note note in chart.Notes)
                 {
@@ -256,7 +268,8 @@ namespace InFalsusChartExt
                     if (note.Type == 3 && containerMagic == ChartExtState.SceneControlMagic)
                     {
                         int mode = (int)(note.Flags & 0xFF);
-                        ChartExtState.SceneControls.Add(new ChartExtState.SceneControlEntry
+                        ChartExtState.SceneControlEntry scene =
+                            new ChartExtState.SceneControlEntry
                         {
                             TimeMs = (int)note.StartMs,
                             Mode = mode,
@@ -264,7 +277,28 @@ namespace InFalsusChartExt
                             DurationMs = mode == ChartExtState.SceneTrackDisplay ? (int)note.EndMs : 0,
                             Value = mode == ChartExtState.SceneTrackDisplay ? note.Pairs[0] : (int)note.EndMs,
                             SourceOrder = currentNoteOrder,
-                        });
+                        };
+                        if (mode == ChartExtState.SceneScreen)
+                        {
+                            ulong packed = (ulong)note.Group;
+                            scene.ScreenEffect =
+                                (int)(packed & 0xFFFFFFFFUL);
+                            scene.DurationMs = (int)note.EndMs;
+                            scene.ScreenStrength =
+                                ReadLineFraction(note, 0);
+                            scene.ScreenAux0 =
+                                ReadLineFraction(note, 1);
+                            scene.ScreenAux1 =
+                                ReadLineFraction(note, 2);
+                            scene.ScreenAux2 =
+                                ReadLineFraction(note, 3);
+                            if (scene.ScreenEffect >= 1000)
+                                scene.ScreenOperation = (int)(packed >> 32);
+                            else
+                                scene.ScreenAux3 =
+                                    (float)((long)(packed >> 32)) / 1000000f;
+                        }
+                        ChartExtState.SceneControls.Add(scene);
                         continue;
                     }
 
@@ -276,8 +310,129 @@ namespace InFalsusChartExt
                             SkyGroupId = (long)((ulong)note.Group & 0xFFFFFFFF),
                             Rgba = note.EndMs,
                             EdgeGlow = note.Pairs.Length > 0 && note.Pairs[0] != 0,
+                            Mode = (int)(note.Flags & 0xFF),
                             SourceOrder = currentNoteOrder,
                         });
+                        continue;
+                    }
+
+                    if (note.Type == 3 && containerMagic == ChartExtState.LineMagic)
+                    {
+                        ulong packedGroup = (ulong)note.Group;
+                        uint timingGroupBits =
+                            (uint)(packedGroup >> 32);
+                        int lineTimingGroup = (int)(
+                            timingGroupBits &
+                            ChartExtState.TimingGroupIdMask);
+                        bool lineNoClip =
+                            (timingGroupBits &
+                             ChartExtState.TimingGroupNoClipBit) != 0;
+                        bool lineNoInput = lineNoClip ||
+                            (timingGroupBits &
+                             ChartExtState.TimingGroupNoInputBit) != 0;
+                        ChartExtState.LineEntries.Add(
+                            new ChartExtState.LineEntry
+                            {
+                                TimeMs = (int)note.StartMs,
+                                DurationMs = (int)(
+                                    note.EndMs - note.StartMs),
+                                StartX = ReadLineFraction(note, 0),
+                                StartY = ReadLineFraction(note, 1),
+                                EndX = ReadLineFraction(note, 2),
+                                EndY = ReadLineFraction(note, 3),
+                                Ease = (int)(note.Flags & 0xFF),
+                                GroupId = (long)(
+                                    packedGroup & 0xFFFFFFFF),
+                                TimingGroup = lineTimingGroup,
+                                NoInput = lineNoInput,
+                                NoClip = lineNoClip,
+                                SourceOrder = currentNoteOrder,
+                            });
+                        continue;
+                    }
+
+                    if (note.Type == 3 && containerMagic == ChartExtState.ArcMagic)
+                    {
+                        ulong packedGroup = (ulong)note.Group;
+                        uint timingGroupBits =
+                            (uint)(packedGroup >> 32);
+                        int arcTimingGroup = (int)(
+                            timingGroupBits &
+                            ChartExtState.TimingGroupIdMask);
+                        bool arcNoClip =
+                            (timingGroupBits &
+                             ChartExtState.TimingGroupNoClipBit) != 0;
+                        bool arcNoInput = arcNoClip ||
+                            (timingGroupBits &
+                             ChartExtState.TimingGroupNoInputBit) != 0;
+                        ChartExtState.ArcEntries.Add(
+                            new ChartExtState.ArcEntry
+                            {
+                                TimeMs = (int)note.StartMs,
+                                DurationMs = (int)(
+                                    note.EndMs - note.StartMs),
+                                StartX = ReadLineFraction(note, 0),
+                                StartY = ReadLineFraction(note, 1),
+                                EndX = ReadLineFraction(note, 2),
+                                EndY = ReadLineFraction(note, 3),
+                                Ease = (int)(note.Flags & 0xFF),
+                                GroupId = (long)(
+                                    packedGroup & 0xFFFFFFFF),
+                                TimingGroup = arcTimingGroup,
+                                NoInput = arcNoInput,
+                                NoClip = arcNoClip,
+                                SourceOrder = currentNoteOrder,
+                            });
+                        continue;
+                    }
+
+                    if (note.Type == 3 && containerMagic == ChartExtState.Flick3DMagic)
+                    {
+                        ulong packedGroup = (ulong)note.Group;
+                        uint timingGroupBits =
+                            (uint)(packedGroup >> 32);
+                        int flickTimingGroup = (int)(
+                            timingGroupBits &
+                            ChartExtState.TimingGroupIdMask);
+                        bool flickNoClip =
+                            (timingGroupBits &
+                             ChartExtState.TimingGroupNoClipBit) != 0;
+                        bool flickNoInput = flickNoClip ||
+                            (timingGroupBits &
+                             ChartExtState.TimingGroupNoInputBit) != 0;
+                        ChartExtState.Flick3DEntries.Add(
+                            new ChartExtState.Flick3DEntry
+                            {
+                                TimeMs = (int)note.StartMs,
+                                Center = ReadLineFraction(note, 0),
+                                Width = ReadLineFraction(note, 1),
+                                Y = ReadLineFraction(note, 2),
+                                Direction = (int)(note.Flags & 0xFF),
+                                TimingGroup = flickTimingGroup,
+                                NoInput = flickNoInput,
+                                NoClip = flickNoClip,
+                                SourceOrder = currentNoteOrder,
+                            });
+                        continue;
+                    }
+
+                    if (note.Type == 3 &&
+                        containerMagic == ChartExtState.TimingGroupAngleMagic)
+                    {
+                        int angleGroup = (int)(uint)note.Group;
+                        ChartExtState.TimingGroupAngles[angleGroup] =
+                            new ChartExtState.TimingGroupAngle
+                            {
+                                AngleX = (int)ReadLineFraction(note, 0),
+                                AngleY = (int)ReadLineFraction(note, 1),
+                            };
+                        continue;
+                    }
+
+                    if (note.Type == 3 &&
+                        containerMagic == ChartExtState.BombAreaMagic)
+                    {
+                        bombAreaSourceTargets.Add(note.Group);
                         continue;
                     }
 
@@ -361,6 +516,11 @@ namespace InFalsusChartExt
                             entry.GroupId);
                 }
                 ChartExtState.SkyColorEvents.Sort(CompareTimeAndOrder);
+                ChartExtState.LineEntries.Sort(CompareTimeAndOrder);
+                ChartExtState.ArcEntries.Sort(CompareTimeAndOrder);
+                ChartExtState.Flick3DEntries.Sort(CompareTimeAndOrder);
+                ChartExtState.BombAreaEntries.Clear();
+                ChartExtState.BombAreaIds.Clear();
 
                 // Dropping the noinput (type 2) events leaves gaps in the event ids
                 // (e.g. 0,1,4,5,..). The runtime consumes the compiled event list by
@@ -399,6 +559,49 @@ namespace InFalsusChartExt
                     c = a.EndMs.CompareTo(b.EndMs);
                     return c != 0 ? c : a.Index.CompareTo(b.Index);
                 });
+
+                var bombAreaOldKeptIds =
+                    new HashSet<long>();
+                for (int i = 0; i < keptNotes.Count; i++)
+                {
+                    Icp1Codec.Note note = keptNotes[i];
+                    if (!bombAreaSourceTargets.Contains(note.Index))
+                        continue;
+                    if (note.Type != 5)
+                        throw new InvalidOperationException(
+                            "bombarea marker references a non-SkyArea note");
+                    // PartitionVisualNotes uses the pre-migration list
+                    // position for OldIdByNew. The note is renumbered later,
+                    // so keep `i` here; marker.Group already targets this
+                    // position in the final packed order.
+                    bombAreaOldKeptIds.Add(i);
+                }
+                if (bombAreaOldKeptIds.Count !=
+                    bombAreaSourceTargets.Count)
+                    throw new InvalidOperationException(
+                        "bombarea marker references a missing SkyArea note");
+
+                // The flag only identifies which native note owns an independent
+                // visual. Capture the pre-migration id, then remove the marker
+                // before the game consumes the payload.
+                var independentNativeVisualOldIds =
+                    new HashSet<long>();
+                for (int i = 0; i < keptNotes.Count; i++)
+                {
+                    Icp1Codec.Note note = keptNotes[i];
+                    if (note.Type == 4 &&
+                        (note.Flags & ChartExtState.Flick3DNativeFlag) != 0)
+                    {
+                        independentNativeVisualOldIds.Add((long)i);
+                        note.Flags &= ~(uint)ChartExtState.Flick3DNativeFlag;
+                    }
+                    else if (note.Type == 5 &&
+                        (note.Flags & ChartExtState.ArcNativeFlag) != 0)
+                    {
+                        independentNativeVisualOldIds.Add((long)i);
+                        note.Flags &= ~(uint)ChartExtState.ArcNativeFlag;
+                    }
+                }
                 // Do not rewrite authored SkyArea duration or group ids here.
                 // Imported chart data must retain its original geometry and
                 // grouping; compatibility belongs in an independent runtime.
@@ -518,6 +721,10 @@ namespace InFalsusChartExt
                         ChartExtState.NoteTimingGroup[i] = timingGroup;
                     if (bombIdsBeforeMigration.Contains(oldId))
                         ChartExtState.BombIds.Add(i);
+                    if (independentNativeVisualOldIds.Contains(oldId))
+                        ChartExtState.IndependentNativeVisualIds.Add(i);
+                    if (bombAreaOldKeptIds.Contains(oldId))
+                        ChartExtState.BombAreaIds.Add(i);
                 }
 
                 // L2：组时间线起点 = 组内第一个 note 的 start。
@@ -570,6 +777,13 @@ namespace InFalsusChartExt
                 for (int i = 0; i < visualNotes.Count; i++)
                     transformedIngress.VisualChart.Add(
                         visualNotes[i]);
+                transformedIngress.SkyBlocks?.ExcludeVisualMembers(
+                    ChartExtState.IndependentNativeVisualIds);
+                List<long> negativeSkyIds =
+                    AddNegativeSkyVisuals(
+                        keptNotes, transformedIngress.VisualChart);
+                transformedIngress.SkyBlocks
+                    ?.ExcludeVisualMembers(negativeSkyIds);
                 chart.Notes.Clear();
                 chart.Notes.AddRange(keptNotes);
                 chart.Events.Clear();
@@ -579,11 +793,15 @@ namespace InFalsusChartExt
                 // 说明只是入口判据误触发——保持原始字节不变，绝不重编码非本 Mod 的谱面。
                 if (ChartExtState.TrackMoves.Count == 0 && noInputGroups.Count == 0 &&
                     ChartExtState.BombIds.Count == 0 &&
+                    ChartExtState.BombAreaIds.Count == 0 &&
                     removedVisualNotes == 0 &&
                     ChartExtState.ShowTextEntries.Count == 0 && ChartExtState.NoteTimingGroup.Count == 0 &&
                     ChartExtState.GroupSpeeds.Count == 0 &&
                     !ChartExtState.HasAudioOffset && ChartExtState.SceneControls.Count == 0 &&
                     ChartExtState.SkyColorEvents.Count == 0 &&
+                    ChartExtState.LineEntries.Count == 0 &&
+                    ChartExtState.ArcEntries.Count == 0 &&
+                    ChartExtState.Flick3DEntries.Count == 0 &&
                     ChartExtState.NoInputTimingGroups.Count == 0)
                 {
                     ChartExtState.RollbackTransform(transform);
@@ -597,6 +815,9 @@ namespace InFalsusChartExt
                     return;
                 }
                 NormalizeGlobalNegativeBpm(chart);
+                double initialVisualSpeed = IndependentVisualClock.ReadInitialGlobalSpeed(chart.Events);
+                double initialLineSpeed = ChartExtState.LineEntries.Count == 0
+                    ? 1.0 : initialVisualSpeed;
                 byte[] encoded = Icp1Codec.Encode(chart, key);
                 var managed = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<byte>(encoded);
                 PinSpanArray(managed);
@@ -609,16 +830,27 @@ namespace InFalsusChartExt
                     new Il2CppSystem.ReadOnlySpan<byte>(
                     (Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<byte>)(object)managed);
                 ChartRuntimeLifecycle.DisposeForChartTransform();
+                if (negativeSkyIds != null)
+                {
+                    for (int i = 0; i < negativeSkyIds.Count; i++)
+                        NegativeSpeedVisualRuntime.RegisterIndependentSky(
+                            negativeSkyIds[i]);
+                }
                 span = replacementSpan;
                 spanReplaced = true;
                 ChartRuntimeContext.InstallPrepared(preparedRuntime);
                 preparedRuntime = null;
+                IndependentVisualClock.Configure(
+                    ChartExtState.ChartGeneration, initialVisualSpeed);
+                LineVisualRuntime.ConfigureInitialGlobalSpeed(
+                    ChartExtState.ChartGeneration, initialLineSpeed);
                 ChartExtState.CommitTransform(transform);
                 transform = null;
 
                 ChartExtMod.Log.Msg($"[ChartExt] transformed via {source}: key='{key}' {length}->{encoded.Length} bytes, " +
                                     $"(ptr {resolvedVia}) notes {chart.Notes.Count}, events {chart.Events.Count}, " +
                                     $"trackmoves {ChartExtState.TrackMoves.Count}, visual-notes {removedVisualNotes} (legacy groups {noInputGroups.Count}), " +
+                                    $"arcs {ChartExtState.ArcEntries.Count}, 3d-flicks {ChartExtState.Flick3DEntries.Count}, " +
                                     $"speed events {ChartExtState.SpeedEvents.Count}, nativeT2 {nativeT2}");
             }
             catch (Exception e)
@@ -778,6 +1010,113 @@ namespace InFalsusChartExt
                 b.TimeMs, b.SourceOrder);
 
         private static int CompareTimeAndOrder(
+            ChartExtState.LineEntry a,
+            ChartExtState.LineEntry b)
+            => CompareTimeAndOrder(
+                a.TimeMs, a.SourceOrder,
+                b.TimeMs, b.SourceOrder);
+
+        private static int CompareTimeAndOrder(
+            ChartExtState.ArcEntry a,
+            ChartExtState.ArcEntry b)
+            => CompareTimeAndOrder(
+                a.TimeMs, a.SourceOrder,
+                b.TimeMs, b.SourceOrder);
+
+        private static int CompareTimeAndOrder(
+            ChartExtState.Flick3DEntry a,
+            ChartExtState.Flick3DEntry b)
+            => CompareTimeAndOrder(
+                a.TimeMs, a.SourceOrder,
+                b.TimeMs, b.SourceOrder);
+
+        private static float ReadLineFraction(
+            Icp1Codec.Note note, int pairIndex)
+        {
+            if (!note.TryGetScaledPair(
+                    pairIndex, out int numerator, out int denominator) ||
+                denominator == 0)
+                return 0f;
+            return numerator / (float)denominator;
+        }
+
+        private static List<long> AddNegativeSkyVisuals(
+            List<Icp1Codec.Note> notes,
+            VisualChart visualChart)
+        {
+            var result = new List<long>();
+            if (visualChart == null) return result;
+            for (int i = 0; i < notes.Count; i++)
+            {
+                Icp1Codec.Note note = notes[i];
+                if (note.Type != 5) continue;
+                int group = ChartExtState.NoteTimingGroup
+                    .TryGetValue(i, out int timingGroup)
+                    ? timingGroup : 0;
+                if (!HasNegativeSpeed(
+                        group, note.StartMs, note.EndMs))
+                    continue;
+                var descriptor = VisualNoteDescriptor.FromNative(
+                    note,
+                    VisualNoteKind.SkyArea,
+                    VisualNoteLifetime.NoInput,
+                    group);
+                descriptor.VisualId =
+                    (1L << 62) |
+                    (descriptor.SourceId &
+                     0x0FFFFFFFFFFFFFFFL);
+                if (visualChart.Ids.Contains(descriptor.VisualId))
+                    continue;
+                visualChart.Add(descriptor);
+                result.Add(note.Index);
+            }
+            return result;
+        }
+
+        private static bool HasNegativeSpeed(
+            int group, double startMs, double endMs)
+        {
+            if (group == 0)
+            {
+                double mult = 1.0;
+                bool negative = false;
+                for (int i = 0; i < ChartExtState.SpeedEvents.Count; i++)
+                {
+                    ChartExtState.SpeedEvent ev =
+                        ChartExtState.SpeedEvents[i];
+                    if (ev.TimeMs <= startMs)
+                    {
+                        mult = ev.Mult;
+                        continue;
+                    }
+                    if (ev.TimeMs > endMs) break;
+                    if (mult < 0.0 || ev.Mult < 0.0)
+                        negative = true;
+                    mult = ev.Mult;
+                }
+                return negative || mult < 0.0;
+            }
+            double groupMult = 1.0;
+            bool groupNegative = false;
+            for (int i = 0; i < ChartExtState.GroupSpeeds.Count; i++)
+            {
+                ChartExtState.GroupSpeed speed =
+                    ChartExtState.GroupSpeeds[i];
+                if (speed.Group != group) continue;
+                if (speed.TimeMs <= startMs)
+                {
+                    groupMult = speed.Mult;
+                    continue;
+                }
+                if (speed.TimeMs > endMs) break;
+                if (groupMult < 0.0 || speed.Mult < 0.0)
+                    groupNegative = true;
+                groupMult = speed.Mult;
+            }
+            return groupNegative || groupMult < 0.0;
+        }
+
+        private static int CompareTimeAndOrder(
             ChartExtState.SpeedEvent a,
             ChartExtState.SpeedEvent b)
             => CompareTimeAndOrder(
@@ -821,8 +1160,10 @@ namespace InFalsusChartExt
             PinnedArrays.Clear();
         }
 
-        private static void EndGabCall()
+        private static void EndGabCall(GabCallScope scope)
         {
+            if (scope == null || scope.Completed) return;
+            scope.Completed = true;
             if (_gabCallDepth > 0)
                 _gabCallDepth--;
             if (_gabCallDepth == 0)
@@ -949,6 +1290,7 @@ namespace InFalsusChartExt
             ChartExtState.SkyAreaSlots.Clear();
             ChartExtState.GroupedSlots.Clear();
             ChartExtState.NegativeSpeedSlots.Clear();
+            ChartExtState.IndependentVisualSlots.Clear();
         }
 
         [HarmonyPostfix]
@@ -1022,6 +1364,24 @@ namespace InFalsusChartExt
                                     ChartExtState.CompileGeneration,
                             });
                         int noteType = (int)notes[i]._be;
+                        if (ChartExtState.IndependentNativeVisualIds.Contains(id) &&
+                            (noteType == 4 || noteType == 5))
+                        {
+                            ChartExtState.IndependentVisualSlots.Add(
+                                new ChartExtState.GroupSlot
+                                {
+                                    Side = side,
+                                    Position = i,
+                                    Id = id,
+                                    Group = ChartExtState.TimingGroupOf(id),
+                                    Type = noteType,
+                                    StartMs = notes[i]._Be,
+                                    EndMs = notes[i]._ce,
+                                    CompiledOwner = compiled.Pointer,
+                                    CompileGeneration =
+                                        ChartExtState.CompileGeneration,
+                                });
+                        }
                         if (noteType == 2 || noteType == 5)
                         {
                             ChartExtState.NegativeSpeedSlots.Add(

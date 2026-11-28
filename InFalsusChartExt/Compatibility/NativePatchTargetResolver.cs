@@ -48,6 +48,14 @@ namespace InFalsusChartExt
             return resolution.NativeEntry;
         }
 
+        internal static string DescribeNativeFailure(string key)
+        {
+            Resolution resolution = ResolveNativeTarget(key);
+            return resolution.Success
+                ? string.Empty
+                : resolution.Error;
+        }
+
         internal static IntPtr ResolveNativeMethod(string key)
         {
             Resolution resolution = ResolveNativeTarget(key);

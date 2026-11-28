@@ -41,6 +41,14 @@ namespace InFalsusChartExt
         private static Text _canvasStatus;
         private static bool _canvasFailed;
         private static float _visibleSince = -1f;
+        private static volatile string _validationSummary;
+        internal static bool MigrationCompleted => _migrationDone;
+        internal static void SetValidationSummary(int count,int rejected)
+        { _validationSummary=$"READY - CHECKED {count}, DISABLED {rejected}"; }
+        internal static void SetLibraryFailureSummary()
+        { _validationSummary="CUSTOM LIBRARY UNAVAILABLE - SEE LOG"; }
+        internal static void ShowLibraryReadyStatus()
+        { SetStatus(_jacketsReady ? (_validationSummary ?? "READY") : "LOADING JACKETS..."); }
 
         internal static bool Visible => !_hidden;
 
@@ -78,7 +86,7 @@ namespace InFalsusChartExt
         internal static void MarkJacketsReady()
         {
             _jacketsReady = true;
-            SetStatus("READY");
+            SetStatus(_validationSummary ?? "READY");
         }
 
         internal static void OnSceneLoaded(string sceneName)

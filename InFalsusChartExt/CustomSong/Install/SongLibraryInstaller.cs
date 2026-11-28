@@ -39,6 +39,12 @@ namespace InFalsusChartExt.CustomSong.Install
         internal static void Tick()
         {
             if (_installed || _installing) return;
+            if(CustomSongRuntime.StartupFailed)
+            {
+                _installed=true;
+                StartupLoadingScreen.MarkLibraryReady(); StartupLoadingScreen.MarkJacketsReady();
+                StartupLoadingScreen.ShowLibraryReadyStatus(); return;
+            }
             float now = Time.realtimeSinceStartup;
             if (_attemptedThisPhase && now < _nextRetryTime)
                 return;
@@ -51,16 +57,15 @@ namespace InFalsusChartExt.CustomSong.Install
                     CustomSongRuntime.ScanIfNeeded();
                 if (plan is null)
                 {
-                    ChartExtMod.Log.Warning(
-                        "[CustomSong] CustomCharts scan was unavailable.");
                     return;
                 }
                 if (plan.Packs.Count == 0)
                 {
+                    CustomSongRuntime.MarkInstalled(plan);
                     _installed = true;
                     StartupLoadingScreen.MarkLibraryReady();
                     StartupLoadingScreen.MarkJacketsReady();
-                    StartupLoadingScreen.SetStatus("READY");
+                    StartupLoadingScreen.ShowLibraryReadyStatus();
                     ChartExtMod.Log.Msg(
                         "[CustomSong] installed empty custom library.");
                     return;
@@ -87,16 +92,12 @@ namespace InFalsusChartExt.CustomSong.Install
                 }
                 _installed = true;
                 _failures = 0;
-                StartupLoadingScreen.SetStatus("READY");
+                StartupLoadingScreen.ShowLibraryReadyStatus();
             }
             catch (Exception exception)
             {
                 _failures++;
-                StartupLoadingScreen.SetStatus(
-                    "CUSTOM LIBRARY RETRY...");
-                ChartExtMod.Log.Error(
-                    "[CustomSong] library install failed; retrying: " +
-                    exception);
+                CustomSongRuntime.MarkStartupFailed(exception);
             }
         }
 
@@ -105,6 +106,7 @@ namespace InFalsusChartExt.CustomSong.Install
         {
             if (_refreshingMetadata ||
                 !CustomSongRuntime.IsInstalled ||
+                CustomSongRuntime.Installed.Plan.Packs.Count==0 ||
                 mapping is null)
                 return;
             _refreshingMetadata = true;
@@ -133,6 +135,7 @@ namespace InFalsusChartExt.CustomSong.Install
         {
             if (!CustomSongRuntime.IsInstalled || assets is null)
                 return;
+            if(CustomSongRuntime.Installed.Plan.Packs.Count==0) return;
             try
             {
                 PackAssetInstaller.Apply(
@@ -314,7 +317,7 @@ namespace InFalsusChartExt.CustomSong.Install
             {
                 songData.allSongInfo = nextSongs;
                 var jacketWatch = Stopwatch.StartNew();
-                AppendJackets(
+                JacketAliasOwnership jacketOwnership = AppendJackets(
                     songData,
                     templateSong,
                     installedSongs,
@@ -334,7 +337,7 @@ namespace InFalsusChartExt.CustomSong.Install
 
                 AssignChartTemplates(installedSongs, plan);
                 JacketMaterialService.RegisterLibrary(
-                    songData, plan);
+                    songData, plan, jacketOwnership);
                 CustomSongRuntime.MarkInstalled(plan);
                 StartupLoadingScreen.MarkLibraryReady();
                 ChartExtMod.Log.Msg(
@@ -540,7 +543,7 @@ namespace InFalsusChartExt.CustomSong.Install
             };
         }
 
-        private static void AppendJackets(
+        private static JacketAliasOwnership AppendJackets(
             SongData songData,
             SongInfo templateSong,
             IReadOnlyList<SongInfo> songs,
@@ -567,6 +570,17 @@ namespace InFalsusChartExt.CustomSong.Install
                 }
             }
 
+            var ownership = new JacketAliasOwnership(songData.Pointer);
+            var logicalIds = new HashSet<string>(
+                parserByLogicalKey.Keys, StringComparer.OrdinalIgnoreCase);
+            var parserCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (string key in parserByLogicalKey.Values)
+            {
+                string stem = System.IO.Path.GetFileNameWithoutExtension(key);
+                parserCounts.TryGetValue(stem, out int count);
+                parserCounts[stem] = count + 1;
+            }
+
             var addedChartIds = new HashSet<string>(
                 StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < charts.Length; i++)
@@ -574,6 +588,7 @@ namespace InFalsusChartExt.CustomSong.Install
 
             foreach (SongInfo song in songs)
             {
+                ownership.AddSong(song.Id.Value, selector.Length);
                 selector = Append(selector, new SongJacketEntry
                 {
                     SongId = song.Id,
@@ -603,9 +618,9 @@ namespace InFalsusChartExt.CustomSong.Install
                         string parserStem =
                             System.IO.Path.GetFileNameWithoutExtension(
                                 parserKey);
-                        if (!chartIds.Contains(
-                                parserStem,
-                                StringComparer.OrdinalIgnoreCase))
+                        if (!logicalIds.Contains(parserStem) &&
+                            parserCounts[parserStem] == 1 &&
+                            !chartIds.Contains(parserStem, StringComparer.OrdinalIgnoreCase))
                         {
                             chartIds.Add(parserStem);
                         }
@@ -613,7 +628,12 @@ namespace InFalsusChartExt.CustomSong.Install
                     foreach (string chartId in chartIds)
                     {
                         if (!addedChartIds.Add(chartId))
-                            continue;
+                        {
+                            if (string.Equals(chartId, chart.Id, StringComparison.OrdinalIgnoreCase))
+                                throw new InvalidOperationException("logical jacket alias already exists: " + chartId);
+                            continue; // Stock aliases are never registered as ours.
+                        }
+                        ownership.AddChart(chartId, chart.Id, charts.Length);
                         charts = Append(
                             charts,
                             new SongDataChartJacketEntry
@@ -629,6 +649,7 @@ namespace InFalsusChartExt.CustomSong.Install
             }
             songData.songIdJacketMaterials = selector;
             songData.chartIdJacketMaterials = charts;
+            return ownership;
         }
 
         private static string FindTemplateSongChartId(

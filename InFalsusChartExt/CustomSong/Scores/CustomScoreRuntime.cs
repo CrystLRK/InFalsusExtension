@@ -152,9 +152,7 @@ namespace InFalsusChartExt.CustomSong.Scores
 
         internal static void CaptureFinalResult()
         {
-#if IFCE_DIAGNOSTICS
-            LogFinalResultDiagnostic();
-#endif
+            LogRecordProbe();
             if (AutoplayScoreGuard.ShouldSuppressResults)
             {
                 ChartExtMod.Log.Msg(
@@ -230,165 +228,108 @@ namespace InFalsusChartExt.CustomSong.Scores
             }
         }
 
-#if IFCE_DIAGNOSTICS
-        private static void LogFinalResultDiagnostic()
+        /// <summary>
+        /// Read-only record probe. Dumps only records that are still not
+        /// finalized or are not Shiny at results time, plus a compact summary.
+        /// </summary>
+        private static void LogRecordProbe()
         {
             try
             {
-                GameResultV4 final =
-                    Il2Cppifapp.Game.Scenes.ResultsScene._gq;
-                CustomScoreRecord record =
-                    CustomScoreNativeBridge.ToRecord(final);
-                int nativeNotes = -1;
-                int visualNotes = -1;
-                int noInput = 0;
-                int noClip = 0;
-                ChartRuntimeFrame context =
-                    InFalsusChartExt.ChartRuntimeContext.Current;
-                if (context is not null)
+                Il2Cppifapp.Game.LogicalNotePlayer player =
+                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                Il2Cpp_b._T compiled = player?._ve;
+                var records = compiled?._XC;
+                if (records == null ||
+                    records.Pointer == IntPtr.Zero)
                 {
-                    nativeNotes = context.NativeChart?.Count ?? 0;
-                    if (context.VisualChart is not null)
+                    ChartExtMod.Log.Msg(
+                        "[record-probe] unavailable");
+                    return;
+                }
+                int notes = 0;
+                int segments = 0;
+                int unjudged = 0;
+                int nonShiny = 0;
+                int logged = 0;
+                foreach (var pair in records)
+                {
+                    notes++;
+                    Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                        pair.Value;
+                    if (memory._object == null ||
+                        memory._object.Pointer == IntPtr.Zero)
+                        continue;
+                    int count = memory._length;
+                    if (count <= 0 || count > 4096)
+                        continue;
+                    IntPtr arrayObject = memory._object.Pointer;
+                    int sliceIndex = memory._index;
+                    int arrayLength = Marshal.ReadInt32(
+                        arrayObject +
+                        NativeLayoutCatalog.ArrayLengthOffset);
+                    if (sliceIndex < 0 ||
+                        sliceIndex + count > arrayLength)
+                        continue;
+                    unsafe
                     {
-                        visualNotes = context.VisualChart.Count;
-                        for (int i = 0;
-                             i < context.VisualChart.Notes.Count;
-                             i++)
+                        for (int r = 0; r < count; r++)
                         {
-                            InFalsusChartExt.VisualNoteDescriptor note =
-                                context.VisualChart.Notes[i];
-                            if (note is null) continue;
-                            if (note.Lifetime ==
-                                InFalsusChartExt.VisualNoteLifetime.NoClip)
-                                noClip++;
-                            else
-                                noInput++;
+                            segments++;
+                            byte* record = InteropUtil.RecordPointer(
+                                arrayObject, sliceIndex, r);
+                            byte judgment =
+                                *(record + InteropUtil.JudgmentOffset);
+                            byte final =
+                                *(record + InteropUtil.FinalOffset);
+                            if (final != 0 &&
+                                judgment == ChartExtState.JudgeShiny)
+                                continue;
+                            if (final == 0) unjudged++;
+                            else nonShiny++;
+                            if (logged++ >= 80) continue;
+                            double relative =
+                                BitConverter.Int64BitsToDouble(
+                                    *(long*)(record +
+                                        NativeLayoutCatalog.Record
+                                            .RelativeTime));
+                            double absolute =
+                                BitConverter.Int64BitsToDouble(
+                                    *(long*)(record +
+                                        InteropUtil.AbsoluteTimeOffset));
+                            int recordType =
+                                *(int*)(record +
+                                    InteropUtil.RecordTypeOffset);
+                            int recordState =
+                                *(int*)(record +
+                                    InteropUtil.RecordStateOffset);
+                            ChartExtMod.Log.Msg(
+                                "[record-probe] " +
+                                $"id={pair.Key} index={r}/{count} " +
+                                $"start={absolute - relative:F1} " +
+                                $"abs={absolute:F1} rel={relative:F1} " +
+                                $"type={recordType} state={recordState} " +
+                                $"judgment={judgment} final={final}");
                         }
                     }
                 }
                 ChartExtMod.Log.Msg(
-                    "[r7-score] " +
-                    $"score={record.Score} combo={record.MaxCombo} " +
-                    $"tap=[{FormatCounts(record.Tap)}] " +
-                    $"hold=[{FormatCounts(record.Hold)}] " +
-                    $"sky=[{FormatCounts(record.SkyArea)}] " +
-                    $"flick=[{FormatCounts(record.Flick)}] " +
-                    $"native={nativeNotes} visual={visualNotes} " +
-                    $"noinput={noInput} noclip={noClip}");
-                LogRecordStateDiagnostic();
+                    "[record-probe] " +
+                    $"notes={notes} segments={segments} " +
+                    $"unjudged={unjudged} nonShiny={nonShiny}");
             }
             catch (Exception exception)
             {
-                ChartExtMod.Log.Warning(
-                    "[r7-score] diagnostic failed: " +
-                    exception.Message);
-            }
-        }
-
-        private static string FormatCounts(
-            JudgementCounts counts) =>
-            $"none={counts.None},miss={counts.Miss}," +
-            $"nearEarly={counts.NearEarly}," +
-            $"nearLate={counts.NearLate}," +
-            $"perfectEarly={counts.PerfectEarly}," +
-            $"perfectLate={counts.PerfectLate}," +
-            $"shiny={counts.Shiny}";
-
-        private static void LogRecordStateDiagnostic()
-        {
-            Il2Cppifapp.Game.LogicalNotePlayer player =
-                Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-            Il2Cpp_b._T compiled = player?._ve;
-            var records = compiled?._XC;
-            if (records is null || records.Pointer == IntPtr.Zero)
-            {
-                ChartExtMod.Log.Msg(
-                    "[r7-records] unavailable");
-                return;
-            }
-
-            int notes = 0;
-            int segments = 0;
-            int none = 0;
-            int shiny = 0;
-            int anomalies = 0;
-            foreach (var pair in records)
-            {
-                notes++;
-                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
-                    pair.Value;
-                if (memory._object == null ||
-                    memory._object.Pointer == IntPtr.Zero)
-                    continue;
-                int count = memory._length;
-                if (count <= 0 || count > 4096)
-                    continue;
-                IntPtr arrayObject = memory._object.Pointer;
-                int sliceIndex = memory._index;
-                int arrayLength = Marshal.ReadInt32(
-                    arrayObject +
-                    NativeLayoutCatalog.ArrayLengthOffset);
-                if (sliceIndex < 0 ||
-                    sliceIndex + count > arrayLength)
-                    continue;
-                unsafe
+                try
                 {
-                    for (int r = 0; r < count; r++)
-                    {
-                        segments++;
-                        byte* record = InteropUtil.RecordPointer(
-                            arrayObject, sliceIndex, r);
-                        byte judgment =
-                            *(record +
-                              InteropUtil.JudgmentOffset);
-                        byte final =
-                            *(record +
-                              InteropUtil.FinalOffset);
-                        double relative =
-                            BitConverter.Int64BitsToDouble(
-                                *(long*)(record +
-                                    NativeLayoutCatalog.Record
-                                        .RelativeTime));
-                        double absolute =
-                            BitConverter.Int64BitsToDouble(
-                                *(long*)(record +
-                                    InteropUtil.AbsoluteTimeOffset));
-                        int recordType =
-                            *(int*)(record +
-                                InteropUtil.RecordTypeOffset);
-                        int recordState =
-                            *(int*)(record +
-                                InteropUtil.RecordStateOffset);
-                        ChartExtMod.Log.Msg(
-                            "[r7-record-map] " +
-                            $"id={pair.Key} index={r}/{count} " +
-                            $"start={absolute - relative:F1} " +
-                            $"abs={absolute:F1} rel={relative:F1} " +
-                            $"type={recordType} state={recordState} " +
-                            $"judgment={judgment} final={final}");
-                        if (judgment == ChartExtState.JudgeNone)
-                            none++;
-                        else if (judgment ==
-                                 ChartExtState.JudgeShiny)
-                            shiny++;
-                        else if (anomalies++ < 24)
-                        {
-                            ChartExtMod.Log.Msg(
-                                "[r7-record] " +
-                                $"id={pair.Key} index={r} " +
-                                $"relative={relative:F1} " +
-                                $"judgment={judgment}");
-                        }
-                    }
+                    ChartExtMod.Log.Warning(
+                        "[record-probe] failed: " +
+                        exception.Message);
                 }
+                catch { }
             }
-            ChartExtMod.Log.Msg(
-                "[r7-records] " +
-                $"notes={notes} segments={segments} " +
-                $"none={none} shiny={shiny} " +
-                $"anomalies={anomalies}");
         }
-#endif
+
 
         internal static void Reset()
         {
