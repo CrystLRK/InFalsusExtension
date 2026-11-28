@@ -39,10 +39,6 @@ namespace InFalsusChartExt.CustomSong.Audio
         private static bool _isPlayingUnavailable;
         [ThreadStatic]
         private static Stack<Route> _routes;
-#if IFCE_DIAGNOSTICS
-        [ThreadStatic]
-        private static Stack<FactoryDiagnostic> _diagnostics;
-#endif
         internal static void Reset()
         {
             for (int i = 0; i < Waiting.Count; i++)
@@ -63,7 +59,6 @@ namespace InFalsusChartExt.CustomSong.Audio
             ReleaseDetached();
             _sceneUnloadPending = false;
             _shutdownRequested = false;
-            RegressionDiagnostics.Reset();
         }
 
         internal static void PrepareForShutdown()
@@ -79,7 +74,6 @@ namespace InFalsusChartExt.CustomSong.Audio
             ReleaseDisposedControllerAudio();
             ReleaseSelectionOwnedIfGameplayActive();
             SynchronizeGameplayAudioPause();
-            RegressionDiagnostics.AudioTick();
             ResolveDeferred();
             for (int i = Waiting.Count - 1; i >= 0; i--)
             {
@@ -165,7 +159,6 @@ namespace InFalsusChartExt.CustomSong.Audio
                 }
             }
             _sceneUnloadPending = false;
-            RegressionDiagnostics.Reset();
         }
 
         private static void PollDetached()
@@ -230,11 +223,6 @@ namespace InFalsusChartExt.CustomSong.Audio
                 // name the native caller asked for, not by the template alias
                 // substituted below.
                 string requestedName = __0;
-#if IFCE_DIAGNOSTICS
-                _diagnostics ??= new Stack<FactoryDiagnostic>();
-                _diagnostics.Push(
-                    new FactoryDiagnostic(__0, __6));
-#endif
                 _routes ??= new Stack<Route>();
                 if (!BuildProfile.Supports(
                         NativeCapability.CustomSong))
@@ -274,17 +262,6 @@ namespace InFalsusChartExt.CustomSong.Audio
             [HarmonyPostfix]
             private static void Postfix(_Cg __result)
             {
-#if IFCE_DIAGNOSTICS
-                FactoryDiagnostic diagnostic =
-                    _diagnostics is not null &&
-                    _diagnostics.Count > 0
-                        ? _diagnostics.Pop()
-                        : null;
-                RegressionDiagnostics.AudioFactory(
-                    diagnostic?.Name,
-                    diagnostic?.Selection ?? false,
-                    __result);
-#endif
                 Route route =
                     _routes is not null && _routes.Count > 0
                         ? _routes.Pop()
@@ -299,11 +276,6 @@ namespace InFalsusChartExt.CustomSong.Audio
                         Deferred.Add(new DeferredRoute(
                             __result,
                             route.RequestedName));
-#if IFCE_DIAGNOSTICS
-                        ChartExtMod.Log.Msg(
-                            "[CustomSong] preview deferred " +
-                            $"name='{route.RequestedName}'");
-#endif
                     }
                     return;
                 }
@@ -338,11 +310,6 @@ namespace InFalsusChartExt.CustomSong.Audio
                     Deferred.RemoveAt(i);
                     SilenceTemplateChannel(
                         deferred.Controller);
-#if IFCE_DIAGNOSTICS
-                    ChartExtMod.Log.Msg(
-                        "[CustomSong] preview deferred expired " +
-                        $"name='{deferred.RequestedName}'");
-#endif
                     continue;
                 }
                 if (!CustomSongRuntime.TryGetSongForAudioName(
@@ -350,12 +317,6 @@ namespace InFalsusChartExt.CustomSong.Audio
                         out CustomSongPlan song))
                     continue;
                 Deferred.RemoveAt(i);
-#if IFCE_DIAGNOSTICS
-                ChartExtMod.Log.Msg(
-                    "[CustomSong] preview deferred resolved " +
-                    $"name='{deferred.RequestedName}' " +
-                    $"song='{song.Config.Id}'");
-#endif
                 var pending = new Pending(
                     deferred.Controller,
                     song,
@@ -622,23 +583,6 @@ namespace InFalsusChartExt.CustomSong.Audio
                     pending,
                     wasPaused,
                     resumePositionMs);
-#if IFCE_DIAGNOSTICS
-                if (pending.Selection)
-                {
-                    FmodExports.GetPaused(
-                        replacementChannel.handle,
-                        out int diagnosticPaused);
-                    FmodExports.GetPosition(
-                        replacementChannel.handle,
-                        out uint diagnosticPosition,
-                        (uint)TIMEUNIT.MS);
-                    ChartExtMod.Log.Msg(
-                        "[preview-audio] " +
-                        $"pausedIn={pausedValue} " +
-                        $"pausedNow={diagnosticPaused} " +
-                        $"positionMs={diagnosticPosition}");
-                }
-#endif
 
                 if (oldChannelHandle != IntPtr.Zero &&
                     !ShouldDeferNativeRelease())
@@ -667,12 +611,6 @@ namespace InFalsusChartExt.CustomSong.Audio
                         replacementChannel.handle,
                         false);
                 }
-                RegressionDiagnostics.AudioOwned(
-                    "replace",
-                    pending.Selection,
-                    controller.Pointer,
-                    replacement.handle,
-                    replacementChannel.handle);
 
                 ChartExtMod.Log.Msg(
                     $"[CustomSong] audio " +
@@ -1053,12 +991,6 @@ namespace InFalsusChartExt.CustomSong.Audio
                         if (currentChannel != IntPtr.Zero &&
                             currentChannel != owned.Channel)
                         {
-                            RegressionDiagnostics.AudioOwned(
-                                "adopt-channel",
-                                owned.Selection,
-                                controllerPointer,
-                                owned.Sound,
-                                currentChannel);
                             owned.Channel = currentChannel;
                         }
                         continue;
@@ -1178,12 +1110,6 @@ namespace InFalsusChartExt.CustomSong.Audio
         {
             if (ShouldDeferNativeRelease())
                 return;
-            RegressionDiagnostics.AudioOwned(
-                "release",
-                owned.Selection,
-                owned.ControllerPointer,
-                owned.Sound,
-                owned.Channel);
             try
             {
                 if (owned.Channel != IntPtr.Zero)
@@ -1247,21 +1173,6 @@ namespace InFalsusChartExt.CustomSong.Audio
             internal bool PendingCustom { get; }
         }
 
-#if IFCE_DIAGNOSTICS
-        private sealed class FactoryDiagnostic
-        {
-            internal FactoryDiagnostic(
-                string name,
-                bool selection)
-            {
-                Name = name ?? string.Empty;
-                Selection = selection;
-            }
-
-            internal string Name { get; }
-            internal bool Selection { get; }
-        }
-#endif
 
         private sealed class Pending
         {

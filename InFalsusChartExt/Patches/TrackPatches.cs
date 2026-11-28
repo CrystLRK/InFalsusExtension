@@ -75,6 +75,7 @@ namespace InFalsusChartExt
         private static Qt _offsetRot = Qt.Identity;
         private static bool _applied;
         private static int _cursor;
+        private static double _lastMoveNow = double.NaN;
         private static bool _animActive;
         private static double _animStart, _animDuration;
         private static int _animEase;
@@ -125,12 +126,34 @@ namespace InFalsusChartExt
                     _offsetRot = Qt.Identity;
                     _applied = false;
                     _cursor = 0;
+                    _lastMoveNow = double.NaN;
                     _animActive = false;
                 }
 
+                UpdateTimeline(nowMs);
+
+                Apply(track);
+            }
+            catch (Exception e)
+            {
+                if (_errorLogs < 20) { _errorLogs++; ChartExtMod.Log.Error("[ChartExt] trackmove tick failed: " + e); }
+            }
+        }
+
+        private static void UpdateTimeline(double nowMs)
+        {
+            List<ChartExtState.TrackMoveEntry> moves = ChartExtState.TrackMoves;
+            if (!double.IsNaN(_lastMoveNow) && nowMs < _lastMoveNow)
+            {
+                _cursor = 0;
+                _offsetPos = new V3();
+                _offsetRot = Qt.Identity;
+                _animActive = false;
+            }
                 while (_cursor < moves.Count && moves[_cursor].TimeMs <= nowMs)
                 {
                     ChartExtState.TrackMoveEntry move = moves[_cursor++];
+                    AdvanceAnimation(move.TimeMs);
                     // "Return to initial" is expressed by the six movement/angle parameters
                     // being all zero; the ease and duration parameters still apply, so the
                     // camera animates back smoothly instead of snapping.
@@ -164,6 +187,12 @@ namespace InFalsusChartExt
                     }
                 }
 
+            AdvanceAnimation(nowMs);
+            _lastMoveNow = nowMs;
+        }
+
+        private static void AdvanceAnimation(double nowMs)
+        {
                 if (_animActive)
                 {
                     float t = (float)Math.Clamp((nowMs - _animStart) / _animDuration, 0.0, 1.0);
@@ -172,13 +201,6 @@ namespace InFalsusChartExt
                     _offsetRot = Qt.Nlerp(_animFromRot, _animToRot, k);
                     if (t >= 1f) _animActive = false;
                 }
-
-                Apply(track);
-            }
-            catch (Exception e)
-            {
-                if (_errorLogs < 20) { _errorLogs++; ChartExtMod.Log.Error("[ChartExt] trackmove tick failed: " + e); }
-            }
         }
 
         internal static void ResetForChartSwitch()
@@ -210,6 +232,7 @@ namespace InFalsusChartExt
             _animActive = false;
             _chartPointer = IntPtr.Zero;
             _cursor = 0;
+            _lastMoveNow = double.NaN;
             _offsetPos = new V3();
             _offsetRot = Qt.Identity;
         }
@@ -330,7 +353,6 @@ namespace InFalsusChartExt
         private static void Prefix(
             Il2Cppifapp.Game.Scenes.Game.Track __instance)
         {
-            FrameProfiler.TrackBegin();
             // Track.Update renders the native notes. Hide grouped taps for
             // this render pass; the judge list prefix restores type 1 before
             // judgement. Leaving the restore at the end of the frame made the
@@ -348,27 +370,15 @@ namespace InFalsusChartExt
         [HarmonyPostfix]
         private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance)
         {
-            long postStart = FrameProfiler.Begin(out long postAlloc);
-            long sectionStart = FrameProfiler.Begin(out long sectionAlloc);
-            RegressionDiagnostics.TrackTick(__instance);
             TrackMoveRuntime.Tick(__instance);
             SceneControlRuntime.Tick(__instance);
             SkyColorRuntime.Tick(__instance);
-            FrameProfiler.End(
-                FrameProfiler.PostA1, sectionStart, sectionAlloc);
-            sectionStart = FrameProfiler.Begin(out sectionAlloc);
             BackgroundSkin.Tick();
-            FrameProfiler.End(
-                FrameProfiler.PostA2, sectionStart, sectionAlloc);
-            sectionStart = FrameProfiler.Begin(out sectionAlloc);
             TimingNoInputSkyVisualRuntime.Tick(__instance);
-            FrameProfiler.End(
-                FrameProfiler.PostA3, sectionStart, sectionAlloc);
-            sectionStart = FrameProfiler.Begin(out sectionAlloc);
+            LineVisualRuntime.Tick(__instance);
+            ArcVisualRuntime.Tick(__instance);
             VisualNoteRuntime.Tick(__instance);
-            FrameProfiler.End(
-                FrameProfiler.PostA, sectionStart, sectionAlloc);
-            sectionStart = FrameProfiler.Begin(out sectionAlloc);
+            Flick3DVisualRuntime.Tick(__instance);
             // 负速长条窗口叠在 timinggroup 的 _IA 事务之上：必须先还原
             // 我们保存的“已 warp 值”，再让 TimingGroupRuntime 还原真值。
             NegativeSpeedVisualRuntime.RestoreSkyWarp();
@@ -376,9 +386,6 @@ namespace InFalsusChartExt
             TimingGroupVisualRuntime.Tick(__instance);
             NegativeSpeedVisualRuntime.Tick(__instance);
             NegativeFlickVisualRuntime.Tick(__instance);
-            FrameProfiler.End(
-                FrameProfiler.PostB, sectionStart, sectionAlloc);
-            sectionStart = FrameProfiler.Begin(out sectionAlloc);
             ShowTextRuntime.EnsureLoaded();
             // JudgeListFilter disabled for now: the game rebuilds the judge list every
             // frame after this postfix, so the strip does not reliably precede the
@@ -387,16 +394,9 @@ namespace InFalsusChartExt
             AudioOffsetRuntime.Tick();
             HideGroupSkyColorRuntime.Tick(__instance);
             NormalSkyInternalEdgeRuntime.Tick(__instance);
-            FrameProfiler.End(
-                FrameProfiler.PostC, sectionStart, sectionAlloc);
-            sectionStart = FrameProfiler.Begin(out sectionAlloc);
             SkyBlockVisualRuntime.Tick(__instance);
             SkyBlockLineGlowRuntime.Tick(__instance);
-            FrameProfiler.End(
-                FrameProfiler.PostD, sectionStart, sectionAlloc);
-            FrameProfiler.End(
-                FrameProfiler.Post, postStart, postAlloc);
-            FrameProfiler.TrackEnd();
+            IndependentVisualTypeFlip.Apply(false);
         }
     }
 
@@ -529,8 +529,10 @@ namespace InFalsusChartExt
                 Il2Cppifapp.Game.Scenes.Game.Track track = Il2Cppifapp.Game.Scenes.Game.Track._a;
                 if (track == null || track.Pointer == IntPtr.Zero) return;
                 var spawn = track._QnA;
+                bool spawnPhase = spawn != null &&
+                    spawn.Pointer == __3.Pointer;
                 bool timingActive = TimingGroupRuntime.Active;
-                if (spawn != null && spawn.Pointer == __3.Pointer)
+                if (spawnPhase)
                 {
                     if (timingActive)
                     {
@@ -552,6 +554,7 @@ namespace InFalsusChartExt
                             false, track.Pointer);
                     }
                 }
+                IndependentVisualTypeFlip.Apply(spawnPhase);
             }
             catch
             {
@@ -596,9 +599,12 @@ namespace InFalsusChartExt
                 bool wantNegative =
                     NegativeSpeedVisualRuntime.Enabled &&
                     ChartExtState.NegativeSpeedSlots.Count > 0;
+                bool wantIndependentVisual =
+                    ChartExtState.IndependentNativeVisualIds.Count > 0;
                 if (!wantBomb && !wantTiming &&
                     !wantSceneControl && !wantSkyBlockVisual &&
-                    !wantSkyBlockJudge && !wantNegative) return;
+                    !wantSkyBlockJudge && !wantNegative &&
+                    !wantIndependentVisual) return;
                 Il2Cppifapp.Game.Scenes.Game.Track track = Il2Cppifapp.Game.Scenes.Game.Track._a;
                 if (track == null || track.Pointer == IntPtr.Zero) return;
                 var spawn = track._QnA;
@@ -620,6 +626,8 @@ namespace InFalsusChartExt
                 if (spawnPhase)
                 {
                     SceneControlRuntime.FilterSpawnList(__3);
+                    if (wantIndependentVisual)
+                        IndependentVisualSpawnFilter.Strip(__3);
                     if (wantTiming)
                     {
                         NegativeFlickVisualRuntime.EnsureChart(track);
@@ -918,6 +926,147 @@ namespace InFalsusChartExt
             catch { }
         }
 
+    }
+
+    /// <summary>
+    /// Removes only the native skin of 3D flick / judged-arc notes from the
+    /// current spawn list. The corresponding judge list and records remain
+    /// untouched, so judgement, scoring and feedback stay native.
+    /// </summary>
+    internal static class IndependentVisualSpawnFilter
+    {
+        private static int _errorLogs;
+
+        internal static void Strip(
+            Il2CppSystem.Collections.Generic.Dictionary<
+                Il2Cpp_b._CA,
+                Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
+        {
+            if (lists == null || lists.Pointer == IntPtr.Zero ||
+                ChartExtState.IndependentNativeVisualIds.Count == 0)
+                return;
+            try
+            {
+                for (int side = 0;
+                     side < NativeLayoutCatalog.SideCount;
+                     side++)
+                {
+                    var key = (Il2Cpp_b._CA)side;
+                    if (!lists.ContainsKey(key))
+                        continue;
+                    StripList(lists[key], side);
+                }
+            }
+            catch (Exception e)
+            {
+                if (_errorLogs++ < 10)
+                    ChartExtMod.Log.Error(
+                        "[ChartExt] independent visual spawn filter failed: " +
+                        e);
+            }
+        }
+
+        private static void StripList(
+            Il2Cppifapp.Game.Common.UnorderedListVal<int> list,
+            int side)
+        {
+            if (list == null || list.Pointer == IntPtr.Zero)
+                return;
+            IntPtr lp = list.Pointer;
+            IntPtr arr = Marshal.ReadIntPtr(
+                lp + NativeLayoutCatalog.Runtime.ListItems);
+            int count = Marshal.ReadInt32(
+                lp + NativeLayoutCatalog.Runtime.ListCount);
+            if (arr == IntPtr.Zero || count <= 0)
+                return;
+            int capacity = Marshal.ReadInt32(
+                arr + NativeLayoutCatalog.ArrayLengthOffset);
+            if (count > capacity)
+                return;
+            IntPtr basePtr = NativeNoteSlotTable.SlotBase(side);
+            if (basePtr == IntPtr.Zero)
+                return;
+            IntPtr data = arr + NativeLayoutCatalog.ArrayDataOffset;
+            int write = 0;
+            for (int read = 0; read < count; read++)
+            {
+                int position = Marshal.ReadInt32(
+                    data + 4 * read);
+                IntPtr note = basePtr +
+                    position * NativeLayoutCatalog.NoteStride;
+                long id = Marshal.ReadInt64(
+                    note + NativeLayoutCatalog.Note.Id);
+                if (ChartExtState.IndependentNativeVisualIds.Contains(id))
+                    continue;
+                if (write != read)
+                    Marshal.WriteInt32(
+                        data + 4 * write, position);
+                write++;
+            }
+            if (write != count)
+                Marshal.WriteInt32(
+                    lp + NativeLayoutCatalog.Runtime.ListCount,
+                    write);
+        }
+    }
+
+    /// <summary>
+    /// Temporarily changes only target native type4/type5 notes to the
+    /// non-rendering sentinel type during the spawn pass. The judge pass
+    /// restores the authored type, so native judgement remains unchanged.
+    /// </summary>
+    internal static class IndependentVisualTypeFlip
+    {
+        private static int _errors;
+
+        internal static void Apply(bool spawnPhase)
+        {
+            try
+            {
+                List<ChartExtState.GroupSlot> slots =
+                    ChartExtState.IndependentVisualSlots;
+                for (int i = 0; i < slots.Count; i++)
+                {
+                    ChartExtState.GroupSlot slot = slots[i];
+                    if (slot == null ||
+                        (slot.Type != 4 && slot.Type != 5))
+                        continue;
+                    IntPtr basePtr =
+                        NativeNoteSlotTable.SlotBase(slot.Side);
+                    if (basePtr == IntPtr.Zero)
+                        continue;
+                    IntPtr note = basePtr +
+                        slot.Position *
+                        NativeLayoutCatalog.NoteStride;
+                    long id = Marshal.ReadInt64(
+                        note + NativeLayoutCatalog.Note.Id);
+                    if (id != slot.Id)
+                        continue;
+                    int current = Marshal.ReadInt32(
+                        note + NativeLayoutCatalog.Note.Type);
+                    if (spawnPhase)
+                    {
+                        if (current == slot.Type)
+                            Marshal.WriteInt32(
+                                note + NativeLayoutCatalog.Note.Type,
+                                6);
+                    }
+                    else if (current == 6)
+                    {
+                        Marshal.WriteInt32(
+                            note + NativeLayoutCatalog.Note.Type,
+                            slot.Type);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 10)
+                    ChartExtMod.Log.Error(
+                        "[ChartExt] independent visual type flip failed: " +
+                        e);
+            }
+        }
     }
 
     /// <summary>

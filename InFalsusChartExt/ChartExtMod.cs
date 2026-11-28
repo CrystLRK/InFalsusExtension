@@ -21,7 +21,7 @@ using UnityEngine.SceneManagement;
 [assembly: MelonInfo(
     typeof(InFalsusChartExt.MelonChartExtMod),
     "InFalsus Chart Ext",
-    "0.3.0",
+    "0.4.0",
     "IFCE")]
 [assembly: MelonGame("lowiro", "infalsus")]
 #endif
@@ -46,6 +46,10 @@ namespace InFalsusChartExt
             MigrateLegacyData();
             BuildProfile.Initialize();
             CustomDifficultyUnlockPatch.Install();
+            StoryReplayNativeRoutePatch.Install();
+            StoryTransitionPlayNativePatch.Install();
+            CustomSongLaunchRoutes.Install();
+            PackScrollCapacityNativePatch.Install();
             SpecialLevelRuntime.InstallLateApply();
 
             // The capacity immediate patch must run before chart containers
@@ -139,28 +143,26 @@ namespace InFalsusChartExt
 
         internal static void Tick()
         {
-            long profileStart = FrameProfiler.Begin(out long profileAlloc);
             StartupLoadingScreen.Tick();
             ChartRuntimeLifecycle.Tick();
+            SpecialScreenRuntime.WatchLifetime();
+            StoryTransitionLaunchRuntime.Tick();
             NativeNoteSlotTable.Refresh();
             GameplayStateGuard.Tick();
             AutoplayRuntime.Tick();
             AutoplaySettingsOverlay.Tick();
-            RegressionDiagnostics.GameplayStateTick(
-                Il2Cppifapp.Game.Scenes.Game.Track._a);
-            RegressionDiagnostics.AudioTick();
             AudioOffsetRuntime.Tick();
             OptionsOverlay.Tick();
             DisplayModeRuntime.Tick();
             RunMergedSubsystem(
                 "installer", () => CustomSongRuntime.Tick());
-            FrameProfiler.End(
-                FrameProfiler.Tick, profileStart, profileAlloc);
         }
 
         internal static void OnGUI()
         {
             ShowTextRuntime.OnGUI();
+            ScreenResourceNotice.OnGUI();
+            CustomSongLaunchNotice.OnGUI();
             SpecialLevelRuntime.OnGUI();
             OptionsOverlay.OnGUI();
             AutoplayScoreGuard.OnGUI();
@@ -173,6 +175,7 @@ namespace InFalsusChartExt
             int buildIndex,
             string sceneName)
         {
+            StoryTransitionLaunchRuntime.OnSceneLoaded(sceneName);
             StartupLoadingScreen.OnSceneLoaded(sceneName);
             if (!string.IsNullOrWhiteSpace(sceneName) &&
                 sceneName.IndexOf(
@@ -189,6 +192,8 @@ namespace InFalsusChartExt
             int buildIndex,
             string sceneName)
         {
+            StoryTransitionLaunchRuntime.OnSceneUnloaded(sceneName);
+            ModPackCardCapacity.Prune();
             ChartRuntimeLifecycle.OnSceneUnloaded(
                 buildIndex, sceneName);
         }
@@ -206,7 +211,11 @@ namespace InFalsusChartExt
         internal static void Dispose()
         {
             CustomSongAudioController.PrepareForShutdown();
-            ChartRuntimeLifecycle.Dispose();
+            ChartRuntimeLifecycle.DisposeForModUnload();
+            CustomSongLaunchRoutes.Uninstall();
+            StoryTransitionPlayNativePatch.Uninstall();
+            PackScrollCapacityNativePatch.Uninstall();
+            StoryReplayNativeRoutePatch.Uninstall();
             AutoplayResultsUpdateNativePatch.Uninstall();
             CustomDifficultyUnlockPatch.Uninstall();
             try { BackgroundNativeHook.Dispose(); }
@@ -301,7 +310,7 @@ namespace InFalsusChartExt
     [BepInPlugin(
         "com.ifce.chartext",
         "InFalsus Chart Ext",
-        "0.3.0")]
+        "0.4.0")]
     [BepInProcess("infalsus.exe")]
     public sealed class BepInExChartExtPlugin : BasePlugin
     {

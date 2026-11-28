@@ -14,11 +14,21 @@ namespace InFalsusChartExt
         internal const int AudioOffsetMagic = 0x414F46;   // "AOF": chart audio-offset metadata
         internal const int SceneControlMagic = 0x53434E;  // "SCN": scenecontrol metadata
         internal const int SetColorMagic = 0x434F4C;      // "COL": sky-area color metadata
+        internal const int LineMagic = 0x4C494E;          // "LIN": decorative line metadata
+        internal const int ArcMagic = 0x415243;            // "ARC": 3D judged arc visual
+        internal const int Flick3DMagic = 0x464C33;        // "FL3": 3D flick visual
+        internal const int BombAreaMagic = 0x424D41;       // "BMA": judged bomb SkyArea
+        internal const int TimingGroupAngleMagic = 0x544741; // "TGA": group flick angle
+        internal const int ArcNativeFlag = 0x02000000;
+        internal const int Flick3DNativeFlag = 0x01000000;
         internal const uint TimingGroupNoInputBit = 0x80000000;
         internal const uint TimingGroupNoClipBit = 0x40000000;
         internal const uint TimingGroupIdMask = 0x1FFFFFFF;
         internal const int SceneTrackDisplay = 1;
         internal const int SceneHideGroup = 2;
+        internal const int SceneScreen = 3;
+        internal const int SkyColorModeSkyArea = 0;
+        internal const int SkyColorModeLine = 1;
 
         // judgement enum values (Il2Cpp_K._FH)
         internal const byte JudgeNone = 0;
@@ -114,6 +124,15 @@ namespace InFalsusChartExt
             public int GroupId;
             public int DurationMs;
             public int Value;
+            public int ScreenEffect;
+            public int ScreenOperation;
+            public float ScreenStrength;
+            public float ScreenAux0;
+            public float ScreenAux1;
+            public float ScreenAux2;
+            public float ScreenAux3;
+            public float ScreenAux4;
+            public float ScreenAux5;
             public int SourceOrder;
         }
         internal static readonly List<SceneControlEntry> SceneControls =
@@ -128,10 +147,90 @@ namespace InFalsusChartExt
             public long SkyGroupId;
             public uint Rgba;
             public bool EdgeGlow;
+            /// <summary>0 = authored SkyArea group, 1 = line() group.</summary>
+            public int Mode;
             public int SourceOrder;
         }
         internal static readonly List<SkyColorEntry> SkyColorEvents =
             new List<SkyColorEntry>();
+
+        internal sealed class LineEntry
+        {
+            public int TimeMs;
+            public int DurationMs;
+            public float StartX;
+            public float StartY;
+            public float EndX;
+            public float EndY;
+            public int Ease;
+            public long GroupId;
+            public int TimingGroup;
+            public bool NoInput;
+            public bool NoClip;
+            public int SourceOrder;
+        }
+        internal static readonly List<LineEntry> LineEntries =
+            new List<LineEntry>();
+
+        internal sealed class ArcEntry
+        {
+            public int TimeMs;
+            public int DurationMs;
+            public float StartX;
+            public float StartY;
+            public float EndX;
+            public float EndY;
+            public int Ease;
+            public long GroupId;
+            public int TimingGroup;
+            public bool NoInput;
+            public bool NoClip;
+            public int SourceOrder;
+        }
+        internal static readonly List<ArcEntry> ArcEntries =
+            new List<ArcEntry>();
+
+        internal sealed class Flick3DEntry
+        {
+            public int TimeMs;
+            public float Center;
+            public float Width;
+            public float Y;
+            public int Direction;
+            public int TimingGroup;
+            public bool NoInput;
+            public bool NoClip;
+            public int SourceOrder;
+        }
+        internal static readonly List<Flick3DEntry> Flick3DEntries =
+            new List<Flick3DEntry>();
+
+        internal sealed class BombAreaEntry
+        {
+            public long NoteId;
+            public int SourceOrder;
+        }
+        internal static readonly List<BombAreaEntry> BombAreaEntries =
+            new List<BombAreaEntry>();
+        internal static readonly HashSet<long> BombAreaIds =
+            new HashSet<long>();
+
+        internal sealed class TimingGroupAngle
+        {
+            public int AngleX;
+            public int AngleY;
+        }
+        internal static readonly Dictionary<int, TimingGroupAngle> TimingGroupAngles =
+            new Dictionary<int, TimingGroupAngle>();
+
+        /// <summary>
+        /// Native note ids whose ordinary visual must be removed from the spawn
+        /// list while judgement/record ownership remains native.
+        /// </summary>
+        internal static readonly HashSet<long> IndependentNativeVisualIds =
+            new HashSet<long>();
+        internal static readonly List<GroupSlot> IndependentVisualSlots =
+            new List<GroupSlot>();
 
         /// <summary>Compiled note id -> engine sky-area group, used by setcolor to find
         /// every currently spawned renderer belonging to the requested group.</summary>
@@ -219,6 +318,8 @@ namespace InFalsusChartExt
             internal readonly HashSet<long> BombIds = new HashSet<long>();
             internal readonly List<SideSlot> SkyAreaSlots =
                 new List<SideSlot>();
+            internal readonly List<NegativeSlot> NegativeSpeedSlots =
+                new List<NegativeSlot>();
             internal readonly List<GroupSlot> GroupedSlots =
                 new List<GroupSlot>();
             internal readonly List<ShowTextEntry> ShowTextEntries =
@@ -231,6 +332,22 @@ namespace InFalsusChartExt
                 new HashSet<int>();
             internal readonly List<SkyColorEntry> SkyColorEvents =
                 new List<SkyColorEntry>();
+            internal readonly List<LineEntry> LineEntries =
+                new List<LineEntry>();
+            internal readonly List<ArcEntry> ArcEntries =
+                new List<ArcEntry>();
+            internal readonly List<Flick3DEntry> Flick3DEntries =
+                new List<Flick3DEntry>();
+            internal readonly List<BombAreaEntry> BombAreaEntries =
+                new List<BombAreaEntry>();
+            internal readonly HashSet<long> BombAreaIds =
+                new HashSet<long>();
+            internal readonly Dictionary<int, TimingGroupAngle> TimingGroupAngles =
+                new Dictionary<int, TimingGroupAngle>();
+            internal readonly HashSet<long> IndependentNativeVisualIds =
+                new HashSet<long>();
+            internal readonly List<GroupSlot> IndependentVisualSlots =
+                new List<GroupSlot>();
             internal readonly Dictionary<long, long> SkyAreaGroupById =
                 new Dictionary<long, long>();
             internal readonly HashSet<int> NoInputTimingGroups =
@@ -324,12 +441,29 @@ namespace InFalsusChartExt
             snapshot.BombIds.UnionWith(BombIds);
             CopySideSlots(SkyAreaSlots, snapshot.SkyAreaSlots);
             CopyGroupSlots(GroupedSlots, snapshot.GroupedSlots);
+            CopyNegativeSlots(NegativeSpeedSlots, snapshot.NegativeSpeedSlots);
             CopyShowTextEntries(ShowTextEntries, snapshot.ShowTextEntries);
             CopySceneControls(SceneControls, snapshot.SceneControls);
             snapshot.HideGroupControlledTimingGroups.UnionWith(
                 HideGroupControlledTimingGroups);
             CopySkyColorEntries(
                 SkyColorEvents, snapshot.SkyColorEvents);
+            CopyLineEntries(
+                LineEntries, snapshot.LineEntries);
+            CopyArcEntries(
+                ArcEntries, snapshot.ArcEntries);
+            CopyFlick3DEntries(
+                Flick3DEntries, snapshot.Flick3DEntries);
+            CopyBombAreaEntries(
+                BombAreaEntries, snapshot.BombAreaEntries);
+            snapshot.BombAreaIds.UnionWith(BombAreaIds);
+            foreach (var pair in TimingGroupAngles)
+                snapshot.TimingGroupAngles[pair.Key] = pair.Value;
+            snapshot.IndependentNativeVisualIds.UnionWith(
+                IndependentNativeVisualIds);
+            CopyGroupSlots(
+                IndependentVisualSlots,
+                snapshot.IndependentVisualSlots);
             foreach (var pair in SkyAreaGroupById)
                 snapshot.SkyAreaGroupById[pair.Key] = pair.Value;
             snapshot.NoInputTimingGroups.UnionWith(
@@ -358,6 +492,8 @@ namespace InFalsusChartExt
             CopySideSlots(snapshot.SkyAreaSlots, SkyAreaSlots);
             GroupedSlots.Clear();
             CopyGroupSlots(snapshot.GroupedSlots, GroupedSlots);
+            NegativeSpeedSlots.Clear();
+            CopyNegativeSlots(snapshot.NegativeSpeedSlots, NegativeSpeedSlots);
             ShowTextEntries.Clear();
             CopyShowTextEntries(
                 snapshot.ShowTextEntries, ShowTextEntries);
@@ -372,6 +508,30 @@ namespace InFalsusChartExt
             SkyColorEvents.Clear();
             CopySkyColorEntries(
                 snapshot.SkyColorEvents, SkyColorEvents);
+            LineEntries.Clear();
+            CopyLineEntries(
+                snapshot.LineEntries, LineEntries);
+            ArcEntries.Clear();
+            CopyArcEntries(
+                snapshot.ArcEntries, ArcEntries);
+            Flick3DEntries.Clear();
+            CopyFlick3DEntries(
+                snapshot.Flick3DEntries, Flick3DEntries);
+            BombAreaEntries.Clear();
+            CopyBombAreaEntries(
+                snapshot.BombAreaEntries, BombAreaEntries);
+            BombAreaIds.Clear();
+            BombAreaIds.UnionWith(snapshot.BombAreaIds);
+            TimingGroupAngles.Clear();
+            foreach (var pair in snapshot.TimingGroupAngles)
+                TimingGroupAngles[pair.Key] = pair.Value;
+            IndependentNativeVisualIds.Clear();
+            IndependentNativeVisualIds.UnionWith(
+                snapshot.IndependentNativeVisualIds);
+            IndependentVisualSlots.Clear();
+            CopyGroupSlots(
+                snapshot.IndependentVisualSlots,
+                IndependentVisualSlots);
             SkyAreaGroupById.Clear();
             foreach (var pair in snapshot.SkyAreaGroupById)
                 SkyAreaGroupById[pair.Key] = pair.Value;
@@ -443,6 +603,22 @@ namespace InFalsusChartExt
             }
         }
 
+        private static void CopyNegativeSlots(
+            List<NegativeSlot> source, List<NegativeSlot> target)
+        {
+            foreach (NegativeSlot item in source)
+                target.Add(new NegativeSlot
+                {
+                    Side = item.Side,
+                    Position = item.Position,
+                    Type = item.Type,
+                    Group = item.Group,
+                    Id = item.Id,
+                    StartMs = item.StartMs,
+                    EndMs = item.EndMs,
+                });
+        }
+
         private static void CopyGroupSlots(
             List<GroupSlot> source, List<GroupSlot> target)
         {
@@ -458,6 +634,8 @@ namespace InFalsusChartExt
                     Type = item.Type,
                     CompiledOwner = item.CompiledOwner,
                     CompileGeneration = item.CompileGeneration,
+                    StartMs = item.StartMs,
+                    EndMs = item.EndMs,
                 });
             }
         }
@@ -492,6 +670,15 @@ namespace InFalsusChartExt
                     GroupId = item.GroupId,
                     DurationMs = item.DurationMs,
                     Value = item.Value,
+                    ScreenEffect = item.ScreenEffect,
+                    ScreenOperation = item.ScreenOperation,
+                    ScreenStrength = item.ScreenStrength,
+                    ScreenAux0 = item.ScreenAux0,
+                    ScreenAux1 = item.ScreenAux1,
+                    ScreenAux2 = item.ScreenAux2,
+                    ScreenAux3 = item.ScreenAux3,
+                    ScreenAux4 = item.ScreenAux4,
+                    ScreenAux5 = item.ScreenAux5,
                     SourceOrder = item.SourceOrder,
                 });
             }
@@ -510,6 +697,94 @@ namespace InFalsusChartExt
                     SkyGroupId = item.SkyGroupId,
                     Rgba = item.Rgba,
                     EdgeGlow = item.EdgeGlow,
+                    Mode = item.Mode,
+                    SourceOrder = item.SourceOrder,
+                });
+            }
+        }
+
+        private static void CopyLineEntries(
+            List<LineEntry> source,
+            List<LineEntry> target)
+        {
+            for (int i = 0; i < source.Count; i++)
+            {
+                LineEntry item = source[i];
+                target.Add(new LineEntry
+                {
+                    TimeMs = item.TimeMs,
+                    DurationMs = item.DurationMs,
+                    StartX = item.StartX,
+                    StartY = item.StartY,
+                    EndX = item.EndX,
+                    EndY = item.EndY,
+                    Ease = item.Ease,
+                    GroupId = item.GroupId,
+                    TimingGroup = item.TimingGroup,
+                    NoInput = item.NoInput,
+                    NoClip = item.NoClip,
+                    SourceOrder = item.SourceOrder,
+                });
+            }
+        }
+
+        private static void CopyArcEntries(
+            List<ArcEntry> source,
+            List<ArcEntry> target)
+        {
+            for (int i = 0; i < source.Count; i++)
+            {
+                ArcEntry item = source[i];
+                target.Add(new ArcEntry
+                {
+                    TimeMs = item.TimeMs,
+                    DurationMs = item.DurationMs,
+                    StartX = item.StartX,
+                    StartY = item.StartY,
+                    EndX = item.EndX,
+                    EndY = item.EndY,
+                    Ease = item.Ease,
+                    GroupId = item.GroupId,
+                    TimingGroup = item.TimingGroup,
+                    NoInput = item.NoInput,
+                    NoClip = item.NoClip,
+                    SourceOrder = item.SourceOrder,
+                });
+            }
+        }
+
+        private static void CopyFlick3DEntries(
+            List<Flick3DEntry> source,
+            List<Flick3DEntry> target)
+        {
+            for (int i = 0; i < source.Count; i++)
+            {
+                Flick3DEntry item = source[i];
+                target.Add(new Flick3DEntry
+                {
+                    TimeMs = item.TimeMs,
+                    Center = item.Center,
+                    Width = item.Width,
+                    Y = item.Y,
+                    Direction = item.Direction,
+                    TimingGroup = item.TimingGroup,
+                    NoInput = item.NoInput,
+                    NoClip = item.NoClip,
+                    SourceOrder = item.SourceOrder,
+                });
+            }
+        }
+
+        private static void CopyBombAreaEntries(
+            List<BombAreaEntry> source,
+            List<BombAreaEntry> target)
+        {
+            for (int i = 0; i < source.Count; i++)
+            {
+                BombAreaEntry item = source[i];
+                target.Add(new BombAreaEntry
+                {
+                    NoteId = item.NoteId,
                     SourceOrder = item.SourceOrder,
                 });
             }
@@ -589,6 +864,13 @@ namespace InFalsusChartExt
             SceneControls.Clear();
             HideGroupControlledTimingGroups.Clear();
             SkyColorEvents.Clear();
+            LineEntries.Clear();
+            ArcEntries.Clear();
+            Flick3DEntries.Clear();
+            BombAreaEntries.Clear();
+            TimingGroupAngles.Clear();
+            IndependentNativeVisualIds.Clear();
+            IndependentVisualSlots.Clear();
             SkyAreaGroupById.Clear();
             NoInputTimingGroups.Clear();
             NoClipTimingGroups.Clear();
@@ -596,6 +878,8 @@ namespace InFalsusChartExt
             GroupSpeeds.Clear();
             GroupOrigins.Clear();
             AutoplayDues.Clear();
+            BombAreaEntries.Clear();
+            BombAreaIds.Clear();
             ExpectedSkyAreaCount = 0;
         }
     }

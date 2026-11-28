@@ -45,12 +45,6 @@ namespace InFalsusChartExt
         private static int _lastSpawnFlipFrame = -1;
         private static readonly List<long> DeadEntryIds =
             new List<long>();
-#if IFCE_DIAGNOSTICS
-        private static readonly HashSet<long> DiagnosticEntries =
-            new HashSet<long>();
-        private static int _diagnosticGeneration = -1;
-        private static int _diagnosticLogs;
-#endif
 
         private readonly struct FlipTarget
         {
@@ -355,11 +349,6 @@ namespace InFalsusChartExt
                     _chartGeneration = chartGeneration;
                     DestroyEntries();
                     DestroyTemplates();
-#if IFCE_DIAGNOSTICS
-                    DiagnosticEntries.Clear();
-                    _diagnosticGeneration = chartGeneration;
-                    _diagnosticLogs = 0;
-#endif
                 }
                 EnsureTapTemplate(track);
                 if (_track != track.Pointer)
@@ -476,24 +465,6 @@ namespace InFalsusChartExt
                         e = CreateEntry(lane);
                         if (e == null) continue;
                         Entries[id] = e;
-#if IFCE_DIAGNOSTICS
-                        if (_diagnosticGeneration != chartGeneration)
-                        {
-                            DiagnosticEntries.Clear();
-                            _diagnosticGeneration = chartGeneration;
-                            _diagnosticLogs = 0;
-                        }
-                        if (_diagnosticLogs < 64 &&
-                            DiagnosticEntries.Add(id))
-                        {
-                            _diagnosticLogs++;
-                            ChartExtMod.Log.Msg(
-                                "[timing-tap] " +
-                                $"group={slot.Group} lane={lane} " +
-                                $"width={width} pose=" +
-                                $"{(lane == 0 ? "side-left" : lane == 5 ? "side-right" : "center")}");
-                        }
-#endif
                     }
                     e.EndMs = end;
                     Transform tr = e.Go.transform;

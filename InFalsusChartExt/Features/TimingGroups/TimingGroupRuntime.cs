@@ -46,11 +46,6 @@ namespace InFalsusChartExt
         private static IntPtr _visualTableBase = IntPtr.Zero;
         private static int _visualTableLength;
         private static bool _visualTableReady;
-#if IFCE_DIAGNOSTICS
-        private static readonly Dictionary<long, bool> WindowDiagnostic =
-            new Dictionary<long, bool>();
-        private static int _windowDiagnosticLogs;
-#endif
 
         private sealed class WarpSession
         {
@@ -88,6 +83,8 @@ namespace InFalsusChartExt
             private readonly List<double> _windAt = new List<double>();
             private readonly List<double> _multAfter = new List<double>();
             private readonly List<double> _runningMax = new List<double>();
+            private double[] _futurePeakTree = Array.Empty<double>();
+            private int _futurePeakLeaves;
             private bool _extendFirst;
 
             internal bool AllPositive { get; private set; } = true;
@@ -132,6 +129,17 @@ namespace InFalsusChartExt
                     running = Math.Max(running, wind);
                     _runningMax.Add(running);
                 }
+                _futurePeakLeaves = 1;
+                while (_futurePeakLeaves < _windAt.Count) _futurePeakLeaves <<= 1;
+                _futurePeakTree = new double[_futurePeakLeaves * 2];
+                Array.Fill(_futurePeakTree, double.NegativeInfinity);
+                for (int i = 0; i < _windAt.Count; i++)
+                {
+                    _futurePeakTree[_futurePeakLeaves + i] = _windAt[i];
+                }
+                for (int i = _futurePeakLeaves - 1; i > 0; i--)
+                    _futurePeakTree[i] = Math.Max(
+                        _futurePeakTree[i * 2], _futurePeakTree[i * 2 + 1]);
             }
 
             internal double Evaluate(double t)
@@ -162,22 +170,22 @@ namespace InFalsusChartExt
             /// </summary>
             internal bool CrossesBackAfter(double now, double be)
             {
-                double target = Evaluate(be);
-                int idx = LastEventAtOrBefore(be);
-                double peak = idx >= 0
-                    ? Math.Max(target, _runningMax[idx])
-                    : target;
-                if (peak <= target + 1e-6)
+                if (!double.IsFinite(now) || !double.IsFinite(be) || now >= be)
                     return false;
-                int lo = 0;
-                int hi = _runningMax.Count;
-                while (lo < hi)
+                double target = Evaluate(be);
+                double peak = Evaluate(now);
+                // Every linear segment reaches its maximum at an endpoint.
+                // Query only future endpoints; an older peak cannot hide a
+                // later one with the same or a smaller absolute height.
+                int left = LastEventAtOrBefore(now) + 1;
+                int right = FirstEventAtOrAfter(be);
+                for (left += _futurePeakLeaves, right += _futurePeakLeaves;
+                     left < right; left >>= 1, right >>= 1)
                 {
-                    int mid = lo + ((hi - lo) >> 1);
-                    if (_runningMax[mid] <= target + 1e-6) lo = mid + 1;
-                    else hi = mid;
+                    if ((left & 1) != 0) peak = Math.Max(peak, _futurePeakTree[left++]);
+                    if ((right & 1) != 0) peak = Math.Max(peak, _futurePeakTree[--right]);
                 }
-                return lo < _times.Count && _times[lo] > now;
+                return peak > target + 1e-6;
             }
 
             /// <summary>
@@ -475,28 +483,6 @@ namespace InFalsusChartExt
                     // 窗口后才切换，表现为长度跳变。
                     bool inVisualWindow =
                         Math.Abs(rel) <= spawnLeadMs + 2000.0;
-#if IFCE_DIAGNOSTICS
-                    long diagnosticKey =
-                        ((long)(uint)slot.Side << 32) |
-                        (uint)slot.Position;
-                    if (slot.Group != 0 &&
-                        _windowDiagnosticLogs < 24 &&
-                        (!WindowDiagnostic.TryGetValue(
-                             diagnosticKey,
-                             out bool previousWindow) ||
-                         previousWindow != inVisualWindow))
-                    {
-                        _windowDiagnosticLogs++;
-                        ChartExtMod.Log.Msg(
-                            "[timing-window] " +
-                            $"group={slot.Group} type={slot.Type} " +
-                            $"side={slot.Side} pos={slot.Position} " +
-                            $"start={be} now={nowMs:F1} " +
-                            $"realRel={rel:F1} visualRel={visualRel:F1} " +
-                            $"included={inVisualWindow}");
-                    }
-                    WindowDiagnostic[diagnosticKey] = inVisualWindow;
-#endif
                     if (!inVisualWindow) continue;
                     int end = Marshal.ReadInt32(
                         note + NativeLayoutCatalog.Note.EndMs);
@@ -769,10 +755,6 @@ namespace InFalsusChartExt
             _visualClockPaused = false;
             _visualClockHoldMs = 0.0;
             ResetVisualTableCache();
-#if IFCE_DIAGNOSTICS
-            WindowDiagnostic.Clear();
-            _windowDiagnosticLogs = 0;
-#endif
         }
 
         /// <summary>
@@ -1280,6 +1262,8 @@ namespace InFalsusChartExt
         /// as ApplyWarp(), but performed without mutating native note fields.
         /// It prevents a group speed near 1.0 from being multiplied by the
         /// global track speed a second time.
+        /// Negative/equal spans are preserved for independent line visuals;
+        /// callers decide how to render them.
         /// </summary>
         internal static bool TryGetNativeVisualTiming(
             int group,
@@ -1317,14 +1301,10 @@ namespace InFalsusChartExt
                 }
                 visualStart = invStart;
                 visualEnd = invEnd;
-                if (endMs > startMs &&
-                    visualEnd <= visualStart)
-                    visualEnd = visualStart + 1.0;
             }
             return IsFinite(visualNow) &&
                    IsFinite(visualStart) &&
-                   IsFinite(visualEnd) &&
-                   visualEnd > visualStart;
+                   IsFinite(visualEnd);
         }
 
         /// <summary>

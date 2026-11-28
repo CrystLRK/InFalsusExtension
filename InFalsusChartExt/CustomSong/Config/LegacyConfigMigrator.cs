@@ -34,7 +34,7 @@ namespace InFalsusChartExt.CustomSong.Config
             };
 
         private static readonly object Gate = new object();
-        private static bool _completed;
+        private static bool _attempted;
 
         internal static void EnsureMigrated(out string report)
             => EnsureMigrated(out report, null);
@@ -54,9 +54,9 @@ namespace InFalsusChartExt.CustomSong.Config
             Action<string> progress)
         {
             report = null;
-            if (_completed)
+            if (_attempted)
                 return;
-            _completed = true;
+            _attempted = true;
 
             var lines = new List<string>();
             string root = CustomSongPaths.ChartsRoot;
@@ -64,22 +64,20 @@ namespace InFalsusChartExt.CustomSong.Config
             try
             {
                 Directory.CreateDirectory(root);
-                ArchiveDirectSongDirectories(root, lines);
-
-                if (Directory.Exists(legacy))
+                var transaction = new LegacyMigrationTransaction(
+                    root, legacy,
+                    stage => ConvertStagedPack(stage, lines),
+                    LegacyMigrationValidation.ValidateOutput, lines);
+                var mappings = new List<PackMapping>();
+                foreach (string target in transaction.Run(progress))
                 {
-                    MigrateLegacyPacks(
-                        legacy, root, lines, progress);
+                    PackMapping mapping = ReadPackMapping(target, null);
+                    if (mapping is not null) mappings.Add(mapping);
                 }
-                else if (File.Exists(
-                             CustomSongPaths.MigrationMarkerPath))
+                if (mappings.Count > 0)
                 {
-                    lines.Add(
-                        "migration marker present; legacy conversion skipped");
-                }
-                else
-                {
-                    lines.Add("legacy CustomCharts directory not found");
+                    try { WriteMigrationMarker(mappings, lines); }
+                    catch (Exception ex) { lines.Add("migration summary warning: " + ex.Message); }
                 }
             }
             catch (Exception exception)
@@ -98,214 +96,16 @@ namespace InFalsusChartExt.CustomSong.Config
             }
         }
 
-        private static void ArchiveDirectSongDirectories(
-            string root,
-            List<string> lines)
+        internal static void ConvertStagedPack(string stage, List<string> lines)
         {
-            foreach (string directory in Directory
-                         .EnumerateDirectories(root)
-                         .OrderByOrdinal())
+            LegacyMigrationValidation.Convert(stage, () =>
             {
-                string name = Path.GetFileName(directory);
-                if (name.StartsWith(".", StringComparison.Ordinal))
-                    continue;
-                if (File.Exists(Path.Combine(
-                        directory,
-                        IfConfigReader.PackFileName)))
-                    continue;
-
-                string target = UniqueArchivePath(name);
-                Directory.CreateDirectory(
-                    CustomSongPaths.LegacyArchiveRoot);
-                Directory.Move(directory, target);
-                lines.Add(
-                    $"archived legacy chart folder '{name}' -> " +
-                    Path.GetFileName(target));
-            }
-        }
-
-        private static string UniqueArchivePath(string name)
-        {
-            string root = CustomSongPaths.LegacyArchiveRoot;
-            string candidate = Path.Combine(root, name);
-            int suffix = 2;
-            while (Directory.Exists(candidate) ||
-                   File.Exists(candidate))
-            {
-                candidate = Path.Combine(
-                    root,
-                    name + "-" + suffix++);
-            }
-            return candidate;
-        }
-
-        private static void MigrateLegacyPacks(
-            string legacyRoot,
-            string chartsRoot,
-            List<string> lines,
-            Action<string> progress)
-        {
-            var mapping = new List<PackMapping>();
-            foreach (string packDirectory in Directory
-                         .EnumerateDirectories(legacyRoot)
-                         .OrderByOrdinal())
-            {
-                string packName = Path.GetFileName(packDirectory);
-                string configPath = Path.Combine(
-                    packDirectory,
-                    "pack_config.json");
-                if (!File.Exists(configPath))
-                {
-                    lines.Add(
-                        $"legacy pack skipped '{packName}': " +
-                        "pack_config.json is missing");
-                    continue;
-                }
-                progress?.Invoke(
-                    "MIGRATING CHARTS: " + packName);
-
-                try
-                {
-                    PackConfig pack = ReadLegacyJson<PackConfig>(
-                        configPath, "pack_config.json");
-                    if (pack.SchemaVersion != 1 ||
-                        string.IsNullOrWhiteSpace(pack.Id) ||
-                        string.IsNullOrWhiteSpace(pack.Title))
-                    {
-                        throw new InvalidDataException(
-                            "pack_config.json is invalid");
-                    }
-
-                    string targetDirectory = Path.Combine(
-                        chartsRoot, packName);
-                    if (Directory.Exists(targetDirectory))
-                    {
-                        if (File.Exists(Path.Combine(
-                                targetDirectory,
-                                "pack_config.json")))
-                        {
-                            PackMapping pending =
-                                ConvertPackInPlace(
-                                    targetDirectory,
-                                    pack,
-                                    lines);
-                            if (pending is not null)
-                            {
-                                mapping.Add(pending);
-                                lines.Add(
-                                    $"legacy pack converted in place " +
-                                    $"'{packName}': " +
-                                    $"{pending.Songs.Count} song(s)");
-                            }
-                            continue;
-                        }
-                        if (File.Exists(Path.Combine(
-                                targetDirectory,
-                                IfConfigReader.PackFileName)))
-                        {
-                            if (CanDropLegacyDuplicate(
-                                    packDirectory,
-                                    targetDirectory))
-                            {
-                                Directory.Delete(
-                                    packDirectory, true);
-                                lines.Add(
-                                    $"legacy duplicate removed " +
-                                    $"'{packName}' (target already converted)");
-                                PackMapping existing =
-                                    ReadPackMapping(
-                                        targetDirectory, pack.Id);
-                                if (existing is not null)
-                                    mapping.Add(existing);
-                            }
-                            else
-                            {
-                                lines.Add(
-                                    $"legacy pack conflict '{packName}': " +
-                                    "target already converted but source " +
-                                    "has more songs; source kept");
-                            }
-                            continue;
-                        }
-                        lines.Add(
-                            $"legacy pack conflict '{packName}': " +
-                            "target exists without pack.json or " +
-                            "pack_config.json; skipped");
-                        continue;
-                    }
-
-                    Directory.Move(packDirectory, targetDirectory);
-                    PackMapping moved = ConvertPackInPlace(
-                        targetDirectory, pack, lines);
-                    if (moved is not null)
-                    {
-                        mapping.Add(moved);
-                        lines.Add(
-                            $"legacy pack moved '{packName}' -> " +
-                            $"Charts: {moved.Songs.Count} song(s)");
-                    }
-                }
-                catch (Exception exception)
-                {
-                    lines.Add(
-                        $"legacy pack failed '{packName}': " +
-                        exception.Message);
-                }
-            }
-
-            RetryPendingPacks(
-                chartsRoot, mapping, lines, progress);
-            CleanupLegacyRoot(legacyRoot, chartsRoot, lines);
-            if (mapping.Count == 0)
-            {
-                lines.Add(
-                    "no legacy pack converted; marker withheld " +
-                    "so the next start can retry");
-                return;
-            }
-            WriteMigrationMarker(mapping, lines);
-        }
-
-        private static void RetryPendingPacks(
-            string chartsRoot,
-            List<PackMapping> mapping,
-            List<string> lines,
-            Action<string> progress)
-        {
-            foreach (string directory in Directory
-                         .EnumerateDirectories(chartsRoot)
-                         .OrderByOrdinal())
-            {
-                string name = Path.GetFileName(directory);
-                if (name.StartsWith(".", StringComparison.Ordinal))
-                    continue;
-                string configPath = Path.Combine(
-                    directory, "pack_config.json");
-                if (!File.Exists(configPath))
-                    continue;
-                progress?.Invoke(
-                    "MIGRATING CHARTS: " + name);
-                try
-                {
-                    PackConfig pack = ReadLegacyJson<PackConfig>(
-                        configPath, "pack_config.json");
-                    PackMapping pending = ConvertPackInPlace(
-                        directory, pack, lines);
-                    if (pending is not null)
-                    {
-                        mapping.Add(pending);
-                        lines.Add(
-                            $"legacy pack retried '{name}': " +
-                            $"{pending.Songs.Count} song(s)");
-                    }
-                }
-                catch (Exception exception)
-                {
-                    lines.Add(
-                        $"legacy pack retry failed '{name}': " +
-                        exception.Message);
-                }
-            }
+                PackConfig pack = ReadLegacyJson<PackConfig>(
+                    Path.Combine(stage, "pack_config.json"), "pack_config.json");
+                if (string.IsNullOrWhiteSpace(pack.Id) || string.IsNullOrWhiteSpace(pack.Title))
+                    throw new InvalidDataException("legacy pack identity is missing");
+                ConvertPackInPlace(stage, pack, lines);
+            });
         }
 
         private static PackMapping ConvertPackInPlace(
@@ -471,84 +271,6 @@ namespace InFalsusChartExt.CustomSong.Config
                     CustomSongPaths.IsBackgroundPathValid,
                     item.Key + " background");
             }
-        }
-
-        private static bool CanDropLegacyDuplicate(
-            string source,
-            string target)
-        {
-            int sourceSongs = CountSongDirectories(
-                source, "config.json");
-            int targetSongs = CountSongDirectories(
-                target, IfConfigReader.IfFileName);
-            return targetSongs >= sourceSongs;
-        }
-
-        private static int CountSongDirectories(
-            string directory,
-            string fileName)
-        {
-            int count = 0;
-            foreach (string song in Directory
-                         .EnumerateDirectories(directory))
-            {
-                if (File.Exists(Path.Combine(song, fileName)))
-                    count++;
-            }
-            return count;
-        }
-
-        private static void CleanupLegacyRoot(
-            string legacyRoot,
-            string chartsRoot,
-            List<string> lines)
-        {
-            if (!Directory.Exists(legacyRoot))
-                return;
-            var entries = new List<string>(
-                Directory.EnumerateFileSystemEntries(legacyRoot));
-            if (entries.Count == 0)
-            {
-                Directory.Delete(legacyRoot, true);
-                lines.Add(
-                    "removed empty legacy CustomCharts directory");
-                return;
-            }
-
-            string leftoverRoot = Path.Combine(
-                chartsRoot, ".ifce-legacy", "legacy-root");
-            Directory.CreateDirectory(leftoverRoot);
-            foreach (string entry in entries.OrderByOrdinal())
-            {
-                string name = Path.GetFileName(entry);
-                string target = UniquePath(leftoverRoot, name);
-                if (Directory.Exists(entry))
-                    Directory.Move(entry, target);
-                else
-                    File.Move(entry, target);
-                lines.Add(
-                    $"moved legacy leftover '{name}' -> " +
-                    "Charts/.ifce-legacy/legacy-root");
-            }
-            Directory.Delete(legacyRoot, true);
-            lines.Add(
-                "removed legacy CustomCharts directory after moving " +
-                "leftovers");
-        }
-
-        private static string UniquePath(
-            string root,
-            string name)
-        {
-            string candidate = Path.Combine(root, name);
-            int suffix = 2;
-            while (Directory.Exists(candidate) ||
-                   File.Exists(candidate))
-            {
-                candidate = Path.Combine(
-                    root, name + "-" + suffix++);
-            }
-            return candidate;
         }
 
         private static T TryReadLegacyJson<T>(string path)
@@ -906,6 +628,8 @@ namespace InFalsusChartExt.CustomSong.Config
                            }))
                 {
                     write(writer);
+                    writer.Flush();
+                    stream.Flush(true);
                 }
                 File.Move(temporary, path, overwrite);
             }
@@ -938,13 +662,25 @@ namespace InFalsusChartExt.CustomSong.Config
                     Folder = Path.GetFileName(targetDirectory),
                     OldId = fallbackId,
                     NewId = id,
-                    Songs = new List<SongMapping>(),
+                    Songs = ReadSongMappings(targetDirectory),
                 };
             }
             catch
             {
                 return null;
             }
+        }
+
+        private static List<SongMapping> ReadSongMappings(string targetDirectory)
+        {
+            var result = new List<SongMapping>();
+            foreach (string directory in Directory.EnumerateDirectories(targetDirectory).OrderByOrdinal())
+            {
+                if (IfConfigReader.TryReadSong(directory, out IfSongDocument song, out _))
+                    result.Add(new SongMapping { Folder = Path.GetFileName(directory),
+                        OldId = song.Id, NewId = song.Id });
+            }
+            return result;
         }
 
         private static void WriteMigrationMarker(

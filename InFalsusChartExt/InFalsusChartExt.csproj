@@ -44,6 +44,7 @@
   </Target>
 
   <ItemGroup Condition="'$(Loader)' != 'BepInEx'">
+    <Reference Include="UnityEngine.CrashReportingModule"><HintPath>$(Il2CppDir)\UnityEngine.CrashReportingModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="MelonLoader"><HintPath>$(MlDir)\MelonLoader.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(MlDir)\0Harmony.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="MonoMod.RuntimeDetour"><HintPath>$(MlDir)\MonoMod.RuntimeDetour.dll</HintPath><Private>false</Private></Reference>
@@ -54,6 +55,7 @@
     <Reference Include="Il2CppGame.Data"><HintPath>$(Il2CppDir)\Il2CppGame.Data.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGame.Common"><HintPath>$(Il2CppDir)\Il2CppGame.Common.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGame.Input"><HintPath>$(Il2CppDir)\Il2CppGame.Input.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppGame.NovelEngine"><HintPath>$(Il2CppDir)\Il2CppGame.NovelEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppStr"><HintPath>$(Il2CppDir)\Il2CppStr.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(Il2CppDir)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.ScreenCaptureModule"><HintPath>$(Il2CppDir)\UnityEngine.ScreenCaptureModule.dll</HintPath><Private>false</Private></Reference>
@@ -77,9 +79,11 @@
     <Reference Include="Unity.ResourceManager"><HintPath>$(Il2CppDir)\Unity.ResourceManager.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Unity.InputSystem"><HintPath>$(Il2CppDir)\Unity.InputSystem.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(Il2CppDir)\UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Text.Json"><HintPath>$(GameDir)\dotnet\System.Text.Json.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
   <ItemGroup Condition="'$(Loader)' == 'BepInEx'">
+    <Reference Include="UnityEngine.CrashReportingModule"><HintPath>$(BepInExInteropDir)\UnityEngine.CrashReportingModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepInEx.Core"><HintPath>$(BepInExCoreDir)\BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepInEx.Unity.Common"><HintPath>$(BepInExCoreDir)\BepInEx.Unity.Common.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepInEx.Unity.IL2CPP"><HintPath>$(BepInExCoreDir)\BepInEx.Unity.IL2CPP.dll</HintPath><Private>false</Private></Reference>
@@ -88,7 +92,7 @@
     <Reference Include="MonoMod.Utils"><HintPath>$(BepInExCoreDir)\MonoMod.Utils.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppInterop.Runtime"><HintPath>$(BepInExCoreDir)\Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
 
-    <Reference Include="Game"><HintPath>$(BepInExInteropDir)\Game.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Game"><HintPath>$(BepInExInteropDir)\Game.dll</HintPath><Aliases>global,GameCore</Aliases><Private>false</Private></Reference>
     <Reference Include="Game.Data"><HintPath>$(BepInExInteropDir)\Game.Data.dll</HintPath><Private>false</Private><Aliases>global,GameData</Aliases></Reference>
     <Reference Include="Game.Common"><HintPath>$(BepInExInteropDir)\Game.Common.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Game.Input"><HintPath>$(BepInExInteropDir)\Game.Input.dll</HintPath><Private>false</Private></Reference>
@@ -124,6 +128,24 @@
     <None Include="..\assets\Mods\InFalsusChartExt\bomb.png"
           Link="InFalsusChartExt\bomb.png"
           CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Loader)' != 'BepInEx'">
+    <Reference Include="Il2CppGame.Common.Rendering"><HintPath>$(Il2CppDir)\Il2CppGame.Common.Rendering.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Runtime"><HintPath>$(Il2CppDir)\Unity.RenderPipelines.Core.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Runtime.Shared"><HintPath>$(Il2CppDir)\Unity.RenderPipelines.Core.Runtime.Shared.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.RenderPipelines.Universal.Runtime"><HintPath>$(Il2CppDir)\Unity.RenderPipelines.Universal.Runtime.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Loader)' == 'BepInEx'">
+    <Reference Include="Game.Common.Rendering"><HintPath>$(BepInExInteropDir)\Game.Common.Rendering.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Runtime"><HintPath>$(BepInExInteropDir)\Unity.RenderPipelines.Core.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Runtime.Shared"><HintPath>$(BepInExInteropDir)\Unity.RenderPipelines.Core.Runtime.Shared.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.RenderPipelines.Universal.Runtime"><HintPath>$(BepInExInteropDir)\Unity.RenderPipelines.Universal.Runtime.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Features\SceneControl\special-screen-107.json" LogicalName="Ifce.SpecialScreen107" />
   </ItemGroup>
 
   <Target Name="CopyNativeProfiles" AfterTargets="Build">

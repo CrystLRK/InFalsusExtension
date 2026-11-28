@@ -16,10 +16,17 @@ namespace InFalsusChartExt
         private static VideoPlayer _player;
         private static RenderTexture _texture;
         private static string _path;
+        private static bool _selected;
+        private static int _generation = -1;
+        private static string _chartKey;
         private static int _logs;
         private static int _errors;
 
-        internal static RenderTexture CurrentTexture => _texture;
+        internal static RenderTexture OwnedTexture => _texture;
+        internal static RenderTexture CurrentTexture =>
+            _selected && _generation == ChartExtState.ChartGeneration &&
+            string.Equals(_chartKey, ChartExtState.LastChartName, StringComparison.Ordinal)
+                ? _texture : null;
 
         internal static Texture Ensure(string path)
         {
@@ -63,6 +70,9 @@ namespace InFalsusChartExt
                 {
                     _player.Play();
                 }
+                _selected = true;
+                _generation = ChartExtState.ChartGeneration;
+                _chartKey = ChartExtState.LastChartName;
                 return _texture;
             }
             catch (Exception e)
@@ -83,10 +93,14 @@ namespace InFalsusChartExt
 
         internal static void Stop()
         {
+            // Invalidate ownership even if the engine Stop call throws.
+            _selected = false;
+            _generation = -1;
+            _chartKey = null;
+            _path = null;
             try
             {
                 if (_player != null) _player.Stop();
-                _path = null;
             }
             catch { }
         }

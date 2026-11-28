@@ -80,6 +80,11 @@ namespace InFalsusChartExt.CustomSong.Discovery
                             $"'{pack.Config.Id}'");
                         continue;
                     }
+                    foreach (CustomSongPlan song in pack.Songs)
+                    {
+                        songIds.Add(song.Config.Id);
+                        baseNames.Add(song.BaseName);
+                    }
                     packs.Add(pack);
                     lines.Add(
                         $"pack '{pack.Config.Id}': " +
@@ -132,6 +137,8 @@ namespace InFalsusChartExt.CustomSong.Discovery
             }
 
             var songs = new List<CustomSongPlan>();
+            var stagedSongIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var stagedBaseNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var lines = new List<string>();
             foreach (string songDirectory in Directory
                          .EnumerateDirectories(directory)
@@ -147,9 +154,8 @@ namespace InFalsusChartExt.CustomSong.Discovery
                 try
                 {
                     songs.Add(ScanSong(
-                        songDirectory,
-                        songIds,
-                        baseNames));
+                        songDirectory, stagedSongIds, stagedBaseNames,
+                        songIds, baseNames));
                 }
                 catch (Exception exception)
                 {
@@ -199,7 +205,9 @@ namespace InFalsusChartExt.CustomSong.Discovery
         private static CustomSongPlan ScanSong(
             string directory,
             HashSet<string> songIds,
-            HashSet<string> baseNames)
+            HashSet<string> baseNames,
+            HashSet<string> committedSongIds,
+            HashSet<string> committedBaseNames)
         {
             if (!IfConfigReader.TryReadSong(
                     directory,
@@ -208,14 +216,14 @@ namespace InFalsusChartExt.CustomSong.Discovery
             {
                 throw new InvalidDataException(error);
             }
-            if (!songIds.Add(song.Id))
+            if (songIds.Contains(song.Id) || committedSongIds.Contains(song.Id))
             {
                 throw new InvalidDataException(
                     $"duplicate song id '{song.Id}'");
             }
 
             string baseName = BuildBaseName(song.Id);
-            if (!baseNames.Add(baseName))
+            if (baseNames.Contains(baseName) || committedBaseNames.Contains(baseName))
             {
                 throw new InvalidDataException(
                     $"song id '{song.Id}' produces duplicate " +
@@ -299,6 +307,8 @@ namespace InFalsusChartExt.CustomSong.Discovery
                 charts);
             foreach (CustomChartPlan chart in charts)
                 chart.Song = result;
+            songIds.Add(song.Id);
+            baseNames.Add(baseName);
             return result;
         }
 

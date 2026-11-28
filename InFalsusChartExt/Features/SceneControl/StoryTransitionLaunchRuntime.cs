@@ -1,0 +1,753 @@
+using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using InFalsusChartExt.CustomSong.Lifecycle;
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+#if MELONLOADER
+using Il2Cpp_b;
+using Il2Cpp_d;
+using Il2Cppifapp.Game;
+using Il2Cppifapp.Game.Data;
+using Il2Cppifapp.Game.Data.Story;
+using Il2Cppifapp.Game.Scenes;
+using Il2Cppifapp.Game.UI.Common;
+using TextKey = Il2CppStr.Strings.Key;
+#elif BEPINEX
+using _b;
+using _d;
+using ifapp.Game;
+using ifapp.Game.Data;
+using ifapp.Game.Data.Story;
+using ifapp.Game.Scenes;
+using ifapp.Game.UI.Common;
+using TextKey = Str.Strings.Key;
+#endif
+
+namespace InFalsusChartExt
+{
+    /// <summary>
+    /// Isolated copy of the original challenge-button handoff. The game owns
+    /// the challenge scene, video, story effects and subsequent gameplay.
+    /// </summary>
+    internal enum StoryReplayReturnSource { Challenge, Game, Results }
+
+    internal static class StoryTransitionLaunchRuntime
+    {
+        internal static bool StoryReplayMode;
+        private static volatile ReplayRequest _current;
+        private static long _nextRequest;
+        private static int _errors;
+        private static int _skips;
+
+        private sealed class ReplayRequest
+        {
+            internal long Id;
+            internal IntPtr Source;
+            internal int SourceInstanceId;
+            internal int SourceSceneHandle;
+            internal string SourceSceneName;
+            internal bool BlockSource = true;
+            internal uint StoryId;
+            internal ushort SongId;
+            internal ChartDifficultyFlag Difficulty;
+            internal CoreScene Core;
+            internal StorySongTransitionScene Target;
+            internal IntPtr TargetPointer;
+            internal int TargetSceneHandle;
+            internal string TargetSceneName;
+            internal Il2CppSystem.Action<StorySongTransitionScene> Loaded;
+            internal bool Unlinked;
+            internal bool LabelApplied;
+            internal bool StartConsumed;
+            internal bool Returning;
+            internal Component Owner;
+            internal IntPtr OwnerPointer;
+            internal int OwnerInstanceId;
+            internal int OwnerSceneHandle;
+            internal string OwnerSceneName;
+            internal StoryReplayReturnSource OwnerKind;
+            internal bool OwnerPayloadVerified;
+            internal IntPtr AssistState;
+            internal volatile bool AssistActive;
+            internal bool InputLogged;
+            internal bool OwnershipErrorLogged;
+        }
+
+        // True consumes this start, including repeated starts during handoff.
+        internal static bool TryStartReplayFromNativeScene(IntPtr instance)
+        {
+            if (instance == IntPtr.Zero || (!StoryReplayMode && _current is null))
+                return false;
+            bool handoffStarted = false;
+            try
+            {
+                var scene = new SongSelectScene(instance);
+                var sourceScene = scene.gameObject.scene;
+                int sourceId = scene.GetInstanceID();
+                ReplayRequest previous = _current;
+                if (previous is not null &&
+                    (previous.BlockSource || !sourceScene.isLoaded) &&
+                    previous.Source == instance &&
+                    previous.SourceInstanceId == sourceId &&
+                    previous.SourceSceneHandle == sourceScene.handle)
+                    return true;
+                if (!sourceScene.IsValid() || !sourceScene.isLoaded)
+                    return false;
+                if (previous is not null)
+                    ClearRequest("new source start");
+                if (!StoryReplayMode ||
+                    !BuildProfile.Supports(NativeCapability.SceneControl) ||
+                    !StoryReplayNativeRoutePatch.IsReady)
+                    return false;
+                // Genuine story selections keep their own native start.
+                if (SongSelectScene._xr._GYA.underlyingValue != 0)
+                {
+                    Skip("existing original story context");
+                    return false;
+                }
+                var rows = scene._rr;
+                int index = scene._Rr;
+                if (rows is null || index < 0 || index >= rows.Count)
+                {
+                    Skip("invalid song selection index");
+                    return false;
+                }
+                var row = rows[index];
+                if (row is null)
+                {
+                    Skip("selected song row is null");
+                    return false;
+                }
+                SongInfo song = row._WEb;
+                ChartDifficultyFlag difficulty = scene._Sr;
+                DataAccess access = scene.dataAccess;
+                CoreScene core = CoreScene._c;
+                if (access is null || access.StoryDetails is null ||
+                    core is null || song.Id.Value == 0 ||
+                    song.Id.Value != scene._sr.Value ||
+                    string.IsNullOrWhiteSpace(song.BaseName))
+                {
+                    Skip("selection data unavailable or stale");
+                    return false;
+                }
+                if (CustomSongRuntime.TryGetSongByRuntimeId(song.Id.Value, out _))
+                {
+                    Skip("custom song selection");
+                    return false;
+                }
+                // In _pP, zero means automatic difficulty selection.
+                if (difficulty == 0)
+                {
+                    Skip("no explicit selected difficulty");
+                    return false;
+                }
+                if (!TryFindStory(access, song.BaseName, out var story))
+                {
+                    Skip("no unique story mapping");
+                    return false;
+                }
+                // Same playability gate as _tN; no invented state whitelist.
+                if (!scene._sN())
+                {
+                    Skip("original playability gate rejected selection");
+                    return false;
+                }
+                _nG payload = new();
+                payload._fKA(access, story);
+                if (payload._GYA.underlyingValue != story.underlyingValue ||
+                    !string.Equals(payload._hYA.SongId, song.BaseName,
+                        StringComparison.Ordinal))
+                {
+                    Skip("original story payload does not match selection");
+                    return false;
+                }
+                var request = new ReplayRequest
+                {
+                    Id = ++_nextRequest,
+                    Source = instance,
+                    SourceInstanceId = sourceId,
+                    SourceSceneHandle = sourceScene.handle,
+                    SourceSceneName = sourceScene.name,
+                    StoryId = story.underlyingValue,
+                    SongId = song.Id.Value,
+                    Difficulty = difficulty,
+                    Core = core,
+                    Unlinked = IsOriginalUnlinked(scene),
+                };
+                request.Loaded =
+                    DelegateSupport.ConvertDelegate<
+                        Il2CppSystem.Action<StorySongTransitionScene>>(
+                        new Action<StorySongTransitionScene>(
+                            target => OnOriginalChallengeLoaded(request, target)));
+                StartOriginalChallenge(core, ref payload, song, difficulty,
+                    story, request, ref handoffStarted);
+                SafeLog("[ChartExt] original story challenge submitted " +
+                    $"story=0x{story.underlyingValue:X8} " +
+                    $"song={song.BaseName} difficulty={difficulty}");
+                return true;
+            }
+            catch (Exception error)
+            {
+                Fail(handoffStarted ? "submit" : "prepare", error);
+                // Once _cj is invoked, an exception cannot prove its native
+                // coroutine had no side effects. Never start another path.
+                return handoffStarted ||
+                    (_current is not null && _current.Source == instance);
+            }
+        }
+
+        private static void StartOriginalChallenge(
+            CoreScene core, ref _nG payload, SongInfo song,
+            ChartDifficultyFlag difficulty, StoryIdentifier story,
+            ReplayRequest request, ref bool handoffStarted)
+        {
+            // Full original _hD handoff: _eKA -> _pP -> _cj. Pass the
+            // selected difficulty explicitly instead of automatic selection.
+            payload._eKA(song, difficulty);
+            if (payload._GYA.underlyingValue != story.underlyingValue ||
+                payload._LYA.Id.Value != song.Id.Value ||
+                payload._mYA != difficulty)
+                throw new InvalidOperationException(
+                    "original challenge payload validation failed");
+            StorySongTransitionScene._pP(ref payload, difficulty);
+            _current = request;
+            handoffStarted = true;
+            core._cj<StorySongTransitionScene>(
+                (_AB)2, null, request.Loaded, null, null);
+        }
+
+        private static void OnOriginalChallengeLoaded(
+            ReplayRequest request, StorySongTransitionScene scene)
+        {
+            if (!ReferenceEquals(_current, request))
+                return;
+            // Original _QD checks non-null then calls an empty method.
+            if (scene is null)
+            {
+                Fail("loaded", new InvalidOperationException(
+                    "original challenge scene callback was null"));
+                return;
+            }
+            var targetScene = scene.gameObject.scene;
+            request.Target = scene;
+            request.TargetPointer = scene.Pointer;
+            request.TargetSceneHandle = targetScene.handle;
+            request.TargetSceneName = targetScene.name;
+            SetOwner(request, scene, StoryReplayReturnSource.Challenge);
+            SafeLog("[ChartExt] original story challenge ready " +
+                $"request={request.Id} scene={request.TargetSceneName}");
+        }
+
+        private static bool IsOriginalUnlinked(SongSelectScene scene)
+        {
+            // This is the state already calculated by the original encounter
+            // widget, including unavailable-encounter fallback. Not card count.
+            var remembrance = scene.songSelectRemembranceContainer;
+            return remembrance != null && remembrance.freeplayContainer != null &&
+                remembrance.freeplayContainer.gameObject.activeSelf;
+        }
+
+        internal static void OnSceneLoaded(string sceneName)
+        {
+            ReplayRequest request = _current;
+            if (request is null)
+                return;
+            if (string.Equals(sceneName, request.SourceSceneName, StringComparison.Ordinal))
+            {
+                ClearRequest("source scene reloaded");
+                return;
+            }
+            if (request.Returning)
+                return;
+            string operation = "scene index lookup";
+            try
+            {
+                // Inspect only this newly loaded scene, once, while an owned
+                // handoff exists. No global search or frame-by-frame scans.
+                if (!TryGetLoadedScene(sceneName, out var loaded))
+                    return;
+                operation = "root list";
+                var roots = new Il2CppSystem.Collections.Generic.List<GameObject>();
+                loaded.GetRootGameObjects(roots);
+                for (int i = 0; i < roots.Count; i++)
+                {
+                    var root = roots[i];
+                    if (root == null)
+                        continue;
+                    operation = "GameScene component";
+                    var game = root.GetComponentInChildren(Il2CppType.Of<GameScene>(), true);
+                    if (game != null)
+                    {
+                        SetOwner(request, game, StoryReplayReturnSource.Game);
+                        return;
+                    }
+                    operation = "ResultsScene component";
+                    var results = root.GetComponentInChildren(Il2CppType.Of<ResultsScene>(), true);
+                    if (results != null)
+                    {
+                        SetOwner(request, results, StoryReplayReturnSource.Results);
+                        return;
+                    }
+                    operation = "exit scene component";
+                    if (root.GetComponentInChildren(Il2CppType.Of<HubScene>(), true) != null ||
+                        root.GetComponentInChildren(Il2CppType.Of<TimelineScene>(), true) != null)
+                    {
+                        ClearRequest("left owned replay chain");
+                        return;
+                    }
+                }
+            }
+            catch (Exception error)
+            {
+                if (!request.OwnershipErrorLogged)
+                {
+                    request.OwnershipErrorLogged = true;
+                    Fail("scene ownership: " + operation, error, true);
+                }
+            }
+        }
+
+        private static bool TryGetLoadedScene(string sceneName, out Scene loaded)
+        {
+            // The generated GetSceneByName wrapper uses a missing span API in
+            // the current loader. Integer-indexed native calls avoid it.
+            loaded = default;
+            if (string.IsNullOrEmpty(sceneName))
+                return false;
+            bool found = false;
+            int count = SceneManager.sceneCount;
+            for (int i = 0; i < count; i++)
+            {
+                Scene candidate = SceneManager.GetSceneAt(i);
+                if (!candidate.IsValid() || !candidate.isLoaded ||
+                    !string.Equals(candidate.name, sceneName, StringComparison.Ordinal))
+                    continue;
+                if (found && loaded.handle != candidate.handle)
+                    throw new InvalidOperationException("ambiguous loaded scene name");
+                loaded = candidate;
+                found = true;
+            }
+            return found;
+        }
+
+        internal static void OnSceneUnloaded(string sceneName)
+        {
+            ReplayRequest request = _current;
+            if (request is null)
+                return;
+            if (string.Equals(sceneName, request.SourceSceneName, StringComparison.Ordinal))
+            {
+                request.BlockSource = false;
+                SafeLog("[ChartExt] story replay source released " +
+                    $"request={request.Id} scene={sceneName}");
+            }
+            if (string.Equals(sceneName, request.TargetSceneName, StringComparison.Ordinal))
+                request.Target = null;
+            if (string.Equals(sceneName, request.OwnerSceneName, StringComparison.Ordinal))
+                request.Owner = null;
+        }
+
+        private static void SetOwner(
+            ReplayRequest request, Component owner, StoryReplayReturnSource kind)
+        {
+            var incomingScene = owner.gameObject.scene;
+            int incomingId = owner.GetInstanceID();
+            if (request.Owner == owner && request.OwnerKind == kind &&
+                request.OwnerInstanceId == incomingId &&
+                request.OwnerSceneHandle == incomingScene.handle)
+                return;
+            bool verifiedGame = request.OwnerKind == StoryReplayReturnSource.Game &&
+                request.OwnerPayloadVerified;
+            // _xm copies the result payload before Results is loaded. _bM
+            // later consumes it with _IKA before requesting the return scene.
+            request.OwnerPayloadVerified = kind switch
+            {
+                StoryReplayReturnSource.Game => PayloadBelongs(request, GameScene._dN),
+                StoryReplayReturnSource.Results => verifiedGame &&
+                    PayloadBelongs(request, ResultsScene._Mq),
+                _ => false,
+            };
+            if (kind != StoryReplayReturnSource.Challenge &&
+                !request.OwnerPayloadVerified)
+                request.AssistActive = false;
+            request.Owner = owner;
+            request.OwnerPointer = owner.Pointer;
+            request.OwnerKind = kind;
+            request.OwnerInstanceId = owner.GetInstanceID();
+            var scene = owner.gameObject.scene;
+            request.OwnerSceneHandle = scene.handle;
+            request.OwnerSceneName = scene.name;
+            SafeLog("[ChartExt] story replay owner " +
+                $"request={request.Id} kind={kind} scene={scene.name}");
+        }
+
+        private static bool IsLiveOwner(ReplayRequest request)
+        {
+            Component owner = request.Owner;
+            if (owner == null || owner.GetInstanceID() != request.OwnerInstanceId)
+                return false;
+            var scene = owner.gameObject.scene;
+            return scene.IsValid() && scene.isLoaded &&
+                scene.handle == request.OwnerSceneHandle;
+        }
+
+        internal static void Tick()
+        {
+            ReplayRequest request = _current;
+            if (request is null || !request.Unlinked || request.LabelApplied ||
+                request.Returning || request.Target is null)
+                return;
+            try
+            {
+                var target = request.Target;
+                if (target == null || !IsLiveOwner(request) ||
+                    request.OwnerKind != StoryReplayReturnSource.Challenge)
+                    return;
+                if (target.mainActionButton == null)
+                    return;
+                target.mainActionButton._zl(
+                    Il2CppStr.TextParameters.Create(TextKey.PlayUpper));
+                request.LabelApplied = true;
+                SafeLog("[ChartExt] story replay unlinked manual start button " +
+                    $"request={request.Id}");
+            }
+            catch (Exception error) { Fail("manual button", error); }
+        }
+
+        internal static bool TryHandleChallengePlay(IntPtr instance)
+        {
+            ReplayRequest request = _current;
+            if (request is null || !request.Unlinked ||
+                request.TargetPointer != instance || instance == IntPtr.Zero)
+                return false;
+            if (request.StartConsumed || request.Returning)
+                return true;
+            if (request.Target is null ||
+                request.OwnerKind != StoryReplayReturnSource.Challenge)
+                return false;
+            bool gameHandoffStarted = false;
+            try
+            {
+                if (!IsLiveOwner(request))
+                    return false;
+                if (request.StartConsumed || request.Returning)
+                    return true;
+                var target = request.Target;
+                LogManualInput(request, target);
+                // The original mouse callback gates on DisableInputEvents.
+                // _uT is a skip window that can survive the end of the video.
+                if (target.DisableInputEvents)
+                    return true;
+                _nG payload = StorySongTransitionScene._rT;
+                if (!PayloadBelongs(request, payload))
+                    return false;
+                var state = Il2Cpp_K._NH._CEb;
+                if (state is null || target.dataAccess is null)
+                    return false;
+                ChartDifficultyFlag difficulty = StorySongTransitionScene._OP();
+                // The original _rP shows these tutorial/availability dialogs.
+                // Let that complete native branch run instead of bypassing it.
+                if ((difficulty == (ChartDifficultyFlag)4 &&
+                        state._woA(TutorialFlags.UltGameplayTutorialSeen)) ||
+                    (difficulty == (ChartDifficultyFlag)8 &&
+                        state._woA(TutorialFlags.FbdGameplayTutorialSeen)))
+                    return false;
+                if (difficulty == 0)
+                    return false;
+                // Copy the original assist-confirm preparation, with a local
+                // read view instead of _foA/save. All gameplay stays native.
+                SongInfo song = payload._LYA;
+                StoryIdentifier story = payload._GYA;
+                request.StartConsumed = true;
+                request.AssistState = state.Pointer;
+                request.AssistActive = true;
+                payload._fKA(target.dataAccess, story);
+                payload._eKA(song, difficulty);
+                if (!PayloadBelongs(request, payload) ||
+                    payload._mYA != difficulty ||
+                    !string.Equals(payload._hYA.SongId, song.BaseName,
+                        StringComparison.Ordinal))
+                    throw new InvalidOperationException("assist replay payload mismatch");
+                StorySongTransitionScene._rT = payload;
+                request.Difficulty = difficulty;
+                SafeLog("[ChartExt] story replay per-play assist enabled " +
+                    $"request={request.Id} savedAssistUnchanged=true");
+                var audio = Il2Cpp_J._zf._psA;
+                audio._oFA((Il2Cpp_J._fg)5, (Il2Cpp_J._IF._jF)8);
+                audio._rFA(target._ST, 0.3);
+                try
+                {
+                    gameHandoffStarted = true;
+                    _s._wA<StorySongTransitionScene>(
+                        target.dataAccess, state, ref payload, default);
+                }
+                finally
+                {
+                    // _wA consumes the original by-ref payload in its tail.
+                    StorySongTransitionScene._rT = payload;
+                }
+                SafeLog("[ChartExt] story replay unlinked manual start submitted " +
+                    $"request={request.Id} difficulty={difficulty}");
+                return true;
+            }
+            catch (Exception error)
+            {
+                Fail("manual start", error);
+                if (!gameHandoffStarted)
+                    request.AssistActive = false;
+                // Do not launch an alternative path after possible side effects.
+                return request.StartConsumed;
+            }
+        }
+
+        internal static bool TryHandleChallengeKey(IntPtr instance, int key)
+        {
+            // Complete original ready-state confirm/back branches. Keep the
+            // original key handler for the video stage and all other keys.
+            if (key != 1 && key != 2 && key != 60)
+                return false;
+            ReplayRequest request = _current;
+            if (request is null || !request.Unlinked || instance == IntPtr.Zero ||
+                request.TargetPointer != instance)
+                return false;
+            if (request.StartConsumed || request.Returning)
+                return true;
+            bool submitted = false;
+            try
+            {
+                var target = request.Target;
+                if (target is null || request.OwnerKind != StoryReplayReturnSource.Challenge ||
+                    !IsLiveOwner(request) || !target._oP() || target.DisableInputEvents)
+                    return false;
+                var hand = target.handSelectLayer;
+                if (hand == null)
+                    return false;
+                if (hand.isActiveAndEnabled)
+                    return true;
+                submitted = true;
+                if (key == 60)
+                    target._QP();
+                else
+                    target._rP();
+                return true;
+            }
+            catch (Exception error)
+            {
+                Fail("ready keyboard", error);
+                return submitted;
+            }
+        }
+
+        // Hot native getter path: no Unity access, scans, allocation or logging.
+        internal static bool ShouldReadAssistForReplay(IntPtr state)
+        {
+            ReplayRequest request = _current;
+            return request is not null && request.AssistActive &&
+                request.Unlinked && state != IntPtr.Zero &&
+                request.AssistState == state;
+        }
+
+        internal static void DisableAssistReadView()
+        {
+            ReplayRequest request = _current;
+            if (request is not null)
+                request.AssistActive = false;
+        }
+
+        private static void LogManualInput(
+            ReplayRequest request, StorySongTransitionScene target)
+        {
+            if (request.InputLogged)
+                return;
+            request.InputLogged = true;
+            // Diagnostic reads must never decide or interrupt the start path.
+            try
+            {
+                SafeLog("[ChartExt] story replay manual input " +
+                    $"request={request.Id} disabled={target.DisableInputEvents} " +
+                    $"ready={target._oP()} skipWindow={target._uT}");
+            }
+            catch { }
+        }
+
+        internal static bool TryHandleResultsLeave(IntPtr instance)
+        {
+            ReplayRequest request = _current;
+            if (!StoryReplayNativeRoutePatch.IsReady || request is null ||
+                instance == IntPtr.Zero || request.OwnerPointer != instance ||
+                request.OwnerKind != StoryReplayReturnSource.Results)
+                return false;
+            if (request.Returning)
+                return true;
+            bool claimed = false;
+            try
+            {
+                if (!request.OwnerPayloadVerified || !IsLiveOwner(request) ||
+                    request.Core is null)
+                    return false;
+                var results = new ResultsScene(instance);
+                var audio = Il2Cpp_J._zf._psA;
+                if (audio is null)
+                    return false;
+                if (!TryClaimReturn(request.Core.Pointer,
+                        StoryReplayReturnSource.Results, out bool duplicate))
+                    return false;
+                claimed = true;
+                if (duplicate)
+                    return true;
+                // Complete original ordinary-result return tail. The story
+                // continuation in _bM is never entered for this owned replay.
+                audio._rFA(results._oq, 1.0);
+                audio._oFA((Il2Cpp_J._fg)6, (Il2Cpp_J._IF._jF)8);
+                ResultsScene._Xm();
+                StoryReplayNativeRoutePatch.ReturnResultsToSongSelect(
+                    request.Core.Pointer);
+                SafeLog("[ChartExt] story replay results leave submitted " +
+                    $"request={request.Id}");
+                return true;
+            }
+            catch (Exception error)
+            {
+                Fail("results leave", error, true);
+                // Once claimed, neither the original story branch nor a
+                // second scene transition can safely be started.
+                return claimed || request.Returning;
+            }
+        }
+
+        internal static bool TryClaimReturn(
+            IntPtr core, StoryReplayReturnSource kind, out bool duplicate)
+        {
+            duplicate = false;
+            ReplayRequest request = _current;
+            if (request is null || request.Core is null ||
+                request.Core.Pointer != core || request.OwnerKind != kind)
+                return false;
+            try
+            {
+                if (request.Returning)
+                {
+                    duplicate = true;
+                    return true;
+                }
+                if (!IsLiveOwner(request))
+                    return false;
+                _nG payload = kind switch
+                {
+                    StoryReplayReturnSource.Challenge => StorySongTransitionScene._rT,
+                    StoryReplayReturnSource.Game => GameScene._dN,
+                    _ => ResultsScene._Mq,
+                };
+                if (kind == StoryReplayReturnSource.Results &&
+                    !request.OwnerPayloadVerified)
+                    return false;
+                if (!PayloadBelongs(request, payload) &&
+                    !(kind == StoryReplayReturnSource.Results &&
+                        IsOriginalConsumedResult(request, payload)))
+                    return false;
+                duplicate = request.Returning;
+                request.Returning = true;
+                // Original result processing is complete at this handoff.
+                // Release the view before the menu can run Awake/Start.
+                request.AssistActive = false;
+                SafeLog("[ChartExt] story replay return to song select " +
+                    $"request={request.Id} source={kind} duplicate={duplicate}");
+                return true;
+            }
+            catch (Exception error)
+            {
+                Fail("return ownership", error);
+                return false;
+            }
+        }
+
+        private static bool IsOriginalConsumedResult(ReplayRequest request, _nG payload)
+        {
+            // Match the original _IKA marker, including the retained song.
+            // Never treat default/foreign results as an owned replay return.
+            return payload._LYA.Id.Value == request.SongId &&
+                payload._GYA.underlyingValue == 0 && payload._mYA == 0 &&
+                payload._hYA.StoryIdentifier.underlyingValue == 0 &&
+                payload._hYA.SongId is null && payload._HYA.Value == 0 &&
+                (int)payload._iYA == 3 && (int)payload._NYA == -1;
+        }
+
+        private static bool PayloadBelongs(ReplayRequest request, _nG payload)
+        {
+            return payload._GYA.underlyingValue == request.StoryId &&
+                payload._LYA.Id.Value == request.SongId && payload._mYA != 0;
+        }
+
+        private static bool TryFindStory(
+            DataAccess access, string songName, out StoryIdentifier story)
+        {
+            story = default;
+            Il2CppReferenceArray<StoryEntrySongPlayRequirement> entries =
+                access.StoryDetails.orderedStoryEntrySongPlayRequirements;
+            if (entries is null)
+                return false;
+            for (int i = 0; i < entries.Length; i++)
+            {
+                StoryEntrySongPlayRequirement entry = entries[i];
+                if (!string.Equals(entry.SongId, songName, StringComparison.Ordinal))
+                    continue;
+                if (story.underlyingValue != 0 && story.underlyingValue !=
+                    entry.StoryIdentifier.underlyingValue)
+                    return false;
+                story = entry.StoryIdentifier;
+            }
+            return story.underlyingValue != 0;
+        }
+
+        private static void ClearRequest(string reason)
+        {
+            ReplayRequest request = _current;
+            if (request is not null)
+                request.AssistActive = false;
+            _current = null;
+            if (request is not null)
+            {
+                request.Target = null;
+                request.Owner = null;
+                request.Core = null;
+                request.Loaded = null;
+                SafeLog("[ChartExt] story replay request released " +
+                    $"request={request.Id} reason={reason}");
+            }
+        }
+
+        internal static void Reset()
+        {
+            ClearRequest("mod reset");
+            _errors = 0;
+            _skips = 0;
+        }
+
+        private static void Skip(string reason)
+        {
+            if (_skips++ < 8)
+                SafeLog("[ChartExt] story replay skipped: " + reason);
+        }
+
+        private static void Fail(string stage, Exception error, bool includeStack = false)
+        {
+            if (_errors++ < 5)
+            {
+                try
+                {
+                    ChartExtMod.Log.Warning(
+                        $"[ChartExt] original story transition {stage} failed: " +
+                        (includeStack ? error.ToString() : error.Message));
+                }
+                catch { }
+            }
+        }
+
+        private static void SafeLog(string message)
+        {
+            try { ChartExtMod.Log.Msg(message); }
+            catch { }
+        }
+    }
+}

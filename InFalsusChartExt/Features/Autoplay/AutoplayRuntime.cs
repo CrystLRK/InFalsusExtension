@@ -18,9 +18,11 @@ namespace InFalsusChartExt
     /// bomb 交给独立 BombJudgeRuntime（不点=EXACT、点击=BREAK）。
     ///
     /// 机制与炸弹同源：`_Oz` 后置在 `_Tz` 消费事件之前改写记录判定字节 →
-    /// 连击/实时分数/判定反馈/结算全部走原生链路。多段记录（hold/skyarea）逐段改写；
-    /// 若某记录过了判定时刻仍未被游戏 finalize（极端情况），补写字节 6 保证结算不出现
-    /// None（保底物量，不产生实时反馈）。
+    /// 连击/实时分数/判定反馈/结算全部走原生链路。多段记录逐段改写；
+    /// SkyArea 没有可等待的原生 head 判定，因此 Auto 必须在同一次操作中
+    /// 同时写 judgment 和 final，再按 record 入队一次原生表现。原生 finalize
+    /// 要求 judgment==0 才继续处理，任何 judgment-only 的中间态都会让该
+    /// record 永久停留在 final=0。
     /// </summary>
     internal static class AutoplayRuntime
     {
@@ -28,9 +30,12 @@ namespace InFalsusChartExt
         private static AutoplayMode _mode;
         private static bool _groundOnly;
         private static int _cursor;
-        private static int _holdCursor;
+        private static int _continuousCursor;
+        private static double _lastOutcomeNow = double.NaN;
+        private static readonly List<ChartExtState.AutoplayDue> OutcomeCandidates =
+            new List<ChartExtState.AutoplayDue>();
         private static readonly List<ChartExtState.AutoplayDue>
-            ActiveHolds =
+            ActiveContinuous =
                 new List<ChartExtState.AutoplayDue>();
         private static readonly HashSet<long> AutoplaySkyHits =
             new HashSet<long>();
@@ -40,9 +45,6 @@ namespace InFalsusChartExt
             ChangedSkyRecords =
                 new List<(long GlobalIndex, double Relative)>(16);
         private static int _errors;
-#if IFCE_DIAGNOSTICS
-        private static int _r7LateWrites;
-#endif
 
         internal static bool Enabled
         {
@@ -203,35 +205,61 @@ namespace InFalsusChartExt
         private static void ResetCursors()
         {
             _cursor = 0;
-            _holdCursor = 0;
-            ActiveHolds.Clear();
+            _continuousCursor = 0;
+            ActiveContinuous.Clear();
+            OutcomeCandidates.Clear();
+            _lastOutcomeNow = double.NaN;
             AutoplaySkyHits.Clear();
             AutoplaySkyPresented.Clear();
             ChangedSkyRecords.Clear();
             SkyBlockFeedbackRuntime.SetAutoplaySkyHoldActive(false);
         }
 
-        private static void UpdateActiveHolds(double now)
+        private static void UpdateActiveContinuous(double now)
         {
             List<ChartExtState.AutoplayDue> dues =
                 ChartExtState.AutoplayDues;
-            while (_holdCursor < dues.Count)
+            while (_continuousCursor < dues.Count)
             {
-                ChartExtState.AutoplayDue due = dues[_holdCursor];
+                ChartExtState.AutoplayDue due = dues[_continuousCursor];
                 if (due.StartMs > now + 300.0)
                     break;
-                _holdCursor++;
-                if (due.Type != 2)
+                _continuousCursor++;
+                if (due.Type != 2 && due.Type != 5)
                     continue;
                 if (now > due.EndMs + 150.0)
                     continue;
-                ActiveHolds.Add(due);
+                ActiveContinuous.Add(due);
             }
-            for (int i = ActiveHolds.Count - 1; i >= 0; i--)
+            for (int i = ActiveContinuous.Count - 1; i >= 0; i--)
             {
-                if (now > ActiveHolds[i].EndMs + 150.0)
-                    ActiveHolds.RemoveAt(i);
+                if (now > ActiveContinuous[i].EndMs + 150.0)
+                    ActiveContinuous.RemoveAt(i);
             }
+        }
+
+        internal static IReadOnlyList<ChartExtState.AutoplayDue> CollectOutcomeCandidates(double now)
+        {
+            OutcomeCandidates.Clear();
+            if (!double.IsFinite(now)) return OutcomeCandidates;
+            if (!double.IsNaN(_lastOutcomeNow) && now + 0.001 < _lastOutcomeNow)
+            {
+                _cursor = 0;
+                _continuousCursor = 0;
+                ActiveContinuous.Clear();
+            }
+            UpdateActiveContinuous(now);
+            var dues = ChartExtState.AutoplayDues;
+            double recentStart = now - 5000.0;
+            while (_cursor < dues.Count && dues[_cursor].StartMs < recentStart)
+                _cursor++;
+            for (int i = _cursor; i < dues.Count && dues[i].StartMs <= now + 300.0; i++)
+                OutcomeCandidates.Add(dues[i]);
+            for (int i = 0; i < ActiveContinuous.Count; i++)
+                if (ActiveContinuous[i].StartMs < recentStart)
+                    OutcomeCandidates.Add(ActiveContinuous[i]);
+            _lastOutcomeNow = now;
+            return OutcomeCandidates;
         }
 
         /// <summary>`_Oz` 后置：窗口内的音符记录判定改写为 6（保留实时反馈链路）。</summary>
@@ -258,30 +286,44 @@ namespace InFalsusChartExt
                 if (compiled == null || compiled.Pointer == IntPtr.Zero) return;
                 var records = compiled._XC;
                 if (records == null || records.Pointer == IntPtr.Zero) return;
-                if (!AutoplayEngineInput.Enabled)
+                if (AutoplayEngineInput.Enabled)
                 {
-                    bool skyHoldActive = false;
-                    for (int i = 0; i < dues.Count; i++)
-                    {
-                        ChartExtState.AutoplayDue due = dues[i];
-                        if (due.StartMs > now + 300.0) break;
-                        bool sky =
-                            due.Type == 5 &&
-                            !_groundOnly &&
-                            !SkyBlockJudgeRuntime.IsManagedMember(due.Id);
-                        if (sky &&
-                            now >= due.StartMs &&
-                            now < due.EndMs)
-                            skyHoldActive = true;
-                        if (due.StartMs < now - 5000.0) continue;
+                    AutoplayEngineInput.ConsumeGroundEdges();
+                    return;
+                }
+                bool skyHoldActive = false;
+                var candidates = CollectOutcomeCandidates(now);
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    ChartExtState.AutoplayDue due = candidates[i];
+                    bool sky = due.Type == 5 && !_groundOnly &&
+                        !SkyBlockJudgeRuntime.IsManagedMember(due.Id);
+                    if (sky && now >= due.StartMs && now < due.EndMs)
+                        skyHoldActive = true;
+                    RewriteCandidate(due, records, now, sky);
+                }
+                SkyBlockFeedbackRuntime.SetAutoplaySkyHoldActive(skyHoldActive);
+
+            }
+            catch (Exception e)
+            {
+                if (_errors < 20) { _errors++; ChartExtMod.Log.Error("[ChartExt] autoplay outcome failed: " + e); }
+            }
+        }
+
+
+        private static void RewriteCandidate(ChartExtState.AutoplayDue due,
+            Il2CppSystem.Collections.Generic.Dictionary<long,
+                Il2CppSystem.Memory<Il2Cpp_K._cH>> records, double now, bool sky)
+        {
                         ChangedSkyRecords.Clear();
                         bool changed = RewriteDue(
                             due, records, ChangedSkyRecords);
                         if (changed)
                             AutoplayScoreGuard.MarkUsed();
-                        if (sky && changed)
+                        if (sky &&
+                            ChangedSkyRecords.Count > 0)
                         {
-                            MarkNoteConsumed(due);
                             Il2Cpp_E._VD judge =
                                 Il2Cppifapp.Game.Scenes.GameScene._DN;
                             if (SkyBlockJudgeRuntime
@@ -308,44 +350,11 @@ namespace InFalsusChartExt
                             }
                         }
                         if (sky &&
-                            changed &&
+                            ChangedSkyRecords.Count > 0 &&
                             now >= due.StartMs &&
                             now <= due.StartMs + 200.0 &&
                             AutoplaySkyHits.Add(due.Id))
                             SkyBlockFeedbackRuntime.PlayHit();
-                    }
-                    SkyBlockFeedbackRuntime.SetAutoplaySkyHoldActive(
-                        skyHoldActive);
-                    return;
-                }
-                if (AutoplayEngineInput.Enabled)
-                {
-                    AutoplayEngineInput.ConsumeGroundEdges();
-                    return;
-                }
-
-                for (int i = _cursor; i < dues.Count; i++)
-                {
-                    ChartExtState.AutoplayDue due = dues[i];
-                    if (due.StartMs > now + 300.0) break;
-                    if (due.Type == 2) continue;
-                    if (due.StartMs < now - 5000.0) continue;
-                    if (RewriteDue(due, records))
-                        AutoplayScoreGuard.MarkUsed();
-                }
-                for (int i = 0; i < ActiveHolds.Count; i++)
-                {
-                    ChartExtState.AutoplayDue due = ActiveHolds[i];
-                    if (due.StartMs > now + 300.0)
-                        continue;
-                    if (RewriteDue(due, records))
-                        AutoplayScoreGuard.MarkUsed();
-                }
-            }
-            catch (Exception e)
-            {
-                if (_errors < 20) { _errors++; ChartExtMod.Log.Error("[ChartExt] autoplay outcome failed: " + e); }
-            }
         }
 
         private static bool RewriteDue(
@@ -386,6 +395,11 @@ namespace InFalsusChartExt
             if (sliceIndex < 0 ||
                 sliceIndex + count > arrayLength)
                 return false;
+            // SkyArea has no native head pass that can finalize this
+            // record later. Write final in the same operation so the
+            // native skip rule (judgment==0) can never strand it at
+            // judgment=6/final=0.
+            bool atomicRecord = due.Type == 5;
             bool changed = false;
             unsafe
             {
@@ -405,13 +419,6 @@ namespace InFalsusChartExt
                         {
                             *(record + InteropUtil.JudgmentOffset) =
                                 ChartExtState.JudgeShiny;
-                            if (changedRecords != null)
-                                changedRecords.Add((
-                                    *(long*)record,
-                                    BitConverter.Int64BitsToDouble(
-                                        *(long*)(record +
-                                            NativeLayoutCatalog.Record
-                                                .RelativeTime))));
                             changed = true;
                         }
                     }
@@ -423,25 +430,32 @@ namespace InFalsusChartExt
                                     NativeLayoutCatalog.Record
                                         .RelativeTime));
                         double v25 = rel + ee;
-                        // 兜底窗口 0ms：到点即改写（其余逻辑保持原样）。
-                        if (v25 <= 0.0 &&
-                            judgment != ChartExtState.JudgeShiny)
+                        if (v25 <= 0.0)
                         {
-#if IFCE_DIAGNOSTICS
-                            if (_r7LateWrites++ < 20)
+                            bool atomic = atomicRecord;
+                            bool wrote = false;
+                            if (judgment != ChartExtState.JudgeShiny)
                             {
-                                ChartExtMod.Log.Msg(
-                                    "[r7-autoplay-late] " +
-                                    $"id={due.Id} type={due.Type} " +
-                                    $"side={due.Side} " +
-                                    $"position={due.Position} " +
-                                    $"start={due.StartMs} " +
-                                    $"record={r} rel={rel:F1}");
+                                *(record + InteropUtil.JudgmentOffset) =
+                                    ChartExtState.JudgeShiny;
+                                wrote = true;
                             }
-#endif
-                            *(record + InteropUtil.JudgmentOffset) =
-                                ChartExtState.JudgeShiny;
-                            changed = true;
+                            if (atomic)
+                            {
+                                *(record + InteropUtil.FinalOffset) = 1;
+                                wrote = true;
+                            }
+                            if (wrote)
+                            {
+                                if (atomic &&
+                                    changedRecords != null)
+                                {
+                                    changedRecords.Add((
+                                        *(long*)record,
+                                        rel));
+                                }
+                                changed = true;
+                            }
                         }
                     }
                 }
@@ -488,25 +502,6 @@ namespace InFalsusChartExt
                    track.Pointer == IntPtr.Zero
                 ? default
                 : track._dBA(center);
-        }
-
-        private static void MarkNoteConsumed(
-            ChartExtState.AutoplayDue due)
-        {
-            IntPtr basePtr =
-                NativeNoteSlotTable.SlotBase(due.Side);
-            if (basePtr == IntPtr.Zero)
-                return;
-            IntPtr note = new IntPtr(
-                basePtr.ToInt64() +
-                (long)due.Position *
-                NativeLayoutCatalog.NoteStride);
-            if (Marshal.ReadInt64(
-                    note + NativeLayoutCatalog.Note.Id) != due.Id)
-                return;
-            Marshal.WriteByte(
-                note + NativeLayoutCatalog.Note.Consumed,
-                1);
         }
 
         private static double NowMs()

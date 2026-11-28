@@ -40,6 +40,9 @@ namespace InFalsusChartExt
         internal double StartWidth;
         internal double EndCenter;
         internal double EndWidth;
+        internal float VisualY = float.NaN;
+        internal int TrajectoryAngleX;
+        internal int TrajectoryAngleY;
         internal double VisualStartMs;
         internal double VisualEndMs;
         internal int VisualTimingGeneration = -1;

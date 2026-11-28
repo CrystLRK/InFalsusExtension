@@ -28,9 +28,12 @@ namespace InFalsusChartExt.CustomSong.Assets
         private static readonly List<DeferredSong> Pending =
             new List<DeferredSong>();
 
+        private static readonly List<BindingUndo> Bindings = new List<BindingUndo>();
+
         internal static void RegisterLibrary(
             SongData data,
-            CustomLibraryPlan plan)
+            CustomLibraryPlan plan,
+            JacketAliasOwnership ownership)
         {
             Pending.Clear();
             if (!JacketAddressablesNativeHook.Install())
@@ -49,7 +52,7 @@ namespace InFalsusChartExt.CustomSong.Assets
                     {
                         continue;
                     }
-                    Pending.Add(new DeferredSong(data, song));
+                    Pending.Add(new DeferredSong(data, song, ownership));
                 }
             }
             if (Pending.Count == 0)
@@ -118,6 +121,15 @@ namespace InFalsusChartExt.CustomSong.Assets
         internal static void Dispose()
         {
             Pending.Clear();
+            var restoredData = new Dictionary<IntPtr, SongData>();
+            for (int i = Bindings.Count - 1; i >= 0; i--)
+            {
+                Bindings[i].Restore();
+                restoredData[Bindings[i].Data.Pointer] = Bindings[i].Data;
+            }
+            foreach (SongData data in restoredData.Values)
+                SongLibraryInstaller.RefreshSongDataCaches(data);
+            Bindings.Clear();
             foreach (OwnedMaterial material in Owned.Values)
             {
                 JacketAddressablesNativeHook.Unregister(
@@ -156,6 +168,7 @@ namespace InFalsusChartExt.CustomSong.Assets
                 new Dictionary<string, PendingReference>(
                     StringComparer.OrdinalIgnoreCase);
             bool committed = false;
+            var undo = new List<BindingUndo>();
             try
             {
                 var largeBySlot =
@@ -186,13 +199,17 @@ namespace InFalsusChartExt.CustomSong.Assets
 
                 var selectorEntries =
                     data.songIdJacketMaterials;
-                int selectorIndex = FindSongEntry(
-                    selectorEntries, pending.Song.RuntimeSongId);
-                if (selectorIndex < 0)
+                bool ownsSelector = pending.Ownership.TrySong(data.Pointer,
+                    pending.Song.RuntimeSongId, out int selectorIndex);
+                if (!ownsSelector || selectorIndex < 0 || selectorIndex >= selectorEntries.Length ||
+                    selectorEntries[selectorIndex].SongId.Value != pending.Song.RuntimeSongId)
                     throw new InvalidOperationException(
                         "custom song jacket slot is missing");
                 SongJacketEntry selectorEntry =
                     selectorEntries[selectorIndex];
+                undo.Add(new BindingUndo(data, selectorIndex, null, pending.Song.RuntimeSongId,
+                    selectorEntry.JacketLargeMaterial, selectorEntry.JacketSmallMaterial,
+                    largeReference, smallReference));
                 selectorEntry.JacketLargeMaterial = largeReference;
                 selectorEntry.JacketSmallMaterial = smallReference;
                 selectorEntries[selectorIndex] = selectorEntry;
@@ -211,12 +228,13 @@ namespace InFalsusChartExt.CustomSong.Assets
                                  parserStem,
                              })
                     {
-                        int index = FindChartEntry(
-                            chartEntries, chartId);
-                        if (index < 0)
-                            throw new InvalidOperationException(
-                                "custom chart jacket slot is missing: " +
-                                chartId);
+                        if (!pending.Ownership.TryChart(data.Pointer, chartId,
+                                chart.LogicalChartKey, out int index))
+                            continue; // Not created for this logical chart.
+                        if (index < 0 || index >= chartEntries.Length ||
+                            !string.Equals(chartEntries[index].ChartId, chartId,
+                                StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidOperationException("owned jacket alias changed: " + chartId);
                         SongDataChartJacketEntry entry =
                             chartEntries[index];
                         PendingReference chartLarge =
@@ -225,12 +243,15 @@ namespace InFalsusChartExt.CustomSong.Assets
                         PendingReference chartSmall =
                             smallBySlot[chart.Slot] ??
                             selectorSmall;
-                        entry.JacketLargeMaterial =
-                            chartLarge?.Reference ??
-                            selector.JacketLargeMaterial;
-                        entry.JacketSmallMaterial =
-                            chartSmall?.Reference ??
-                            selector.JacketSmallMaterial;
+                        AssetReferenceT<Material> nextLarge =
+                            chartLarge?.Reference ?? selector.JacketLargeMaterial;
+                        AssetReferenceT<Material> nextSmall =
+                            chartSmall?.Reference ?? selector.JacketSmallMaterial;
+                        undo.Add(new BindingUndo(data, index, chartId, 0,
+                            entry.JacketLargeMaterial, entry.JacketSmallMaterial,
+                            nextLarge, nextSmall));
+                        entry.JacketLargeMaterial = nextLarge;
+                        entry.JacketSmallMaterial = nextSmall;
                         chartEntries[index] = entry;
                     }
                 }
@@ -241,6 +262,7 @@ namespace InFalsusChartExt.CustomSong.Assets
                 foreach (PendingReference value
                          in smallByPath.Values)
                     Register(value);
+                Bindings.AddRange(undo);
                 committed = true;
                 return true;
             }
@@ -248,6 +270,8 @@ namespace InFalsusChartExt.CustomSong.Assets
             {
                 if (!committed)
                 {
+                    for (int i = undo.Count - 1; i >= 0; i--) undo[i].Restore();
+                    SongLibraryInstaller.RefreshSongDataCaches(data);
                     foreach (PendingReference value
                              in largeByPath.Values)
                         UnregisterAndDispose(value);
@@ -342,9 +366,7 @@ namespace InFalsusChartExt.CustomSong.Assets
                 pending.Material,
                 pending.Texture,
                 pending.HandleRoot);
-            ChartExtMod.Log.Msg(
-                "[CustomSong] registered native jacket marker " +
-                Owned.Count + ".");
+            ;
         }
 
         private static void UnregisterAndDispose(
@@ -433,19 +455,61 @@ namespace InFalsusChartExt.CustomSong.Assets
             return -1;
         }
 
+        private sealed class BindingUndo
+        {
+            internal readonly SongData Data;
+            private readonly int _index;
+            private readonly string _chart;
+            private readonly ushort _song;
+            private readonly AssetReferenceT<Material> _oldLarge, _oldSmall, _newLarge, _newSmall;
+            internal BindingUndo(SongData data, int index, string chart, ushort song,
+                AssetReferenceT<Material> oldLarge, AssetReferenceT<Material> oldSmall,
+                AssetReferenceT<Material> newLarge, AssetReferenceT<Material> newSmall)
+            { Data=data; _index=index; _chart=chart; _song=song;
+              _oldLarge=oldLarge; _oldSmall=oldSmall; _newLarge=newLarge; _newSmall=newSmall; }
+            private static bool Same(AssetReferenceT<Material> a, AssetReferenceT<Material> b)
+                => (a?.Pointer ?? IntPtr.Zero) == (b?.Pointer ?? IntPtr.Zero);
+            internal void Restore()
+            {
+                if (Data == null || Data.Pointer == IntPtr.Zero) return;
+                if (_chart == null)
+                {
+                    var entries = Data.songIdJacketMaterials;
+                    if (entries == null || _index >= entries.Length || entries[_index].SongId.Value != _song) return;
+                    var entry=entries[_index];
+                    if (Same(entry.JacketLargeMaterial,_newLarge)) entry.JacketLargeMaterial=_oldLarge;
+                    if (Same(entry.JacketSmallMaterial,_newSmall)) entry.JacketSmallMaterial=_oldSmall;
+                    entries[_index]=entry;
+                }
+                else
+                {
+                    var entries = Data.chartIdJacketMaterials;
+                    if (entries == null || _index >= entries.Length ||
+                        !string.Equals(entries[_index].ChartId,_chart,StringComparison.OrdinalIgnoreCase)) return;
+                    var entry=entries[_index];
+                    if (Same(entry.JacketLargeMaterial,_newLarge)) entry.JacketLargeMaterial=_oldLarge;
+                    if (Same(entry.JacketSmallMaterial,_newSmall)) entry.JacketSmallMaterial=_oldSmall;
+                    entries[_index]=entry;
+                }
+            }
+        }
+
         private sealed class DeferredSong
         {
             internal DeferredSong(
                 SongData data,
-                CustomSongPlan song)
+                CustomSongPlan song,
+                JacketAliasOwnership ownership)
             {
                 Data = data;
                 Song = song;
+                Ownership = ownership;
                 Deadline = DateTime.UtcNow.AddSeconds(30);
             }
 
             internal SongData Data { get; }
             internal CustomSongPlan Song { get; }
+            internal JacketAliasOwnership Ownership { get; }
             internal DateTime Deadline { get; }
         }
 

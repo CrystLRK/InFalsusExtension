@@ -30,6 +30,22 @@ namespace InFalsusChartExt
             new Dictionary<long, uint>();
         private static readonly Dictionary<long, bool> AppliedEdgeGlow =
             new Dictionary<long, bool>();
+        private static readonly Dictionary<long,
+            Il2Cppifapp.Game.Scenes.Game.SkySafeArea>
+            BombAreaApplied =
+                new Dictionary<long,
+                    Il2Cppifapp.Game.Scenes.Game.SkySafeArea>();
+        private static readonly Dictionary<long, IntPtr>
+            BombAreaOriginal =
+                new Dictionary<long, IntPtr>();
+        private static readonly Dictionary<long,
+            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails>
+            BombAreaClones =
+                new Dictionary<long,
+                    Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails>();
+        private static readonly Dictionary<long, uint>
+            BombAreaAppliedRgba =
+                new Dictionary<long, uint>();
         private static readonly Dictionary<(IntPtr Source, uint Rgba, bool EdgeGlow),
             Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails> Clones =
             new Dictionary<(IntPtr, uint, bool),
@@ -38,6 +54,9 @@ namespace InFalsusChartExt
             new Dictionary<long, List<long>>();
         private static readonly Dictionary<long,
             List<ChartExtState.SkyColorEntry>> ColorEventsByGroup =
+            new Dictionary<long, List<ChartExtState.SkyColorEntry>>();
+        private static readonly Dictionary<long,
+            List<ChartExtState.SkyColorEntry>> LineColorEventsByGroup =
             new Dictionary<long, List<ChartExtState.SkyColorEntry>>();
         private sealed class ColorState
         {
@@ -48,6 +67,8 @@ namespace InFalsusChartExt
             public bool HasColor;
         }
         private static readonly Dictionary<long, ColorState> ColorStates =
+            new Dictionary<long, ColorState>();
+        private static readonly Dictionary<long, ColorState> LineColorStates =
             new Dictionary<long, ColorState>();
         private static readonly List<ColorZone> ActiveZones = new List<ColorZone>();
         private static readonly Dictionary<long, MeshRenderer> ZoneRenderers =
@@ -60,6 +81,8 @@ namespace InFalsusChartExt
             new HashSet<long>();
         private static readonly float[] SourceColor = new float[4];
         private static readonly float[] OutputColor = new float[4];
+        private static readonly Dictionary<long, uint> OwnedAppliedRgba =
+            new Dictionary<long, uint>();
         private static Transform _notesContainer;
         private static IntPtr _cursorTransformPtr;
         private static Transform _cursorTransform;
@@ -115,6 +138,37 @@ namespace InFalsusChartExt
                     }
                     catch { }
                 }
+                foreach (KeyValuePair<long,
+                             Il2Cppifapp.Game.Scenes.Game.SkySafeArea>
+                         item in BombAreaApplied)
+                {
+                    try
+                    {
+                        if (item.Value != null &&
+                            item.Value.Pointer != IntPtr.Zero &&
+                            BombAreaOriginal.TryGetValue(
+                                item.Key, out IntPtr original) &&
+                            original != IntPtr.Zero)
+                        {
+                            Marshal.WriteIntPtr(
+                                item.Value.Pointer +
+                                ColorDetailsOffset,
+                                original);
+                        }
+                    }
+                    catch { }
+                }
+                foreach (Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails
+                         clone in BombAreaClones.Values)
+                {
+                    try
+                    {
+                        if (clone != null &&
+                            clone.Pointer != IntPtr.Zero)
+                            UnityEngine.Object.Destroy(clone);
+                    }
+                    catch { }
+                }
             }
             finally
             {
@@ -122,10 +176,17 @@ namespace InFalsusChartExt
                 OriginalDetails.Clear();
                 AppliedRgba.Clear();
                 AppliedEdgeGlow.Clear();
+                OwnedAppliedRgba.Clear();
                 Clones.Clear();
+                BombAreaApplied.Clear();
+                BombAreaOriginal.Clear();
+                BombAreaClones.Clear();
+                BombAreaAppliedRgba.Clear();
                 CandidateIdsByGroup.Clear();
                 ColorEventsByGroup.Clear();
                 ColorStates.Clear();
+                LineColorEventsByGroup.Clear();
+                LineColorStates.Clear();
                 ActiveZones.Clear();
                 ZoneRenderers.Clear();
                 BracketRenderers.Clear();
@@ -150,12 +211,12 @@ namespace InFalsusChartExt
             try
             {
                 if (ChartExtState.SkyColorEvents.Count == 0 ||
-                    ChartExtState.SkyAreaGroupById.Count == 0 ||
                     track == null || track.Pointer == IntPtr.Zero)
                     return;
 
-                if (_generation != ChartExtState.ChartGeneration)
-                    BuildCandidates();
+                EnsureColorData();
+                if (CandidateIdsByGroup.Count == 0)
+                    return;
 
                 double nowMs = TimingGroupRuntime.CurrentMs();
                 if (double.IsNaN(nowMs)) return;
@@ -486,6 +547,8 @@ namespace InFalsusChartExt
             CandidateIdsByGroup.Clear();
             ColorEventsByGroup.Clear();
             ColorStates.Clear();
+            LineColorEventsByGroup.Clear();
+            LineColorStates.Clear();
             SkyBlockPlan blockPlan =
                 ChartRuntimeContext.IsActive
                     ? ChartRuntimeContext.Current?.SkyBlocks
@@ -493,6 +556,16 @@ namespace InFalsusChartExt
             var groups = new HashSet<long>();
             foreach (ChartExtState.SkyColorEntry entry in ChartExtState.SkyColorEvents)
             {
+                if (entry.Mode == ChartExtState.SkyColorModeLine)
+                {
+                    if (!LineColorEventsByGroup.TryGetValue(
+                            entry.SkyGroupId,
+                            out List<ChartExtState.SkyColorEntry> lineTimeline))
+                        LineColorEventsByGroup[entry.SkyGroupId] =
+                            lineTimeline = new List<ChartExtState.SkyColorEntry>();
+                    lineTimeline.Add(entry);
+                    continue;
+                }
                 groups.Add(entry.SkyGroupId);
                 if (!ColorEventsByGroup.TryGetValue(
                         entry.SkyGroupId,
@@ -520,6 +593,52 @@ namespace InFalsusChartExt
                     $"{CandidateIdsByGroup.Count} mapped group(s), " +
                     $"{ChartExtState.SkyAreaGroupById.Count} skyarea id(s)");
             }
+        }
+
+        internal static void EnsureColorData()
+        {
+            if (_generation != ChartExtState.ChartGeneration)
+                BuildCandidates();
+        }
+
+        internal static bool TryGetActiveLineColor(
+            long group, double nowMs, out uint rgba)
+        {
+            rgba = 0;
+            EnsureColorData();
+            if (!LineColorEventsByGroup.TryGetValue(
+                    group, out List<ChartExtState.SkyColorEntry> events))
+                return false;
+            if (!LineColorStates.TryGetValue(group, out ColorState state))
+            {
+                state = new ColorState();
+                LineColorStates[group] = state;
+            }
+            if (!double.IsNaN(state.LastNow) &&
+                nowMs + 0.5 < state.LastNow)
+            {
+                state.Cursor = 0;
+                state.HasColor = false;
+                state.Rgba = 0;
+            }
+            if (!state.HasColor &&
+                events.Count > 0 &&
+                nowMs < events[0].TimeMs)
+            {
+                state.Rgba = events[0].Rgba;
+                state.HasColor = true;
+            }
+            while (state.Cursor < events.Count &&
+                   events[state.Cursor].TimeMs <= nowMs)
+            {
+                ChartExtState.SkyColorEntry entry =
+                    events[state.Cursor++];
+                state.Rgba = entry.Rgba;
+                state.HasColor = true;
+            }
+            state.LastNow = nowMs;
+            rgba = state.Rgba;
+            return state.HasColor;
         }
 
         internal static bool TryGetActiveColor(
@@ -559,6 +678,39 @@ namespace InFalsusChartExt
             return state.HasColor && rgba != 0;
         }
 
+        internal static uint GetDefaultSkyAreaRgba(
+            Il2Cppifapp.Game.Scenes.Game.Track track)
+        {
+            try
+            {
+                if (track == null || track.Pointer == IntPtr.Zero)
+                    return 0xFFFFFFFFu;
+                var details = track.safeAreaColorDetails;
+                if (details == null ||
+                    details.Pointer == IntPtr.Zero)
+                    return 0xFFFFFFFFu;
+                byte ReadChannel(int offset)
+                {
+                    float value = BitConverter.Int32BitsToSingle(
+                        Marshal.ReadInt32(
+                            details.Pointer + offset));
+                    if (!float.IsFinite(value))
+                        return (byte)255;
+                    return (byte)Math.Clamp(
+                        (int)Math.Round(value * 255f), 0, 255);
+                }
+                uint r = ReadChannel(FirstDefaultColorOffset);
+                uint g = ReadChannel(FirstDefaultColorOffset + 4);
+                uint b = ReadChannel(FirstDefaultColorOffset + 8);
+                uint a = ReadChannel(FirstDefaultColorOffset + 12);
+                return (r << 24) | (g << 16) | (b << 8) | a;
+            }
+            catch
+            {
+                return 0xFFFFFFFFu;
+            }
+        }
+
         internal static Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails GetClone(
             IntPtr source, uint rgba, bool edgeGlow)
         {
@@ -592,6 +744,156 @@ namespace InFalsusChartExt
                     ChartExtMod.Log.Error("[ChartExt] setcolor clone failed: " + e);
                 return null;
             }
+        }
+
+        internal static Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails
+            CreateOwnedClone(IntPtr source)
+        {
+            if (source == IntPtr.Zero) return null;
+            try
+            {
+                var sourceObject =
+                    new Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails(source);
+                var clone = UnityEngine.Object.Instantiate(sourceObject);
+                if (clone == null || clone.Pointer == IntPtr.Zero)
+                    return null;
+                clone.name = "IFCE_BombAreaColor";
+                return clone;
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 20)
+                    ChartExtMod.Log.Error(
+                        "[ChartExt] bombarea color clone failed: " + e);
+                return null;
+            }
+        }
+
+        internal static void ApplyOwnedColors(
+            IntPtr source,
+            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails target,
+            uint rgba,
+            bool edgeGlow)
+        {
+            if (source == IntPtr.Zero || target == null ||
+                target.Pointer == IntPtr.Zero)
+                return;
+            ApplyDefaultColors(
+                source, target.Pointer, rgba, edgeGlow);
+            OwnedAppliedRgba[target.Pointer.ToInt64()] = rgba;
+        }
+
+        internal static bool TryGetOwnedRgba(
+            long key, out uint rgba)
+        {
+            return OwnedAppliedRgba.TryGetValue(key, out rgba);
+        }
+
+        internal static void ForgetOwned(IntPtr target)
+        {
+            if (target != IntPtr.Zero)
+                OwnedAppliedRgba.Remove(target.ToInt64());
+        }
+
+        internal static void ApplyBombAreaColor(
+            long id, uint rgba, bool edgeGlow)
+        {
+            try
+            {
+                var track =
+                    Il2Cppifapp.Game.Scenes.Game.Track._a;
+                if (track == null ||
+                    track.Pointer == IntPtr.Zero)
+                    return;
+                var area = FindSafeArea(track, id);
+                if (area == null ||
+                    area.Pointer == IntPtr.Zero)
+                    return;
+                if (BombAreaApplied.TryGetValue(
+                        id, out var oldArea) &&
+                    oldArea != null &&
+                    oldArea.Pointer == area.Pointer &&
+                    BombAreaAppliedRgba.TryGetValue(
+                        id, out uint oldRgba) &&
+                    oldRgba == rgba)
+                    return;
+
+                if (!BombAreaOriginal.TryGetValue(
+                        id, out IntPtr original) ||
+                    original == IntPtr.Zero)
+                {
+                    original = Marshal.ReadIntPtr(
+                        area.Pointer + ColorDetailsOffset);
+                    if (original == IntPtr.Zero) return;
+                    BombAreaOriginal[id] = original;
+                }
+                if (!BombAreaClones.TryGetValue(
+                        id, out var clone) ||
+                    clone == null ||
+                    clone.Pointer == IntPtr.Zero)
+                {
+                    clone = CreateOwnedClone(original);
+                    if (clone == null) return;
+                    BombAreaClones[id] = clone;
+                }
+                ApplyOwnedColors(
+                    original, clone, rgba, edgeGlow);
+                Marshal.WriteIntPtr(
+                    area.Pointer + ColorDetailsOffset,
+                    clone.Pointer);
+                BombAreaApplied[id] = area;
+                BombAreaAppliedRgba[id] = rgba;
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 20)
+                    ChartExtMod.Log.Error(
+                        "[ChartExt] bombarea native color failed: " +
+                        e.Message);
+            }
+        }
+
+        internal static void ReleaseBombAreaColor(long id)
+        {
+            if (BombAreaApplied.TryGetValue(
+                    id, out var area) &&
+                area != null &&
+                area.Pointer != IntPtr.Zero &&
+                BombAreaOriginal.TryGetValue(
+                    id, out IntPtr original) &&
+                original != IntPtr.Zero)
+            {
+                try
+                {
+                    Marshal.WriteIntPtr(
+                        area.Pointer + ColorDetailsOffset,
+                        original);
+                }
+                catch { }
+            }
+            if (BombAreaClones.TryGetValue(
+                    id, out var clone) &&
+                clone != null &&
+                clone.Pointer != IntPtr.Zero)
+            {
+                try
+                {
+                    UnityEngine.Object.Destroy(clone);
+                }
+                catch { }
+            }
+            BombAreaApplied.Remove(id);
+            BombAreaOriginal.Remove(id);
+            BombAreaClones.Remove(id);
+            BombAreaAppliedRgba.Remove(id);
+        }
+
+        internal static void ReleaseAllBombAreaColors()
+        {
+            var ids = new List<long>(
+                BombAreaApplied.Keys);
+            for (int i = 0; i < ids.Count; i++)
+                ReleaseBombAreaColor(ids[i]);
         }
 
         private static Il2Cppifapp.Game.Scenes.Game.SkySafeArea FindSafeArea(

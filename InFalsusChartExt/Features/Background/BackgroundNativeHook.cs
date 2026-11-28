@@ -131,9 +131,7 @@ namespace InFalsusChartExt
                 if (texture == null || texture.Pointer == IntPtr.Zero) return reference;
                 _armedReference = reference;
                 _armedTexture = texture;
-                ChartExtMod.Log.Msg(
-                    $"[ChartExt] background armed: ref=0x{reference.ToInt64():X}, " +
-                    $"key='{ChartExtState.LastChartName}', background={background}");
+                ;
             }
             catch (Exception e)
             {
@@ -162,11 +160,6 @@ namespace InFalsusChartExt
             IntPtr gameMaterial = _liaTrampoline(owner, reference, methodInfo);
             try
             {
-                if (_loadLogs++ < 3)
-                    ChartExtMod.Log.Msg(
-                        $"[ChartExt] background _LIA: ref=0x{reference.ToInt64():X}, " +
-                        $"claimed={claimed}, " +
-                        $"material=0x{gameMaterial.ToInt64():X}");
                 if (!claimed || gameMaterial == IntPtr.Zero)
                     return gameMaterial;
 

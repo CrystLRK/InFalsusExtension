@@ -1,0 +1,981 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using UnityEngine;
+
+namespace InFalsusChartExt
+{
+    /// <summary>
+    /// Independent visual runtime for the decorative line() statement.
+    /// A line never enters the native note/judge/record pools. The runtime owns
+    /// its pooled GameObjects, ribbon meshes and shared material; it does not
+    /// call SkySafeArea._KZ or touch the authored SkyArea pipeline.
+    /// </summary>
+    internal static class LineVisualRuntime
+    {
+        private const int Samples = 24;
+        private const float LineWidthFraction = 0.01f;
+        private const float LengthEpsilon = 1e-6f;
+        private const float GroundY = -0.2f;
+        private const float SkyY = 1f;
+        private const int EaseB = 7;
+
+        private sealed class LineInfo
+        {
+            public int Index;
+            public ChartExtState.LineEntry Entry;
+            public bool KeepRearSegment;
+        }
+
+        private sealed class Visual
+        {
+            public GameObject GameObject;
+            public MeshFilter Filter;
+            public MeshRenderer Renderer;
+            public Mesh Mesh;
+            public MaterialPropertyBlock Block;
+            public Il2CppInterop.Runtime.InteropTypes.Arrays
+                .Il2CppStructArray<Vector3> Vertices;
+            public Il2CppInterop.Runtime.InteropTypes.Arrays
+                .Il2CppStructArray<Color> Colors;
+            public Il2CppInterop.Runtime.InteropTypes.Arrays
+                .Il2CppStructArray<Vector2> Uvs;
+            public Il2CppInterop.Runtime.InteropTypes.Arrays
+                .Il2CppStructArray<int> Triangles;
+            public Vector3[] Centers;
+            public int SampleCount;
+            public double PathStart = double.NaN;
+            public double PathEnd = double.NaN;
+            public float ZScale = float.NaN;
+            public bool Planar;
+            public uint LastRgba;
+            public bool HasLastRgba;
+        }
+
+        private static readonly List<LineInfo> Lines =
+            new List<LineInfo>();
+        private static readonly Dictionary<int, Visual> Assigned =
+            new Dictionary<int, Visual>();
+        private static readonly HashSet<int> Seen =
+            new HashSet<int>();
+        private static readonly List<int> Dead = new List<int>();
+        private static readonly Stack<Visual> Pool = new Stack<Visual>();
+        private static Material _material;
+        private static Texture2D _edgeTexture;
+        private static MaterialPropertyBlock _sharedColorBlock;
+        private static int _colorId;
+        private static int _baseColorId;
+        private static bool _propertyIdsReady;
+        private static bool _resourcesReady;
+        private static int _generation = -1;
+        private static int _initialClockGeneration = -1;
+        private static double _initialGlobalSpeed = 1.0;
+        private static int _errors;
+        private static int _logs;
+
+        internal static void Tick(
+            Il2Cppifapp.Game.Scenes.Game.Track track)
+        {
+            if (!BuildProfile.Supports(NativeCapability.VisualNotes))
+                return;
+            try
+            {
+                if (track == null || track.Pointer == IntPtr.Zero)
+                    return;
+                if (TimingGroupRuntime.IsResumeTransition())
+                    return;
+                if (!EnsureChart(track))
+                    return;
+                if (!EnsureResources())
+                    return;
+
+                if (!VisualTrackFrame.TryCapture(track, out VisualTrackFrame frame))
+                    return;
+                double now = frame.NowMs;
+                if (!double.IsFinite(now))
+                    return;
+
+                Seen.Clear();
+                for (int i = 0; i < Lines.Count; i++)
+                {
+                    LineInfo info = Lines[i];
+                    if (!TryResolveMotion(
+                            info, frame, now,
+                            out ContinuousVisualMotion motion,
+                            out bool visible))
+                    {
+                        continue;
+                    }
+                    if (!visible)
+                        continue;
+                    if (!info.Entry.NoClip &&
+                        SceneControlRuntime.IsTimingGroupHidden(
+                            info.Entry.TimingGroup))
+                        continue;
+                    if (!Assigned.TryGetValue(info.Index, out Visual visual))
+                    {
+                        visual = Acquire(frame.TypedTrack);
+                        if (visual == null) continue;
+                        try
+                        {
+                            BuildMesh(visual, info.Entry, frame);
+                        }
+                        catch
+                        {
+                            Release(visual);
+                            throw;
+                        }
+                        Assigned[info.Index] = visual;
+                    }
+                    Seen.Add(info.Index);
+                    Update(
+                        visual, info.Entry, info.KeepRearSegment,
+                        frame, now, motion);
+                }
+
+                Dead.Clear();
+                foreach (KeyValuePair<int, Visual> pair in Assigned)
+                    if (!Seen.Contains(pair.Key))
+                        Dead.Add(pair.Key);
+                for (int i = 0; i < Dead.Count; i++)
+                {
+                    int index = Dead[i];
+                    if (Assigned.TryGetValue(index, out Visual visual))
+                    {
+                        Assigned.Remove(index);
+                        Release(visual);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 20)
+                    ChartExtMod.Log.Error(
+                        "[ChartExt] line visual tick failed: " + e);
+            }
+        }
+
+        internal static void ResetForChartSwitch()
+        {
+            ReleaseAll();
+            Lines.Clear();
+            Seen.Clear();
+            Dead.Clear();
+            while (Pool.Count > 0)
+            {
+                Visual visual = Pool.Pop();
+                DestroyVisual(visual);
+            }
+            _generation = -1;
+            _initialClockGeneration = -1;
+            _initialGlobalSpeed = 1.0;
+        }
+
+        // Complete native _ab initial-speed scan (current RVA 536540).
+        // Event order is the final payload order; do not extend a future step.
+        internal static double ReadInitialGlobalSpeed(byte[] nativeEvents)
+        {
+            if (nativeEvents == null || nativeEvents.Length % 32 != 0)
+                throw new ArgumentException("Invalid line clock event payload");
+            double speed = 1.0;
+            for (int offset = 0; offset < nativeEvents.Length; offset += 32)
+            {
+                if (BitConverter.ToUInt32(nativeEvents, offset + 8) > 0.01)
+                    break;
+                if (BitConverter.ToUInt32(nativeEvents, offset + 12) == 0)
+                    speed = BitConverter.ToDouble(nativeEvents, offset + 16);
+            }
+            return ValidateInitialSpeed(speed);
+        }
+
+        internal static double ReadInitialGlobalSpeed(
+            IReadOnlyList<Icp1Codec.Event> events)
+        {
+            if (events == null)
+                throw new ArgumentNullException(nameof(events));
+            double speed = 1.0;
+            for (int i = 0; i < events.Count; i++)
+            {
+                Icp1Codec.Event item = events[i];
+                if (item.TimeMs > 0.01) break;
+                if (item.Type == 0)
+                    speed = BitConverter.Int64BitsToDouble((long)item.Value1);
+            }
+            return ValidateInitialSpeed(speed);
+        }
+
+        internal static void ConfigureInitialGlobalSpeed(
+            int generation, double speed)
+        {
+            _initialGlobalSpeed = ValidateInitialSpeed(speed);
+            _initialClockGeneration = generation;
+        }
+
+        private static double ValidateInitialSpeed(double speed)
+        {
+            if (!double.IsFinite(speed))
+                throw new ArgumentException("Non-finite line initial speed");
+            return speed;
+        }
+
+        private static void EnsureInitialGlobalSpeed(int generation)
+        {
+            if (_initialClockGeneration == generation) return;
+            // Compatibility for callers without a prepared native payload.
+            double speed = 1.0;
+            for (int i = 0; i < ChartExtState.SpeedEvents.Count; i++)
+            {
+                ChartExtState.SpeedEvent item = ChartExtState.SpeedEvents[i];
+                if (item.TimeMs > 0.01) break;
+                speed = item.Mult;
+            }
+            ConfigureInitialGlobalSpeed(generation, speed);
+        }
+
+        private static bool EnsureChart(
+            Il2Cppifapp.Game.Scenes.Game.Track track)
+        {
+            if (ChartExtState.LineEntries.Count == 0)
+                return false;
+            int generation = ChartExtState.ChartGeneration;
+            if (_generation == generation)
+                return Lines.Count > 0;
+
+            ReleaseAll();
+            Lines.Clear();
+            EnsureInitialGlobalSpeed(generation);
+            for (int i = 0; i < ChartExtState.LineEntries.Count; i++)
+            {
+                ChartExtState.LineEntry entry =
+                    ChartExtState.LineEntries[i];
+                Lines.Add(new LineInfo
+                {
+                    Index = i,
+                    Entry = entry,
+                    // Negative history is valid for global and named clocks.
+                    KeepRearSegment =
+                        TimingGroupRuntime.VisualTimeMs(
+                            entry.TimingGroup,
+                            entry.TimeMs) < 0.0,
+                });
+            }
+            _generation = generation;
+            if (_logs++ < 4)
+            {
+                ChartExtMod.Log.Msg(
+                    $"[ChartExt] line runtime prepared: {Lines.Count} line(s)");
+            }
+            return Lines.Count > 0;
+        }
+
+        private static bool TryResolveMotion(
+            LineInfo info,
+            in VisualTrackFrame frame,
+            double now,
+            out ContinuousVisualMotion motion,
+            out bool visible)
+        {
+            motion = default;
+            visible = false;
+            ChartExtState.LineEntry entry = info.Entry;
+            int durationMs = entry.DurationMs;
+            if (!ContinuousVisualTiming.TryResolve(
+                    entry.TimingGroup,
+                    now,
+                    entry.TimeMs,
+                    entry.TimeMs + durationMs,
+                    out motion))
+                return false;
+
+            // Native global scrolling extends its actual initial speed into
+            // pre-roll. Keep the shared curve and every named-group policy
+            // unchanged; only this independent line consumes the correction.
+            if (entry.TimingGroup == 0 && now < 0.0)
+            {
+                motion.VisualNowMs = now * _initialGlobalSpeed;
+                motion.LeadMs = motion.VisualStartMs - motion.VisualNowMs;
+                motion.Progress = !motion.HasVisualSpan
+                    ? 0.0
+                    : Math.Clamp(
+                        (motion.VisualNowMs - motion.VisualStartMs) /
+                        motion.DurationMs, 0.0, 1.0);
+            }
+
+            double headLead = motion.LeadMs;
+            double tailLead = headLead + motion.DurationMs;
+            double maxLead = frame.MaxLeadMs;
+            // A line is visible when any part of its integrated visual
+            // interval intersects the render window. Using headLead alone
+            // would discard long negative-speed lines whose tail is still
+            // at the judgement line.
+            double spanLow = Math.Min(headLead, tailLead);
+            double spanHigh = Math.Max(headLead, tailLead);
+            double behindLimit = info.Entry.NoClip
+                ? frame.NoClipTailMs
+                : maxLead;
+            if (spanHigh < -behindLimit || spanLow > maxLead)
+                return true;
+
+            if (!info.Entry.NoClip &&
+                !motion.HasVisualSpan &&
+                frame.NowMs >= entry.TimeMs + durationMs)
+                return true;
+
+            // Noclip never consumes at the judgement line. Other lines
+            // follow the same visual-progress lifetime as noinput SkyArea.
+            if (!info.Entry.NoClip &&
+                motion.HasVisualSpan &&
+                motion.Progress >= 1.0)
+                return true;
+            visible = true;
+            return true;
+        }
+
+        private static void Update(
+            Visual visual,
+            ChartExtState.LineEntry entry,
+            bool keepRearSegment,
+            in VisualTrackFrame frame,
+            double now,
+            in ContinuousVisualMotion motion)
+        {
+            if (visual.GameObject == null ||
+                visual.GameObject.Pointer == IntPtr.Zero)
+                return;
+            float homeY = ReadY(
+                frame.Track,
+                NativeLayoutCatalog.Track.HomePosition);
+            if (!TryGetRenderPath(
+                    motion,
+                    keepRearSegment || entry.NoClip,
+                    out double pathStart,
+                    out double pathEnd,
+                    out double rootLead,
+                    out double zLength))
+                return;
+            double lineScale = frame.Scale;
+            Vector3 root = new Vector3(
+                frame.RestPosition.x,
+                homeY,
+                frame.RestPosition.z +
+                (float)(lineScale * rootLead));
+            bool planar = entry.DurationMs == 0;
+            float meshZScale = planar
+                ? 0f
+                : (float)(lineScale * zLength);
+            Transform transform = visual.GameObject.transform;
+            transform.localPosition = root;
+            transform.localScale = new Vector3(1f, 1f, meshZScale);
+            if (!visual.GameObject.activeSelf)
+                visual.GameObject.SetActive(true);
+            if (Math.Abs(pathStart - visual.PathStart) > 1e-7 ||
+                Math.Abs(pathEnd - visual.PathEnd) > 1e-7 ||
+                visual.Planar != planar ||
+                !float.IsFinite(visual.ZScale) ||
+                Math.Abs(meshZScale - visual.ZScale) > 1e-4f)
+                FillMesh(
+                    visual, entry, frame,
+                    (float)pathStart, (float)pathEnd,
+                    meshZScale,
+                    planar);
+
+            uint rgba = 0x9178AA7Du;
+            if (SkyColorRuntime.TryGetActiveLineColor(
+                    entry.GroupId, now, out uint activeRgba))
+                rgba = activeRgba;
+            ApplyColor(visual, rgba);
+        }
+
+        private static bool TryGetRenderPath(
+            in ContinuousVisualMotion motion,
+            bool keepWhole,
+            out double pathStart,
+            out double pathEnd,
+            out double rootLead,
+            out double zLength)
+        {
+            pathStart = 0.0;
+            pathEnd = 1.0;
+            rootLead = motion.LeadMs;
+            zLength = motion.DurationMs;
+            if (!motion.HasVisualSpan)
+            {
+                zLength = 0.0;
+                return true;
+            }
+
+            double head = motion.LeadMs;
+            double tail = head + motion.DurationMs;
+            if (keepWhole)
+            {
+                if (motion.DurationMs < 0.0)
+                {
+                    pathStart = 1.0;
+                    pathEnd = 0.0;
+                    rootLead = tail;
+                    zLength = head - tail;
+                }
+                return true;
+            }
+            if (motion.DurationMs > 0.0)
+            {
+                if (tail < 0.0) return false;
+                if (head < 0.0)
+                {
+                    pathStart = Math.Clamp(
+                        -head / motion.DurationMs, 0.0, 1.0);
+                    rootLead = 0.0;
+                    zLength = tail;
+                }
+                return true;
+            }
+
+            if (head < 0.0) return false;
+            if (tail >= 0.0)
+            {
+                // Keep the rendered depth positive while reversing the
+                // authored path, matching a mirrored continuous band.
+                pathStart = 1.0;
+                pathEnd = 0.0;
+                rootLead = tail;
+                zLength = head - tail;
+                return true;
+            }
+
+            pathStart = Math.Clamp(
+                -head / motion.DurationMs, 0.0, 1.0);
+            pathEnd = 0.0;
+            rootLead = 0.0;
+            zLength = head;
+            return true;
+        }
+
+        private static void BuildMesh(
+            Visual visual,
+            ChartExtState.LineEntry entry,
+            in VisualTrackFrame frame)
+        {
+            int sampleCount = Samples;
+            int vertexCount = sampleCount * 4;
+            int triangleCount =
+                (sampleCount - 1) * 4 * 6 + 2 * 6;
+            var triangles = new int[triangleCount];
+            int triangle = 0;
+            for (int i = 0; i < sampleCount - 1; i++)
+            {
+                for (int c = 0; c < 4; c++)
+                {
+                    int current = i * 4;
+                    int next = current + 4;
+                    int a = current + c;
+                    int b = current + (c + 1) % 4;
+                    int d = next + c;
+                    int e = next + (c + 1) % 4;
+                    triangles[triangle++] = a;
+                    triangles[triangle++] = d;
+                    triangles[triangle++] = b;
+                    triangles[triangle++] = b;
+                    triangles[triangle++] = d;
+                    triangles[triangle++] = e;
+                }
+            }
+            int startBase = 0;
+            triangles[triangle++] = startBase;
+            triangles[triangle++] = startBase + 1;
+            triangles[triangle++] = startBase + 2;
+            triangles[triangle++] = startBase;
+            triangles[triangle++] = startBase + 2;
+            triangles[triangle++] = startBase + 3;
+            int endBase = (sampleCount - 1) * 4;
+            triangles[triangle++] = endBase;
+            triangles[triangle++] = endBase + 2;
+            triangles[triangle++] = endBase + 1;
+            triangles[triangle++] = endBase;
+            triangles[triangle++] = endBase + 3;
+            triangles[triangle++] = endBase + 2;
+
+            if (visual.SampleCount != sampleCount)
+            {
+                visual.SampleCount = sampleCount;
+                visual.Vertices = new Il2CppInterop.Runtime
+                    .InteropTypes.Arrays.Il2CppStructArray<Vector3>(
+                        vertexCount);
+                visual.Colors = new Il2CppInterop.Runtime
+                    .InteropTypes.Arrays.Il2CppStructArray<Color>(
+                        vertexCount);
+                visual.Uvs = new Il2CppInterop.Runtime
+                    .InteropTypes.Arrays.Il2CppStructArray<Vector2>(
+                        vertexCount);
+                visual.Centers = new Vector3[sampleCount];
+            }
+            for (int i = 0; i < sampleCount; i++)
+            {
+                int vertex = i * 4;
+                for (int c = 0; c < 4; c++)
+                    visual.Uvs[vertex + c] =
+                        new Vector2(0.5f, 0.5f);
+            }
+            if (visual.Triangles == null ||
+                visual.Triangles.Length != triangles.Length)
+                visual.Triangles = new Il2CppInterop.Runtime
+                    .InteropTypes.Arrays.Il2CppStructArray<int>(
+                        triangles);
+            else
+                for (int i = 0; i < triangles.Length; i++)
+                    visual.Triangles[i] = triangles[i];
+
+            Mesh mesh = visual.Mesh;
+            if (mesh == null || mesh.Pointer == IntPtr.Zero)
+            {
+                mesh = new Mesh { name = "IFCE_LineRibbon" };
+                visual.Mesh = mesh;
+                visual.Filter.sharedMesh = mesh;
+            }
+            mesh.Clear();
+            mesh.MarkDynamic();
+            visual.PathStart = double.NaN;
+            visual.PathEnd = double.NaN;
+            visual.ZScale = float.NaN;
+            visual.Planar = false;
+        }
+
+        private static void FillMesh(
+            Visual visual,
+            ChartExtState.LineEntry entry,
+            in VisualTrackFrame frame,
+            float pathStart,
+            float pathEnd,
+            float zScale,
+            bool planar)
+        {
+            if (visual.Vertices == null ||
+                visual.Colors == null)
+                return;
+            int sampleCount = visual.SampleCount;
+            float trackWidth = frame.TrackWidth;
+            float homeY = ReadY(
+                frame.Track,
+                NativeLayoutCatalog.Track.HomePosition);
+            float restY = ReadY(
+                frame.Track,
+                NativeLayoutCatalog.Track.RestPosition);
+            float ySpan = restY - homeY;
+            if (!float.IsFinite(ySpan)) ySpan = 0f;
+            float width = Math.Max(1e-6f,
+                LineWidthFraction * trackWidth);
+            float halfWidth = width * 0.5f;
+
+            Vector3[] centers = visual.Centers;
+            if (centers == null || centers.Length != sampleCount)
+            {
+                centers = new Vector3[sampleCount];
+                visual.Centers = centers;
+            }
+            for (int i = 0; i < sampleCount; i++)
+            {
+                float u = sampleCount == 1
+                    ? 0f
+                    : (float)i / (sampleCount - 1);
+                float t = pathStart + (pathEnd - pathStart) * u;
+                EasePair(entry.Ease, t, out float xK, out float yK);
+                float x = (entry.StartX +
+                           (entry.EndX - entry.StartX) * xK - 0.5f) *
+                          trackWidth;
+                float yValue = entry.StartY +
+                               (entry.EndY - entry.StartY) * yK;
+                float y = (yValue - GroundY) /
+                          (SkyY - GroundY) * ySpan;
+                float z = planar ? 0f : u;
+                centers[i] = new Vector3(x, y, z);
+            }
+
+            int vertex = 0;
+            Vector3 previousSide = new Vector3(1f, 0f, 0f);
+            for (int i = 0; i < sampleCount; i++)
+            {
+                Vector3 tangent = TangentAt(
+                    centers, i, entry, trackWidth, zScale);
+                CrossSection(tangent, ref previousSide, out Vector3 side,
+                    out Vector3 normal);
+                Vector3 center = centers[i];
+                int baseVertex = i * 4;
+                Vector3 p0 = center + side * halfWidth;
+                Vector3 p1 = center + normal * halfWidth;
+                Vector3 p2 = center - side * halfWidth;
+                Vector3 p3 = center - normal * halfWidth;
+                if (planar)
+                {
+                    p0.z = 0f;
+                    p1.z = 0f;
+                    p2.z = 0f;
+                    p3.z = 0f;
+                }
+                visual.Vertices[vertex++] = p0;
+                visual.Vertices[vertex++] = p1;
+                visual.Vertices[vertex++] = p2;
+                visual.Vertices[vertex++] = p3;
+                for (int c = baseVertex; c < vertex; c++)
+                    visual.Colors[c] =
+                        new Color(1f, 1f, 1f, 1f);
+            }
+            Mesh mesh = visual.Mesh;
+            if (mesh != null && mesh.Pointer != IntPtr.Zero)
+            {
+                mesh.SetVertices(visual.Vertices);
+                mesh.SetColors(visual.Colors);
+                mesh.uv = visual.Uvs;
+                mesh.triangles = visual.Triangles;
+                mesh.RecalculateBounds();
+            }
+            visual.PathStart = pathStart;
+            visual.PathEnd = pathEnd;
+            visual.ZScale = zScale;
+            visual.Planar = planar;
+        }
+
+        private static Vector3 TangentAt(
+            Vector3[] centers, int index,
+            ChartExtState.LineEntry entry, float trackWidth,
+            float zScale)
+        {
+            int a = index > 0 ? index - 1 : index;
+            int b = index + 1 < centers.Length ? index + 1 : index;
+            if (a == b)
+                return new Vector3(0f, 0f, zScale > 0f ? 1f : 0f);
+            Vector3 tangent = centers[b] - centers[a];
+            tangent.z *= zScale;
+            return tangent;
+        }
+
+        private static void CrossSection(
+            Vector3 tangent,
+            ref Vector3 previousSide,
+            out Vector3 side,
+            out Vector3 normal)
+        {
+            Vector3 planarTangent = new Vector3(
+                tangent.x, 0f, tangent.z);
+            if (planarTangent.sqrMagnitude > LengthEpsilon)
+            {
+                side = Vector3.Cross(Vector3.up, planarTangent).normalized;
+            }
+            else if (Math.Abs(tangent.y) > LengthEpsilon)
+            {
+                side = Vector3.Cross(tangent, Vector3.forward).normalized;
+            }
+            else
+            {
+                side = previousSide;
+            }
+            normal = Vector3.Cross(tangent, side);
+            if (normal.sqrMagnitude > LengthEpsilon)
+                normal.Normalize();
+            else
+                normal = Vector3.up;
+            previousSide = side;
+        }
+
+        private static void EasePair(
+            int ease, float t, out float x, out float y)
+        {
+            t = Mathf.Clamp01(t);
+            float fast = (float)Math.Sin(t * Math.PI * 0.5);
+            float slow =
+                (float)(1.0 - Math.Cos(t * Math.PI * 0.5));
+            switch (ease)
+            {
+                case 1: // si: X=sine-in, Y=linear
+                    x = fast;
+                    y = t;
+                    return;
+                case 2: // so: X=sine-out, Y=linear
+                    x = slow;
+                    y = t;
+                    return;
+                case 3: // sisi
+                    x = fast;
+                    y = fast;
+                    return;
+                case 4: // siso
+                    x = fast;
+                    y = slow;
+                    return;
+                case 5: // sosi
+                    x = slow;
+                    y = fast;
+                    return;
+                case 6: // soso
+                    x = slow;
+                    y = slow;
+                    return;
+                case EaseB:
+                    if (t <= 0.5f)
+                    {
+                        x = y = (float)(
+                            (1.0 - Math.Cos(t * Math.PI)) * 0.5);
+                        return;
+                    }
+                    x = y = (float)(
+                        0.5 + Math.Sin((t * 2.0 - 1.0) * Math.PI * 0.5) *
+                        0.5);
+                    return;
+                default:
+                    x = y = t;
+                    return;
+            }
+        }
+
+        private static float SmoothStep(float a, float b, float x)
+        {
+            if (Math.Abs(b - a) < 1e-9f) return x >= b ? 1f : 0f;
+            float t = Mathf.Clamp01((x - a) / (b - a));
+            return t * t * (3f - 2f * t);
+        }
+
+        private static float ReadY(IntPtr track, int offset)
+        {
+            return BitConverter.Int32BitsToSingle(
+                Marshal.ReadInt32(track + offset + 4));
+        }
+
+        private static bool EnsureResources()
+        {
+            if (_resourcesReady)
+                return _material != null &&
+                       _material.Pointer != IntPtr.Zero;
+            try
+            {
+                Shader shader = Shader.Find("Unlit/StenciledUnlitSprite");
+                if (shader == null)
+                    shader = Shader.Find(
+                        "Universal Render Pipeline/Unlit");
+                if (shader == null)
+                    shader = Shader.Find("Sprites/Default");
+                if (shader == null)
+                    shader = Shader.Find("UI/Default");
+                if (shader == null)
+                {
+                    _resourcesReady = true;
+                    return false;
+                }
+                _edgeTexture = CreateEdgeTexture(64);
+                _material = new Material(shader)
+                {
+                    name = "IFCE_LineMaterial",
+                };
+                _material.mainTexture = _edgeTexture;
+                _material.SetTexture("_MainTex", _edgeTexture);
+                _material.SetTexture("_BaseMap", _edgeTexture);
+                _material.SetColor("_Color", Color.white);
+                _material.SetColor("_BaseColor", Color.white);
+                _material.SetFloat("_Stencil", 0f);
+                _material.SetFloat("_ZTest", 8f);
+                _material.SetInt("_ZTest", 8);
+                _material.SetFloat("_ZWrite", 0f);
+                _material.SetInt("_ZWrite", 0);
+                _material.SetFloat("_Cull", 0f);
+                _material.SetInt("_Cull", 0);
+                _material.SetFloat("_SrcBlend", 5f);
+                _material.SetFloat("_DstBlend", 10f);
+                _material.SetFloat("_SrcBlendAlpha", 1f);
+                _material.SetFloat("_DstBlendAlpha", 10f);
+                _material.SetFloat("_Surface", 1f);
+                _material.SetFloat("_Blend", 0f);
+                _material.SetFloat("_AlphaClip", 0f);
+                _material.SetFloat("_QueueControl", -1f);
+                _material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                _material.renderQueue = 4000;
+                _colorId = Shader.PropertyToID("_Color");
+                _baseColorId = Shader.PropertyToID("_BaseColor");
+                _propertyIdsReady = true;
+                _resourcesReady = true;
+                return true;
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 10)
+                    ChartExtMod.Log.Error(
+                        "[ChartExt] line material create failed: " + e.Message);
+                return false;
+            }
+        }
+
+        internal static Material GetSharedMaterial()
+        {
+            return EnsureResources() ? _material : null;
+        }
+
+        internal static void ApplyRendererColor(
+            MeshRenderer renderer, uint rgba)
+        {
+            if (!EnsureResources() ||
+                renderer == null ||
+                renderer.Pointer == IntPtr.Zero)
+                return;
+            if (_sharedColorBlock == null)
+                _sharedColorBlock =
+                    new MaterialPropertyBlock();
+            float alpha = (rgba & 0xFF) / 255f;
+            Color color = new Color(
+                ((rgba >> 24) & 0xFF) / 255f,
+                ((rgba >> 16) & 0xFF) / 255f,
+                ((rgba >> 8) & 0xFF) / 255f,
+                alpha);
+            _sharedColorBlock.Clear();
+            _sharedColorBlock.SetColor(_colorId, color);
+            _sharedColorBlock.SetColor(_baseColorId, color);
+            renderer.SetPropertyBlock(_sharedColorBlock);
+        }
+
+        private static Texture2D CreateEdgeTexture(int size)
+        {
+            var texture = new Texture2D(
+                size, 1, TextureFormat.RGBA32, false)
+            {
+                name = "IFCE_LineEdgeMask",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+            var pixels = new Color[size];
+            for (int x = 0; x < size; x++)
+            {
+                float u = (x + 0.5f) / size;
+                float a = SmoothStep(0f, 0.12f, u) *
+                          SmoothStep(0f, 0.12f, 1f - u);
+                pixels[x] = new Color(1f, 1f, 1f, a);
+            }
+            texture.SetPixels(new Il2CppInterop.Runtime.InteropTypes.Arrays
+                .Il2CppStructArray<Color>(pixels));
+            texture.Apply(false, false);
+            return texture;
+        }
+
+        private static void ApplyColor(Visual visual, uint rgba)
+        {
+            if (!_propertyIdsReady || visual.Renderer == null)
+                return;
+            if (visual.HasLastRgba && visual.LastRgba == rgba)
+                return;
+            if (visual.Block == null)
+                visual.Block = new MaterialPropertyBlock();
+            float alpha = (rgba & 0xFF) / 255f;
+            Color color = new Color(
+                ((rgba >> 24) & 0xFF) / 255f,
+                ((rgba >> 16) & 0xFF) / 255f,
+                ((rgba >> 8) & 0xFF) / 255f,
+                alpha);
+            visual.Block.Clear();
+            visual.Block.SetColor(_colorId, color);
+            visual.Block.SetColor(_baseColorId, color);
+            visual.Renderer.SetPropertyBlock(visual.Block);
+            visual.LastRgba = rgba;
+            visual.HasLastRgba = true;
+        }
+
+        private static Visual Acquire(
+            Il2Cppifapp.Game.Scenes.Game.Track track)
+        {
+            Visual visual;
+            if (Pool.Count > 0)
+            {
+                visual = Pool.Pop();
+            }
+            else
+            {
+                visual = CreateVisual(track);
+                if (visual == null) return null;
+            }
+            visual.GameObject.SetActive(true);
+            visual.HasLastRgba = false;
+            return visual;
+        }
+
+        private static Visual CreateVisual(
+            Il2Cppifapp.Game.Scenes.Game.Track track)
+        {
+            try
+            {
+                var gameObject = new GameObject("IFCE_Line");
+                var filter = gameObject.AddComponent<MeshFilter>();
+                var renderer = gameObject.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = _material;
+                renderer.shadowCastingMode =
+                    UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.sortingOrder = 32767;
+                var mesh = new Mesh { name = "IFCE_LineRibbon" };
+                filter.sharedMesh = mesh;
+                Transform parent = track != null
+                    ? track.notesContainer
+                    : null;
+                if ((parent == null ||
+                     parent.Pointer == IntPtr.Zero) &&
+                    track != null)
+                    parent = track.transform;
+                if (parent != null && parent.Pointer != IntPtr.Zero)
+                {
+                    gameObject.transform.SetParent(parent, false);
+                    try
+                    {
+                        gameObject.layer =
+                            parent.gameObject.layer;
+                    }
+                    catch { }
+                }
+                return new Visual
+                {
+                    GameObject = gameObject,
+                    Filter = filter,
+                    Renderer = renderer,
+                    Mesh = mesh,
+                };
+            }
+            catch (Exception e)
+            {
+                if (_errors++ < 10)
+                    ChartExtMod.Log.Error(
+                        "[ChartExt] line object create failed: " + e.Message);
+                return null;
+            }
+        }
+
+        private static void Release(Visual visual)
+        {
+            if (visual == null) return;
+            try
+            {
+                if (visual.GameObject != null &&
+                    visual.GameObject.Pointer != IntPtr.Zero)
+                    visual.GameObject.SetActive(false);
+            }
+            catch { }
+            Pool.Push(visual);
+        }
+
+        private static void ReleaseAll()
+        {
+            foreach (KeyValuePair<int, Visual> pair in Assigned)
+                Release(pair.Value);
+            Assigned.Clear();
+        }
+
+        private static void DestroyVisual(Visual visual)
+        {
+            if (visual == null) return;
+            try
+            {
+                if (visual.Mesh != null &&
+                    visual.Mesh.Pointer != IntPtr.Zero)
+                    UnityEngine.Object.Destroy(visual.Mesh);
+            }
+            catch { }
+            try
+            {
+                if (visual.GameObject != null &&
+                    visual.GameObject.Pointer != IntPtr.Zero)
+                    UnityEngine.Object.Destroy(visual.GameObject);
+            }
+            catch { }
+        }
+    }
+}

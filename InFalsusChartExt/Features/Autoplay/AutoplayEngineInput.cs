@@ -28,6 +28,7 @@ namespace InFalsusChartExt
         private const double GroundEarlyWindowMs = 20.0;
         private const double SkyLockMinLeadMs = 200.0;
         private const double SkyLockMaxLeadMs = 300.0;
+        private const double BombAreaSafeMargin = 0.005;
         private const int MaxFlickGroup = 16;
         private const int FlickGestureTargets = 5;
 
@@ -70,6 +71,10 @@ namespace InFalsusChartExt
         private static readonly double[] ActiveSkyLeads =
             new double[MaxActiveSkies];
         private static int _activeSkyCount;
+        private static readonly System.Collections.Generic.List<
+            SkyBlockMember> ActiveBombAreas =
+            new System.Collections.Generic.List<SkyBlockMember>(16);
+        private static bool _cursorVisualHidden;
         private static Il2Cppifapp.Game.Scenes.Game.Track
             _visualTrack;
         private static bool _visualSyncDisabled;
@@ -116,6 +121,8 @@ namespace InFalsusChartExt
             _flickGestureStepCap = FlickGestureStepCap;
             _flickGestureActive = false;
             _lastGroundLane = -1;
+            ActiveBombAreas.Clear();
+            RestoreCursorVisual();
         }
 
         internal static void ReleaseAll()
@@ -331,6 +338,8 @@ namespace InFalsusChartExt
             bool hasNearSky = false;
             double nearSkyLeadMs = double.MaxValue;
             double nearSkyCenter = 0.0;
+            SkyBlockJudgeRuntime.CollectActiveBombAreas(
+                nowMs, ActiveBombAreas);
 
             for (int i = _driveCursor; i < dues.Count; i++)
             {
@@ -491,6 +500,40 @@ namespace InFalsusChartExt
                     current,
                     hasSky,
                     skyCenter);
+                int visibleWaypointCount = 0;
+                bool hideWholeFlickGesture = false;
+                for (int i = 0;
+                     i < _flickGestureCount;
+                     i++)
+                {
+                    double waypoint = FlickGestureWaypoints[i];
+                    ApplyBombAreaAvoidance(
+                        nowMs,
+                        ref waypoint,
+                        out bool hideWaypoint);
+                    if (hideWaypoint)
+                    {
+                        // A waypoint centered inside a full-width BombArea
+                        // cannot be drawn as a valid route. Removing only
+                        // that waypoint would create a false flick path.
+                        hideWholeFlickGesture = true;
+                        continue;
+                    }
+                    FlickGestureWaypoints[visibleWaypointCount++] =
+                        waypoint;
+                }
+                _flickGestureCount = visibleWaypointCount;
+                if (hideWholeFlickGesture ||
+                    visibleWaypointCount == 0)
+                {
+                    _flickGestureActive = false;
+                    SetCursorVisualVisible(false);
+                    TeleportCursorSilently(
+                        judge, current, current);
+                    HasActed = true;
+                    return;
+                }
+                RestoreCursorVisual();
                 UpdateFlickGesture(judge, current, dt);
                 return;
             }
@@ -499,6 +542,19 @@ namespace InFalsusChartExt
             if (hasSky)
             {
                 _cursorIdleMs = 0.0;
+                ApplyBombAreaAvoidance(
+                    nowMs,
+                    ref skyCenter,
+                    out bool hideSkyCursor);
+                if (hideSkyCursor)
+                {
+                    SetCursorVisualVisible(false);
+                    TeleportCursorSilently(
+                        judge, current, current);
+                    HasActed = true;
+                    return;
+                }
+                RestoreCursorVisual();
                 TeleportCursor(judge, skyCenter);
                 return;
             }
@@ -513,6 +569,16 @@ namespace InFalsusChartExt
                             CursorSpeed * 1000.0));
                 if (nearSkyLeadMs <= lead)
                 {
+                    ApplyBombAreaAvoidance(
+                        nowMs,
+                        ref nearSkyCenter,
+                        out bool hideNearSkyCursor);
+                    if (hideNearSkyCursor)
+                    {
+                        SetCursorVisualVisible(false);
+                        return;
+                    }
+                    RestoreCursorVisual();
                     TeleportCursor(judge, nearSkyCenter);
                     return;
                 }
@@ -526,17 +592,165 @@ namespace InFalsusChartExt
                         0.0, Math.Min(1.0, current));
                     if (Math.Abs(clamped - CursorCenter) > 0.001)
                     {
+                        target = CursorCenter;
+                        ApplyBombAreaAvoidance(
+                            nowMs,
+                            ref target,
+                            out bool hideRecenteredCursor);
+                        if (hideRecenteredCursor)
+                        {
+                            SetCursorVisualVisible(false);
+                            TeleportCursorSilently(
+                                judge, clamped, clamped);
+                            HasActed = true;
+                            return;
+                        }
+                        RestoreCursorVisual();
                         MoveCursor(
                             judge,
                             clamped,
-                            CursorCenter,
+                            target,
                             false,
                             dt);
                         return;
                     }
                 }
             }
+            ApplyBombAreaAvoidance(
+                nowMs,
+                ref target,
+                out bool hideIdleCursor);
+            if (hideIdleCursor)
+            {
+                SetCursorVisualVisible(false);
+                TeleportCursorSilently(
+                    judge,
+                    current, current);
+                HasActed = true;
+                return;
+            }
+            RestoreCursorVisual();
             MoveCursor(judge, current, target, false, dt);
+        }
+
+        private static void ApplyBombAreaAvoidance(
+            double nowMs,
+            ref double target,
+            out bool hideCursor)
+        {
+            hideCursor = false;
+            if (ActiveBombAreas.Count == 0)
+                return;
+
+            double value = Math.Max(0.0, Math.Min(1.0, target));
+            for (int guard = 0;
+                 guard < ActiveBombAreas.Count;
+                 guard++)
+            {
+                bool moved = false;
+                for (int i = 0;
+                     i < ActiveBombAreas.Count;
+                     i++)
+                {
+                    SkyBlockMember member = ActiveBombAreas[i];
+                    if (member == null)
+                        continue;
+                    SkyBandRange range = member.RangeAt(nowMs);
+                    double left = range.Lo -
+                        (float)BombAreaSafeMargin;
+                    double right = range.Hi +
+                        (float)BombAreaSafeMargin;
+                    if (value < left || value > right)
+                        continue;
+                    double leftCandidate = left;
+                    double rightCandidate = right;
+                    bool hasLeft = leftCandidate >= 0.0;
+                    bool hasRight = rightCandidate <= 1.0;
+                    if (hasLeft || hasRight)
+                    {
+                        if (!hasLeft)
+                            value = rightCandidate;
+                        else if (!hasRight)
+                            value = leftCandidate;
+                        else
+                            value = Math.Abs(value - leftCandidate) <=
+                                Math.Abs(value - rightCandidate)
+                                ? leftCandidate
+                                : rightCandidate;
+                        value = Math.Max(0.0, Math.Min(1.0, value));
+                        moved = true;
+                        continue;
+                    }
+                    hideCursor = true;
+                    return;
+                }
+                if (!moved)
+                    break;
+            }
+            target = value;
+        }
+
+        private static void SetCursorVisualVisible(bool visible)
+        {
+            if (!SyncVisualCursorTrack())
+                return;
+            if (_cursorVisualHidden == !visible)
+                return;
+            try
+            {
+                Il2Cppifapp.Game.Scenes.Game.Track track =
+                    _visualTrack;
+                if (track == null || track.Pointer == IntPtr.Zero)
+                    return;
+                SetGameObjectVisible(track.skyCursor, visible);
+                SetGameObjectVisible(track.skyGhostCursor, visible);
+                SetGameObjectVisible(
+                    track.cursorExtrasContainer, visible);
+                _cursorVisualHidden = !visible;
+            }
+            catch
+            {
+                _cursorVisualHidden = false;
+            }
+        }
+
+        private static void SetGameObjectVisible(
+            UnityEngine.Transform transform, bool visible)
+        {
+            if (transform == null ||
+                transform.Pointer == IntPtr.Zero)
+                return;
+            UnityEngine.GameObject gameObject =
+                transform.gameObject;
+            if (gameObject == null ||
+                gameObject.Pointer == IntPtr.Zero)
+                return;
+            gameObject.SetActive(visible);
+        }
+
+        private static bool SyncVisualCursorTrack()
+        {
+            if (_visualTrack != null &&
+                _visualTrack.Pointer != IntPtr.Zero)
+                return true;
+            try
+            {
+                _visualTrack =
+                    Il2Cppifapp.Game.Scenes.Game.Track._a;
+                return _visualTrack != null &&
+                       _visualTrack.Pointer != IntPtr.Zero;
+            }
+            catch
+            {
+                _visualTrack = null;
+                return false;
+            }
+        }
+
+        private static void RestoreCursorVisual()
+        {
+            if (_cursorVisualHidden)
+                SetCursorVisualVisible(true);
         }
 
         internal static void TeleportCursor(
@@ -564,6 +778,26 @@ namespace InFalsusChartExt
                     "[AutoplayInput] input event " +
                     "injection active");
             }
+        }
+
+        private static void TeleportCursorSilently(
+            IntPtr judge,
+            double current,
+            double target)
+        {
+            if (judge == IntPtr.Zero ||
+                !double.IsFinite(current) ||
+                !double.IsFinite(target))
+                return;
+            float value = (float)Math.Max(
+                0.0, Math.Min(1.0, target));
+            int bits = BitConverter.SingleToInt32Bits(value);
+            Marshal.WriteInt32(
+                judge + NativeLayoutCatalog.SkyJudge.CursorRaw,
+                bits);
+            Marshal.WriteInt32(
+                judge + NativeLayoutCatalog.SkyJudge.CursorX,
+                bits);
         }
 
         private static void StartFlickGesture(

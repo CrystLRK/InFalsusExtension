@@ -36,6 +36,8 @@ namespace InFalsusChartExt
         private static IntPtr _fullscreenPointer;
         private static int _syncDepth;
         private static double _verifyAt;
+        private static int _requestGeneration;
+        private static int _verificationGeneration;
         private static bool _wasFocused = true;
         private static double _warningUntil;
         private static string _warning;
@@ -319,6 +321,9 @@ namespace InFalsusChartExt
         {
             if (_mode == mode) return;
             _mode = mode;
+            _requestGeneration++;
+            _verifyAt = 0.0;
+            _exclusiveRetries = 0;
             if (mode ==
                 ConfiguredDisplayMode.ExclusiveFullScreen)
             {
@@ -334,6 +339,7 @@ namespace InFalsusChartExt
 
         private static void RequestConfiguredMode()
         {
+            if (_mode != ConfiguredDisplayMode.ExclusiveFullScreen) return;
             int width = Screen.width;
             int height = Screen.height;
             if (width <= 0 || height <= 0)
@@ -360,6 +366,8 @@ namespace InFalsusChartExt
 
         private static void ScheduleVerification()
         {
+            if (_mode != ConfiguredDisplayMode.ExclusiveFullScreen) return;
+            _verificationGeneration = _requestGeneration;
             _verifyAt =
                 Time.realtimeSinceStartup + VerifyDelaySeconds;
         }
@@ -367,6 +375,9 @@ namespace InFalsusChartExt
         private static void VerifyExclusiveMode()
         {
             _verifyAt = 0.0;
+            if (_mode != ConfiguredDisplayMode.ExclusiveFullScreen ||
+                _verificationGeneration != _requestGeneration)
+                return;
             if (Screen.fullScreenMode ==
                 FullScreenMode.ExclusiveFullScreen)
                 return;

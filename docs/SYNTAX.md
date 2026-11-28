@@ -8,15 +8,17 @@
 
 ## 语句状态速查
 
-| 语句                                  | 当前状态 | 主要作用                                  |
-| ------------------------------------- | -------- | ----------------------------------------- |
-| `bomb(...)`                           | 支持     | 独立视觉、独立判定的地雷音符              |
-| `timinggroup(...) { ... }`            | 推荐写法 | 独立视觉流速；可附加 `noinput` / `noclip` |
-| `trackmove(...)`                      | 支持     | 移动、旋转或回正游戏轨道                  |
-| `showtext(...)`                       | 支持     | 按谱面时间显示文本                        |
-| `setcolor(...)`                       | 支持     | 修改指定 authored SkyArea group 的配色    |
-| `scenecontrol(...)`                   | 支持     | 控制轨道透明度或隐藏 timing group 视觉    |
-| `audiooffset(...)`                    | 支持     | 调整 gameplay 音乐起播位置                |
+| 语句                       | 当前状态 | 主要作用                                  |
+| -------------------------- | -------- | ----------------------------------------- |
+| `bomb(...)`                | 支持     | 独立视觉、独立判定的地雷音符              |
+| `timinggroup(...) { ... }` | 推荐写法 | 独立视觉流速；可附加 `noinput` / `noclip` |
+| `trackmove(...)`           | 支持     | 移动、旋转或回正游戏轨道                  |
+| `showtext(...)`            | 支持     | 按谱面时间显示文本                        |
+| `setcolor(...)`            | 支持     | 修改指定 authored SkyArea group 的配色    |
+| `line(...)`                | 支持     | 不判定、不计分的装饰线                    |
+| `scenecontrol(...)`        | 支持     | 控制轨道透明度或隐藏 timing group 视觉    |
+| `audiooffset(...)`         | 支持     | 调整 gameplay 音乐起播位置                |
+| `bombarea(...)`            | 支持     | 独立视觉、独立判定的地雷 SkyArea          |
 
 ## 1. 基本规则
 
@@ -224,6 +226,22 @@ timinggroup()
 - 越过判定线后不立即消失，继续移动直至自然离开可视范围；
 - 可裸写 `timinggroup(id,noclip)`，等价于 `noclip=true`。
 
+`anglex` / `angley`：
+
+用于设置 timinggroup 内 Note 的视觉飞行方向。
+
+```
+timinggroup(1,anglex(500),angley(-100)) {
+    flick(2000,1,2,1,4,1,2)
+}
+```
+
+- 参数为带符号整数，单位为 0.1°：`500` 表示 `50°`，`-100` 表示 `-10°`；省略时为 `0`。
+- `anglex` 调整来向的上下倾斜，`angley` 调整左右倾斜。正常正向接近、使用小角度时，正 X 抬高远端，正 Y 使远端偏左；负值反向。负速时表现随有符号飞行距离变化。
+- 以音符落点为枢轴，先应用 X，再应用 Y，落点保持不变。
+- 不改变判定时间、流速或音符本体朝向。
+- 角度属于整组静态属性；同组应保持一致，不能用于逐段切换。大角度可能使轨迹离开视野。
+
 示例：
 
 ```text
@@ -242,6 +260,10 @@ timinggroup(2, noinput=true) {
 
 timinggroup(3, noclip=true) {
     skyarea(5000, 20, 100, 40, 20, 100, 40, 0, 0, 1500, 10)
+}
+
+timinggroup(4,anglex(900),angley(-900)) {
+    flick(2000,1,2,1,4)
 }
 ```
 
@@ -389,11 +411,14 @@ showtext(time_ms, id, size)
 setcolor(time_ms, skyarea_group, #RRGGBB)
 setcolor(time_ms, skyarea_group, #RRGGBBAA)
 setcolor(time_ms, skyarea_group, #RRGGBB[AA], edge_glow)
+setcolor(time_ms, group, #RRGGBB[AA], line)
+setcolor(time_ms, group, #RRGGBB[AA], edge_glow, line)
 ```
 
 - 从 `time_ms` 起修改对应 authored SkyArea group 的默认配色；
-- 只按 `skyarea(...)` 最后一项 authored group 匹配；几何相连但组号不同的
+- 默认按 `skyarea(...)` 最后一项 authored group 匹配；几何相连但组号不同的
   SkyArea 不会被这条语句合并；
+- 第四或第五个参数为 `line` 时，`group` 改为匹配 `line(...)` 的 groupId；
 - 六位颜色自动补 `FF` alpha；
 - 八位颜色的 alpha 作为原色 alpha 的缩放值；
 - 多条语句按时间顺序生效，同一时刻以文件靠后的语句为准；
@@ -412,9 +437,57 @@ setcolor(time_ms, skyarea_group, #RRGGBB[AA], edge_glow)
 setcolor(0, 10, #5FD4FF)
 setcolor(2000, 10, #FF3050)
 setcolor(4000, 10, #3080FF, 0)
+setcolor(0, 20, #FF3050, line)
 ```
 
-## 8. `scenecontrol`
+## 8. `line`
+
+```text
+line(time_ms, start_x, start_y, start_x_den, start_y_den,
+     end_x, end_y, end_x_den, end_y_den, ease, duration_ms, groupId)
+```
+
+- `time_ms`：线头到达判定线的时间；
+- `start_x/start_y`、`end_x/end_y` 与对应 `_den` 构成坐标分数；
+- `start_x/end_x`：`0..1` 对应轨道左右，允许超界；
+- `start_y/end_y`：`-0.2` 为轨道地面层，`1` 为天空判定层，允许超界；
+- `ease`：`s`、`si`、`so`、`sisi`、`siso`、`sosi`、`soso`、`b`；
+- `groupId`：供 `setcolor(..., line)` 匹配；
+- 线宽固定为轨道宽度的 `1/100`；
+- 只作为装饰视觉，不判定、不计分、不产生 record；
+- 随所在 `timinggroup` 的 `W(t)` 飞行，并使用与 noinput/noclip SkyArea
+  相同的 `Scale` 和 lead，不另做全局时间反解；
+- 普通 line 受 `hidegroup` 影响；noclip line 忽略 hidegroup 视觉过滤；
+- `duration_ms`：线头到线尾的视觉时长，允许为 `0`；
+- `duration_ms=0` 按 `1ms` 的普通 line 流程处理，至少保留一个可见帧；
+- `timinggroup` 流速为 `0` 时 line 停在当前位置，直到 authored 尾部
+  时间结束；
+- 当前不启用额外外扩羽化；线宽保持轨道宽度的 `1/100`。
+- group>0 且 `W(start)<0` 的历史后段保留，不从判定线裁掉；
+- noclip line 过线后不消耗、不受 authored 尾部隐藏，直到整条离开可视
+  窗口并超过 noclip 回收时间后才销毁。
+- y 轴坐标系以 `y=-0.2` 为地面层，`y=1` 为天空判定层。
+- `arctype=true` 的装饰线使用`#9178AA7D` 作为**默认色**；
+
+缓动分别作用于 X/Y：
+
+- `s`：X、Y 均为线性；
+- `si`：X 为 `sin`，Y 为线性；
+- `so`：X 为 `1-cos`，Y 为线性；
+- `sisi`：X、Y 均为 `sin`；
+- `siso`：X 为 `sin`，Y 为 `1-cos`；
+- `sosi`：X 为 `1-cos`，Y 为 `sin`；
+- `soso`：X、Y 均为 `1-cos`；
+- `b`：保持方向无关的慢起、快中、慢收。
+
+示例：
+
+```text
+line(1000, 200, 0, 1000, 1000, 800, 1000, 1000, 1000, si, 800, 20)
+setcolor(0, 20, #FF3050, line)
+```
+
+## 9. `scenecontrol`
 
 ### 轨道透明度
 
@@ -442,7 +515,15 @@ scenecontrol(time_ms, hidegroup, groupId, flag)
 - 只过滤 spawn/render 列表；
 - 判定列表、record、计分、连击和打击特效保持正常。
 
-## 9. `audiooffset`
+### 演出效果
+
+```text
+scenecontrol(time_ms, screen, source.effect, params..., transition_ms)
+```
+
+- 由于子效果数量过多，具体用法请查看 `docs/SYNTAX_SCREEN.md`，本处不做过多说明。
+
+## 10. `audiooffset`
 
 ```text
 audiooffset(offset_ms)
@@ -468,3 +549,12 @@ audiooffset(-500)
 ```
 
 表示谱面 0ms 时音乐从歌曲 500ms 位置开始。
+
+## 11. `bombarea`
+
+- 语法与 `skyarea()` 一致，此处不做过多说明。
+
+判定规则：
+
+- 与正常 Skyarea 相反。
+- 游标在 BombArea 范围内时，每个判定点会出现 BREAK，反之出现大 EXACT。

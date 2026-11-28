@@ -289,6 +289,22 @@
       "rva": "0x737930",
       "prologue": "48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57"
     },
+    "songSelectStoryPlay": {
+      "managedType": "Il2Cppifapp.Game.Scenes.SongSelectScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "SongSelectScene",
+      "method": "_tN",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "SceneControl",
+        "CustomSong"
+      ],
+      "rva": "0x74db70",
+      "prologue": "48 89 5C 24 20 55 48 8D 6C 24 B0 48 81 EC 50 01 00 00"
+    },
     "gameResultsTryUpdate": {
       "assembly": "Game.Data.dll",
       "namespace": "ifapp.Game.Data",
@@ -752,6 +768,143 @@
       ],
       "rva": "0x5f7780",
       "prologue": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 56 48 83"
+    },
+    "storyReplayChallengePlay": {
+      "managedType": "Il2Cppifapp.Game.Scenes.StorySongTransitionScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "StorySongTransitionScene",
+      "method": "_rP",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "SceneControl"
+      ],
+      "rva": "0x553240",
+      "prologue": "40 56 41 57 48 81 EC F8 00 00 00 80 3D 78 C4 DE 02 00 48 8B F1"
+    },
+    "storyReplayAssistRead": {
+      "managedType": "Il2Cpp_K._NH",
+      "assembly": "Game.Data.dll",
+      "namespace": "_K",
+      "class": "_NH",
+      "method": "_EoA",
+      "parameterTypes": [],
+      "returnType": "System.Boolean",
+      "genericArity": 0,
+      "capabilities": [
+        "SceneControl"
+      ],
+      "rva": "0x4c7d40",
+      "prologue": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 80 3D A9 75 E7 02 00"
+    },
+    "storyReplayChallengeKey": {
+      "managedType": "Il2Cppifapp.Game.Scenes.StorySongTransitionScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "StorySongTransitionScene",
+      "method": "_OvA",
+      "parameterTypes": [
+        "UnityEngine.InputSystem.Key",
+        "System.Double",
+        "Il2Cppifapp.Game.Input.CurrentKeyboardModifiersState&"
+      ],
+      "returnType": "System.Boolean",
+      "genericArity": 0,
+      "capabilities": [
+        "SceneControl"
+      ],
+      "rva": "0x5521d0",
+      "prologue": "40 53 48 83 EC 20 48 8B D9 83 FA 3C 74 4D 83 FA 01 74 0D 83 FA 02 74 08"
+    },
+    "storyReplayResultsLeave": {
+      "managedType": "Il2Cppifapp.Game.Scenes.ResultsScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "ResultsScene",
+      "method": "_bM",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "SceneControl"
+      ],
+      "rva": "0x73f130",
+      "prologue": "48 89 5C 24 10 48 89 4C 24 08 56 57 41 54 41 56 41 57 48 81 EC A0 00 00 00"
+    },
+    "packScrollInitialize": {
+      "managedType": "Il2Cppifapp.Game.Scenes.PackSelectScrollContainer",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "PackSelectScrollContainer",
+      "method": "_Yn",
+      "parameterTypes": [
+        "Il2CppSystem.Collections.Generic.List<Il2Cpp_K._iH>",
+        "System.Int32"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [],
+      "rva": "0x735B60",
+      "prologue": "40 56 41 55 41 56 48 83 EC 50 80 3D 51 A4 C0 02"
+    },
+    "customResultsReplay": {
+      "managedType": "Il2Cppifapp.Game.Scenes.ResultsScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "ResultsScene",
+      "method": "_Ym",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x73eb10",
+      "prologue": "48 89 5C 24 20 55 48 83 EC 40 80 3D 50 14 C0 02 00 48"
+    },
+    "customGameRestart": {
+      "managedType": "Il2Cppifapp.Game.Scenes.GameScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "GameScene",
+      "method": "_Uk",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x7089b0",
+      "prologue": "48 89 5C 24 20 57 48 81 EC A0 00 00 00 80 3D EF 74 C3"
+    },
+    "customSharedLoad": {
+      "managedType": "Il2Cpp_b._s",
+      "assembly": "Game.dll",
+      "namespace": "_b",
+      "class": "_s",
+      "method": "_wA",
+      "parameterTypes": [
+        "Il2Cppifapp.Game.Data.DataAccess",
+        "Il2Cpp_K._NH",
+        "Il2Cpp_b._nG&",
+        "Il2Cpp._K"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 1,
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x9de7a0",
+      "prologue": "48 89 5C 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41",
+      "genericArguments": [
+        "Il2Cppifapp.Game.Scenes.SongSelectScene"
+      ]
     }
+  },
+  "storyReplayRoutes": {
+    "rva": "0x848ee0",
+    "prologue": "40 53 55 56 57 41 56 41 57 48 83 EC 58 48 8B BC 24 C0 00 00 00 4D 8B F9"
   }
 }

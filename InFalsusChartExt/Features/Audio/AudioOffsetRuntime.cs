@@ -27,6 +27,11 @@ namespace InFalsusChartExt
             public bool NegativeSeekPrepared;
             public bool NegativeSeekAtZero;
             public bool PositiveReleased;
+            public IntPtr Channel;
+            public double LastNow = double.NaN;
+            public long RetryAfter;
+            public int Failures;
+            public bool Failed;
         }
 
         private static readonly List<ChannelState> Channels = new List<ChannelState>();
@@ -76,38 +81,7 @@ namespace InFalsusChartExt
                         state.Controller.Pointer + NativeChannelOffset);
                     if (channel == IntPtr.Zero) continue;
 
-                    if (offset < 0)
-                    {
-                        uint seekMs = (uint)Math.Min(int.MaxValue, -offset);
-                        if (!state.NegativeSeekPrepared && nowMs >= -250.0)
-                        {
-                            SetPosition(channel, seekMs);
-                            state.NegativeSeekPrepared = true;
-                        }
-                        if (!state.NegativeSeekAtZero && nowMs >= 0.0)
-                        {
-                            SetPosition(channel, seekMs);
-                            state.NegativeSeekAtZero = true;
-                            if (_logs++ < 6)
-                                ChartExtMod.Log.Msg(
-                                    $"[ChartExt] audiooffset seek +{seekMs}ms");
-                        }
-                    }
-                    else
-                    {
-                        if (nowMs < offset)
-                        {
-                            SetPaused(channel, true);
-                        }
-                        else if (!state.PositiveReleased)
-                        {
-                            SetPaused(channel, false);
-                            state.PositiveReleased = true;
-                            if (_logs++ < 6)
-                                ChartExtMod.Log.Msg(
-                                    $"[ChartExt] audiooffset released after {offset}ms");
-                        }
-                    }
+                    UpdateChannel(state, channel, offset, nowMs, Environment.TickCount64);
                 }
             }
             catch (Exception e)
@@ -117,24 +91,87 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void SetPosition(IntPtr channel, uint positionMs)
+        private static void UpdateChannel(ChannelState state, IntPtr channel,
+            int offset, double nowMs, long realtime)
+        {
+            if (state.Channel != channel ||
+                (!double.IsNaN(state.LastNow) && nowMs + 0.001 < state.LastNow))
+            {
+                state.Channel = channel;
+                state.NegativeSeekPrepared = false;
+                state.NegativeSeekAtZero = false;
+                state.PositiveReleased = false;
+                state.RetryAfter = 0;
+                state.Failures = 0;
+                state.Failed = false;
+            }
+            state.LastNow = nowMs;
+            if (state.Failed || realtime < state.RetryAfter) return;
+            if (offset < 0)
+            {
+                uint seekMs = (uint)Math.Min(int.MaxValue, -(long)offset);
+                if (!state.NegativeSeekPrepared && nowMs >= -250.0)
+                {
+                    if (!OperationResult(state, SetPosition(channel, seekMs), realtime)) return;
+                    state.NegativeSeekPrepared = true;
+                }
+                if (!state.NegativeSeekAtZero && nowMs >= 0.0)
+                {
+                    if (!OperationResult(state, SetPosition(channel, seekMs), realtime)) return;
+                    state.NegativeSeekAtZero = true;
+                    if (_logs++ < 6) ChartExtMod.Log.Msg($"[ChartExt] audiooffset seek +{seekMs}ms");
+                }
+            }
+            else if (nowMs < offset)
+            {
+                state.PositiveReleased = false;
+                OperationResult(state, SetPaused(channel, true), realtime);
+            }
+            else if (!state.PositiveReleased)
+            {
+                if (!OperationResult(state, SetPaused(channel, false), realtime)) return;
+                state.PositiveReleased = true;
+                if (_logs++ < 6) ChartExtMod.Log.Msg($"[ChartExt] audiooffset released after {offset}ms");
+            }
+        }
+
+        private static bool OperationResult(ChannelState state, bool success, long realtime)
+        {
+            if (success)
+            {
+                state.Failures = 0;
+                state.RetryAfter = 0;
+                return true;
+            }
+            state.RetryAfter = realtime + 100;
+            if (++state.Failures >= 20)
+            {
+                state.Failed = true;
+                ChartExtMod.Log.Warning("[ChartExt] audiooffset disabled for this channel after 20 failed attempts; no success state was committed");
+            }
+            return false;
+        }
+
+        private static bool SetPosition(IntPtr channel, uint positionMs)
         {
             SetPositionDelegate call = ResolveSetPosition();
-            if (call == null) return;
+            if (call == null) return false;
             int result = call(channel, positionMs, TimeUnitMs);
             if (result != 0 && _errors++ < 20)
                 ChartExtMod.Log.Warning(
                     $"[ChartExt] FMOD Channel_SetPosition returned {result}");
+            return result == 0;
         }
 
-        private static void SetPaused(IntPtr channel, bool paused)
+        private static bool SetPaused(IntPtr channel, bool paused)
         {
             SetPausedDelegate call = ResolveSetPaused();
-            if (call == null) return;
+            if (call == null) return false;
             int result = call(channel, paused ? 1 : 0);
             if (result != 0 && _errors++ < 20)
                 ChartExtMod.Log.Warning(
                     $"[ChartExt] FMOD Channel_SetPaused returned {result}");
+            return result == 0;
         }
 
         private static SetPositionDelegate ResolveSetPosition()

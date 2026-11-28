@@ -60,12 +60,6 @@ namespace InFalsusChartExt
                     note + NativeLayoutCatalog.Note.StartMs);
                 int end = Marshal.ReadInt32(
                     note + NativeLayoutCatalog.Note.EndMs);
-                double atStart = TimingGroupRuntime.DebugWGroup(
-                    slot.Group, start);
-                double before = TimingGroupRuntime.DebugWGroup(
-                    slot.Group, start - 1.0);
-                if (!(atStart < before))
-                    continue;
                 var item = new Slot
                 {
                     Id = slot.Id,
@@ -174,13 +168,20 @@ namespace InFalsusChartExt
             for (int i = 0; i < Slots.Count; i++)
             {
                 Slot slot = Slots[i];
-                double lead = frame.Lead(
-                    slot.Group, slot.StartMs);
+                double now = frame.NowMs;
                 bool hidden =
                     SceneControlRuntime.IsNoteHidden(slot.Id);
+                bool beforeLine =
+                    now <= slot.StartMs + 0.5;
+                bool afterLine =
+                    now > slot.StartMs + 0.5;
+                bool judged = afterLine && IsFinalized(slot.Id);
+                double lead = frame.Lead(
+                    slot.Group, slot.StartMs);
                 bool active = !hidden &&
-                    lead >= -frame.MaxLeadMs &&
-                    lead <= 1500.0;
+                    now >= slot.StartMs - frame.MaxLeadMs &&
+                    (beforeLine ||
+                     (!judged && Math.Abs(lead) <= 2000.0));
                 if (active)
                 {
                     if (!Instances.TryGetValue(
@@ -198,12 +199,61 @@ namespace InFalsusChartExt
                          hiddenInstance != null)
                 {
                     hiddenInstance.SetHidden(true);
-                    if (lead < -2000.0)
+                    if (now > slot.StartMs + 2200.0)
                     {
                         hiddenInstance.Dispose();
                         Instances.Remove(slot.Id);
                     }
                 }
+            }
+        }
+
+        private static bool IsFinalized(long id)
+        {
+            try
+            {
+                Il2Cppifapp.Game.LogicalNotePlayer player =
+                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                Il2Cpp_b._T compiled = player?._ve;
+                var records = compiled?._XC;
+                if (records == null ||
+                    records.Pointer == IntPtr.Zero ||
+                    !records.ContainsKey(id))
+                    return false;
+                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                    records[id];
+                if (memory._object == null ||
+                    memory._object.Pointer == IntPtr.Zero)
+                    return false;
+                int count = memory._length;
+                if (count <= 0 || count > 4096)
+                    return false;
+                IntPtr arrayObject = memory._object.Pointer;
+                int sliceIndex = memory._index;
+                int arrayLength = Marshal.ReadInt32(
+                    arrayObject +
+                    NativeLayoutCatalog.ArrayLengthOffset);
+                if (sliceIndex < 0 ||
+                    sliceIndex + count > arrayLength)
+                    return false;
+                long baseOffset =
+                    arrayObject.ToInt64() +
+                    InteropUtil.ArrayDataOffset;
+                for (int r = 0; r < count; r++)
+                {
+                    IntPtr record = new IntPtr(
+                        baseOffset +
+                        (long)(sliceIndex + r) *
+                        InteropUtil.RecordStride);
+                    if (Marshal.ReadByte(
+                            record + InteropUtil.FinalOffset) != 0)
+                        return true;
+                }
+                return false;
+            }
+            catch
+            {
+                return false;
             }
         }
 
