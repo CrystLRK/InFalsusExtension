@@ -76,5 +76,11 @@
     "sha256": "2299BD2E75E3E50742AABB9BF0B02A1D58D109EE0E06ABDF4E27159FE2D55C3D",
     "lines": 1187,
     "document": "files/InFalsusChartExt/CustomSong/Config/IfConfigReader.02.IfConfigReader.md"
+  },
+  {
+    "source": "InFalsusChartExt/InFalsusChartExt.csproj",
+    "sha256": "23747C4A50BB3961E427D04F53664E9E78E1226F275777F7DED027E3F9AB6D8D",
+    "lines": 160,
+    "document": "files/InFalsusChartExt/InFalsusChartExt.csproj.md"
   }
 ]
