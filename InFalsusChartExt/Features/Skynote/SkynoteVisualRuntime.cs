@@ -87,7 +87,7 @@ namespace InFalsusChartExt
                             frame.RestPosition.y,
                             frame.RestPosition.z + (float)frame.Distance(lead));
                         transform.localRotation = Quaternion.identity;
-                        transform.localScale = new Vector3((float)note.Width * frame.TrackWidth, 1f, 0.09f);
+                        transform.localScale = new Vector3((float)note.Width * frame.TrackWidth, 0.16f, 1f);
                         Color color = new Color(1f, 1f, 1f, frame.Alpha(lead, note.NoClip));
                         visual.Properties.SetColor(ColorId, color);
                         visual.Properties.SetColor(BaseColorId, color);
@@ -174,7 +174,9 @@ namespace InFalsusChartExt
             _material.SetInt("_ZTest", 8); _material.SetInt("_Cull", 0);
             _material.SetInt("_SrcBlend", 5); _material.SetInt("_DstBlend", 10);
             _mesh = new Mesh { name = "IFCE_SkynoteQuad" };
-            _mesh.vertices = new Vector3[] { new(-0.5f,0f,-0.5f), new(0.5f,0f,-0.5f), new(0.5f,0f,0.5f), new(-0.5f,0f,0.5f) };
+            // Native Flick templates face along Z: artwork stands in XY, with
+            // its lower edge on the sky plane rather than lying flat in XZ.
+            _mesh.vertices = new Vector3[] { new(-0.5f,0f,0f), new(0.5f,0f,0f), new(0.5f,1f,0f), new(-0.5f,1f,0f) };
             _mesh.uv = new Vector2[] { new(0f,0f),new(1f,0f),new(1f,1f),new(0f,1f) };
             _mesh.colors = new[] { Color.white, Color.white, Color.white, Color.white };
             _mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };

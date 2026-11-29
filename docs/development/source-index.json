@@ -134,14 +134,14 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteInput.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteInput.md",
-    "sha256": "602F37ECFBD281D69CB55BFB0B07B2CB1CE1B3E361C2BB0959817086C3224709",
-    "lines": 36
+    "sha256": "9AFBFEEC4096E0CBE2A1BBC0C1490AF229E9838480E15FE1E7C1030C48E82060",
+    "lines": 105
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteRuntime.md",
-    "sha256": "4348494060F09305B61B14A22A96C8842751D0B30328F984E8A2C98D4D8E57FD",
-    "lines": 187
+    "sha256": "70A94C1BEA331B1F1F8CF42E5D649B3DE82A99EA7D6D2A1C1D7BE75DD136B212",
+    "lines": 189
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteNativeBridge.cs",
@@ -164,13 +164,19 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.md",
-    "sha256": "60DC24964942A2B7121BAFF0004218D4973F2A9528865F6EAB4995421086E9F9",
-    "lines": 209
+    "sha256": "BAD82B9D7E322BF162B24F03195EFDE11EB4C2CF5ECF937A25C55DE939D26EBA",
+    "lines": 211
   },
   {
     "source": "InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs",
     "document": "files/InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.md",
     "sha256": "8494A4C421E426DB25951DD0ACFA1A22A3157765E0BB562968282142F1CED735",
     "lines": 147
+  },
+  {
+    "source": "InFalsusChartExt/ChartExtMod.cs",
+    "document": "files/InFalsusChartExt/ChartExtMod.md",
+    "sha256": "EC64C15DFC9E3657CEA77DFDD60ABB3B44D7B6E35E47BFE1AE1DE98DFE898E0D",
+    "lines": 423
   }
 ]

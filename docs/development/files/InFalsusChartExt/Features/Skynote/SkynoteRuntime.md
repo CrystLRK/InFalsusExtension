@@ -1,23 +1,20 @@
 # SkynoteRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs`
-> SHA256：`4348494060F09305B61B14A22A96C8842751D0B30328F984E8A2C98D4D8E57FD`
-> 代码行数：187
+> SHA256：`70A94C1BEA331B1F1F8CF42E5D649B3DE82A99EA7D6D2A1C1D7BE75DD136B212`
+> 代码行数：189
 
 ## Skynote 当前实现（2026-11-29）
 
-Skynote自有完整运行路径。单记录Tap载体、Flick完整候选状态/动作广播、自动模式guard与目标中心反馈、队列失败回滚、Consumed最终收束；视觉在Flick天空平面按组W排序二分，只有本模块自有网格/材质/纹理和峰值复用池。网格显式白色顶点，避免shader缺省色不确定；Auto命中反馈用音符中心，不改共享天空光标。noinput/noclip无原生记录，暂停/失焦/重进由同一代次所有者释放。输入16/编译状态676/打包3首回读/双loader与中文用户流程对应；实际画面与性能仍待用户。
+Skynote独立每局计划、单Tap载体和完整Flick候选状态；OnChartCompiled成功绑定后Start只读原始输入订阅，绑定失败或ResetForChartSwitch时Stop移除，普通对象及原生输入不变。AfterNativeJudge读取同帧动作位并广播当前活跃时间窗；最终记录通过独立PEA队列呈现/计分，成功后Consumed，入队失败回滚。Auto/Engine沿既有score guard。每局图/compiled owner严格绑定，切谱清状态；判定时间窗有界，无每帧全谱扫描。测试映射真实编译/冻结/原生值/状态机677项和原始事件时序夹具、Input/Motion/Auto三首实机。
 
-## 类型、方法与配置入口
-
-- 第9行：`internal static class SkynoteRuntime`
-- 第11行：`private sealed class Binding`
-- 第21行：`private static readonly Dictionary<long, Binding> Bindings = new();`
-- 第22行：`private static readonly List<Binding> Due = new();`
-- 第23行：`private static readonly List<Binding> Active = new();`
-- 第31行：`internal static bool IsManaged(long id) => CurrentPlan?.NativeIds.Contains(id) == true;`
-- 第32行：`internal static bool IsSettled(long id) => Bindings.TryGetValue(id, out var binding) && binding.Done;`
-- 第34行：`internal static void OnChartCompiled(Il2Cppifapp.Game.LogicalNotePlayer player)`
-- 第84行：`internal static unsafe void AfterNativeJudge(Il2Cpp_E._VD judge)`
-- 第175行：`internal static void ResetForChartSwitch()`
-- 第182行：`private static void LogError(Exception error)`
+类型与方法：
+- private static readonly Dictionary<long, Binding> Bindings = new();
+- private static readonly List<Binding> Due = new();
+- private static readonly List<Binding> Active = new();
+- internal static bool IsManaged(long id) => CurrentPlan?.NativeIds.Contains(id) == true;
+- internal static bool IsSettled(long id) => Bindings.TryGetValue(id, out var binding) && binding.Done;
+- internal static void OnChartCompiled(Il2Cppifapp.Game.LogicalNotePlayer player)
+- internal static unsafe void AfterNativeJudge(Il2Cpp_E._VD judge)
+- internal static void ResetForChartSwitch()
+- private static void LogError(Exception error)

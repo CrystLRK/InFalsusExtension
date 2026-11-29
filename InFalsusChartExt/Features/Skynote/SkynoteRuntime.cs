@@ -72,10 +72,12 @@ namespace InFalsusChartExt
                     if (descriptor.NativeId >= 0) Due.Add(Bindings[descriptor.NativeId]);
                 _owner = compiled.Pointer;
                 _plan = plan;
+                SkynoteInput.Start();
             }
             catch (Exception error)
             {
                 _failed = true;
+                SkynoteInput.Stop();
                 Bindings.Clear(); Due.Clear(); Active.Clear();
                 LogError(error);
             }
@@ -176,7 +178,7 @@ namespace InFalsusChartExt
         {
             _plan = null; _owner = IntPtr.Zero; _cursor = 0; _failed = false;
             Bindings.Clear(); Due.Clear(); Active.Clear(); _lastNow = double.NaN;
-            SkynoteInput.Suppress(); SkynoteNativeBridge.Reset();
+            SkynoteInput.Stop(); SkynoteNativeBridge.Reset();
         }
 
         private static void LogError(Exception error)

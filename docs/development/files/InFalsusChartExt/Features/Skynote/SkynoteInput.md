@@ -1,16 +1,17 @@
 # SkynoteInput.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteInput.cs`
-> SHA256：`602F37ECFBD281D69CB55BFB0B07B2CB1CE1B3E361C2BB0959817086C3224709`
-> 代码行数：36
+> SHA256：`9AFBFEEC4096E0CBE2A1BBC0C1490AF229E9838480E15FE1E7C1030C48E82060`
+> 代码行数：105
 
 ## Skynote 当前实现（2026-11-29）
 
-Skynote自有输入/判定状态机接入。只读左键边沿/滚轮，只有实际动作才消费本模块帧号，避免同帧较早无动作采样吞掉稍后输入；不消费原生输入。暂停/失焦/恢复首帧丢弃。绑定失败按当前plan/compiled owner停用一次，不每帧重新分配重试；新编译会清理重新绑定。单Tap载体/完整Flick候选、PEA成功后Consumed、失败回滚、Auto guard和每局清理保持；测试为输入门禁夹具/676编译断言/双loader/实机。
+仅含可判定Skynote的一局由Start订阅InputSystem.onEvent；OnInputEvent只读State/Delta原始Mouse字段，左键按下边沿或双向滚轮写本帧动作位。读取本事件覆盖字段，部分delta不模拟释放；不依赖被额外InputSystem.Update清除的wasPressedThisFrame/当前scroll，不标handled、不写设备/普通输入状态。ReadAction同帧一次广播；暂停/失焦和恢复首帧丢弃，跨帧不重放。Stop撤销同一委托；一个进程保留一个无chart引用的静态委托，撤销异常时保持注册身份但停用回调，防重复订阅；异常局部停用且英文限量日志。每事件常数读取，无事件队列/跨局指针/全谱扫描。测试映射原始事件夹具的双更新清空、局部事件、长按/滚轮/暂停/重进/重复注册与双loader；实际交互仍待验。
 
-## 类型、方法与配置入口
-
-- 第7行：`internal static class SkynoteInput`
-- 第15行：`internal static void ObserveGate()`
-- 第20行：`internal static bool ReadAction()`
-- 第34行：`internal static void Suppress() { _armed = false; _frame = Time.frameCount; }`
+类型与方法：
+- internal static void ObserveGate()
+- internal static void Start()
+- private static void OnInputEvent(InputEventPtr inputEvent, InputDevice device)
+- internal static bool ReadAction()
+- internal static void Suppress()
+- internal static void Stop()

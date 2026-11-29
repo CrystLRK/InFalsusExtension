@@ -1,29 +1,9 @@
 # SkynoteVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.cs`
-> SHA256：`60DC24964942A2B7121BAFF0004218D4973F2A9528865F6EAB4995421086E9F9`
-> 代码行数：209
+> SHA256：`BAD82B9D7E322BF162B24F03195EFDE11EB4C2CF5ECF937A25C55DE939D26EBA`
+> 代码行数：211
 
 ## Skynote 当前实现（2026-11-29）
 
-完整Skynote视觉所有者：按组W(start)排序/二分可见区，不逐帧扫描全谱；固定天空平面，支持隐藏/noinput/noclip与预卷负速时钟。自有共享纹理/材质/网格和峰值复用池，嵌入透明图经已验证Unity原生解码封送读取，白色顶点/透明材质。切谱先同步停用所有本模块物件再延迟销毁并释放共享资源，避免重进同帧残影；不动原版对象池。失败停用当前代并限量英文日志。测试映射资源回读/三首运动测试/暂停返回/双loader；实际画面性能仍待实机。
-
-## 类型、方法与配置入口
-
-- 第9行：`internal static class SkynoteVisualRuntime`
-- 第11行：`private sealed class Group`
-- 第14行：`internal readonly List<Entry> Entries = new();`
-- 第16行：`private sealed class Entry`
-- 第21行：`private sealed class Visual`
-- 第31行：`private static readonly List<Group> Groups = new();`
-- 第32行：`private static readonly Dictionary<long, Visual> Assigned = new();`
-- 第33行：`private static readonly List<long> Dead = new();`
-- 第34行：`private static readonly Stack<Visual> Pool = new();`
-- 第41行：`private static readonly int ColorId = Shader.PropertyToID("_Color");`
-- 第42行：`private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");`
-- 第44行：`internal static void Tick(Il2Cppifapp.Game.Scenes.Game.Track track)`
-- 第117行：`private static void Prepare(SkynotePlan plan, IntPtr track)`
-- 第135行：`private static int LowerBound(List<Entry> values, double time)`
-- 第146行：`private static void EnsureResources()`
-- 第184行：`private static Visual Create(Transform parent)`
-- 第197行：`internal static void ResetForChartSwitch()`
+完整Skynote视觉所有者。自有贴图网格为XY立面，下沿置于Sky高度、identity局部旋转，对照当前Steam Flick模板主要XY面与0.16高度；横向仍按作者宽度×轨宽，立面高度0.16。此处只修朝向，不改天空判定/高度/组轨迹。原图/UV和透明材质保持。按组W(start)排序、二分可见区，不逐帧全谱扫描；隐藏/noinput/noclip、负速/停速和预卷时钟保持。共享纹理/材质/网格与峰值复用池由本模块持有；切谱先停用全部自有物件再销毁，普通Flick/Tap对象池不改。资源失败停用本代并限量英文日志。测试映射XY几何/宽度/天空下沿静态核验、Motion视觉与暂停/返回/重进实机；图形效果仍待验。
