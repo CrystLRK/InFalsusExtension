@@ -102,6 +102,8 @@ namespace InFalsusChartExt
             Run("line-visual", LineVisualRuntime.ResetForChartSwitch);
             Run("arc-visual", ArcVisualRuntime.ResetForChartSwitch);
             Run("visual-notes", VisualNoteRuntime.ResetForChartSwitch);
+            Run("skynote-judge", SkynoteRuntime.ResetForChartSwitch);
+            Run("skynote-visual", SkynoteVisualRuntime.ResetForChartSwitch);
             Run("flick-3d-visual", Flick3DVisualRuntime.ResetForChartSwitch);
             Run("normal-sky-edge", NormalSkyInternalEdgeRuntime.ResetForChartSwitch);
             Run("sky-color", SkyColorRuntime.ResetForChartSwitch);

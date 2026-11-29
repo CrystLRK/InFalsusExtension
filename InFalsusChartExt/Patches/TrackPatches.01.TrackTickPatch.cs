@@ -51,6 +51,7 @@ namespace InFalsusChartExt
             ArcVisualRuntime.Tick(__instance);
             VisualNoteRuntime.Tick(__instance);
             Flick3DVisualRuntime.Tick(__instance);
+            SkynoteVisualRuntime.Tick(__instance);
             // 负速长条窗口叠在 timinggroup 的 _IA 事务之上：必须先还原
             // 我们保存的“已 warp 值”，再让 TimingGroupRuntime 还原真值。
             NegativeSpeedVisualRuntime.RestoreSkyWarp();

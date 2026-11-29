@@ -86,6 +86,7 @@ namespace InFalsusChartExt
             try
             {
                 if (__3 == null || __3.Pointer == IntPtr.Zero) return;
+                SkynoteListFilter.Strip(__3);
                 BombPlan bombPlan =
                     ChartRuntimeContext.IsActive
                         ? ChartRuntimeContext.Current?.Bombs

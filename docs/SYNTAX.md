@@ -19,6 +19,7 @@
 | `scenecontrol(...)`        | 支持     | 控制轨道透明度或隐藏 timing group 视觉    |
 | `audiooffset(...)`         | 支持     | 调整 gameplay 音乐起播位置                |
 | `bombarea(...)`            | 支持     | 独立视觉、独立判定的地雷 SkyArea          |
+| `skynote(...)`             | 候选待验 | 天空点击／滚轮音符，计分和物量归 Tap      |
 
 ## 1. 基本规则
 
@@ -81,6 +82,22 @@ flick(time_ms, center_numerator, denominator, width_numerator, direction)
 - `denominator` 必须大于 0；
 - `direction=4`：向右；
 - `direction=16`：向左。
+
+### `skynote`
+
+```text
+skynote(time_ms, center_num, denominator, width_num)
+skynote(1000, 1, 2, 1)
+```
+
+- 固定在 Flick 所在的天空平面；中心为 `center_num / denominator`，宽度为 `width_num / denominator`。
+- 分母和宽度必须大于 0。示例为 1000ms、中心 1/2、宽度 1/2。
+- 鼠标位于音符横向范围内时，左键按下或滚轮上／下均可判定；长按左键不会重复触发。
+- 时间窗口和提前候选保留、升级、最终锁定规则与 Flick 一致；同一操作允许命中多个重叠 Skynote。
+- 每个 Skynote 只计一个 Tap 的物量和最终判定，宽度不增加物量。
+- 支持 timinggroup 变速、隐藏及 `noinput` / `noclip`；首版不使用 `anglex` / `angley` 改变轨迹。
+- 自动地面保持手动；完整 Auto / Engine 可自动判定，并沿用辅助游玩的成绩保护。
+- 不需要旧的 `enable_3d_skynote` 开关，该开关仍只控制既有 3D Flick / Arc。
 
 ### `skyarea`
 

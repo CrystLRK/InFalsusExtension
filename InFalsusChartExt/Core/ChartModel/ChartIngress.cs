@@ -15,6 +15,7 @@ namespace InFalsusChartExt
         internal ChartRuntimeRules Rules;
         internal SkyBlockPlan SkyBlocks;
         internal BombPlan Bombs;
+        internal SkynotePlan Skynotes;
 
         internal void Dispose()
         {
@@ -23,6 +24,7 @@ namespace InFalsusChartExt
             Rules?.Clear();
             SkyBlocks?.Clear();
             Bombs = null;
+            Skynotes = null;
         }
     }
 
@@ -133,6 +135,8 @@ namespace InFalsusChartExt
                     isNoClip =
                         Contains(noClipTimingGroups, timingGroup);
                 }
+                // Skynote owns its complete visual-only lifecycle.
+                if (isTimingNoInput && SkynotePlan.IsCarrier(note)) continue;
                 if (!isLegacy && !isTimingNoInput)
                 {
                     partition.OldIdByNew.Add(i);

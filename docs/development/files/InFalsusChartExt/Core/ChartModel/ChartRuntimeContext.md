@@ -1,0 +1,22 @@
+# ChartRuntimeContext.cs
+
+> 源码：`InFalsusExtension/InFalsusChartExt/Core/ChartModel/ChartRuntimeContext.cs`
+> SHA256：`D0FC99D2D255BD5CED26B6857B14DAE1AB6356397285CDA31DB76BDBD5AD9DCD`
+> 代码行数：152
+
+## Skynote 当前实现（2026-11-29）
+
+Skynote新增独立Plan/描述符及0x04000000入口。两个编译流程在分区前提取天空几何，分区后绑定正常ID并准备lane1/width1的单Tap记录；noinput/noclip由Skynote完整视觉所有者持有，不进入普通视觉/记录。Ingress→冻结schema→每局新图→RuntimeFrame转交完整计划；运行指针不进冻结快照。SkynoteJudgment完整复制已核_nz的两更新掩码/50、100、200ms分档/final条件。普通对象无标记时原流程保持。计划建立为线性/排序，判定纯函数无分配；测试映射Skynote独立状态机、编译/快照及双加载器。
+
+## 类型、方法与配置入口
+
+- 第6行：`internal sealed class ChartRuntimeFrame`
+- 第19行：`internal void Dispose()`
+- 第37行：`internal static class ChartRuntimeContext`
+- 第49行：`internal static void Begin(ChartIngressResult ingress)`
+- 第55行：`internal static ChartRuntimeFrame Prepare(`
+- 第82行：`internal static void InstallPrepared(`
+- 第100行：`internal static void DiscardPrepared(`
+- 第109行：`private static void LogCurrent()`
+- 第129行：`internal static void ResetForChartSwitch()`
+- 第135行：`private static void DisposeCurrent()`
