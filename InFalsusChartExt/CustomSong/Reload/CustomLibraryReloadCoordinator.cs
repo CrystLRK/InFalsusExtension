@@ -68,7 +68,12 @@ namespace InFalsusChartExt
             { reason = "上一份曲库缓存仍在清理或被占用，请稍候"; return false; }
             if (!CustomSongRuntime.IsInstalled || SongLibraryInstaller.OfficialBaseline == null ||
                 !CustomSongRuntime.Generations.CanPrepare)
-            { reason = "本次启动尚未建立完整可恢复曲库，或旧资源仍在使用"; return false; }
+            {
+                reason = string.IsNullOrEmpty(CustomLibraryStartupJob.ReloadUnavailableReason)
+                    ? "本次启动尚未建立完整可恢复曲库，或旧资源仍在使用"
+                    : CustomLibraryStartupJob.ReloadUnavailableReason;
+                return false;
+            }
             if (!NoGameplay()) { reason = "请先退出游玩、剧情或其它切换流程"; return false; }
             if (CoreScene._c == null || CoreScene._C)
             { reason = "其它界面正在切换"; return false; }

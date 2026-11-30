@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -31,19 +32,31 @@ namespace InFalsusChartExt
         internal bool IsCompleted => _task.IsCompleted;
 
         internal CustomLibraryPreparationJob(string authorRoot, string cacheRoot,
-            CustomCompilePolicy policy, long activeBytes)
+            CustomCompilePolicy policy, long activeBytes, bool recoverPreviousSession = false)
         {
             _activeBytes = activeBytes;
             CustomLibraryGenerationStore.CheckMemory(activeBytes, 0);
             CancellationToken token = _cancel.Token;
-            _task = Task.Run(() => Prepare(authorRoot, cacheRoot, policy, token), token);
+            _task = Task.Run(() => Prepare(authorRoot, cacheRoot, policy, token, recoverPreviousSession), token);
         }
 
         private CustomLibraryGeneration Prepare(string root, string cacheRoot,
-            CustomCompilePolicy policy, CancellationToken token)
+            CustomCompilePolicy policy, CancellationToken token, bool recoverPreviousSession)
         {
+            CustomLibraryCacheOwner.ReclaimResult recovery = null;
+            if (recoverPreviousSession)
+            {
+                Volatile.Write(ref _stage, "Reclaiming previous session cache");
+                try { recovery = CustomLibraryCacheOwner.Reclaim(cacheRoot, token); }
+                catch (InvalidDataException error)
+                { throw new CustomLibraryCacheOwner.ReclaimException(new CustomLibraryCacheOwner.ReclaimResult { Failed = 1 }, error); }
+                ChartExtMod.Log.Msg("[CustomReload] Startup cache recovery: " + recovery.Summary);
+            }
             var collector = new CustomLibraryInputCollector(root, token);
-            CustomLibraryInputSnapshot inputs = collector.Capture(cacheRoot);
+            CustomLibraryInputSnapshot inputs;
+            try { inputs = collector.Capture(cacheRoot); }
+            catch (IOException error) when (recovery?.HasResidual == true)
+            { throw new CustomLibraryCacheOwner.ReclaimException(recovery, error); }
             try
             {
                 Volatile.Write(ref _stage, "Checking custom chart snapshot");

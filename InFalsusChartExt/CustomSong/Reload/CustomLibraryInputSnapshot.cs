@@ -30,13 +30,14 @@ namespace InFalsusChartExt
         private readonly string _cacheRoot;
         private readonly List<Input> _inputs = new();
         private readonly string[] _missing;
+        private CustomLibraryCacheOwner _cacheOwner;
         private int _leases = 1;
         private volatile bool _retired;
         private volatile bool _deleted;
         internal string SourceRoot { get; }
         internal string Root { get; }
         internal long ByteCount { get; private set; }
-        internal long MetadataBytes => checked(512L + 2L * (SourceRoot.Length + Root.Length) +
+        internal long MetadataBytes => checked(4608L + 2L * (SourceRoot.Length + Root.Length) +
             _inputs.Sum(i => 128L + 2L * (i.Source.Length + i.Relative.Length + i.Digest.Length)) +
             _missing.Sum(p => 48L + 2L * p.Length));
         internal bool HasExternalLeases => Volatile.Read(ref _leases) > (_retired ? 0 : 1);
@@ -74,10 +75,10 @@ namespace InFalsusChartExt
             long free = new DriveInfo(Path.GetPathRoot(snapshot._cacheRoot)).AvailableFreeSpace;
             const long reserve = (64L + 512L) * 1024 * 1024;
             if (total > free - reserve) throw new IOException("Insufficient disk budget for a complete library snapshot");
-            Directory.CreateDirectory(snapshot.Root);
-            lock (RegistryGate) Live.Add(snapshot);
             try
             {
+                snapshot._cacheOwner = CustomLibraryCacheOwner.Create(snapshot._cacheRoot, snapshot.Root);
+                lock (RegistryGate) Live.Add(snapshot);
                 byte[] buffer = new byte[1024 * 1024];
                 foreach (string source in inputs)
                 {
@@ -186,29 +187,15 @@ namespace InFalsusChartExt
                 try
                 {
                     ValidateCachePath();
-                    if (!Inside(_cacheRoot, Root) || Path.GetDirectoryName(Root) != _cacheRoot ||
-                        !Path.GetFileName(Root).StartsWith("generation-", StringComparison.Ordinal))
-                        throw new InvalidDataException("Unsafe snapshot cleanup target");
-                    if (Directory.Exists(Root))
-                    {
-                        // Do not follow links that appeared after creation.
-                        var pending = new Stack<string>();
-                        pending.Push(Root);
-                        while (pending.Count != 0)
-                            foreach (string path in Directory.EnumerateFileSystemEntries(pending.Pop()))
-                            {
-                                FileAttributes attributes = File.GetAttributes(path);
-                                if ((attributes & FileAttributes.ReparsePoint) != 0)
-                                    throw new InvalidDataException("Snapshot cleanup encountered a reparse point");
-                                if ((attributes & FileAttributes.Directory) != 0) pending.Push(path);
-                            }
-                        Directory.Delete(Root, true);
-                    }
+                    // The lock is retained until all snapshot leases have been returned.
+                    // No owner means creation failed before any author payload was written.
+                    _cacheOwner?.Remove(CancellationToken.None);
                     _deleted = true;
                     lock (RegistryGate) Live.Remove(this);
                 }
-                catch (IOException) { /* Retained and accounted by the generation store; no automatic retry loop. */ }
-                catch (UnauthorizedAccessException) { }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException)
+                { ChartExtMod.Log.Warning("[CustomReload] Retired cache cleanup deferred to next startup: " + error.Message); }
+                finally { _cacheOwner?.Dispose(); }
         }
 
         private static void CheckResidualBudget(string cacheRoot)
@@ -218,9 +205,20 @@ namespace InFalsusChartExt
             long bytes = 0;
             int paths = 0;
             var pending = new Stack<string>();
+            foreach (string file in Directory.EnumerateFiles(cacheRoot))
+            {
+                if (++paths > 100_000) throw new IOException("Unowned library cache path budget exceeded");
+                if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Unowned library cache contains a reparse point");
+                bytes = checked(bytes + new FileInfo(file).Length);
+                if (bytes > 256L * 1024 * 1024)
+                    throw new IOException("Unowned library cache exceeds the 256 MiB residual budget");
+            }
             foreach (string directory in Directory.EnumerateDirectories(cacheRoot))
             {
                 if (live.Contains(directory, StringComparer.OrdinalIgnoreCase)) continue;
+                if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Unowned library cache contains a reparse point");
                 pending.Push(directory);
             }
             while (pending.Count != 0)

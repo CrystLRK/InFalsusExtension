@@ -1,8 +1,8 @@
 # CustomLibraryReloadCoordinator.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs`
-> SHA256：`DB34533E41DC97CA4A9625443876378A365D8ABF09303376584FD0F517041FC5`
-> 代码行数：265
+> SHA256：`45D50D1DC752FCAD9EFADB5808229A771BC220A9298475800305C6C0E0D98F86`
+> 代码行数：270
 
 ## 单请求事务
 
@@ -23,3 +23,9 @@ T01–T16及U组合要求真实输入/handle、坏难度/空库、同路径资�
 门禁异常局部返回不可用并最多一次英文warning，不从设置刷新冒泡影响其它按钮。GenerationStore.CanPrepare在已删除退役镜像后清Retiring强根，再允许下一代，避免已回收目录但仍持有上一库冻结图导致第三代漏计。Idle不触额外I/O。
 
 必要失败日志修订：进入恢复前即记录request/事务phase/菜单Stage及首次完整异常；恢复再失败同时保留原异常和恢复异常，消除仅看到二次门禁的证据缺失。没有新周期/采样日志，普通成功路径不增诊断。统一日志出口ASCII合同保持。
+
+## 2026-11-30 缓存跨启动回收与失败反馈
+
+准入仍检查Installed/OfficialBaseline/Generations.CanPrepare；不能准备时优先显示StartupJob记录的具体缓存原因，未改变源菜单/场景/恢复状态或成功条件，不吞错误。
+
+测试映射：启动回收一次与异常降级/具体提示；实际文件系统及跨进程测试，Unity实机待用户。回退6d80c40/01B279C9及hotreload_cache_recovery_20261130。

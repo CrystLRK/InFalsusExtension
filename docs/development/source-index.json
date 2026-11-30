@@ -187,8 +187,8 @@
   },
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryInputSnapshot.cs",
-    "sha256": "851603A8FDD44B48172A10413078ACF5962BDCE16C81781485041391A84BCBBA",
-    "lines": 276,
+    "sha256": "7E6414BD332CA0978B2C3B1A917AE8258082B5EBDBB7D2F79D2208A0514309B9",
+    "lines": 274,
     "document": "files/InFalsusChartExt/CustomSong/Reload/CustomLibraryInputSnapshot.md"
   },
   {
@@ -211,8 +211,8 @@
   },
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryPreparationJob.cs",
-    "sha256": "CFCA18EB5A68CC8FA6F87C9846169120B2302704CA7C0AF4FA3FE5A3128370B0",
-    "lines": 131,
+    "sha256": "7D4DD786438C70B081D7D2ADA1EE541A86C978056E97C0FBB4E36B74BFABDC05",
+    "lines": 144,
     "document": "files/InFalsusChartExt/CustomSong/Reload/CustomLibraryPreparationJob.md"
   },
   {
@@ -223,8 +223,8 @@
   },
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryStartupJob.cs",
-    "sha256": "7D45EF7ACD2B53C3CE1F910CC6375C025BD6D196E88A324B0BDAE130A6B923C0",
-    "lines": 85,
+    "sha256": "844ACC1DEAF9344509ED8505BA668BF4D6C28A8C8506DBE88EA8669AFE08F94E",
+    "lines": 91,
     "document": "files/InFalsusChartExt/CustomSong/Reload/CustomLibraryStartupJob.md"
   },
   {
@@ -356,8 +356,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs",
     "document": "files/InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.md",
-    "sha256": "DB34533E41DC97CA4A9625443876378A365D8ABF09303376584FD0F517041FC5",
-    "lines": 265
+    "sha256": "45D50D1DC752FCAD9EFADB5808229A771BC220A9298475800305C6C0E0D98F86",
+    "lines": 270
   },
   {
     "source": "InFalsusChartExt/Features/Autoplay/AutoplaySettingsOverlay.cs",
@@ -382,5 +382,11 @@
     "document": "files/InFalsusChartExt/CustomSong/Reload/OwnedCustomLibrarySceneLoad.md",
     "sha256": "5BE7A52E9EA4ED4349EA108B8E133092AE006CB6097300FAD4A613DA354F0E7A",
     "lines": 142
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryCacheOwner.cs",
+    "document": "files/InFalsusChartExt/CustomSong/Reload/CustomLibraryCacheOwner.md",
+    "sha256": "8BD0A3EDD66988AED2547DE85CC41AA75C0F12FDD0443D2A2422104B54576F02",
+    "lines": 292
   }
 ]

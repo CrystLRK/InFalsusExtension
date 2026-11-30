@@ -1,8 +1,8 @@
 # CustomLibraryInputSnapshot.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryInputSnapshot.cs`
-> SHA256：`851603A8FDD44B48172A10413078ACF5962BDCE16C81781485041391A84BCBBA`
-> 代码行数：276
+> SHA256：`7E6414BD332CA0978B2C3B1A917AE8258082B5EBDBB7D2F79D2208A0514309B9`
+> 代码行数：274
 
 ## 职责、数据流与生命周期
 
@@ -19,3 +19,9 @@
 新增MetadataBytes按镜像根/源根、每条源路径/相对路径/SHA字符串、缺失列表及对象开销保守计数，供综合CPU准入使用。复制/哈希仍1MiB流式，来源复验、租约与安全回收算法保持；不把编码文件ByteCount当驻留内存。
 
 源缓存退役I/O改为单次后台Cleanup任务，最后租约退出才调度，不在菜单帧同步删除整库。Live强根注册表追踪未完成/失败清理，主线程CanStart拒绝未退役资料，不能因取消/Task完成就允许第三代。未拥有的现存缓存仅统计不删除，超过256MiB/10万路径/reparse拒绝新镜像；启动可按原fallback禁用本次完整重载。内存/字节账本不假定清理已完成，不自动无限重试。实际缓存/游戏本轮未写，T11/T15与异步取消收敛待检查。
+
+## 2026-11-30 跨启动所有权接入
+
+Capture在写资源前创建CustomLibraryCacheOwner并持有旁置独占读写锁；最终租约归还前不释放锁。异步Cleanup委托已核验owner进行标记/路径/锁内隔离与删除，失败有限ASCII日志并保留待下次启动，门禁不伪报Deleted。创建未获owner时不删除无归属目录。MetadataBytes增加4096字节有界所有权预留；残留检查补根层旁锁和其它文件的字节/路径/重解析点计入，256MiB不变。无游戏退出同步等待，不修改源目录/原谱。测试映射：实际快照租约与跨进程孤代回收、占用故障与原边界回归。
+
+独立自查补齐：残留扫描在进入每个直接子目录前拒绝重解析点，避免对未知链接目录跟随扫描；根文件和子树都计原预算。
