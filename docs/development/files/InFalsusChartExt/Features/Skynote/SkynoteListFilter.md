@@ -1,8 +1,26 @@
 # SkynoteListFilter.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteListFilter.cs`
-> SHA256：`354E13CC3C07E7D80BEA21F9A3D9890844A2A8F1C4ECA5F074AB2D653E9A5751`
+> SHA256：`740ACEB0D12A2B5CBAAE10401B4A8DECE1233BCE4A69A9D4632ABA4282C92031`
 > 代码行数：40
+
+## 当前职责与入口（四项修复）
+
+仅当前源身份已核实的自有Skynote载体从原生列表剔除，不借旧plan或共享刷新缓存。
+
+入口：Strip；SkynoteRuntime.OwnedPlan、SideView。
+
+## 状态、所有权和性能
+
+每次实际view长度内检查位置，无越界读取；过滤不修改源音符或普通对象。
+
+## 原生与测试边界
+
+F02/T04-T05；47绑定/过滤检查。本轮只引用已核当前1.0.7b ABI/资产；没有把模拟、静态或双构建当实机通过。修改前像backups/skynote_tap_fixes_20261130，安全60825A91/完整资产保持。
+
+## 既有设计与历史记录
+
+以下涉及被本轮替代的入口/状态/资源准备时，以上面的现行合同为准；旧细节仅供追溯。
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -12,3 +30,7 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 
 - 第7行：`internal static class SkynoteListFilter`
 - 第9行：`internal static void Strip(Il2CppSystem.Collections.Generic.Dictionary<`
+
+## 2026-11-30 四项修复实施
+
+F02：只过滤已核当前编译源的Skynote载体，使用该绑定side视图并校验索引上界；不按过期全局plan或滞后共享刷新指针剔除异谱同ID。

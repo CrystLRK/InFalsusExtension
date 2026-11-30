@@ -1,8 +1,26 @@
 # ChartPatches.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/ChartPatches.cs`
-> SHA256：`8E914F7013AB539E853867051CA4400A77403A9136CC52E9DAE4A2EB4B666041`
-> 代码行数：1463
+> SHA256：`ED7C9611A4E2286BF05429D77F51FF1178E5CB2333649E41AF753B9229213A4C`
+> 代码行数：1465
+
+## 当前职责与入口（四项修复）
+
+既有Mod解析完成边界登记Skynote来源，编译Prefix观察自有序号，Postfix在分类前准入并传实际player。
+
+入口：ChartParsePatch.TransformSpan；ChartCompilePatch.Prefix/Postfix。
+
+## 状态、所有权和性能
+
+不增加原生Hook，不修改原方法/返回值或其它表算法；既有普通路径保持。旧解析只额外有界来源比较；自有CustomSong走原生列表身份。
+
+## 原生与测试边界
+
+F02/T04-T06；源ABI/47绑定与4曲生产编译；端到端实机待用户。本轮只引用已核当前1.0.7b ABI/资产；没有把模拟、静态或双构建当实机通过。修改前像backups/skynote_tap_fixes_20261130，安全60825A91/完整资产保持。
+
+## 既有设计与历史记录
+
+以下涉及被本轮替代的入口/状态/资源准备时，以上面的现行合同为准；旧细节仅供追溯。
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -51,3 +69,7 @@ Skynote入口/计划提取、原生分区和启动冻结的完整接入。新标
 - 第1290行：`private static System.Reflection.MethodBase TargetMethod() =>`
 - 第1295行：`private static void Prefix()`
 - 第1310行：`private static void Postfix(Il2Cppifapp.Game.LogicalNotePlayer __instance)`
+
+## 2026-11-30 四项修复实施
+
+F02：既有compile Prefix仅增加自有编译序号观察，Postfix先完成Skynote准入供自有表分类，传实际player防异谱同ID；旧解析入口保存最终encoded来源。原生方法/返回值/其它编译表算法不改，无新原生Hook。

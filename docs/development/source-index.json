@@ -104,8 +104,8 @@
   {
     "source": "InFalsusChartExt/Patches/ChartPatches.cs",
     "document": "files/InFalsusChartExt/Patches/ChartPatches.md",
-    "sha256": "8E914F7013AB539E853867051CA4400A77403A9136CC52E9DAE4A2EB4B666041",
-    "lines": 1463
+    "sha256": "ED7C9611A4E2286BF05429D77F51FF1178E5CB2333649E41AF753B9229213A4C",
+    "lines": 1465
   },
   {
     "source": "InFalsusChartExt/Core/ChartModel/ChartIngress.cs",
@@ -140,8 +140,8 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteRuntime.md",
-    "sha256": "09BBF43CF5E69BA6C8BF68B017760D21D1E44BD917EDACE4D71116D105BE908B",
-    "lines": 191
+    "sha256": "9B4A08BA99271C433700DDBC197D4386BD5FF3D5F4B59BBFECB872922E4D2CF9",
+    "lines": 277
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteNativeBridge.cs",
@@ -158,14 +158,14 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteListFilter.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteListFilter.md",
-    "sha256": "354E13CC3C07E7D80BEA21F9A3D9890844A2A8F1C4ECA5F074AB2D653E9A5751",
+    "sha256": "740ACEB0D12A2B5CBAAE10401B4A8DECE1233BCE4A69A9D4632ABA4282C92031",
     "lines": 40
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.md",
-    "sha256": "7BC038006BF34A7F66538E487E6E1DB2038E8A3D88B953D618E040F65F0BDE21",
-    "lines": 157
+    "sha256": "94D88E4986B2258FF514C35503EFAE41BA4F9D5854E9E29A5F7F044AECDA75DE",
+    "lines": 162
   },
   {
     "source": "InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs",
@@ -176,8 +176,8 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "687A939A1F7E240CA3113C918171F9D965C4673FDDD9996E6ED69AF8234DA370",
-    "lines": 426
+    "sha256": "5FE581074AD7F069ACA644D0CDBA26972742FF0F310A933E24031AEEE34A01FA",
+    "lines": 427
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
@@ -200,8 +200,8 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteFlickSkin.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteFlickSkin.md",
-    "sha256": "3755AA41726E4C42F554637C37DAB3D6785BBD94837172F3D78C0C06C3BECC99",
-    "lines": 151
+    "sha256": "C299296BB8069F2F685B88B8693ECF2448F9036832992E43DBF99EB6C66B92BF",
+    "lines": 166
   },
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryGeneration.cs",
@@ -338,8 +338,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.md",
-    "sha256": "4783A8226759DE6E69A5D82BF0FD197E1A65056C35F526A5527988EFEEDC6F98",
-    "lines": 121
+    "sha256": "0670BBB4B2A338AE3FD7E7F8F6409D84C7F7AF2458DB1DC7AF29C52C427FB314",
+    "lines": 122
   },
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs",
@@ -400,5 +400,41 @@
     "document": "files/InFalsusChartExt/CustomSong/Reload/LinkPlayReloadAdmission.cs.md",
     "sha256": "FDC8FA51E15717BB1FFC55CD1FDD8E12B1E91AA4395FC9A80856E84BC57E191D",
     "lines": 111
+  },
+  {
+    "source": "InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.cs",
+    "document": "files/InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.md",
+    "sha256": "7F9685B4A53A09BF0A58AB3D52897136A23A9B1DB8E8265C4D2C64C02293CBF0",
+    "lines": 881
+  },
+  {
+    "source": "InFalsusChartExt/Features/Skynote/SkynoteBindingSource.cs",
+    "document": "files/InFalsusChartExt/Features/Skynote/SkynoteBindingSource.md",
+    "sha256": "3777ED3C1CE69029E6B7120753DA050F6566D1A6D30C34E922EAB5814DE4B927",
+    "lines": 120
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs",
+    "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.md",
+    "sha256": "CA58D5AC957B61A2FC6211CF869D7BF9109C85812FF01CF587139341711F5CE8",
+    "lines": 181
+  },
+  {
+    "source": "InFalsusChartExt/Features/SceneControl/TrackFadeShaderPolicy.cs",
+    "document": "files/InFalsusChartExt/Features/SceneControl/TrackFadeShaderPolicy.md",
+    "sha256": "C38AC02C2F774CDAE424DBDF71564C7BF6536C9421B4359499F9CC508D240D15",
+    "lines": 116
+  },
+  {
+    "source": "InFalsusChartExt/Features/SceneControl/SceneControlRuntime.cs",
+    "document": "files/InFalsusChartExt/Features/SceneControl/SceneControlRuntime.md",
+    "sha256": "D7295D2C79AE11D933B41C548E1CC1CA88403CA47C4FD9AC5A860D50C25DD6B5",
+    "lines": 1279
+  },
+  {
+    "source": "InFalsusChartExt/Features/Line/LineVisualRuntime.cs",
+    "document": "files/InFalsusChartExt/Features/Line/LineVisualRuntime.md",
+    "sha256": "77C70160E96EE993AC562F06E075A275E93376B51810B39C5F5B8E9F05CA1BFD",
+    "lines": 989
   }
 ]

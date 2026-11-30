@@ -1,0 +1,35 @@
+# TimingGroupVisualRuntime.cs
+
+> 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.cs`
+> SHA256：`7F9685B4A53A09BF0A58AB3D52897136A23A9B1DB8E8265C4D2C64C02293CBF0`
+> 代码行数：881
+
+## 当前职责与入口（四项修复）
+
+自有组Tap分别复制单宽、宽幅、左右侧四模板，创建/ApplyFlip均按lane/width选型，移除首个活体模板捕获。
+
+入口：PrepareTapTemplates、BuildTemplate、TemplateKind、TemplateFor、CreateEntry、ApplyFlip、Tick、DestroyTemplates。
+
+## 状态、所有权和性能
+
+track/谱代改变释放自有模板/材质/entry；类别变化重建；每类准备失败限一次并负缓存。普通空路径不分配，原组运动/alpha/判定不变。
+
+## 原生与测试边界
+
+F04/T09-T12；完整生产运行体105检查（Unity模拟）。本轮只引用已核当前1.0.7b ABI/资产；没有把模拟、静态或双构建当实机通过。修改前像backups/skynote_tap_fixes_20261130，安全60825A91/完整资产保持。
+
+## 既有设计与历史记录
+
+以下涉及被本轮替代的入口/状态/资源准备时，以上面的现行合同为准；旧细节仅供追溯。
+
+## 2026-11-30 四项修复实施
+
+F04：独立单宽/宽幅/左右侧四模板；创建和ApplyFlip同按lane/width选型；取消首个活体捕获；track或谱代切换释放全部自有资源，entry模板类别变化重建。原组运动/alpha/类型恢复事务保持，原生Tap池不改。
+
+## 2026-11-30 四项修复实施
+
+F04自查：模板准备只在确有扩展组目标时触发，不为普通官谱空列表创建模板，原版普通路径零新增对象。
+
+## 2026-11-30 四项修复实施
+
+F04失败边界自查：每track四类模板失败分别负缓存并必要提示一次，失败不按帧反复Instantiate；缺宽幅模板仍不会以单宽顶替或隐藏原生目标，切谱/换track可重新准备。

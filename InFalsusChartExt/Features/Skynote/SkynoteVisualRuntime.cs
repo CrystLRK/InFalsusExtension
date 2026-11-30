@@ -37,6 +37,11 @@ namespace InFalsusChartExt
         internal static void Tick(Il2Cppifapp.Game.Scenes.Game.Track track)
         {
             SkynotePlan plan = SkynoteRuntime.CurrentPlan;
+            if (plan != null && !SkynoteRuntime.IsVisualCurrent(plan))
+            {
+                foreach (var item in Assigned.Values) item.Object.SetActive(false);
+                return;
+            }
             if (plan == null || plan.Notes.Count == 0)
             {
                 if (_plan != null) ResetForChartSwitch();
@@ -74,7 +79,7 @@ namespace InFalsusChartExt
                         }
                         visual.Seen = serial;
                         Transform transform = visual.Object.transform;
-                        float x = frame.RestPosition.x + ((float)(note.Center + note.Width * 0.5) - 0.5f) * frame.TrackWidth;
+                        float x = frame.RestPosition.x + ((float)note.Center - 0.5f) * frame.TrackWidth;
                         float y = float.IsNaN(note.VisualY) ? frame.RestPosition.y : frame.VisualYToWorld(note.VisualY);
                         ChartExtState.TimingGroupAngles.TryGetValue(note.TimingGroup, out var angle);
                         // Complete existing 3D Flick approach-offset rotation, scoped to this Skynote.

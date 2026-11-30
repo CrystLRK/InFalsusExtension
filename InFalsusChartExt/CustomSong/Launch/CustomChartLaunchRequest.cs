@@ -86,6 +86,7 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("Custom request is not the submitted generation");
             _prepared.Install(Blueprint); _prepared.Dispose(); _prepared=null;
             Phase=CustomChartLaunchPhase.Installed;
+            SkynoteRuntime.InstallOwnedSource(Model, Chart.Song.BaseName + Chart.Slot + ".spc");
         }
         internal void Complete()
         {

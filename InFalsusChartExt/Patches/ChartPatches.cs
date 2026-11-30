@@ -857,6 +857,7 @@ namespace InFalsusChartExt
                     ChartExtState.ChartGeneration, initialVisualSpeed);
                 LineVisualRuntime.ConfigureInitialGlobalSpeed(
                     ChartExtState.ChartGeneration, initialLineSpeed);
+                SkynoteRuntime.InstallParsedSource(encoded, key);
                 ChartExtState.CommitTransform(transform);
                 transform = null;
 
@@ -1292,11 +1293,12 @@ namespace InFalsusChartExt
                 "logicalNotePlayerIb");
 
         [HarmonyPrefix]
-        private static void Prefix()
+        private static void Prefix(Il2Cppifapp.Game.LogicalNotePlayer __instance)
         {
             if (!BuildProfile.Supports(NativeCapability.ChartIngress) ||
                 !BuildProfile.SupportsNativeRead)
                 return;
+            SkynoteRuntime.BeginCompile(__instance);
             AutoplayRuntime.ResetForChartSwitch();
             TimingGroupRuntime.BeginCompile();
             // 每次编译重新锁存槽位，避免重复编译时累积。
@@ -1323,6 +1325,7 @@ namespace InFalsusChartExt
                 {
                     return;
                 }
+                SkynoteRuntime.OnChartCompiled(__instance);
                 // L4 改在首帧渲染执行（编译 Postfix 时运行期数据尚未定型）。
 
                 var sides = compiled._vC;
@@ -1360,7 +1363,7 @@ namespace InFalsusChartExt
                                     Position = i,
                                     Id = id,
                                 });
-                        if (allowTimingGroup && !SkynoteRuntime.IsManaged(id) &&
+                        if (allowTimingGroup && !SkynoteRuntime.IsManagedFor(__instance, id) &&
                             ChartExtState.NoteTimingGroup.TryGetValue(
                                 id, out int timingGroup))
                             ChartExtState.GroupedSlots.Add(new ChartExtState.GroupSlot
@@ -1418,7 +1421,7 @@ namespace InFalsusChartExt
                         // autoplay：锁存所有可判定音符（Bomb 除外）的
                         // (时间, id, 槽位)。
                         if (allowAutoplay &&
-                            !ChartExtState.BombIds.Contains(id) && !SkynoteRuntime.IsManaged(id))
+                            !ChartExtState.BombIds.Contains(id) && !SkynoteRuntime.IsManagedFor(__instance, id))
                         {
                             ChartExtState.AutoplayDues.Add(new ChartExtState.AutoplayDue
                             {
@@ -1450,7 +1453,6 @@ namespace InFalsusChartExt
                 SkyBlockJudgeRuntime.OnChartCompiled();
                 SkyBlockVisualRuntime.OnChartCompiled();
                 BombJudgeRuntime.OnChartCompiled(__instance);
-                SkynoteRuntime.OnChartCompiled(__instance);
             }
             catch (Exception e)
             {

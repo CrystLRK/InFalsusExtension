@@ -157,6 +157,7 @@ namespace InFalsusChartExt
 
         internal static void ResetForChartSwitch()
         {
+            if (_material == null) _resourcesReady = false;
             ReleaseAll();
             Lines.Clear();
             Seen.Clear();
@@ -743,6 +744,7 @@ namespace InFalsusChartExt
             if (_resourcesReady)
                 return _material != null &&
                        _material.Pointer != IntPtr.Zero;
+            if (!TrackFadeShaderPolicy.ResourcesReady(out _)) return false;
             try
             {
                 Shader shader = Shader.Find("Unlit/StenciledUnlitSprite");
@@ -783,7 +785,9 @@ namespace InFalsusChartExt
                 _material.SetFloat("_Blend", 0f);
                 _material.SetFloat("_AlphaClip", 0f);
                 _material.SetFloat("_QueueControl", -1f);
-                _material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                if (!TrackFadeShaderPolicy.TryAdmit(_material, out bool transparentKeyword, out string materialError))
+                    throw new InvalidOperationException(materialError);
+                if (transparentKeyword) _material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 _material.renderQueue = 4000;
                 _colorId = Shader.PropertyToID("_Color");
                 _baseColorId = Shader.PropertyToID("_BaseColor");
@@ -796,6 +800,10 @@ namespace InFalsusChartExt
                 if (_errors++ < 10)
                     ChartExtMod.Log.Error(
                         "[ChartExt] line material create failed: " + e.Message);
+                if (_material != null) UnityEngine.Object.Destroy(_material);
+                if (_edgeTexture != null) UnityEngine.Object.Destroy(_edgeTexture);
+                _material = null; _edgeTexture = null;
+                _resourcesReady = true;
                 return false;
             }
         }

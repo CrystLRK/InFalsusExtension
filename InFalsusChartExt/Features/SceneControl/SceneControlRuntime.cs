@@ -35,6 +35,8 @@ namespace InFalsusChartExt
             new Dictionary<long, Material>();
         private static readonly HashSet<long> FadeMaterialPointers =
             new HashSet<long>();
+        private static readonly HashSet<long> ReportedFadeFailures = new HashSet<long>();
+        private static readonly HashSet<long> RejectedFadeSources = new HashSet<long>();
         private static readonly Dictionary<long, Material> OriginalMaterialByRenderer =
             new Dictionary<long, Material>();
         private static readonly Dictionary<long, float> AppliedRendererAlpha =
@@ -690,6 +692,7 @@ namespace InFalsusChartExt
             if (renderer == null || renderer.Pointer == IntPtr.Zero) return;
             try
             {
+                if (alpha >= 0.999f) { RestoreRendererMaterial(renderer); return; }
                 long rendererId = renderer.Pointer.ToInt64();
                 Material observed = renderer.sharedMaterial;
                 if (observed == null || observed.Pointer == IntPtr.Zero) return;
@@ -732,9 +735,9 @@ namespace InFalsusChartExt
                 if (!OriginalMaterialByRenderer.TryGetValue(
                         rendererId, out Material source))
                     return;
-                if (source != null && source.Pointer != IntPtr.Zero &&
-                    (renderer.sharedMaterial == null ||
-                     renderer.sharedMaterial.Pointer != source.Pointer))
+                Material observed = renderer.sharedMaterial;
+                if (source != null && source.Pointer != IntPtr.Zero && observed != null &&
+                    FadeMaterialPointers.Contains(observed.Pointer.ToInt64()))
                     renderer.sharedMaterial = source;
                 OriginalMaterialByRenderer.Remove(rendererId);
                 AppliedRendererAlpha.Remove(rendererId);
@@ -747,6 +750,14 @@ namespace InFalsusChartExt
             long ptr = source.Pointer.ToInt64();
             if (FadeMaterialBySource.TryGetValue(ptr, out Material cached))
                 return cached;
+            if (RejectedFadeSources.Contains(ptr)) return null;
+            if (!TrackFadeShaderPolicy.TryAdmit(source, out bool transparentKeyword, out string admissionError))
+            {
+                if (!TrackFadeShaderPolicy.VerificationPending) RejectedFadeSources.Add(ptr);
+                if (ReportedFadeFailures.Add(ptr))
+                    ChartExtMod.Log.Error("[ChartExt] trackdisplay material rejected: " + admissionError);
+                return null;
+            }
             Material material = null;
             try
             {
@@ -754,19 +765,7 @@ namespace InFalsusChartExt
                 {
                     name = "IFCE_TrackFade_" + source.name,
                 };
-                material.SetOverrideTag("RenderType", "Transparent");
-                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                if (material.HasProperty(Shader.PropertyToID("_Surface")))
-                    material.SetFloat(Shader.PropertyToID("_Surface"), 1f);
-                if (material.HasProperty(Shader.PropertyToID("_Blend")))
-                    material.SetFloat(Shader.PropertyToID("_Blend"), 0f);
-                if (material.HasProperty(Shader.PropertyToID("_SrcBlend")))
-                    material.SetFloat(Shader.PropertyToID("_SrcBlend"), 5f);
-                if (material.HasProperty(Shader.PropertyToID("_DstBlend")))
-                    material.SetFloat(Shader.PropertyToID("_DstBlend"), 10f);
-                if (material.HasProperty(Shader.PropertyToID("_ZWrite")))
-                    material.SetFloat(Shader.PropertyToID("_ZWrite"), 0f);
-                material.renderQueue = 3000;
+                TrackFadeShaderPolicy.Prepare(material, transparentKeyword);
                 FadeMaterialBySource[ptr] = material;
                 try
                 {
@@ -839,16 +838,21 @@ namespace InFalsusChartExt
                     {
                         var r = new MeshRenderer(new IntPtr(item.Key));
                         if (r == null || r.Pointer == IntPtr.Zero) continue;
-                        if (item.Value != null)
-                            r.sharedMaterial = item.Value;
-                        r.SetPropertyBlock(_clearBlock);
-                        r.forceRenderingOff = false;
+                        Material observed = r.sharedMaterial;
+                        if (observed != null && FadeMaterialPointers.Contains(observed.Pointer.ToInt64()))
+                        {
+                            if (item.Value != null) r.sharedMaterial = item.Value;
+                            r.SetPropertyBlock(_clearBlock);
+                            r.forceRenderingOff = false;
+                        }
                     }
                     catch { }
                 }
             }
             catch { }
             DestroyFadeMaterials();
+            ReportedFadeFailures.Clear();
+            RejectedFadeSources.Clear();
             _appliedAlpha = -1f;
             AppliedRendererAlpha.Clear();
         }

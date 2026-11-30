@@ -45,6 +45,7 @@ namespace InFalsusChartExt
         {
             MigrateLegacyData();
             BuildProfile.Initialize();
+            TrackFadeShaderPolicy.BeginVerification();
             LinkPlayVersionCompatibility.Install();
             CustomDifficultyUnlockPatch.Install();
             StoryReplayNativeRoutePatch.Install();

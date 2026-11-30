@@ -9,6 +9,7 @@ namespace InFalsusChartExt
     {
         internal GameObject Object { get; private set; }
         private GameObject _backing;
+        private Vector3 _backingPosition;
         private MeshFilter _filter;
         private SharedMesh _held;
         private MeshKey _key;
@@ -65,7 +66,8 @@ namespace InFalsusChartExt
                 Object.transform.localScale = original.localScale;
                 _backing = new GameObject("MeiTriangleSkin") { layer = prefab.layer };
                 _backing.transform.SetParent(Object.transform, false);
-                _backing.transform.localPosition = backing.localPosition;
+                _backingPosition = backing.localPosition;
+                _backing.transform.localPosition = _backingPosition;
                 _backing.transform.localRotation = backing.localRotation;
                 _backing.transform.localScale = backing.localScale;
                 _filter = _backing.AddComponent<MeshFilter>();
@@ -108,6 +110,19 @@ namespace InFalsusChartExt
                 catch { ReleaseMesh(key, next); throw; }
                 _held = next; _key = key;
                 ReleaseMesh(previousKey, previous);
+                // Center the final visible rectangle in the root parent's X axis.
+                // Keep the original display plane height, rotation and depth.
+                Transform root = Object.transform;
+                Vector3 center = _backingPosition + _backing.transform.localRotation *
+                    Vector3.Scale(_backing.transform.localScale,
+                        new Vector3((left + right) * .5f, (_bottom + _top) * .5f, _z));
+                float parentX = (root.localRotation * Vector3.Scale(root.localScale, center)).x;
+                Vector3 correction = Quaternion.Inverse(root.localRotation) * new Vector3(-parentX, 0, 0);
+                Vector3 scale = root.localScale;
+                if (scale.x == 0 || scale.y == 0 || scale.z == 0)
+                    throw new InvalidOperationException("Invalid Skynote template scale");
+                correction = new Vector3(correction.x / scale.x, correction.y / scale.y, correction.z / scale.z);
+                _backing.transform.localPosition = _backingPosition + correction;
                 _width = width;
             }
             _material.SetColor(Tint, new Color(1, 1, 1, Mathf.Clamp01(alpha)));

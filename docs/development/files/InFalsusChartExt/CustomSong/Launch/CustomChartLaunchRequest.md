@@ -1,8 +1,26 @@
 # CustomChartLaunchRequest.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs`
-> SHA256：`4783A8226759DE6E69A5D82BF0FD197E1A65056C35F526A5527988EFEEDC6F98`
-> 代码行数：121
+> SHA256：`0670BBB4B2A338AE3FD7E7F8F6409D84C7F7AF2458DB1DC7AF29C52C427FB314`
+> 代码行数：122
+
+## 当前职责与入口（四项修复）
+
+保持每次开始/重开的独立请求，在原Install完成后登记实际_R列表与native key。
+
+入口：Install；SkynoteRuntime.InstallOwnedSource。
+
+## 状态、所有权和性能
+
+来源强引用由SkynoteBindingSource持有至谱退役，不依赖request.Complete后临时_model；不变更phase/模型初始化顺序。
+
+## 原生与测试边界
+
+F02/T04-T05；14请求生命周期与47绑定检查。本轮只引用已核当前1.0.7b ABI/资产；没有把模拟、静态或双构建当实机通过。修改前像backups/skynote_tap_fixes_20261130，安全60825A91/完整资产保持。
+
+## 既有设计与历史记录
+
+以下涉及被本轮替代的入口/状态/资源准备时，以上面的现行合同为准；旧细节仅供追溯。
 
 ## 职责与状态
 
@@ -11,3 +29,7 @@
 新增完整热重载只读门禁：请求HasNativeOwnership包含hand-off/model/prepared，Routes.HasReloadBlocker保护非终态及仍有原生根的失败请求；Lifecycle.IsSceneCleanupPending暴露实际延迟清理状态。不主动取消正常请求/不修改原清理算法，按钮需等真实根与pending收束，不能只等三帧。无新扫描/状态改写，验证T01/T11/T12/T13。
 
 验证：本轮双loader编译通过；真实原生调用/菜单与失败恢复待实机。回退901daede/before。
+
+## 2026-11-30 四项修复实施
+
+F02：现有Install后登记本请求实际_R和native key，绑定来源持有原生列表根至本谱退役，request完成释放不使来源消失；不移动_install/_qk顺序。

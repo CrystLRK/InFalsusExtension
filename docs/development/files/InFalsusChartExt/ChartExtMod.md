@@ -1,8 +1,26 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`687A939A1F7E240CA3113C918171F9D965C4673FDDD9996E6ED69AF8234DA370`
-> 代码行数：426
+> SHA256：`5FE581074AD7F069ACA644D0CDBA26972742FF0F310A933E24031AEEE34A01FA`
+> 代码行数：427
+
+## 当前职责与入口（四项修复）
+
+在既有初始化中启动一次异步只读资源核验，其它插件入口/更新/卸载保持。
+
+入口：InitializeRuntime；TrackFadeShaderPolicy.BeginVerification。
+
+## 状态、所有权和性能
+
+固定后台任务完成后仅保留短结果；无游玩帧磁盘哈希、无等待界面。
+
+## 原生与测试边界
+
+F03/T07、40材质事务检查；双构建。本轮只引用已核当前1.0.7b ABI/资产；没有把模拟、静态或双构建当实机通过。修改前像backups/skynote_tap_fixes_20261130，安全60825A91/完整资产保持。
+
+## 既有设计与历史记录
+
+以下涉及被本轮替代的入口/状态/资源准备时，以上面的现行合同为准；旧细节仅供追溯。
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -13,3 +31,7 @@ Skynote首版验收修订版本为0.5.0：MelonInfo与BepInPlugin两处元数据
 BuildProfile初始化后安装独立版本比较模块；卸载先移除其AssemblyLoad订阅和专属Harmony补丁。普通初始化/每帧与0.5.0真实属性保持；不直接调用第三方启动。待双构建与组合验证。
 
 完整重载生命周期：CustomSongRuntime.Tick在Installer后推进单请求，Dispose先停协调器再释放Generation/菜单。Mod.OnGUI显示目标事务结果/重启提示。设置入口由AutoplaySettingsOverlay自有按钮提供，不改正常设置/游玩逻辑。T01/T11/T13/T16待实际测试，先不部署。
+
+## 2026-11-30 四项修复实施
+
+F03：现有初始化在BuildProfile后启动只读资产哈希后台任务，非游玩帧I/O，不等待、不改加载器与曲库；固定一次任务由淡出准入消费。
