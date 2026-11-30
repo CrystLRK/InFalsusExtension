@@ -241,8 +241,8 @@
   },
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryNativeState.cs",
-    "sha256": "CFA467A7AE51FB616ADEFA41744872CA1877431442C899A6A7E0EA303EEFB1D8",
-    "lines": 87,
+    "sha256": "81D6C726E9375D45BF61C7142C9F9A37D710D337D729F519137C47E47D0686D9",
+    "lines": 88,
     "document": "files/InFalsusChartExt/CustomSong/Reload/CustomLibraryNativeState.md"
   },
   {
@@ -290,8 +290,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryNavigation.cs",
     "document": "files/InFalsusChartExt/CustomSong/Reload/CustomLibraryNavigation.md",
-    "sha256": "007B7EC1CF164300D6F45DC454242965B747B1313101D0D8DF7A4471F24A19F3",
-    "lines": 160
+    "sha256": "DC496A05C732BA75F0022B63E65391D7E945CE3D17CD349656AA82617629318C",
+    "lines": 161
   },
   {
     "source": "InFalsusChartExt/CustomSong/Scores/CustomScoreFile.cs",

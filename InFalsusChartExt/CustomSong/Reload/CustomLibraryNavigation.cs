@@ -108,7 +108,8 @@ namespace InFalsusChartExt
         private void Write(Il2CppSystem.Object freshGeneral, Il2CppSystem.Object map, Il2CppSystem.Object selected)
         {
             IntPtr pointer = map.Pointer;
-            IL2CPP.il2cpp_field_set_value(freshGeneral.Pointer, _mapField, &pointer);
+            // Only the reference field takes a direct pointer; both value fields below take unboxed buffers.
+            IL2CPP.il2cpp_field_set_value(freshGeneral.Pointer, _mapField, (void*)pointer);
             IL2CPP.il2cpp_field_set_value(freshGeneral.Pointer, _selectedField, (void*)IL2CPP.il2cpp_object_unbox(selected.Pointer));
             // Fresh copy preserves every unrelated current GeneralSaveState field.
             // The native metadata setter performs the value/reference write barriers.

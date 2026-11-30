@@ -36,7 +36,8 @@ namespace InFalsusChartExt
                 if (pointer != IntPtr.Zero && !IL2CPP.il2cpp_class_is_assignable_from(
                     ValueClass, IL2CPP.il2cpp_object_get_class(pointer)))
                     throw new InvalidOperationException("Reload reference field type mismatch: " + Name);
-                IL2CPP.il2cpp_field_set_value(Owner.Pointer, Metadata, &pointer);
+                // Reference setters consume the object pointer itself; getters use an output buffer.
+                IL2CPP.il2cpp_field_set_value(Owner.Pointer, Metadata, (void*)pointer);
                 IntPtr actual = IntPtr.Zero;
                 IL2CPP.il2cpp_field_get_value(Owner.Pointer, Metadata, &actual);
                 if (actual != pointer) throw new InvalidOperationException("Reload reference field roundtrip mismatch: " + Name);
