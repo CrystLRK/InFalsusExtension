@@ -1,8 +1,8 @@
 # OwnedCustomLibraryMenuFlow.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/OwnedCustomLibraryMenuFlow.cs`
-> SHA256：`BBBD7FE379EDD61D0E5CC78E5FD1384E84360039A603469D78D50EA3520D35A1`
-> 代码行数：364
+> SHA256：`93B3C85343432C3962312EEFBFC441B66C8896F4370423D9B262AA0C56506F24`
+> 代码行数：371
 
 ## 目标完整流程
 
@@ -23,3 +23,5 @@ BeginRecovery只允许一次；等待或拒绝未收束的原生加载，卸载�
 新目标ready前及等待期间验证SongData/PackData/文字表三原生owner与来源一致，拒绝Addressables重载后目标使用另一套数据对象却把旧对象发布当成功。保留DataAccess强根；故障目标仍先记实际SceneInstance用于安全卸载。
 
 最终自查补齐：从设置关闭开始，每次Tick统一核验操作异常及60秒截止；恢复轮重置截止，所有动画等待也会失败收束。父迭代器以using持有卸载/发布/加载/揭幕/曲包子迭代器，失败或恢复时Dispose逐层释放音效等finally资源，保留尚未完成的原生回调根。原生流程参数与顺序保持，真实Unity超时/资源释放仍待实机。
+
+实机崩溃修订：Unload注册场景读取使用ContainsKey与get_Item已装箱返回，再核非空/真实handle；禁用SceneInstance的生成泛型out读取。实际两版TryGetValue只预留8字节而原生结构16字节，转储链已定位在该调用。改动只读且仅单次卸载，不改变注册表/正常菜单。后续原生菜单实机仍待验，回退7709903与部署完整前像。

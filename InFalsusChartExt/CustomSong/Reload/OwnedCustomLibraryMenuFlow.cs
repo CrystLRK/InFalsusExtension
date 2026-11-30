@@ -242,7 +242,14 @@ namespace InFalsusChartExt
 
         private IEnumerator Unload(string key, int handle)
         {
-            if (!_YE._gPA._GPA.TryGetValue(key, out SceneInstance registered) || registered.Scene.handle != handle)
+            // SceneInstance is a native 16-byte value with references, exposed as
+            // a managed wrapper class. The generated generic out bridge reserves
+            // only one pointer slot. Use the verified already-boxed return path.
+            var scenes = _YE._gPA._GPA;
+            if (scenes == null || !scenes.ContainsKey(key))
+                throw new InvalidOperationException("Registered menu scene identity differs from reload source");
+            SceneInstance registered = scenes[key];
+            if (registered == null || registered.Scene.handle != handle)
                 throw new InvalidOperationException("Registered menu scene identity differs from reload source");
             _watchedHandle = handle; _watchedUnloaded = false; _unloadComplete = false;
             long operation = checked(++_operationGeneration);
