@@ -44,7 +44,7 @@ namespace InFalsusChartExt
         private readonly List<object> _callbacks = new();
         private UnityAction<Scene> _unloaded;
         private IEnumerator _routine;
-        private bool _sourceUnloaded, _unloadComplete, _locked, _disposed;
+        private bool _sourceUnloaded, _locked, _disposed;
         private int _watchedHandle;
         private bool _watchedUnloaded;
         private Exception _operationError;
@@ -54,12 +54,11 @@ namespace InFalsusChartExt
         private SongSelectScene _target;
         private SceneInstance _targetScene;
         private bool _loaded;
-        private _yE _loadRequest;
-        private AsyncOperationHandle<SceneInstance> _loadHandle;
-        private bool _haveLoadHandle;
+        private OwnedCustomLibrarySceneUnload _unloadOperation;
+        private OwnedCustomLibrarySceneLoad _loadOperation;
         private bool _hasTargetScene;
-        private bool _loadSubmitted, _loadFinished;
         private long _operationGeneration;
+        internal string Stage { get; private set; } = "ClosingSettings";
         internal bool Completed { get; private set; }
         internal Exception Error { get; private set; }
         internal bool HasLeftSource => _sourceUnloaded;
@@ -127,6 +126,7 @@ namespace InFalsusChartExt
             using IDisposable unloadCleanup = unload as IDisposable;
             while (unload.MoveNext()) yield return null;
             while (!_sourceUnloaded || !_cleanupReady()) { CheckOperation(); yield return null; }
+            Stage = "PublishLibrary";
             IEnumerator publication = _afterUnload();
             using IDisposable publicationCleanup = publication as IDisposable;
             while (publication.MoveNext()) yield return null;
@@ -137,38 +137,35 @@ namespace InFalsusChartExt
             IEnumerator reveal = Reveal();
             using IDisposable revealCleanup = reveal as IDisposable;
             while (reveal.MoveNext()) yield return null;
+            Stage = "CommitLibrary";
             _commit();
+            Stage = "Completed";
         }
 
         private IEnumerator Load()
         {
-            _loaded = false; _target = null; _operationError = null; _haveLoadHandle = false;
-            _loadSubmitted = false; _loadFinished = false;
-            _hasTargetScene = false;
+            Stage = "LoadPreparation";
+            _loaded = false; _target = null; _operationError = null; _hasTargetScene = false;
             long operation = checked(++_operationGeneration);
             _operationDeadline = Time.realtimeSinceStartupAsDouble + 60;
-            var callback = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<SceneInstance>>(
-                new Action<SceneInstance>(instance => OnLoaded(instance, operation)));
-            _callbacks.Add(callback);
-            _loadRequest = new _yE("SongSelectScene", callback);
-            _loadSubmitted = true;
-            _YE._gPA._SdA(_loadRequest);
-            while (!_loaded)
+            _loadOperation = new OwnedCustomLibrarySceneLoad("SongSelectScene");
+            Stage = "LoadPending";
+            while (!_loadOperation.Advance())
             {
-                if (_YE._gPA._HPA?.Pointer == _loadRequest.Pointer)
-                { _loadHandle = _YE._gPA._iPA; _haveLoadHandle = _loadHandle.IsValid(); }
-                if (_haveLoadHandle && _loadHandle.IsValid() && _loadHandle.IsDone && _loadHandle.Status == AsyncOperationStatus.Failed)
-                {
-                    _loadFinished = true;
-                    throw new InvalidOperationException("Custom reload menu load operation failed");
-                }
+                if (_loadOperation.Result != null)
+                { _targetScene = _loadOperation.Result; _hasTargetScene = true; }
                 CheckOperation(); yield return null;
             }
+            OnLoaded(_loadOperation.Result, operation);
+            CheckOperation();
+            if (!_loaded) throw new InvalidOperationException("Completed custom menu load has no scene owner");
+            Stage = "TargetReadiness";
             while (!_target._DVA()) { CheckTarget(); CheckOperation(); yield return null; }
         }
 
         private IEnumerator Reveal()
         {
+            Stage = "RevealTarget";
             // Retain the native transition's streaming/renderer cleanup phase.
             // No additional periodic GC or memory workaround is introduced.
             Il2Cpp_k._BG._RxA._IJA();
@@ -214,8 +211,11 @@ namespace InFalsusChartExt
         private IEnumerator Recover(Action restore)
         {
             Lock();
-            if (_loadSubmitted && !_loadFinished || _haveLoadHandle && _loadHandle.IsValid() && !_loadHandle.IsDone)
-                throw new InvalidOperationException("Menu load is still active; restart required for safe recovery");
+            Stage = "RecoveryAdmission";
+            if (_loadOperation?.Result != null)
+            { _targetScene = _loadOperation.Result; _hasTargetScene = true; }
+            if (_loadOperation?.IsUnresolved == true || _unloadOperation?.IsUnresolved == true)
+                throw new InvalidOperationException("Scene operation is unresolved; restart required for safe recovery");
             if (_hasTargetScene && _targetScene.Scene.isLoaded)
             {
                 IEnumerator unload = Unload("SongSelectScene", _targetScene.Scene.handle);
@@ -225,8 +225,6 @@ namespace InFalsusChartExt
             }
             if (!_sourceUnloaded)
             {
-                if (!_unloadComplete && _watchedHandle != 0)
-                    throw new InvalidOperationException("Source unload is unresolved; restart required for safe recovery");
                 CheckSource(); restore(); RestoreUploadSlice();
                 _core.genericTriangleTransition._f(); Unlock(); yield break;
             }
@@ -242,32 +240,23 @@ namespace InFalsusChartExt
 
         private IEnumerator Unload(string key, int handle)
         {
-            // SceneInstance is a native 16-byte value with references, exposed as
-            // a managed wrapper class. The generated generic out bridge reserves
-            // only one pointer slot. Use the verified already-boxed return path.
-            var scenes = _YE._gPA._GPA;
-            if (scenes == null || !scenes.ContainsKey(key))
-                throw new InvalidOperationException("Registered menu scene identity differs from reload source");
-            SceneInstance registered = scenes[key];
-            if (registered == null || registered.Scene.handle != handle)
-                throw new InvalidOperationException("Registered menu scene identity differs from reload source");
-            _watchedHandle = handle; _watchedUnloaded = false; _unloadComplete = false;
-            long operation = checked(++_operationGeneration);
+            Stage = "UnloadPreparation";
+            // Construct and validate first. A recorded scene handle is not evidence
+            // that an actual native unload has been dispatched.
+            var operation = new OwnedCustomLibrarySceneUnload(key, handle);
+            _unloadOperation = operation;
+            _watchedHandle = handle; _watchedUnloaded = false;
+            checked { ++_operationGeneration; }
             _operationError = null; _operationDeadline = Time.realtimeSinceStartupAsDouble + 60;
-            var done = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() =>
-                { if (!_disposed && operation == _operationGeneration) _unloadComplete = true; }));
-            var failed = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<AsyncOperationHandle<SceneInstance>>>(
-                new Action<AsyncOperationHandle<SceneInstance>>(_ =>
-                    { if (!_disposed && operation == _operationGeneration) _operationError = new InvalidOperationException("Custom menu unload failed"); }));
-            _callbacks.Add(done); _callbacks.Add(failed);
-            _YE._gPA._RdA(key, done, failed);
-            while (!_unloadComplete || !_watchedUnloaded) { CheckOperation(); yield return null; }
+            Stage = "UnloadPending";
+            while (!operation.Advance()) { CheckOperation(); yield return null; }
+            Stage = "UnloadEvent";
+            while (!_watchedUnloaded) { CheckOperation(); yield return null; }
         }
 
         private void OnLoaded(SceneInstance instance, long operation)
         {
             if (_disposed || Error != null || operation != _operationGeneration) return;
-            _loadFinished = true;
             try
             {
                 Scene scene = instance.Scene;

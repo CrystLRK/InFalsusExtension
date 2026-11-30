@@ -1,8 +1,8 @@
 # CustomLibraryReloadCoordinator.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs`
-> SHA256：`4029B2115DBB9B48A3EE154E72529EE1DCD470570C6AA9B4E84AEC5F0B3950D1`
-> 代码行数：257
+> SHA256：`DB34533E41DC97CA4A9625443876378A365D8ABF09303376584FD0F517041FC5`
+> 代码行数：265
 
 ## 单请求事务
 
@@ -21,3 +21,5 @@ T01–T16及U组合要求真实输入/handle、坏难度/空库、同路径资�
 源缓存退役I/O改为单次后台Cleanup任务，最后租约退出才调度，不在菜单帧同步删除整库。Live强根注册表追踪未完成/失败清理，主线程CanStart拒绝未退役资料，不能因取消/Task完成就允许第三代。未拥有的现存缓存仅统计不删除，超过256MiB/10万路径/reparse拒绝新镜像；启动可按原fallback禁用本次完整重载。内存/字节账本不假定清理已完成，不自动无限重试。实际缓存/游戏本轮未写，T11/T15与异步取消收敛待检查。
 
 门禁异常局部返回不可用并最多一次英文warning，不从设置刷新冒泡影响其它按钮。GenerationStore.CanPrepare在已删除退役镜像后清Retiring强根，再允许下一代，避免已回收目录但仍持有上一库冻结图导致第三代漏计。Idle不触额外I/O。
+
+必要失败日志修订：进入恢复前即记录request/事务phase/菜单Stage及首次完整异常；恢复再失败同时保留原异常和恢复异常，消除仅看到二次门禁的证据缺失。没有新周期/采样日志，普通成功路径不增诊断。统一日志出口ASCII合同保持。

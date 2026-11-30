@@ -136,8 +136,7 @@ namespace InFalsusChartExt
                         if (_menu.Error != null)
                         {
                             if (_menu.Recovering) { RequireRestart(_menu.Error); return; }
-                            _originalFailure = _menu.Error;
-                            _menu.BeginRecovery(() => _publication.Restore());
+                            BeginRecovery(_menu.Error);
                             Phase = CustomLibraryReloadPhase.Recovering; Status = "正在恢复上一份曲库";
                             return;
                         }
@@ -157,7 +156,7 @@ namespace InFalsusChartExt
                     if (_menu.Recovering) RequireRestart(error);
                     else
                     {
-                        _originalFailure = error; _menu.BeginRecovery(() => _publication.Restore());
+                        BeginRecovery(error);
                         Phase = CustomLibraryReloadPhase.Recovering; Status = "正在恢复上一份曲库";
                     }
                 }
@@ -220,11 +219,20 @@ namespace InFalsusChartExt
             ChartExtMod.Log.Error("[CustomReload] request=" + _request + " preparation failed; old library retained: " + error);
             ReleaseCandidate(true); Phase = CustomLibraryReloadPhase.Idle; Report("重载失败，原曲库保持可用");
         }
+        private static void BeginRecovery(Exception error)
+        {
+            _originalFailure = error;
+            ChartExtMod.Log.Error("[CustomReload] request=" + _request + " phase=" + Phase +
+                " stage=" + _menu.Stage + " failed; attempting restoration: " + error);
+            _menu.BeginRecovery(() => _publication.Restore());
+        }
         private static void RequireRestart(Exception error)
         {
             Phase = CustomLibraryReloadPhase.RestartRequired;
             Report("曲库恢复未完成，请重启游戏；本次会话已停用重载");
-            ChartExtMod.Log.Error("[CustomReload] request=" + _request + " recovery incomplete; restart required: " + error);
+            ChartExtMod.Log.Error("[CustomReload] request=" + _request + " stage=" + _menu?.Stage +
+                " recovery incomplete; restart required. Original failure: " + _originalFailure +
+                "; recovery failure: " + error);
         }
         private static void Report(string message)
         { Status = message; _message = message; _showUntil = Time.realtimeSinceStartupAsDouble + 12; }
