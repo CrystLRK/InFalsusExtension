@@ -1,8 +1,32 @@
 # SkynoteRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs`
-> SHA256：`9B4A08BA99271C433700DDBC197D4386BD5FF3D5F4B59BBFECB872922E4D2CF9`
-> 代码行数：277
+> SHA256：`E4E2AB6F65BC7171CC89BB4342C4F04CD415D102AC34A683C932D217775BF91E`
+> 代码行数：320
+
+## 现行职责
+
+Skynote单Tap判定、源归属和当前记录池事务。
+
+## 入口、数据流、状态与生命周期
+
+InstallOwnedSource/InstallParsedSource登记真实来源并切谱重置；BeginCompile使同player旧序号失效；OnChartCompiled验证载体、当前池单记录及唯一地址后原子发布，RequireReady保持开始门禁。IsCurrent/OwnedPlan/IsManagedFor隔离foreign；SideView服务既有载体过滤，IsSettled/IsVisualCurrent服务自有视觉。
+
+AfterNativeJudge仅扫描Due已进入前50ms窗口的Active，调用ResolveCurrentRecord从当前_XC取Memory，与_cd数组、_Dd有效数量、池切片/实际容量、记录全局索引逐项相符才使用。Binding仅持Note/Native/Done/RecordErrorLogged，不持Record；同compiled换池无需重新建立源身份。
+
+判定写grade/final、入队当前recordIndex、失败回滚使用同一记录，finally GC.KeepAlive(memory)保活。成功入队后才Consumed/Done并发Tap音效。坏当前切片返回常量错误，仅该Binding限次提示与跳过，可在修复切片后重试；不每帧造异常，不阻塞其它Active。ResetBindings/ResetForChartSwitch释放表/输入/来源，旧描述中的永久record锁存已退役。
+
+## 原生与隔离边界
+
+读生成包装器_T._XC/_cd/_Dd，_cH stride40，array header32/length24，grade32/final33；当前1.0.7b的_db(0x528840)按_cd切片与_Dd返回活跃池，已用匹配GameAssembly核实。没有新增原生Hook或写普通记录。单记录失败不触发其它模块；输入/±50ms/同押/Auto成绩保护/音效既有合同保持。
+
+## 性能与验证映射
+
+绑定/当前池649检查；574个Skynote混入2477记录、非零池index、两次换池、旧池不写、全局索引移动、无重复结算、坏键/切片隔离与恢复、队列失败回滚、旧来源和50ms合同。1000次坏记录重复处理在管理边界夹具0分配；生成包装器的实际原生分配/输入/队列仍是实机边界，不能声称运行时零GC。
+
+本轮仅开发候选，尚未Git或部署；前像backups/skynote_record_center_warp_20261130。
+
+## 历史说明（与上述冲突时以上述为准）
 
 ## 当前职责与入口（四项修复）
 
@@ -69,3 +93,11 @@ F02自查：完整40字节record布局验证成功后才准许发布和输入；
 ## 2026-11-30 四项修复实施
 
 F02独立自查：不同Skynote还必须拥有不同record地址，防多个ID借同一判定槽；record索引64位计算。完整临时表提交和失败后下一局恢复保持。
+
+## 2026-11-30 当前记录池、完整中心与积分空间修订
+
+现行合同：Binding仅缓存源描述与原生note槽，不保存Record裸地址。编译仍完整校验单记录与唯一地址；ResolveCurrentRecord在每次待判消费从当前_XC解析，并与当前_cd/_Dd核数组、Memory边界及全局索引。使用同一当前记录写grade/final、入队、失败回滚，finally保活Memory；仅成功入队后Done/Consumed。源/key/编译世代与输入/判定/音效合同保持，旧“编译锁存Record地址”描述仅历史。只对当前Active记录O(1)读取，不每帧全谱重绑；真实互操作分配需测。
+
+## 2026-11-30 当前记录池、完整中心与积分空间修订
+
+独立自查补强单记录失败隔离：ResolveCurrentRecord对坏slice返回常量错误而非每帧抛异常，编译失败仍原子拒绝；游玩仅该Binding一次有界提示并跳过，保留后续恢复机会，不阻断同帧其它有效Skynote。RecordErrorLogged随Binding切谱释放，缺键也走该边界。当前记录/入队/回滚与KeepAlive合同保持；避免坏对象持续异常分配。

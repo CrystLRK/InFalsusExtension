@@ -1,8 +1,30 @@
 # SkynoteFlickSkin.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteFlickSkin.cs`
-> SHA256：`C299296BB8069F2F685B88B8693ECF2448F9036832992E43DBF99EB6C66B92BF`
-> 代码行数：166
+> SHA256：`F3C7442DB362EEC2FF0D9CE866E3033F8138A1F8B69F6C82000397379D184488`
+> 代码行数：164
+
+## 现行职责
+
+自有Mei三角皮肤的完整可见中心与资源生命周期。
+
+## 入口、数据流、状态与生命周期
+
+构造器只读真实Flick backing四顶点、材质及TRS，在自有根和backing建立Mesh/Material；Update随宽度求矩形上下/左右边界并切引用计数Mesh，再将backing完整TRS后的几何中心从自身位移扣除。故可见中心在root局部为0，任意root非零缩放/旋转后仍为root语句位置，平面与3D共用。
+
+BuildMesh使用SkynoteSkinGeometry固定正三角边长与颜色；MeshKey/SharedMesh缓存不可变几何，ReleaseMesh在最后引用释放时销毁，Dispose清自有对象与材质。Update在宽度不变时仅更新alpha；原模板/共享材质/原网格不改。不挪判定面、root或运动轨迹。旧“只补X且保留原Y/Z锚点”是历史，不能作为现行合同。
+
+## 原生与隔离边界
+
+只借用已核Flick prefab资源，不调用原生Flick Start/判定、不改原生池。Bounds来自自有renderer；外观高度/长宽/固定三角边长与朝向保持。对象/自有Material为Skin所有，Mesh按键共享引用计数，离谱Dispose。
+
+## 性能与验证映射
+
+中心/资源/菜单233检查，真实资源数值和独立System.Numerics矩阵覆盖宽度反复变化、旋转与非均匀/负缩放、XYZ中心、模板原像与交换失败资源释放。Unity API模拟，实际画面与遮挡仍待用户。
+
+本轮仅开发候选，尚未Git或部署；前像backups/skynote_record_center_warp_20261130。
+
+## 历史说明（与上述冲突时以上述为准）
 
 ## 当前职责与入口（四项修复）
 
@@ -53,3 +75,7 @@ F01/T01-T02、T12；真实TRS/资源交换与菜单233检查。本轮只引用�
 ## 2026-11-30 四项修复实施
 
 F01：按真实backing与root完整TRS计算可见矩形中心，仅沿父坐标X补偿自有子层；保留原高度/深度/朝向。宽度变化才更新，不写共享模板，池切宽不累积偏移。
+
+## 2026-11-30 当前记录池、完整中心与积分空间修订
+
+现行合同：Update按宽度计算最终可见矩形中心，经过backing完整TRS求得root局部中心，令自有backing位移减去该中心；root的任意非零缩放/旋转后可见中心仍为root原点。平面/3D共用，不修改root语句坐标、轨迹、判定面或原Flick模板。旧“只补X、保留原Y/Z锚点”已被用户新要求替代；外观高度/网格尺寸/三角边长/透明度、引用计数与释放合同保持。仅宽度变化时重算中心，无新增逐帧分配。

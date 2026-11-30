@@ -11,8 +11,8 @@ namespace InFalsusChartExt
         private sealed class Binding
         {
             internal SkynoteDescriptor Note;
-            internal IntPtr Native, Record;
-            internal bool Done;
+            internal IntPtr Native;
+            internal bool Done, RecordErrorLogged;
         }
 
         private static SkynoteBindingSource _source;
@@ -136,15 +136,12 @@ namespace InFalsusChartExt
                             Marshal.ReadInt32(native + NativeLayoutCatalog.Note.PackedStartWidth) != 1 ||
                             !compiled._XC.ContainsKey(id))
                             throw new InvalidOperationException("Invalid native Skynote carrier");
-                        var memory = compiled._XC[id];
-                        if (memory._object == null || memory._length != 1 || memory._index < 0 ||
-                            memory._index >= Marshal.ReadInt32(memory._object.Pointer + NativeLayoutCatalog.ArrayLengthOffset))
-                            throw new InvalidOperationException("Skynote must own exactly one native Tap record");
-                        IntPtr record = new IntPtr(memory._object.Pointer.ToInt64() + InteropUtil.ArrayDataOffset +
-                            (long)memory._index * NativeLayoutCatalog.Record.Stride);
+                        var memory = ResolveCurrentRecord(compiled, id, out IntPtr record, out _, out string recordError);
+                        if (memory == null) throw new InvalidOperationException(recordError);
                         if (!recordAddresses.Add(record))
                             throw new InvalidOperationException("Skynote carriers share a native record");
-                        next.Add(id, new Binding { Note = descriptor, Native = native, Record = record });
+                        next.Add(id, new Binding { Note = descriptor, Native = native });
+                        GC.KeepAlive(memory);
                     }
                 }
                 if (next.Count != plan.NativeIds.Count)
@@ -206,53 +203,99 @@ namespace InFalsusChartExt
                     IntPtr note = binding.Native;
                     long id = binding.Note.NativeId;
                     if (Marshal.ReadInt64(note + NativeLayoutCatalog.Note.Id) != id ||
-                        Marshal.ReadInt32(note + NativeLayoutCatalog.Note.Type) != 1 || !compiled._XC.ContainsKey(id)) continue;
-                    byte* record = (byte*)binding.Record;
-                    if (record[InteropUtil.FinalOffset] != 0)
-                    { binding.Done = true; Active.RemoveAt(i); continue; }
-                    // Skynote uses now - authored time; ordinary native windows
-                    // and the independent visual clock remain unchanged.
-                    double delta = now - binding.Note.TimeMs;
-                    if (!double.IsFinite(delta)) continue;
-                    byte oldGrade = record[InteropUtil.JudgmentOffset];
-                    byte grade = oldGrade;
-                    bool final = false;
-                    bool automaticAction = auto && now >= binding.Note.TimeMs;
-                    bool hit = automaticAction || (action && SkynoteJudgment.Covers(
-                        binding.Note.Center, binding.Note.Width, cursor));
-                    // Auto samples the exact target even after a delayed frame.
-                    double judgedDelta = automaticAction ? 0.0 : delta;
-                    SkynoteJudgment.Step(judgedDelta, hit, ref grade, ref final);
-                    Vector3 position = final
-                        ? track._dBA(grade == 1 || automaticAction ? (float)binding.Note.Center : cursor)
-                        : default;
-                    record[InteropUtil.JudgmentOffset] = grade;
-                    record[InteropUtil.FinalOffset] = final ? (byte)1 : (byte)0;
-                    if (!final) continue;
-                    bool queued;
-                    try { queued = SkynoteNativeBridge.EnqueuePresentation(id, -1, -1, *(long*)record, position); }
-                    catch
+                        Marshal.ReadInt32(note + NativeLayoutCatalog.Note.Type) != 1) continue;
+                    // A timing-group density rebuild can replace every record
+                    // slice without replacing the compiled chart or source.
+                    var memory = ResolveCurrentRecord(compiled, id, out IntPtr address, out long recordIndex, out string recordError);
+                    if (memory == null)
                     {
-                        record[InteropUtil.JudgmentOffset] = oldGrade;
-                        record[InteropUtil.FinalOffset] = 0;
-                        throw;
-                    }
-                    if (!queued)
-                    {
-                        record[InteropUtil.JudgmentOffset] = oldGrade;
-                        record[InteropUtil.FinalOffset] = 0;
+                        if (!binding.RecordErrorLogged)
+                        {
+                            binding.RecordErrorLogged = true;
+                            LogError(new InvalidOperationException(recordError));
+                        }
                         continue;
                     }
-                    if (automaticAction) AutoplayScoreGuard.MarkUsed();
-                    Marshal.WriteByte(note + NativeLayoutCatalog.Note.Consumed, 1);
-                    binding.Done = true;
-                    if (grade == 6)
-                        SkynoteNativeBridge.PlayHit(Marshal.ReadInt32(
-                            note + NativeLayoutCatalog.Note.LaneFirst));
-                    Active.RemoveAt(i);
+                    byte* record = (byte*)address;
+                    try
+                    {
+                        if (record[InteropUtil.FinalOffset] != 0)
+                        { binding.Done = true; Active.RemoveAt(i); continue; }
+                        // Skynote uses now - authored time; ordinary native windows
+                        // and the independent visual clock remain unchanged.
+                        double delta = now - binding.Note.TimeMs;
+                        if (!double.IsFinite(delta)) continue;
+                        byte oldGrade = record[InteropUtil.JudgmentOffset];
+                        byte grade = oldGrade;
+                        bool final = false;
+                        bool automaticAction = auto && now >= binding.Note.TimeMs;
+                        bool hit = automaticAction || (action && SkynoteJudgment.Covers(
+                            binding.Note.Center, binding.Note.Width, cursor));
+                        // Auto samples the exact target even after a delayed frame.
+                        double judgedDelta = automaticAction ? 0.0 : delta;
+                        SkynoteJudgment.Step(judgedDelta, hit, ref grade, ref final);
+                        Vector3 position = final
+                            ? track._dBA(grade == 1 || automaticAction ? (float)binding.Note.Center : cursor)
+                            : default;
+                        record[InteropUtil.JudgmentOffset] = grade;
+                        record[InteropUtil.FinalOffset] = final ? (byte)1 : (byte)0;
+                        if (!final) continue;
+                        bool queued;
+                        try { queued = SkynoteNativeBridge.EnqueuePresentation(id, -1, -1, recordIndex, position); }
+                        catch
+                        {
+                            record[InteropUtil.JudgmentOffset] = oldGrade;
+                            record[InteropUtil.FinalOffset] = 0;
+                            throw;
+                        }
+                        if (!queued)
+                        {
+                            record[InteropUtil.JudgmentOffset] = oldGrade;
+                            record[InteropUtil.FinalOffset] = 0;
+                            continue;
+                        }
+                        if (automaticAction) AutoplayScoreGuard.MarkUsed();
+                        Marshal.WriteByte(note + NativeLayoutCatalog.Note.Consumed, 1);
+                        binding.Done = true;
+                        if (grade == 6)
+                            SkynoteNativeBridge.PlayHit(Marshal.ReadInt32(
+                                note + NativeLayoutCatalog.Note.LaneFirst));
+                        Active.RemoveAt(i);
+                    }
+                    finally { GC.KeepAlive(memory); }
                 }
             }
             catch (Exception error) { LogError(error); }
+        }
+
+        // The generated Memory wrappers keep the current array rooted for the
+        // entire judge transaction. No record pointer survives this operation.
+        private static Il2CppSystem.Memory<Il2Cpp_K._cH> ResolveCurrentRecord(
+            Il2Cpp_b._T compiled, long id, out IntPtr record, out long recordIndex, out string error)
+        {
+            record = IntPtr.Zero; recordIndex = -1; error = null;
+            if (!compiled._XC.ContainsKey(id))
+                { error = "Missing current Skynote record"; return null; }
+            var memory = compiled._XC[id];
+            var pool = compiled._cd;
+            int count = compiled._Dd;
+            var array = memory?._object;
+            var poolArray = pool?._object;
+            if (array == null || poolArray == null || array.Pointer == IntPtr.Zero ||
+                array.Pointer != poolArray.Pointer || memory._length != 1 ||
+                memory._index < 0 || pool._index < 0 || pool._length < 0 ||
+                count <= 0 || count > pool._length)
+                { error = "Skynote record is not in the active pool"; return null; }
+            int capacity = Marshal.ReadInt32(array.Pointer + NativeLayoutCatalog.ArrayLengthOffset);
+            if ((long)pool._index + pool._length > capacity ||
+                memory._index < pool._index || (long)memory._index >= (long)pool._index + count)
+                { error = "Invalid current Skynote record slice"; return null; }
+            record = new IntPtr(array.Pointer.ToInt64() + InteropUtil.ArrayDataOffset +
+                (long)memory._index * NativeLayoutCatalog.Record.Stride);
+            recordIndex = Marshal.ReadInt64(record);
+            if (recordIndex != (long)memory._index - pool._index)
+                { error = "Skynote record index does not match the active pool"; return null; }
+            return memory;
         }
 
         private static void ResetBindings()
