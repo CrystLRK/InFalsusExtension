@@ -1,7 +1,7 @@
 # CustomSnapshotSchema.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomSnapshotSchema.cs`
-> SHA256：`C9799C12094763401844ECC91F23A5589ED8B0BD803084D53FE9D5ED86CFD730`
+> SHA256：`DC68DD11E3759FC3ED2749025EAE1DC117017DC0D898D28258B548F07E90CC8D`
 > 代码行数：46
 
 ## Skynote 当前实现（2026-11-29）
@@ -12,3 +12,11 @@
 
 - 第6行：`internal static class CustomSnapshotSchema`
 - 第8行：`internal static readonly Dictionary<Type, string[]> Fields = new()`
+
+## 2026-11-30 本轮变更
+
+数据流自查发现新VisualY必须加入闭合快照Schema，已先补源码前像再加入Ordinal字段清单；否则启动Freeze会拒绝新字段。只新增float数据，不持有Unity/运行指针，保证每局/重载独立高度；完整真实Freeze/Instantiate回归待执行，普通类型Schema不变。
+
+## 2026-11-30 本轮变更
+
+交付前按仓库文本合同规范化换行并重新绑定源码SHA/行数，逻辑不变；此前各项结论保留，待最终构建与冻结输入核对。

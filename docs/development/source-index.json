@@ -86,8 +86,8 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynotePlan.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynotePlan.md",
-    "sha256": "4E1F853332F871149E791D4DA75FD44711CCD60CEA641C709A9DA3E57973DDD8",
-    "lines": 92
+    "sha256": "A2004DD1BCF994C64342A0C09C7DD3A2E6E09A9265E6BCBF593412201C84E8CC",
+    "lines": 97
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteJudgment.cs",
@@ -128,7 +128,7 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomSnapshotSchema.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomSnapshotSchema.md",
-    "sha256": "C9799C12094763401844ECC91F23A5589ED8B0BD803084D53FE9D5ED86CFD730",
+    "sha256": "DC68DD11E3759FC3ED2749025EAE1DC117017DC0D898D28258B548F07E90CC8D",
     "lines": 46
   },
   {
@@ -164,8 +164,8 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.md",
-    "sha256": "51019A59E271CF854B3715610EC03D5C31C37F6ABCDA552594361341015449C6",
-    "lines": 147
+    "sha256": "7BC038006BF34A7F66538E487E6E1DB2038E8A3D88B953D618E040F65F0BDE21",
+    "lines": 157
   },
   {
     "source": "InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs",
@@ -200,8 +200,8 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteFlickSkin.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteFlickSkin.md",
-    "sha256": "9F7609F11D3557820AE128DE6EBA40D3803BF562B356FCDB8BCFB91FCB0EEC99",
-    "lines": 129
+    "sha256": "3755AA41726E4C42F554637C37DAB3D6785BBD94837172F3D78C0C06C3BECC99",
+    "lines": 151
   },
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryGeneration.cs",
@@ -332,8 +332,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Reload/OwnedCustomLibraryMenuFlow.cs",
     "document": "files/InFalsusChartExt/CustomSong/Reload/OwnedCustomLibraryMenuFlow.md",
-    "sha256": "328C8EAC13AF90E2160D528966D4493C5CF6CDB63FB2AF944A3A49E6F6AFB440",
-    "lines": 360
+    "sha256": "B2BB5B1BD29CF162655CA345566DDE4318AB273E49757FE7018ECC0CB432F459",
+    "lines": 387
   },
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs",
@@ -356,8 +356,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs",
     "document": "files/InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.md",
-    "sha256": "45D50D1DC752FCAD9EFADB5808229A771BC220A9298475800305C6C0E0D98F86",
-    "lines": 270
+    "sha256": "4B31458091D6DB510BA86035EA1B184C8E71DC794F3532AC2EA891FA363EC8F0",
+    "lines": 282
   },
   {
     "source": "InFalsusChartExt/Features/Autoplay/AutoplaySettingsOverlay.cs",
@@ -388,5 +388,17 @@
     "document": "files/InFalsusChartExt/CustomSong/Reload/CustomLibraryCacheOwner.md",
     "sha256": "8BD0A3EDD66988AED2547DE85CC41AA75C0F12FDD0443D2A2422104B54576F02",
     "lines": 292
+  },
+  {
+    "source": "InFalsusChartExt/Features/Skynote/SkynoteSkinGeometry.cs",
+    "document": "files/InFalsusChartExt/Features/Skynote/SkynoteSkinGeometry.cs.md",
+    "sha256": "6C860E58EFE497CD167E9E70B60E8A7A9F303D0803DD7948C6F90473CC37B949",
+    "lines": 170
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Reload/LinkPlayReloadAdmission.cs",
+    "document": "files/InFalsusChartExt/CustomSong/Reload/LinkPlayReloadAdmission.cs.md",
+    "sha256": "FDC8FA51E15717BB1FFC55CD1FDD8E12B1E91AA4395FC9A80856E84BC57E191D",
+    "lines": 111
   }
 ]

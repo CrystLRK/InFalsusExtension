@@ -1,8 +1,8 @@
 # CustomLibraryReloadCoordinator.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs`
-> SHA256：`45D50D1DC752FCAD9EFADB5808229A771BC220A9298475800305C6C0E0D98F86`
-> 代码行数：270
+> SHA256：`4B31458091D6DB510BA86035EA1B184C8E71DC794F3532AC2EA891FA363EC8F0`
+> 代码行数：282
 
 ## 单请求事务
 
@@ -29,3 +29,15 @@ T01–T16及U组合要求真实输入/handle、坏难度/空库、同路径资�
 准入仍检查Installed/OfficialBaseline/Generations.CanPrepare；不能准备时优先显示StartupJob记录的具体缓存原因，未改变源菜单/场景/恢复状态或成功条件，不吞错误。
 
 测试映射：启动回收一次与异常降级/具体提示；实际文件系统及跨进程测试，Unity实机待用户。回退6d80c40/01B279C9及hotreload_cache_recovery_20261130。
+
+## 2026-11-30 成功原位反馈
+
+仅成功commit后写Status并清旧浮窗/_showUntil，设置原区域继续显示结果；恢复失败/已恢复仍Report，RestartRequired保持。无计时器/分配新增，原事务与算法不变；测试区分成功无GUI.Box与失败保留。
+
+## 2026-11-30 本轮变更
+
+入口/准备每次推进与离开前只读复核LinkPlay；仅稳定等待房间开放Title来源，普通标题仍拒绝。三来源DataAccess统一只读取，传入离开前准入回调，成功Status保留/无浮窗，过渡提示对应Hub。发布/坏难度/恢复/成绩算法不变，夹具与原生互操作待验证，非游玩帧执行有限状态读取。
+
+## 2026-11-30 本轮变更
+
+交付前按仓库文本合同规范化换行并重新绑定源码SHA/行数，逻辑不变；此前各项结论保留，待最终构建与冻结输入核对。

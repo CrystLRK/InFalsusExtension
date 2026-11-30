@@ -75,11 +75,12 @@ namespace InFalsusChartExt
                 return false;
             }
             if (!NoGameplay()) { reason = "请先退出游玩、剧情或其它切换流程"; return false; }
+            if (!LinkPlayReloadAdmission.Check(out _, out reason)) return false;
             if (CoreScene._c == null || CoreScene._C)
             { reason = "其它界面正在切换"; return false; }
             UiSettingsLayer settings = CoreScene._c.uiSettingsLayer;
             if (settings == null || !settings.gameObject.activeInHierarchy || FindSource(settings) == null)
-            { reason = "请从角色主页或曲包／选曲页进入设置"; return false; }
+            { reason = "请从角色主页、曲包／选曲页或 LinkPlay 等待房间进入设置"; return false; }
             reason = ""; return true;
         }
 
@@ -115,14 +116,14 @@ namespace InFalsusChartExt
                         _job.Tick();
                         if (!_job.IsCompleted) return;
                         _next = _job.TakeCompleted(); _job.Dispose(); _job = null;
-                        var data = (_source as SongSelectScene)?.dataAccess ?? (_source as HubScene)?.dataAccess;
+                        var data = SourceData(_source);
                         _candidate = new CustomLibraryNativeCandidate(data, SongLibraryInstaller.OfficialBaseline,
                             _previous.Library.Plan, _next.Library.Plan, _previous.AccountedBytes, _next.AccountedBytes);
                         Phase = CustomLibraryReloadPhase.NativeCandidate; Status = "正在分批准备曲目与曲包";
                         break;
                     case CustomLibraryReloadPhase.NativeCandidate:
                         if (!_candidate.Advance()) return;
-                        var access = (_source as SongSelectScene)?.dataAccess ?? (_source as HubScene)?.dataAccess;
+                        var access = SourceData(_source);
                         _publication = new CustomLibraryPublishSnapshot(access, _previous, _next, _candidate);
                         Phase = CustomLibraryReloadPhase.PublishCandidate; Status = "正在准备完整恢复资料";
                         break;
@@ -132,8 +133,9 @@ namespace InFalsusChartExt
                             throw new InvalidOperationException("Reload source changed before leaving the old menu");
                         long request = _request;
                         _menu = new OwnedCustomLibraryMenuFlow(_source, _settings,
-                            () => PublishAfterUnload(request), CleanupReady, Commit);
-                        Phase = CustomLibraryReloadPhase.Leaving; Status = "正在重建曲包选择页，请稍候";
+                            () => PublishAfterUnload(request), CleanupReady, Commit,
+                            () => LinkPlayReloadAdmission.Check(out _, out _));
+                        Phase = CustomLibraryReloadPhase.Leaving; Status = "正在刷新曲库并返回角色主页，请稍候";
                         break;
                     case CustomLibraryReloadPhase.Leaving:
                     case CustomLibraryReloadPhase.Recovering:
@@ -151,7 +153,9 @@ namespace InFalsusChartExt
                             $"自制谱已重载：{_next.Library.Plan.Packs.Count} 个曲包，已禁用 {_next.Library.Rejected} 个坏难度";
                         ChartExtMod.Log.Msg("[CustomReload] request=" + _request + (recovered ? " restored: " + _originalFailure : " committed"));
                         ReleaseCandidate(recovered); Phase = CustomLibraryReloadPhase.Idle;
-                        Report(message); break;
+                        if (recovered) Report(message);
+                        else { Status = message; _message = null; _showUntil = 0; }
+                        break;
                 }
             }
             catch (Exception error)
@@ -195,6 +199,7 @@ namespace InFalsusChartExt
             _source.GetInstanceID() == _sourceInstance && _source.gameObject.scene.isLoaded &&
             _source.gameObject.scene.handle == _sourceHandle && _settings != null &&
             _settings.gameObject.activeInHierarchy &&
+            LinkPlayReloadAdmission.Check(out _, out _) &&
             ReferenceEquals(CustomSongRuntime.Generations.Active, _previous);
         private static bool NoGameplay() => !CustomSongLaunchRoutes.HasReloadBlocker &&
             !StoryTransitionLaunchRuntime.HasReloadBlocker &&
@@ -215,10 +220,17 @@ namespace InFalsusChartExt
                 Component source = owner.TryCast<SongSelectScene>() ?? (Component)owner.TryCast<HubScene>();
                 source ??= owner.GetComponentInParent(Il2CppType.Of<SongSelectScene>())?.TryCast<SongSelectScene>();
                 source ??= owner.GetComponentInParent(Il2CppType.Of<HubScene>())?.TryCast<HubScene>();
+                if (source == null && LinkPlayReloadAdmission.Check(out bool waitingRoom, out _) && waitingRoom)
+                {
+                    source = owner.TryCast<TitleScene>();
+                    source ??= owner.GetComponentInParent(Il2CppType.Of<TitleScene>())?.TryCast<TitleScene>();
+                }
                 return source != null && source.gameObject.scene.isLoaded ? source : null;
             }
             return null;
         }
+        internal static Il2Cppifapp.Game.Data.DataAccess SourceData(Component source) =>
+            (source as SongSelectScene)?.dataAccess ?? (source as HubScene)?.dataAccess ?? (source as TitleScene)?.dataAccess;
         private static void FailBeforeLeaving(Exception error)
         {
             ChartExtMod.Log.Error("[CustomReload] request=" + _request + " preparation failed; old library retained: " + error);

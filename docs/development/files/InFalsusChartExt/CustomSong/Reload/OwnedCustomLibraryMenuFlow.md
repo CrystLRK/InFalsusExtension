@@ -1,8 +1,8 @@
 # OwnedCustomLibraryMenuFlow.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/OwnedCustomLibraryMenuFlow.cs`
-> SHA256：`328C8EAC13AF90E2160D528966D4493C5CF6CDB63FB2AF944A3A49E6F6AFB440`
-> 代码行数：360
+> SHA256：`B2BB5B1BD29CF162655CA345566DDE4318AB273E49757FE7018ECC0CB432F459`
+> 代码行数：387
 
 ## 目标完整流程
 
@@ -27,3 +27,11 @@ BeginRecovery只允许一次；等待或拒绝未收束的原生加载，卸载�
 实机崩溃修订：Unload注册场景读取使用ContainsKey与get_Item已装箱返回，再核非空/真实handle；禁用SceneInstance的生成泛型out读取。实际两版TryGetValue只预留8字节而原生结构16字节，转储链已定位在该调用。改动只读且仅单次卸载，不改变注册表/正常菜单。后续原生菜单实机仍待验，回退7709903与部署完整前像。
 
 本轮完整回调修订：Unload/Load分别使用OwnedCustomLibrarySceneUnload/Load，不再构造含非blittable值类型的托管委托；真实dispatch/operation状态替代watchedHandle推断，恢复若成功加载但根查找失败先保存实际Result供卸载。Stage用于仅失败日志定位。设置/遮罩/音频/发布/真实ready/输入/曲包动画顺序保持；根与句柄/owner门禁不放宽。
+
+## 2026-11-30 本轮变更
+
+自有完整事务的目标与恢复统一改HubScene，三来源/数据owner/真实scene handle保持，移除SongSelect pack展开阶段。按匹配IDA确认Hub Awake取得输入，_DVA常true/_eVA空，完成需真实Hub控件/输入栈及合法子层或Core.UiModal，不抹正常弹窗；锁释放后再校验才Commit。设置关闭/遮幕/卸载前复核LinkPlay防争用。原版流程不改，待状态生命周期回归及真实Hub/网络验收。
+
+## 2026-11-30 本轮变更
+
+交付前按仓库文本合同规范化换行并重新绑定源码SHA/行数，逻辑不变；此前各项结论保留，待最终构建与冻结输入核对。

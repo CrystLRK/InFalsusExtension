@@ -88,16 +88,21 @@ flick(time_ms, center_numerator, denominator, width_numerator, direction)
 ```text
 skynote(time_ms, center_num, denominator, width_num)
 skynote(1000, 1, 2, 1)
+
+#config enable_3d_skynote TRUE
+skynote(time_ms, center_num, denominator, width_num, y_num, y_den)
+skynote(2000, 1, 2, 1, 3, 4)
 ```
 
-- 固定在 Flick 所在的天空平面；中心为 `center_num / denominator`，宽度为 `width_num / denominator`。
+- 四参数形式固定在 Flick 所在的天空平面；中心为 `center_num / denominator`，宽度为 `width_num / denominator`。
+- 六参数形式指定视觉高度 `y_num / y_den`，坐标与 3D Flick 相同，`y_den` 必须大于 0；只改变显示高度，判定不要求鼠标纵向对准。
 - 分母和宽度必须大于 0。示例为 1000ms、中心 1/2、宽度 1/2。
 - 鼠标位于音符横向范围内时，左键按下或滚轮上／下均可判定；长按左键不会重复触发。
-- 时间窗口和提前候选保留、升级、最终锁定规则与 Flick 一致；同一操作允许命中多个重叠 Skynote。
+- 仅接受含边界的 ±50ms，命中即为大 EXACT；过早输入忽略，晚于 50ms 仍未命中才判 Miss。同一操作允许命中多个重叠 Skynote。
 - 每个 Skynote 只计一个 Tap 的物量和最终判定，宽度不增加物量。
-- 支持 timinggroup 变速、隐藏及 `noinput` / `noclip`；首版不使用 `anglex` / `angley` 改变轨迹。
+- 支持 timinggroup 变速、隐藏及 `noinput` / `noclip`；平面与 3D 形式均保留组内 `anglex` / `angley` 的接近轨迹。
 - 自动地面保持手动；完整 Auto / Engine 可自动判定，并沿用辅助游玩的成绩保护。
-- 不需要旧的 `enable_3d_skynote` 开关，该开关仍只控制既有 3D Flick / Arc。
+- 四参数形式不需要开关；六参数形式需在文件开头写 `#config enable_3d_skynote TRUE`。判定音效采用 Tap 音效。
 
 ### `skyarea`
 

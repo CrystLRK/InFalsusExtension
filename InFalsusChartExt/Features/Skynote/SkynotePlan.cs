@@ -12,6 +12,7 @@ namespace InFalsusChartExt
         internal int TimingGroup;
         internal double Center;
         internal double Width;
+        internal float VisualY = float.NaN;
         internal bool NoInput;
         internal bool NoClip;
     }
@@ -20,6 +21,7 @@ namespace InFalsusChartExt
     internal sealed class SkynotePlan
     {
         internal const uint Flag = 0x04000000;
+        internal const uint HeightFlag = 0x08000000;
         internal readonly List<SkynoteDescriptor> Notes = new();
         internal readonly HashSet<long> NativeIds = new();
 
@@ -35,13 +37,15 @@ namespace InFalsusChartExt
             {
                 Icp1Codec.Note note = notes[i];
                 if (!IsCarrier(note)) continue;
-                if (note.Flags != Flag || note.Side != 4 || note.StartMs != note.EndMs ||
+                bool height = (note.Flags & HeightFlag) != 0;
+                if ((note.Flags != Flag && note.Flags != (Flag | HeightFlag)) || note.Side != 4 || note.StartMs != note.EndMs ||
                     note.StartMs > int.MaxValue ||
                     !note.TryGetScaledPair(0, out int cn, out int cd) || cd <= 0 ||
                     !note.TryGetScaledPair(1, out int en, out int ed) || ed <= 0 ||
                     !note.TryGetScaledPair(2, out int wn, out int wd) || wd <= 0 || wn <= 0 ||
                     !note.TryGetScaledPair(3, out int ewn, out int ewd) || ewd <= 0 ||
-                    (long)cn * ed != (long)en * cd || (long)wn * ewd != (long)ewn * wd)
+                    (!height && ((long)cn * ed != (long)en * cd || (long)wn * ewd != (long)ewn * wd)) ||
+                    (height && (long)en * ewd != (long)ewn * ed))
                     throw new InvalidDataException("Invalid Skynote geometry or carrier flags");
                 int group = 0;
                 groups?.TryGetValue(i, out group);
@@ -50,6 +54,7 @@ namespace InFalsusChartExt
                 {
                     SourceId = i, TimeMs = (int)note.StartMs, TimingGroup = group,
                     Center = cn / (double)cd, Width = wn / (double)wd,
+                    VisualY = height ? en / (float)ed : float.NaN,
                     NoInput = noInput.Contains(group) || noClip.Contains(group),
                     NoClip = noClip.Contains(group),
                 });

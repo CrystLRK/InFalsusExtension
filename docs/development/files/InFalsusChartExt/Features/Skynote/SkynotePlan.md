@@ -1,8 +1,8 @@
 # SkynotePlan.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynotePlan.cs`
-> SHA256：`4E1F853332F871149E791D4DA75FD44711CCD60CEA641C709A9DA3E57973DDD8`
-> 代码行数：92
+> SHA256：`A2004DD1BCF994C64342A0C09C7DD3A2E6E09A9265E6BCBF593412201C84E8CC`
+> 代码行数：97
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -17,3 +17,11 @@ Skynote自有目标完整计划/判定流程。真实OwnedNativeValueCodec按fir
 - 第26行：`internal static bool IsCarrier(Icp1Codec.Note note)`
 - 第29行：`internal static SkynotePlan Extract(IReadOnlyList<Icp1Codec.Note> notes,`
 - 第60行：`internal void BindAndPrepareNative(IReadOnlyList<Icp1Codec.Note> notes,`
+
+## 2026-11-30 本轮变更
+
+新增HeightFlag=0x08000000与VisualY，严格区分平面/3D分数布局，保留Bind单Tap剥离标记、计分/判定不变；读取高度不进入鼠标纵向判定。独立carrier无原版侵入，准备一次提取，待2D/3D/错旗/绑定测试。
+
+## 2026-11-30 本轮变更
+
+交付前按仓库文本合同规范化换行并重新绑定源码SHA/行数，逻辑不变；此前各项结论保留，待最终构建与冻结输入核对。

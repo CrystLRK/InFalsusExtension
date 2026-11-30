@@ -41,6 +41,7 @@ namespace InFalsusChartExt
         private readonly Func<IEnumerator> _afterUnload;
         private readonly Action _commit;
         private readonly Func<bool> _cleanupReady;
+        private readonly Func<bool> _admission;
         private readonly List<object> _callbacks = new();
         private UnityAction<Scene> _unloaded;
         private IEnumerator _routine;
@@ -51,7 +52,7 @@ namespace InFalsusChartExt
         private double _operationDeadline;
         private int _uploadSlice;
         private bool _uploadChanged;
-        private SongSelectScene _target;
+        private HubScene _target;
         private SceneInstance _targetScene;
         private bool _loaded;
         private OwnedCustomLibrarySceneUnload _unloadOperation;
@@ -66,20 +67,20 @@ namespace InFalsusChartExt
         internal bool TargetUnloaded => _target == null || _watchedUnloaded;
 
         internal OwnedCustomLibraryMenuFlow(Component source, UiSettingsLayer settings,
-            Func<IEnumerator> afterUnload, Func<bool> cleanupReady, Action commit)
+            Func<IEnumerator> afterUnload, Func<bool> cleanupReady, Action commit, Func<bool> admission)
         {
-            if (source is not SongSelectScene && source is not HubScene)
+            if (source is not SongSelectScene && source is not HubScene && source is not TitleScene)
                 throw new InvalidOperationException("Unsupported custom reload settings source");
             _source = source; _settings = settings;
-            _data = (source as SongSelectScene)?.dataAccess ?? (source as HubScene)?.dataAccess;
+            _data = CustomLibraryReloadCoordinator.SourceData(source);
             if (_data?.SongData == null || _data.PackData == null || _data.DynamicStringMapping == null)
                 throw new InvalidOperationException("Custom menu data owners are unavailable");
             var scene = source.gameObject.scene;
             if (!scene.IsValid() || !scene.isLoaded) throw new InvalidOperationException("Custom reload source is not loaded");
             _sourceHandle = scene.handle; _sourceName = scene.name; _sourceInstance = source.GetInstanceID();
-            _sourceKey = source is SongSelectScene ? "SongSelectScene" : "HubScene";
+            _sourceKey = source is SongSelectScene ? "SongSelectScene" : source is HubScene ? "HubScene" : "TitleScene";
             _core = CoreScene._c ?? throw new InvalidOperationException("Core scene is unavailable");
-            _afterUnload = afterUnload; _cleanupReady = cleanupReady; _commit = commit;
+            _afterUnload = afterUnload; _cleanupReady = cleanupReady; _commit = commit; _admission = admission;
             _unloaded = DelegateSupport.ConvertDelegate<UnityAction<Scene>>(new Action<Scene>(OnUnloaded));
             SceneManager.add_sceneUnloaded(_unloaded);
             _operationDeadline = Time.realtimeSinceStartupAsDouble + 60;
@@ -104,16 +105,18 @@ namespace InFalsusChartExt
             _settings._xI?.Invoke();
             _settings._xI = null;
             while (_settings.gameObject.activeInHierarchy || InputContains(_settings) || InputContains(_settings.gameplayPanel))
-            { CheckSource(); yield return null; }
+            { CheckSource(); CheckAdmission(); yield return null; }
+            CheckAdmission();
             Lock();
             _core.UiTextToolTip._MH();
             var audio = _YE._gPA._a;
             if (audio != null) Il2Cpp_J._zf._psA._QFA(audio, 0, 0.5);
             _core.genericTriangleTransition.TimeMultiplier = 0.85f;
-            while ((int)_core.genericTriangleTransition._e() != 0) yield return null;
+            while ((int)_core.genericTriangleTransition._e() != 0) { CheckAdmission(); yield return null; }
             _core.genericTriangleTransition._F((Triangle._C)0);
             Il2Cpp_J._zf._psA._oFA((Il2Cpp_J._fg)50, (Il2Cpp_J._IF._jF)8, 1);
-            while ((int)_core.genericTriangleTransition._e() != 2) yield return null;
+            while ((int)_core.genericTriangleTransition._e() != 2) { CheckAdmission(); yield return null; }
+            CheckAdmission();
             audio = _YE._gPA._a;
             if (audio != null) { Il2Cpp_J._zf._psA._ZFA(ref audio); _YE._gPA._a = null; }
             _core.UiModal._VtA();
@@ -148,7 +151,7 @@ namespace InFalsusChartExt
             _loaded = false; _target = null; _operationError = null; _hasTargetScene = false;
             long operation = checked(++_operationGeneration);
             _operationDeadline = Time.realtimeSinceStartupAsDouble + 60;
-            _loadOperation = new OwnedCustomLibrarySceneLoad("SongSelectScene");
+            _loadOperation = new OwnedCustomLibrarySceneLoad("HubScene");
             Stage = "LoadPending";
             while (!_loadOperation.Advance())
             {
@@ -160,7 +163,9 @@ namespace InFalsusChartExt
             CheckOperation();
             if (!_loaded) throw new InvalidOperationException("Completed custom menu load has no scene owner");
             Stage = "TargetReadiness";
-            while (!_target._DVA()) { CheckTarget(); CheckOperation(); yield return null; }
+            // Hub._DVA is constant true and _eVA is a no-op in the matched native build.
+            // Awake takes actual Hub input ownership; wait for that and its real controls.
+            while (!HubPrepared()) { CheckTarget(); CheckOperation(); yield return null; }
         }
 
         private IEnumerator Reveal()
@@ -186,17 +191,12 @@ namespace InFalsusChartExt
             finally { sound?.Dispose(); }
             CheckTarget();
             _target._eVA();
-            // The native completed callback starts the root presentation. Wait
-            // for its actual ready/input state, not a guessed frame count.
-            while (_target.DisableInputEvents) { CheckTarget(); CheckOperation(); yield return null; }
-            IEnumerator pack = OwnedCustomLibraryPackFlow.Run(_target);
-            using IDisposable packCleanup = pack as IDisposable;
-            while (pack.MoveNext()) { CheckTarget(); CheckOperation(); yield return null; }
+            while (!HubPrepared() || !HubOwnsInput(true)) { CheckTarget(); CheckOperation(); yield return null; }
             Il2Cpp_K._uG._flA(Il2Cpp_K._NH._CEb._EEb, Il2Cpp_K._NH._CEb);
-            SceneNotice._nfA("SongSelectScene");
+            SceneNotice._nfA("HubScene");
             Unlock();
-            if (!InputHeadIs(_target.packSelectLayer) || _target.DisableInputEvents || CoreScene._C)
-                throw new InvalidOperationException("Custom reload pack menu did not regain input ownership");
+            if (!HubOwnsInput(false) || _target.DisableInputEvents || CoreScene._C)
+                throw new InvalidOperationException("Custom reload Hub did not regain input ownership");
         }
 
         internal void BeginRecovery(Action restore)
@@ -218,7 +218,7 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("Scene operation is unresolved; restart required for safe recovery");
             if (_hasTargetScene && _targetScene.Scene.isLoaded)
             {
-                IEnumerator unload = Unload("SongSelectScene", _targetScene.Scene.handle);
+                IEnumerator unload = Unload("HubScene", _targetScene.Scene.handle);
                 using IDisposable unloadCleanup = unload as IDisposable;
                 while (unload.MoveNext()) yield return null;
                 while (!_cleanupReady()) { CheckOperation(); yield return null; }
@@ -265,10 +265,10 @@ namespace InFalsusChartExt
                 _targetScene = instance; _hasTargetScene = true;
                 var roots = new Il2CppSystem.Collections.Generic.List<GameObject>();
                 scene.GetRootGameObjects(roots);
-                SongSelectScene found = null;
+                HubScene found = null;
                 for (int i = 0; i < roots.Count; i++)
                 {
-                    SongSelectScene current = roots[i].GetComponent(Il2CppType.Of<SongSelectScene>())?.TryCast<SongSelectScene>();
+                    HubScene current = roots[i].GetComponent(Il2CppType.Of<HubScene>())?.TryCast<HubScene>();
                     if (current == null) continue;
                     if (found != null) throw new InvalidOperationException("Loaded custom menu has multiple scene owners");
                     found = current;
@@ -304,12 +304,39 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("Custom reload target changed");
             CheckDataOwner(_target);
         }
-        private void CheckDataOwner(SongSelectScene target)
+        private void CheckDataOwner(HubScene target)
         {
             var data = target.dataAccess;
             if (data?.SongData?.Pointer != _data.SongData.Pointer || data?.PackData?.Pointer != _data.PackData.Pointer ||
                 data?.DynamicStringMapping?.Pointer != _data.DynamicStringMapping.Pointer)
                 throw new InvalidOperationException("Loaded custom menu uses a different native library owner");
+        }
+        private void CheckAdmission()
+        {
+            if (_admission == null || !_admission())
+                throw new InvalidOperationException("LinkPlay admission changed before leaving the old menu");
+        }
+        private bool HubPrepared() => _target != null && _target.gameObject.activeInHierarchy &&
+            !_target.DisableInputEvents && InputContains(_target) &&
+            _target.musicPlayButton != null && _target.musicPlayButton.gameObject.activeInHierarchy &&
+            _target.characterContainer != null && _target.characterContainer.gameObject.activeInHierarchy;
+        private bool HubOwnsInput(bool skipOwnedCore)
+        {
+            if (!HubPrepared()) return false;
+            var input = InputManager.Instance;
+            if (input?.inputOwnershipStack == null) return false;
+            int head = input.inputOwnershipStackHead;
+            if (head < 0 || head >= input.inputOwnershipStack.Length) return false;
+            for (int i = head; i >= 0; i--)
+            {
+                InputReceiver owner = input.inputOwnershipStack[i]?.Owner;
+                if (owner == null) return false;
+                if (skipOwnedCore && _locked && owner.Pointer == _core.Pointer) continue;
+                if (!owner.gameObject.activeInHierarchy || owner.DisableInputEvents) return false;
+                return owner.Pointer == _target.Pointer || owner.transform.IsChildOf(_target.transform) ||
+                    _core.UiModal != null && owner.Pointer == _core.UiModal.Pointer;
+            }
+            return false;
         }
         private void Lock()
         {

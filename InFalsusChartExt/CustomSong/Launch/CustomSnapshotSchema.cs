@@ -7,7 +7,7 @@ namespace InFalsusChartExt
     {
         internal static readonly Dictionary<Type, string[]> Fields = new()
         {
-            [typeof(InFalsusChartExt.SkynoteDescriptor)] = new[] { "Center", "NativeId", "NoClip", "NoInput", "SourceId", "TimeMs", "TimingGroup", "Width" },
+            [typeof(InFalsusChartExt.SkynoteDescriptor)] = new[] { "Center", "NativeId", "NoClip", "NoInput", "SourceId", "TimeMs", "TimingGroup", "VisualY", "Width" },
             [typeof(InFalsusChartExt.SkynotePlan)] = new[] { "NativeIds", "Notes" },
             [typeof(InFalsusChartExt.BombDescriptor)] = new[] { "AuthoredGroup", "EndCenter", "EndMs", "EndWidth", "Lane", "Mode", "NativeId", "NativePosition", "NativeSide", "Side", "SourceId", "StartCenter", "StartMs", "StartWidth", "TimingGroup", "VisualId", "VisualIndex", "Width" },
             [typeof(InFalsusChartExt.BombPlan)] = new[] { "Descriptors", "Due", "NativeMembers", "VisualMembers", "_byNativeId", "_bySourceId", "_byVisualId" },

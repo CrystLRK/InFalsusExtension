@@ -74,12 +74,22 @@ namespace InFalsusChartExt
                         }
                         visual.Seen = serial;
                         Transform transform = visual.Object.transform;
-                        transform.localPosition = new Vector3(
-                            frame.RestPosition.x + ((float)(note.Center + note.Width * 0.5) - 0.5f) * frame.TrackWidth,
-                            frame.RestPosition.y,
-                            frame.RestPosition.z + (float)frame.Distance(lead));
+                        float x = frame.RestPosition.x + ((float)(note.Center + note.Width * 0.5) - 0.5f) * frame.TrackWidth;
+                        float y = float.IsNaN(note.VisualY) ? frame.RestPosition.y : frame.VisualYToWorld(note.VisualY);
+                        ChartExtState.TimingGroupAngles.TryGetValue(note.TimingGroup, out var angle);
+                        // Complete existing 3D Flick approach-offset rotation, scoped to this Skynote.
+                        Vector3 offset = new Vector3(0, 0, (float)frame.Distance(lead));
+                        float ax = (angle?.AngleX ?? 0) / 10f * Mathf.Deg2Rad;
+                        float ay = (angle?.AngleY ?? 0) / 10f * Mathf.Deg2Rad;
+                        if (ax != 0) offset = new Vector3(offset.x, offset.y * Mathf.Cos(ax) + offset.z * Mathf.Sin(ax),
+                            -offset.y * Mathf.Sin(ax) + offset.z * Mathf.Cos(ax));
+                        if (ay != 0) offset = new Vector3(offset.x * Mathf.Cos(ay) - offset.z * Mathf.Sin(ay), offset.y,
+                            offset.x * Mathf.Sin(ay) + offset.z * Mathf.Cos(ay));
+                        transform.localPosition = new Vector3(x, y, frame.RestPosition.z) + offset;
                         visual.Skin.Update((float)note.Width, frame.Alpha(lead, note.NoClip));
                         visual.Object.SetActive(true);
+                        if (!float.IsNaN(note.VisualY) && !VisualSpawnTiming.IsBoundsVisible(visual.Skin.Bounds))
+                            visual.Object.SetActive(false);
                     }
                 }
                 Dead.Clear();
