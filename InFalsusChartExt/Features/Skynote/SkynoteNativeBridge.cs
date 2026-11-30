@@ -167,11 +167,11 @@ namespace InFalsusChartExt
             _presentationTupleBuffer = IntPtr.Zero;
             _queueErrorLogged = false;
         }
-        // Success-only sky hit; the native dispatcher owns its sound/volume policy.
+        // Success-only Tap event; the native dispatcher owns sound/volume/deduplication.
         [UnmanagedFunctionPointer(CallingConvention.Winapi)]
         private delegate void DispatchCallback(IntPtr scene, IntPtr track, IntPtr eventBuffer);
         private static DispatchCallback _dispatch;
-        internal static unsafe void PlayHit()
+        internal static unsafe void PlayHit(int lane)
         {
             try
             {
@@ -185,11 +185,14 @@ namespace InFalsusChartExt
                     _dispatch = Marshal.GetDelegateForFunctionPointer<DispatchCallback>(address);
                 }
                 int stride = NativeLayoutCatalog.GameSceneAudio.ShStride;
-                if (stride < 1 || stride > 256 || NativeLayoutCatalog.GameSceneAudio.ShType < 0 ||
+                if (stride < 8 || stride > 256 || lane < 0 ||
+                    NativeLayoutCatalog.GameSceneAudio.ShType < 0 ||
                     NativeLayoutCatalog.GameSceneAudio.ShType >= stride) return;
                 byte* bytes = stackalloc byte[stride];
                 for (int i = 0; i < stride; i++) bytes[i] = 0;
-                bytes[NativeLayoutCatalog.GameSceneAudio.ShType] = 6;
+                bytes[NativeLayoutCatalog.GameSceneAudio.ShType] = 1;
+                // Verified _Sh Tap layout: int32 key index at +4.
+                *(int*)(bytes + 4) = lane;
                 _dispatch(scene.Pointer, IntPtr.Zero, (IntPtr)bytes);
             }
             catch (Exception error) { LogError("audio", error); }

@@ -45,6 +45,7 @@ namespace InFalsusChartExt
         {
             MigrateLegacyData();
             BuildProfile.Initialize();
+            LinkPlayVersionCompatibility.Install();
             CustomDifficultyUnlockPatch.Install();
             StoryReplayNativeRoutePatch.Install();
             StoryTransitionPlayNativePatch.Install();
@@ -163,6 +164,7 @@ namespace InFalsusChartExt
             ShowTextRuntime.OnGUI();
             ScreenResourceNotice.OnGUI();
             CustomSongLaunchNotice.OnGUI();
+            CustomLibraryReloadCoordinator.OnGUI();
             SpecialLevelRuntime.OnGUI();
             OptionsOverlay.OnGUI();
             AutoplayScoreGuard.OnGUI();
@@ -210,6 +212,7 @@ namespace InFalsusChartExt
 
         internal static void Dispose()
         {
+            LinkPlayVersionCompatibility.Uninstall();
             CustomSongAudioController.PrepareForShutdown();
             ChartRuntimeLifecycle.DisposeForModUnload();
             CustomSongLaunchRoutes.Uninstall();

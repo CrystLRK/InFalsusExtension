@@ -24,6 +24,8 @@ namespace InFalsusChartExt.CustomSong.Install
         private static bool _applied;
         private static IntPtr _appliedAssets;
         private static int _appliedLanguage = int.MinValue;
+        private static PackSelectSceneAssets _sourceAssets;
+        private static Il2CppReferenceArray<PackSelectSceneAssets.SongSelectPackAssets> _sourceStyles, _publishedStyles;
         private static readonly System.Collections.Generic.List<Owned>
             OwnedMaterials =
                 new System.Collections.Generic.List<Owned>();
@@ -40,7 +42,7 @@ namespace InFalsusChartExt.CustomSong.Install
             {
                 return;
             }
-            ReleaseOwnedMaterials();
+            RetireGeneration();
 
             Il2CppReferenceArray<
                 PackSelectSceneAssets.SongSelectPackAssets> source =
@@ -75,6 +77,9 @@ namespace InFalsusChartExt.CustomSong.Install
                 next[pack.RuntimePackId] = style;
             }
 
+            _sourceAssets = assets;
+            _sourceStyles = source;
+            _publishedStyles = next;
             assets.packToAssets = next;
             _applied = true;
             _appliedAssets = assets.Pointer;
@@ -143,6 +148,19 @@ namespace InFalsusChartExt.CustomSong.Install
 
         internal static void Dispose()
         {
+            RetireGeneration();
+        }
+
+        internal static void RetireGeneration()
+        {
+            if (_sourceAssets is not null && _sourceStyles is not null && _publishedStyles is not null)
+            {
+                var current = _sourceAssets.packToAssets;
+                if (current is null || current.Pointer != _publishedStyles.Pointer)
+                    throw new InvalidOperationException("Custom pack style ownership changed; refusing resource retirement");
+                _sourceAssets.packToAssets = _sourceStyles;
+            }
+            _sourceAssets = null; _sourceStyles = null; _publishedStyles = null;
             ReleaseOwnedMaterials();
             _applied = false;
             _appliedAssets = IntPtr.Zero;

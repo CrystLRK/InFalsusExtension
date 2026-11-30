@@ -1,8 +1,8 @@
 # ChartRuntimeLifecycle.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs`
-> SHA256：`8494A4C421E426DB25951DD0ACFA1A22A3157765E0BB562968282142F1CED735`
-> 代码行数：147
+> SHA256：`918EF4FF7CA8672E6F446AF476E68C027ED2DCC6A0C8CCBBAFB7FFCD6EAB6EC6`
+> 代码行数：148
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -20,3 +20,5 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 - 第71行：`private static void Dispose(bool disposeChartContext)`
 - 第122行：`internal static void DisposeForModUnload()`
 - 第130行：`private static void Run(string name, Action action)`
+
+新增完整热重载只读门禁：请求HasNativeOwnership包含hand-off/model/prepared，Routes.HasReloadBlocker保护非终态及仍有原生根的失败请求；Lifecycle.IsSceneCleanupPending暴露实际延迟清理状态。不主动取消正常请求/不修改原清理算法，按钮需等真实根与pending收束，不能只等三帧。无新扫描/状态改写，验证T01/T11/T12/T13。

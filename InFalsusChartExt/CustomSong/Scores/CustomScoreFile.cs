@@ -21,6 +21,57 @@ namespace InFalsusChartExt.CustomSong.Scores
         internal static string Path => ResolvePath();
         internal static string BackupPath => Path + ".bak";
 
+        // Transaction preparation must never repair, rename, or create storage.
+        internal static long ReloadFileLength => File.Exists(Path) ? new FileInfo(Path).Length : 0;
+
+        internal static CustomScoreDocument ReadForReload(out string digest, bool allowMissing = false,
+            long maximumBytes = 32L * 1024 * 1024)
+        {
+            lock (Gate)
+            {
+                if (!File.Exists(Path) && allowMissing && !File.Exists(BackupPath))
+                {
+                    digest = "MISSING";
+                    return new CustomScoreDocument();
+                }
+                long limit = Math.Min(32L * 1024 * 1024, maximumBytes);
+                if (new FileInfo(Path).Length > limit)
+                    throw new InvalidDataException("Custom score storage exceeds reload budget");
+                byte[] bytes;
+                using (var input = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    if (input.Length > limit)
+                        throw new InvalidDataException("Custom score storage exceeds reload budget");
+                    bytes = new byte[checked((int)input.Length)];
+                    int offset = 0;
+                    while (offset < bytes.Length)
+                    {
+                        int count = input.Read(bytes, offset, bytes.Length - offset);
+                        if (count == 0) throw new EndOfStreamException("Custom score storage changed during reload read");
+                        offset += count;
+                    }
+                }
+                var document = JsonSerializer.Deserialize<CustomScoreDocument>(bytes, JsonOptions);
+                if (!CustomScoreFileValidator.Validate(document, out string error))
+                    throw new InvalidDataException("Invalid custom score storage: " + error);
+                digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+                return document;
+            }
+        }
+
+        internal static void SaveForReload(CustomScoreDocument document, string expectedDigest,
+            long maximumBytes = 32L * 1024 * 1024)
+        {
+            lock (Gate)
+            {
+                ReadForReload(out string actual, expectedDigest == "MISSING", maximumBytes);
+                if (!string.Equals(actual, expectedDigest, StringComparison.Ordinal))
+                    throw new InvalidOperationException("Custom score storage changed during library reload");
+                if (!Save(document, out string error))
+                    throw new IOException("Custom score reload persistence failed: " + error);
+            }
+        }
+
         internal static CustomScoreDocument Load(out string error)
         {
             lock (Gate)

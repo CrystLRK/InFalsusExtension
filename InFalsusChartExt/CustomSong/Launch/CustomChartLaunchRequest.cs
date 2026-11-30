@@ -24,6 +24,7 @@ namespace InFalsusChartExt
         internal CustomChartLaunchPhase Phase { get; private set; }
         internal Il2Cpp_b._R Model => _model?.Model ?? throw new InvalidOperationException("Custom model root released");
         internal bool IsTerminal => Phase==CustomChartLaunchPhase.Completed || Phase==CustomChartLaunchPhase.Canceled || Phase==CustomChartLaunchPhase.Failed;
+        internal bool HasNativeOwnership => _handoffOwned || _model != null || _prepared != null;
         internal T RetainCallback<T>(T callback) where T : class
         {
             if (IsTerminal || _callbacks.Count>=24) throw new InvalidOperationException("Custom callback ownership limit");

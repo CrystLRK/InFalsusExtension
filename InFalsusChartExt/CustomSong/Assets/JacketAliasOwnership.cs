@@ -10,6 +10,10 @@ namespace InFalsusChartExt.CustomSong.Assets
         private readonly Dictionary<string, (string Owner, int Index)> _charts =
             new Dictionary<string, (string, int)>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<ushort, int> _songs = new Dictionary<ushort, int>();
+        internal int SongCount => _songs.Count;
+        internal int ChartCount => _charts.Count;
+        internal IReadOnlyDictionary<ushort, int> SongRows => _songs;
+        internal IReadOnlyDictionary<string, (string Owner, int Index)> ChartRows => _charts;
         internal JacketAliasOwnership(IntPtr data) { _data = data; }
         internal void AddChart(string alias, string owner, int index)
             => _charts.Add(alias, (owner, index));

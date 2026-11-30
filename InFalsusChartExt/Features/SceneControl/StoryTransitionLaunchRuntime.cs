@@ -39,6 +39,7 @@ namespace InFalsusChartExt
         private static long _nextRequest;
         private static int _errors;
         private static int _skips;
+        internal static bool HasReloadBlocker => _current != null;
 
         private sealed class ReplayRequest
         {

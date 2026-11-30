@@ -113,7 +113,7 @@ namespace InFalsusChartExt
                 if (track == null) return;
                 bool auto = AutoplayRuntime.Enabled && !AutoplayRuntime.GroundOnly &&
                     AutoplayScoreGuard.EnsureRunGuard();
-                while (_cursor < Due.Count && Due[_cursor].Note.TimeMs - 200.0 <= now)
+                while (_cursor < Due.Count && Due[_cursor].Note.TimeMs - 50.0 <= now)
                     Active.Add(Due[_cursor++]);
                 for (int i = Active.Count - 1; i >= 0; i--)
                 {
@@ -131,19 +131,19 @@ namespace InFalsusChartExt
                     byte* record = InteropUtil.RecordPointer(memory._object.Pointer, memory._index, 0);
                     if (record[InteropUtil.FinalOffset] != 0)
                     { binding.Done = true; Active.RemoveAt(i); continue; }
-                    // Native _hb computes the same startMs - chartClockMs.
-                    // Own authored time remains valid after native completion/culling.
-                    double relative = binding.Note.TimeMs - now;
-                    if (!double.IsFinite(relative)) continue;
+                    // Skynote uses now - authored time; ordinary native windows
+                    // and the independent visual clock remain unchanged.
+                    double delta = now - binding.Note.TimeMs;
+                    if (!double.IsFinite(delta)) continue;
                     byte oldGrade = record[InteropUtil.JudgmentOffset];
                     byte grade = oldGrade;
                     bool final = false;
                     bool automaticAction = auto && now >= binding.Note.TimeMs;
                     bool hit = automaticAction || (action && SkynoteJudgment.Covers(
                         binding.Note.Center, binding.Note.Width, cursor));
-                    // Auto uses an exact target sample, then the same copied final flow.
-                    double judgedRelative = automaticAction ? -0.001 : relative;
-                    SkynoteJudgment.Step(judgedRelative, hit, ref grade, ref final);
+                    // Auto samples the exact target even after a delayed frame.
+                    double judgedDelta = automaticAction ? 0.0 : delta;
+                    SkynoteJudgment.Step(judgedDelta, hit, ref grade, ref final);
                     Vector3 position = final
                         ? track._dBA(grade == 1 || automaticAction ? (float)binding.Note.Center : cursor)
                         : default;
@@ -167,7 +167,9 @@ namespace InFalsusChartExt
                     if (automaticAction) AutoplayScoreGuard.MarkUsed();
                     Marshal.WriteByte(note + NativeLayoutCatalog.Note.Consumed, 1);
                     binding.Done = true;
-                    if (grade != 1) SkynoteNativeBridge.PlayHit();
+                    if (grade == 6)
+                        SkynoteNativeBridge.PlayHit(Marshal.ReadInt32(
+                            note + NativeLayoutCatalog.Note.LaneFirst));
                     Active.RemoveAt(i);
                 }
             }

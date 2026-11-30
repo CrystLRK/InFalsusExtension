@@ -1,16 +1,20 @@
 # SkynoteJudgment.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteJudgment.cs`
-> SHA256：`7077EF0A9127A64449EC07EBE628796EEB8417385294B2FA6CC71BB24F9AD0F9`
-> 代码行数：38
+> SHA256：`EA1C68FADF8A20EE9505526D8808EE6E45D9E059BE570846D58ED3977940AFB8`
+> 代码行数：29
 
-## Skynote 当前实现（2026-11-29）
+## 当前职责与数据流
 
-Skynote新增独立Plan/描述符及0x04000000入口。两个编译流程在分区前提取天空几何，分区后绑定正常ID并准备lane1/width1的单Tap记录；noinput/noclip由Skynote完整视觉所有者持有，不进入普通视觉/记录。Ingress→冻结schema→每局新图→RuntimeFrame转交完整计划；运行指针不进冻结快照。SkynoteJudgment完整复制已核_nz的两更新掩码/50、100、200ms分档/final条件。普通对象无标记时原流程保持。计划建立为线性/排序，判定纯函数无分配；测试映射Skynote独立状态机、编译/快照及双加载器。
+Skynote独立判定只接受含边界±50ms的动作，成功grade6立即终态，过早动作忽略，晚于50ms未命中才grade1。输入delta明确为now-noteTime；Covers保持原横向范围。无提前候选或其它判定档，不修改普通Flick。纯函数无分配，验证覆盖精确边界/无输入/非有限值/终态幂等。
 
-## 类型、方法与配置入口
+## 验证与范围
+
+本轮三项统一整改已开工；上述为实现状态，离线与双加载器验证待完成，不代表实机通过。回退原dev901daede及backups/unified_hotreload_skynote_linkplay_20261129。测试计划见统一定稿与Skynote J01—J05/A01—A02。
+
+## 成员入口
 
 - 第6行：`internal static class SkynoteJudgment`
-- 第8行：`internal static byte Candidate(double relative)`
-- 第17行：`internal static bool Step(double relative, bool action, ref byte grade, ref bool final)`
-- 第34行：`internal static bool Covers(double center, double width, double cursor)`
+- 第8行：`internal static byte Candidate(double delta)`
+- 第14行：`internal static bool Step(double delta, bool action, ref byte grade, ref bool final)`
+- 第25行：`internal static bool Covers(double center, double width, double cursor)`

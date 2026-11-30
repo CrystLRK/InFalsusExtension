@@ -1,11 +1,7 @@
 # InFalsusChartExt.csproj
 
 > 源码：`InFalsusExtension/InFalsusChartExt/InFalsusChartExt.csproj`
-> SHA256：`8BC056BE899D7825E658C8CBBC6B4DBD263A5D234873314055FFF0183F92EC73`
-> 代码行数：161
+> SHA256：`310E1919394F5789C2F3A324C30382DDA7FC3006DC71394123675551A93E5FC7`
+> 代码行数：163
 
-## Skynote 当前实现（2026-11-29）
-
-新增唯一嵌入资源IFCE.Skynote.png，保留0.4.0、程序集/双加载器/其它资源合同与外部发行布局。占位纹理内置，不依赖额外本机路径；运行读取见SkynoteVisualRuntime。项目文件按现有Git CRLF检出规则规范后记录SHA，双构建及实际程序集资源回读验证。
-
-## 类型、方法与配置入口
+同一net6项目按Loader分支构建Melon/Bep，引用当前游戏interop和加载器SDK，Private=false引用不进入发行包。资源沿Bomb/Skynote/ABI配置声明及既有BuildRoot。新热重载菜单复制体需使用原游戏已有Tweens.dll，分别引用Il2CppTweens/Tweens，不添加第三方依赖或复制游戏文件到发行。原参数/版本/产物布局保持。构建必须两loader0警告0错误；提交检出/开发文档覆盖/发行资源清单核对不可省，完整回退publisher_before和901daede/before。

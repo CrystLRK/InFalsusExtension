@@ -29,6 +29,7 @@ namespace InFalsusChartExt.CustomSong.Assets
             new List<DeferredSong>();
 
         private static readonly List<BindingUndo> Bindings = new List<BindingUndo>();
+        internal static JacketAliasOwnership LibraryOwnership { get; private set; }
 
         internal static void RegisterLibrary(
             SongData data,
@@ -36,6 +37,7 @@ namespace InFalsusChartExt.CustomSong.Assets
             JacketAliasOwnership ownership)
         {
             Pending.Clear();
+            LibraryOwnership = ownership;
             if (!JacketAddressablesNativeHook.Install())
             {
                 ChartExtMod.Log.Error(
@@ -78,6 +80,12 @@ namespace InFalsusChartExt.CustomSong.Assets
             {
                 attempts++;
                 DeferredSong pending = Pending[i];
+                if (!CustomSongRuntime.TryGetSongByRuntimeId(pending.Song.RuntimeSongId, out CustomSongPlan current) ||
+                    !ReferenceEquals(current, pending.Song))
+                {
+                    Pending.RemoveAt(i--);
+                    continue;
+                }
                 if (pending.Deadline < DateTime.UtcNow)
                 {
                     ChartExtMod.Log.Warning(
@@ -120,6 +128,14 @@ namespace InFalsusChartExt.CustomSong.Assets
 
         internal static void Dispose()
         {
+            RetireGeneration();
+            JacketAddressablesNativeHook.Dispose();
+        }
+
+        // Resource retirement belongs to one library. The Addressables hook
+        // retains the Mod's global lifetime and is not torn down by a reload.
+        internal static void RetireGeneration()
+        {
             Pending.Clear();
             var restoredData = new Dictionary<IntPtr, SongData>();
             for (int i = Bindings.Count - 1; i >= 0; i--)
@@ -144,7 +160,7 @@ namespace InFalsusChartExt.CustomSong.Assets
             Owned.Clear();
             TemplateMaterials.Clear();
             TemplateFailures.Clear();
-            JacketAddressablesNativeHook.Dispose();
+            LibraryOwnership = null;
         }
 
         private static bool TryApply(DeferredSong pending)

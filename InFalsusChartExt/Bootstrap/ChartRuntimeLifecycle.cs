@@ -13,6 +13,7 @@ namespace InFalsusChartExt
     {
         private static bool _sceneCleanupPending;
         private static int _cleanupNotBeforeFrame;
+        internal static bool IsSceneCleanupPending => _sceneCleanupPending;
 
         internal static void OnSceneLoaded(int buildIndex, string sceneName)
         {

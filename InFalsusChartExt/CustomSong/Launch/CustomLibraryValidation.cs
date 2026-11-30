@@ -37,7 +37,7 @@ namespace InFalsusChartExt
     {
         private static long _generation;
         internal static ValidatedCustomLibrary Compile(string root, CustomCompilePolicy policy, CancellationToken cancel,
-            Action<OwnedNativeValueCodec.NativeValues> validateNative = null)
+            Action<OwnedNativeValueCodec.NativeValues> validateNative = null, Action<long> accountLibrary = null)
         {
             long generation = Interlocked.Increment(ref _generation);
             cancel.ThrowIfCancellationRequested();
@@ -59,6 +59,7 @@ namespace InFalsusChartExt
                     foreach (CustomChartPlan chart in song.Charts)
                     {
                         cancel.ThrowIfCancellationRequested();
+                        accountLibrary?.Invoke(accounted);
                         checkedCount++;
                         ValidatedCustomChartBlueprint blueprint;
                         try
@@ -92,6 +93,7 @@ namespace InFalsusChartExt
                             2L * (chart.SourcePath.Length + chart.LogicalChartKey.Length + chart.ParserKey.Length));
                         if (next > CustomChartSnapshot.MaximumBytes)
                             throw new InvalidDataException($"Startup library cache budget {next} exceeds {CustomChartSnapshot.MaximumBytes}");
+                        accountLibrary?.Invoke(next);
                         charts.Add(chart.LogicalChartKey, blueprint);
                         accounted = next; passed.Add(chart);
                     }

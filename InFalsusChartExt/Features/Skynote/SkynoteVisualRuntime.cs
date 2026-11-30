@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
 
 namespace InFalsusChartExt
@@ -21,8 +20,7 @@ namespace InFalsusChartExt
         private sealed class Visual
         {
             internal GameObject Object;
-            internal MeshRenderer Renderer;
-            internal MaterialPropertyBlock Properties;
+            internal SkynoteFlickSkin Skin;
             internal int Seen;
         }
         private static SkynotePlan _plan;
@@ -32,14 +30,9 @@ namespace InFalsusChartExt
         private static readonly Dictionary<long, Visual> Assigned = new();
         private static readonly List<long> Dead = new();
         private static readonly Stack<Visual> Pool = new();
-        private static Mesh _mesh;
-        private static Material _material;
-        private static Texture2D _texture;
         private static int _serial;
         private static int _errors;
         private static bool _failed;
-        private static readonly int ColorId = Shader.PropertyToID("_Color");
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         internal static void Tick(Il2Cppifapp.Game.Scenes.Game.Track track)
         {
@@ -56,7 +49,6 @@ namespace InFalsusChartExt
                 if (_plan != plan || _generation != ChartExtState.ChartGeneration || _track != track.Pointer)
                     Prepare(plan, track.Pointer);
                 if (_failed || !VisualTrackFrame.TryCapture(track, out var frame)) return;
-                EnsureResources();
                 int serial = ++_serial;
                 for (int g = 0; g < Groups.Count; g++)
                 {
@@ -77,21 +69,16 @@ namespace InFalsusChartExt
                             (note.NoClip ? range : frame.MaxLeadMs)) continue;
                         if (!Assigned.TryGetValue(note.SourceId, out var visual))
                         {
-                            visual = Pool.Count > 0 ? Pool.Pop() : Create(frame.NotesParent ?? frame.CameraParent);
+                            visual = Pool.Count > 0 ? Pool.Pop() : Create(frame.NotesParent ?? frame.CameraParent, track.flickRightNotePrefab);
                             Assigned.Add(note.SourceId, visual);
                         }
                         visual.Seen = serial;
                         Transform transform = visual.Object.transform;
                         transform.localPosition = new Vector3(
-                            frame.RestPosition.x + ((float)note.Center - 0.5f) * frame.TrackWidth,
+                            frame.RestPosition.x + ((float)(note.Center + note.Width * 0.5) - 0.5f) * frame.TrackWidth,
                             frame.RestPosition.y,
                             frame.RestPosition.z + (float)frame.Distance(lead));
-                        transform.localRotation = Quaternion.identity;
-                        transform.localScale = new Vector3((float)note.Width * frame.TrackWidth, 0.16f, 1f);
-                        Color color = new Color(1f, 1f, 1f, frame.Alpha(lead, note.NoClip));
-                        visual.Properties.SetColor(ColorId, color);
-                        visual.Properties.SetColor(BaseColorId, color);
-                        visual.Renderer.SetPropertyBlock(visual.Properties);
+                        visual.Skin.Update((float)note.Width, frame.Alpha(lead, note.NoClip));
                         visual.Object.SetActive(true);
                     }
                 }
@@ -143,68 +130,17 @@ namespace InFalsusChartExt
             return low;
         }
 
-        private static void EnsureResources()
+        private static Visual Create(Transform parent, GameObject template)
         {
-            if (_material != null) return;
-            Shader shader = Shader.Find("Unlit/StenciledUnlitSprite") ?? Shader.Find("Sprites/Default");
-            if (shader == null) throw new InvalidOperationException("Skynote sprite shader is unavailable");
-            using (Stream stream = typeof(SkynoteVisualRuntime).Assembly.GetManifestResourceStream("IFCE.Skynote.png"))
-            {
-                if (stream == null) throw new InvalidDataException("Skynote embedded texture is missing");
-                byte[] bytes = new byte[checked((int)stream.Length)];
-                int offset = 0;
-                while (offset < bytes.Length)
-                {
-                    int count = stream.Read(bytes, offset, bytes.Length - offset);
-                    if (count == 0) throw new EndOfStreamException();
-                    offset += count;
-                }
-                _texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                if (!ScreenImageDecode.LoadImage(_texture, bytes, true))
-                    throw new InvalidDataException("Skynote embedded texture decode failed");
-                _texture.name = "IFCE_SkynoteTexture";
-                _texture.wrapMode = TextureWrapMode.Clamp;
-            }
-            _material = new Material(shader) { name = "IFCE_SkynoteMaterial", mainTexture = _texture, renderQueue = 4000 };
-            _material.SetColor("_Color", Color.white);
-            _material.SetColor("_BaseColor", Color.white);
-            _material.SetTexture("_MainTex", _texture);
-            _material.SetTexture("_BaseMap", _texture);
-            _material.SetInt("_Stencil", 0); _material.SetInt("_ZWrite", 0);
-            _material.SetInt("_ZTest", 8); _material.SetInt("_Cull", 0);
-            _material.SetInt("_SrcBlend", 5); _material.SetInt("_DstBlend", 10);
-            _mesh = new Mesh { name = "IFCE_SkynoteQuad" };
-            // Native Flick templates face along Z: artwork stands in XY, with
-            // its lower edge on the sky plane rather than lying flat in XZ.
-            _mesh.vertices = new Vector3[] { new(-0.5f,0f,0f), new(0.5f,0f,0f), new(0.5f,1f,0f), new(-0.5f,1f,0f) };
-            _mesh.uv = new Vector2[] { new(0f,0f),new(1f,0f),new(1f,1f),new(0f,1f) };
-            _mesh.colors = new[] { Color.white, Color.white, Color.white, Color.white };
-            _mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
-            _mesh.RecalculateBounds();
-        }
-
-        private static Visual Create(Transform parent)
-        {
-            var go = new GameObject("IFCE_Skynote") { layer = 7 };
-            if (parent != null) go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = _mesh;
-            var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = _material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            go.SetActive(false);
-            return new Visual { Object = go, Renderer = renderer, Properties = new MaterialPropertyBlock() };
+            var skin = new SkynoteFlickSkin(template, parent);
+            return new Visual { Object = skin.Object, Skin = skin };
         }
 
         internal static void ResetForChartSwitch()
         {
-            foreach (var visual in Assigned.Values) if (visual.Object != null) { visual.Object.SetActive(false); UnityEngine.Object.Destroy(visual.Object); }
-            foreach (var visual in Pool) if (visual.Object != null) { visual.Object.SetActive(false); UnityEngine.Object.Destroy(visual.Object); }
+            foreach (var visual in Assigned.Values) visual.Skin?.Dispose();
+            foreach (var visual in Pool) visual.Skin?.Dispose();
             Assigned.Clear(); Pool.Clear(); Dead.Clear(); Groups.Clear();
-            if (_mesh != null) UnityEngine.Object.Destroy(_mesh);
-            if (_material != null) UnityEngine.Object.Destroy(_material);
-            if (_texture != null) UnityEngine.Object.Destroy(_texture);
-            _mesh = null; _material = null; _texture = null;
             _plan = null; _track = IntPtr.Zero; _generation = -1; _serial = 0; _failed = false;
         }
     }

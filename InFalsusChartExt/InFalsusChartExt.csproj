@@ -54,6 +54,7 @@
     <Reference Include="Il2CppGame"><HintPath>$(Il2CppDir)\Il2CppGame.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGame.Data"><HintPath>$(Il2CppDir)\Il2CppGame.Data.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGame.Common"><HintPath>$(Il2CppDir)\Il2CppGame.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppTweens"><HintPath>$(Il2CppDir)\Il2CppTweens.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGame.Input"><HintPath>$(Il2CppDir)\Il2CppGame.Input.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGame.NovelEngine"><HintPath>$(Il2CppDir)\Il2CppGame.NovelEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppStr"><HintPath>$(Il2CppDir)\Il2CppStr.dll</HintPath><Private>false</Private></Reference>
@@ -95,6 +96,7 @@
     <Reference Include="Game"><HintPath>$(BepInExInteropDir)\Game.dll</HintPath><Aliases>global,GameCore</Aliases><Private>false</Private></Reference>
     <Reference Include="Game.Data"><HintPath>$(BepInExInteropDir)\Game.Data.dll</HintPath><Private>false</Private><Aliases>global,GameData</Aliases></Reference>
     <Reference Include="Game.Common"><HintPath>$(BepInExInteropDir)\Game.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Tweens"><HintPath>$(BepInExInteropDir)\Tweens.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Game.Input"><HintPath>$(BepInExInteropDir)\Game.Input.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Game.Audio"><HintPath>$(BepInExInteropDir)\Game.Audio.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Game.UI.Common"><HintPath>$(BepInExInteropDir)\Game.UI.Common.dll</HintPath><Private>false</Private></Reference>

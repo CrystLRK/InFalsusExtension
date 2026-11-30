@@ -1,0 +1,23 @@
+# CustomLibraryReloadCoordinator.cs
+
+> 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs`
+> SHA256：`4029B2115DBB9B48A3EE154E72529EE1DCD470570C6AA9B4E84AEC5F0B3950D1`
+> 代码行数：257
+
+## 单请求事务
+
+维护Idle/Preparing/NativeCandidate/PublishCandidate/Leaving/Recovering/RestartRequired。CanStart从实际输入backing数组head向下确认设置来源，只允许Hub/SongSelect；保护初始完整可恢复代、旧租约、全局切换、Track/启动原生根与剧情请求。Start创建一个worker，Tick逐步接整代冻结/有界原生候选/完整发布快照；准备期间来源/设置改变取消，不排队。
+
+菜单复制体回调PublishAfterUnload须请求ID/活动代匹配，真实源卸载/延迟清理收束后停自有音频、退役旧运行资源，越过Unity延迟Destroy帧边界才发布。菜单输入就绪后Commit持久化成绩/换活动代；失败只尝试一次完整恢复，恢复再失败保留恢复资料与输入锁，明确需重启，不循环销毁/加载。Cancel仅Preparing三阶段；请求终态英文ASCII日志，中文界面提示限时，必要失败保留。
+
+ReleaseCandidate按所有权分别退役未发布候选，不能销毁已经进Store的活动代；Dispose同边界。正常游玩只有Idle分支常量返回，不做文件扫描/哈希，不变谱面语义。单线程/512MiB综合账本/最多两代/2ms目标保留；原生大动作不可拆，不许诺零卡顿。
+
+## 验证与回退
+
+T01–T16及U组合要求真实输入/handle、坏难度/空库、同路径资源更新、每个写点和菜单失败恢复、旧租约/预算/取消/双加载器；目前新源码待构建/自查，尚未接设置按钮或部署。原始完整定稿与附录为算法/所有权依据，不通过名字猜ready。回退901daede/before/resume_20261130，不修改Converter/源谱/存档/正式游戏，不远程/启动游戏。
+
+取消任务暴露IsDisposalComplete，协调器在晚到释放续接完成前拒绝新准备，防第三代。菜单每个卸载/加载回调捕获单调operation generation，旧回调不能覆盖恢复轮；即使新场景根组件缺失也先保存实际SceneInstance供卸载，设置关闭同时等待gameplayPanel的输入释放。T11/T12/T13追加这些负例。
+
+源缓存退役I/O改为单次后台Cleanup任务，最后租约退出才调度，不在菜单帧同步删除整库。Live强根注册表追踪未完成/失败清理，主线程CanStart拒绝未退役资料，不能因取消/Task完成就允许第三代。未拥有的现存缓存仅统计不删除，超过256MiB/10万路径/reparse拒绝新镜像；启动可按原fallback禁用本次完整重载。内存/字节账本不假定清理已完成，不自动无限重试。实际缓存/游戏本轮未写，T11/T15与异步取消收敛待检查。
+
+门禁异常局部返回不可用并最多一次英文warning，不从设置刷新冒泡影响其它按钮。GenerationStore.CanPrepare在已删除退役镜像后清Retiring强根，再允许下一代，避免已回收目录但仍持有上一库冻结图导致第三代漏计。Idle不触额外I/O。
