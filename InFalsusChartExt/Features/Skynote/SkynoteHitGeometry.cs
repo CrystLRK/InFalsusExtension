@@ -20,8 +20,8 @@ namespace InFalsusChartExt
         }
         internal sealed class Geometry
         {
-            internal readonly List<Point> Vertices = new(48);
-            internal readonly List<int> Indices = new(96);
+            internal readonly List<Point> Vertices = new(51);
+            internal readonly List<int> Indices = new(123);
         }
         internal static int FrameIndex(double ageMs) =>
             (int)Math.Clamp(ageMs / StepMs, 0, FrameCount - 1);
@@ -33,7 +33,13 @@ namespace InFalsusChartExt
             double side = .6 + 1.6 * (1 - (1 - p) * (1 - p));
             var g = new Geometry();
             Triangle(g, 0, 0, side, 0x46CFF7, .38 * alpha);
-            Ring(g, side + .14, side, 0x46CFF7, 0, .32 * alpha);
+            for (int i = 0; i < 4; i++)
+            {
+                double u0 = i / 4.0, u1 = (i + 1) / 4.0;
+                double inner = side + .14 * u0, outer = side + .14 * u1;
+                double innerAlpha = GlowAlpha(u0) * alpha, outerAlpha = GlowAlpha(u1) * alpha;
+                Ring(g, outer, inner, 0x46CFF7, outerAlpha, innerAlpha);
+            }
             Ring(g, side, side - .16, 0xDCFAFF, alpha, alpha);
             Ring(g, side * .72, side * .72 - .05, 0xDCFAFF, .85 * alpha, .85 * alpha);
             Triangle(g, 0, 0, .36, 0xFFFFFF, Math.Pow(Math.Max(0, 1 - frame * StepMs / 120.0), .6));
@@ -45,6 +51,11 @@ namespace InFalsusChartExt
                     .13 * (1 - .25 * p), 0xDCFAFF, .90 * alpha);
             }
             return g;
+        }
+        private static double GlowAlpha(double u)
+        {
+            double e = Math.Exp(-4), value = (Math.Exp(-4 * u * u) - e) / (1 - e);
+            return .42 * value;
         }
         private static Point Corner(int i, double side, double x, double y, uint rgb, double alpha)
         {

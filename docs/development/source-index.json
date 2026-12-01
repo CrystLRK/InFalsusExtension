@@ -470,8 +470,8 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteHitGeometry.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteHitGeometry.md",
-    "sha256": "A793E2860BE2BEF62C788485D97C15BF3522107E8E9406C5B1D1466BA8F17061",
-    "lines": 73
+    "sha256": "8812FA04C89C133A187FFCACD949761DEDD151A1FB9185832C6E816454751E89",
+    "lines": 84
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynotePresentedPose.cs",
