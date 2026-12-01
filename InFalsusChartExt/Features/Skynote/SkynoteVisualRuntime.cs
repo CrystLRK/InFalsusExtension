@@ -22,10 +22,13 @@ namespace InFalsusChartExt
             internal GameObject Object;
             internal SkynoteFlickSkin Skin;
             internal int Seen;
+            internal SkynotePresentedPose Pose;
         }
         private static SkynotePlan _plan;
         private static int _generation = -1;
         private static IntPtr _track;
+        private static IntPtr _parent;
+        private static int _trackId, _parentId, _completedPass;
         private static readonly List<Group> Groups = new();
         private static readonly Dictionary<long, Visual> Assigned = new();
         private static readonly List<long> Dead = new();
@@ -39,6 +42,7 @@ namespace InFalsusChartExt
             SkynotePlan plan = SkynoteRuntime.CurrentPlan;
             if (plan != null && !SkynoteRuntime.IsVisualCurrent(plan))
             {
+                InvalidatePresentedPoses();
                 SkynoteHitEffectRuntime.ResetForChartSwitch();
                 foreach (var item in Assigned.Values) item.Object.SetActive(false);
                 return;
@@ -52,13 +56,17 @@ namespace InFalsusChartExt
             try
             {
                 SkynoteInput.ObserveGate();
-                if (track == null || !BuildProfile.Supports(NativeCapability.VisualNotes)) return;
-                if (!VisualTrackFrame.TryCapture(track, out var frame)) return;
+                if (track == null || !BuildProfile.Supports(NativeCapability.VisualNotes)) { InvalidatePresentedPoses(); return; }
+                if (!VisualTrackFrame.TryCapture(track, out var frame)) { InvalidatePresentedPoses(); return; }
+                Transform parent = frame.NotesParent ?? frame.CameraParent;
+                if (parent == null) { InvalidatePresentedPoses(); return; }
                 // Both consumers use this post-TrackMove frame, including its parent.
                 // A disabled skin must not prevent committed hit effects from updating.
                 SkynoteHitEffectRuntime.Tick(plan, track, frame);
-                if (_plan != plan || _generation != ChartExtState.ChartGeneration || _track != track.Pointer)
-                    Prepare(plan, track.Pointer);
+                if (_plan != plan || _generation != ChartExtState.ChartGeneration || _track != track.Pointer ||
+                    _trackId != track.GetInstanceID() || _parent != parent.Pointer || _parentId != parent.GetInstanceID())
+                    Prepare(plan, track, parent);
+                InvalidatePresentedPoses();
                 if (_failed) return;
                 int serial = ++_serial;
                 for (int g = 0; g < Groups.Count; g++)
@@ -90,6 +98,13 @@ namespace InFalsusChartExt
                         visual.Object.SetActive(true);
                         if (!float.IsNaN(note.VisualY) && !VisualSpawnTiming.IsBoundsVisible(visual.Skin.Bounds))
                             visual.Object.SetActive(false);
+                        visual.Pose = default;
+                        if (visual.Object.activeSelf && frame.Alpha(lead, note.NoClip) > 0 &&
+                            visual.Skin.TryPresentedPose(parent, out var pose))
+                        {
+                            pose.Bind(note, track, frame, serial, frame.NowMs);
+                            visual.Pose = pose;
+                        }
                     }
                 }
                 Dead.Clear();
@@ -100,21 +115,41 @@ namespace InFalsusChartExt
                     Visual visual = Assigned[Dead[i]];
                     Assigned.Remove(Dead[i]);
                     visual.Object.SetActive(false);
+                    visual.Pose = default;
                     Pool.Push(visual);
                 }
+                _completedPass = serial;
             }
             catch (Exception error)
             {
                 _failed = true;
+                InvalidatePresentedPoses();
                 foreach (var visual in Assigned.Values) visual.Object.SetActive(false);
                 if (_errors++ < 5) ChartExtMod.Log.Error("[ChartExt] Skynote visual disabled: " + error);
             }
         }
 
-        private static void Prepare(SkynotePlan plan, IntPtr track)
+        internal static bool TryGetPresentedPose(SkynotePlan plan, SkynoteDescriptor note,
+            Il2Cppifapp.Game.Scenes.Game.Track track, VisualTrackFrame frame, double nowMs,
+            out SkynotePresentedPose pose)
+        {
+            pose = default;
+            if (!ReferenceEquals(_plan, plan) || _completedPass == 0 || _failed ||
+                _generation != ChartExtState.ChartGeneration || !Assigned.TryGetValue(note.SourceId, out var visual) ||
+                visual.Seen != _completedPass || visual.Pose.Pass != _completedPass || visual.Object == null ||
+                !visual.Object.activeSelf || !double.IsFinite(visual.Pose.Clock) || visual.Pose.Clock > nowMs + .001 ||
+                !visual.Pose.Matches(note, track, frame)) return false;
+            pose = visual.Pose;
+            return true;
+        }
+
+        internal static void InvalidatePresentedPoses() { _completedPass = 0; }
+
+        private static void Prepare(SkynotePlan plan, Il2Cppifapp.Game.Scenes.Game.Track track, Transform parent)
         {
             ResetForChartSwitch();
-            _plan = plan; _generation = ChartExtState.ChartGeneration; _track = track;
+            _plan = plan; _generation = ChartExtState.ChartGeneration; _track = track.Pointer;
+            _trackId = track.GetInstanceID(); _parent = parent.Pointer; _parentId = parent.GetInstanceID();
             var groups = new Dictionary<int, Group>();
             foreach (var note in plan.Notes)
             {
@@ -151,7 +186,8 @@ namespace InFalsusChartExt
             foreach (var visual in Assigned.Values) visual.Skin?.Dispose();
             foreach (var visual in Pool) visual.Skin?.Dispose();
             Assigned.Clear(); Pool.Clear(); Dead.Clear(); Groups.Clear();
-            _plan = null; _track = IntPtr.Zero; _generation = -1; _serial = 0; _failed = false;
+            _plan = null; _track = _parent = IntPtr.Zero; _trackId = _parentId = _completedPass = 0;
+            _generation = -1; _serial = 0; _failed = false;
         }
     }
 }

@@ -1,8 +1,40 @@
 # SkynoteHitEffectRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteHitEffectRuntime.cs`
-> SHA256：`11BBC7AED01F236230696CF0AA7FFAE3AD81B6862A20456E98ED7FFBFC82993D`
-> 代码行数：266
+> SHA256：`7AF20CD40FD04C8CD0E497D6899F539CA9CDB36B446E458FE0588F16CD0E0027`
+> 代码行数：287
+
+## 现行职责（2026-12-01 可见姿态锁定与亮度）
+
+成功事件携带冻结姿态，在共同parent下呈现独立三角，不按消费帧重新计算飞行。
+
+## 入口、数据流、状态与生命周期
+
+Request优先最近可见pass值快照，缺省TryAtHit仅登记时计算；Spawn核owner并消费局部中心/两级旋转缩放，中心只随共同父级整体运动；240ms/暂停/256/去重/负缓存保持，Reset使可见快照失效。
+
+## 所有权、原生边界与性能
+
+root+plane单Renderer，121共享Mesh/单材质；部分构造失败显式释放未挂接plane及root。无原生记录地址/判定计分音效改变，测试隔帧/延迟/同押/反射/非均匀缩放、owner失效/部分失败/满池清理。
+
+仅自有Skynote呈现；原判定/计分/音效/皮肤外观与原生正常流程保持。真实Unity/GPU待用户验收。修改前像backups/skynote_pose_brightness_20261201/implementation-before。
+
+## 历史（与现行职责冲突时以现行职责为准）
+
+## 现行职责（2026-12-01 可见姿态锁定与亮度）
+
+成功事件携带冻结姿态，在共同parent下呈现独立三角，不按消费帧重新计算飞行。
+
+## 入口、数据流、状态与生命周期
+
+Request优先取最近可见pass值快照，否则TryAtHit仅登记时计算一次；Pending复制Pose。Spawn仅消费已核owner的局部中心/两级旋转缩放，局部中心固定，只随共同父级运动；240ms寿命/暂停/256容量/去重/负缓存保留。Reset使视觉快照失效。
+
+## 所有权、原生边界与性能
+
+独立root+plane、单Renderer；121共享Mesh/单材质，暖态值复制不创建Mesh/Material。无原生record裸地址、不改判定音效计分。测试两种Update先后、延迟/暂停、反射/非均匀缩放、失效owner、故障清理和满池。
+
+仅自有Skynote呈现；原判定/计分/音效/皮肤外观与原生正常流程保持。真实Unity/GPU待用户验收。修改前像backups/skynote_pose_brightness_20261201/implementation-before。
+
+## 历史（与现行职责冲突时以现行职责为准）
 
 ## 现行职责（2026-12-01 三角光效同步）
 

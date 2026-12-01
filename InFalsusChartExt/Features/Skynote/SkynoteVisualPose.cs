@@ -35,7 +35,34 @@ namespace InFalsusChartExt
         {
             position = default; rotation = Quaternion.identity; height = 0;
             Transform parent = frame.NotesParent ?? frame.CameraParent;
-            if (prefab == null || parent == null) return false;
+            if (parent == null || !TryTemplate(prefab, out _)) return false;
+            Vector3 up = parent.TransformVector(_rootRotation * Vector3.Scale(_rootScale,
+                _backingRotation * Vector3.Scale(_backingScale, Vector3.up)));
+            Vector3 right = parent.TransformVector(_rootRotation * Vector3.Scale(_rootScale,
+                _backingRotation * Vector3.Scale(_backingScale, Vector3.right)));
+            Vector3 normal = Vector3.Cross(right, up);
+            if (up.sqrMagnitude < 1e-12f || normal.sqrMagnitude < 1e-12f) return false;
+            position = parent.TransformPoint(LocalPosition(note, frame));
+            rotation = Quaternion.LookRotation(normal.normalized, up.normalized);
+            height = _height * up.magnitude;
+            return float.IsFinite(position.x) && float.IsFinite(position.y) && float.IsFinite(position.z) &&
+                float.IsFinite(height) && height > 0;
+        }
+
+        internal static bool TryAtHit(SkynoteDescriptor note, VisualTrackFrame frame, GameObject prefab,
+            double hitMs, out SkynotePresentedPose pose)
+        {
+            if (!double.IsFinite(hitMs) || !TryTemplate(prefab, out pose)) { pose = default; return false; }
+            // Only the no-visible-snapshot branch computes flight, at event registration.
+            frame.NowMs = hitMs;
+            pose.Center = LocalPosition(note, frame);
+            return pose.IsValid;
+        }
+
+        internal static bool TryTemplate(GameObject prefab, out SkynotePresentedPose pose)
+        {
+            pose = default;
+            if (prefab == null) return false;
             int id = prefab.GetInstanceID();
             if (_prefabId != id)
             {
@@ -57,17 +84,9 @@ namespace InFalsusChartExt
                 Queue = source.backingMeshRenderer.sharedMaterial == null ? 3000 : source.backingMeshRenderer.sharedMaterial.renderQueue;
                 _prefabId = id;
             }
-            Vector3 up = parent.TransformVector(_rootRotation * Vector3.Scale(_rootScale,
-                _backingRotation * Vector3.Scale(_backingScale, Vector3.up)));
-            Vector3 right = parent.TransformVector(_rootRotation * Vector3.Scale(_rootScale,
-                _backingRotation * Vector3.Scale(_backingScale, Vector3.right)));
-            Vector3 normal = Vector3.Cross(right, up);
-            if (up.sqrMagnitude < 1e-12f || normal.sqrMagnitude < 1e-12f) return false;
-            position = parent.TransformPoint(LocalPosition(note, frame));
-            rotation = Quaternion.LookRotation(normal.normalized, up.normalized);
-            height = _height * up.magnitude;
-            return float.IsFinite(position.x) && float.IsFinite(position.y) && float.IsFinite(position.z) &&
-                float.IsFinite(height) && height > 0;
+            pose = new SkynotePresentedPose { RootRotation = _rootRotation, RootScale = _rootScale,
+                BackingRotation = _backingRotation, BackingScale = _backingScale, Height = _height };
+            return pose.IsValid;
         }
 
         internal static void Reset() { _prefabId = 0; }

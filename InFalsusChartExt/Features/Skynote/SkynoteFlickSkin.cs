@@ -10,6 +10,7 @@ namespace InFalsusChartExt
         internal GameObject Object { get; private set; }
         private GameObject _backing;
         private Vector3 _backingPosition;
+        private Vector3 _visibleCenter;
         private MeshFilter _filter;
         private SharedMesh _held;
         private MeshKey _key;
@@ -124,9 +125,28 @@ namespace InFalsusChartExt
                 if (scale.x == 0 || scale.y == 0 || scale.z == 0)
                     throw new InvalidOperationException("Invalid Skynote template scale");
                 _backing.transform.localPosition = _backingPosition - center;
+                _visibleCenter = new Vector3((left + right) * .5f, centerY, _z);
                 _width = width;
             }
             _material.SetColor(Tint, new Color(1, 1, 1, Mathf.Clamp01(alpha)));
+        }
+
+        internal bool TryPresentedPose(Transform parent, out SkynotePresentedPose pose)
+        {
+            pose = default;
+            if (Object == null || _backing == null || _held == null || parent == null) return false;
+            Transform root = Object.transform, backing = _backing.transform;
+            if (root.parent == null || root.parent.Pointer != parent.Pointer) return false;
+            Quaternion rootRotation = root.localRotation, backingRotation = backing.localRotation;
+            Vector3 rootScale = root.localScale, backingScale = backing.localScale;
+            // Read the completed owned instance, including its actual center normalization.
+            Vector3 inRoot = backing.localPosition + backingRotation * Vector3.Scale(backingScale, _visibleCenter);
+            pose = new SkynotePresentedPose {
+                Center = root.localPosition + rootRotation * Vector3.Scale(rootScale, inRoot),
+                RootRotation = rootRotation, RootScale = rootScale,
+                BackingRotation = backingRotation, BackingScale = backingScale,
+                Height = _key.Top - _key.Bottom };
+            return pose.IsValid;
         }
 
         private static Mesh BuildMesh(MeshKey key)

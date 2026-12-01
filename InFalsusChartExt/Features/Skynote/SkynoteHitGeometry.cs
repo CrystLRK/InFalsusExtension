@@ -32,17 +32,17 @@ namespace InFalsusChartExt
             double p = frame / (double)(FrameCount - 1), alpha = Math.Pow(1 - p, .8);
             double side = .6 + 1.6 * (1 - (1 - p) * (1 - p));
             var g = new Geometry();
-            Triangle(g, 0, 0, side, 0x46CFF7, .13 * alpha);
-            Ring(g, side + .14, side, 0x46CFF7, 0, .16 * alpha);
-            Ring(g, side, side - .16, 0x46CFF7, .95 * alpha, .95 * alpha);
-            Ring(g, side * .72, side * .72 - .05, 0xDCFAFF, .55 * alpha, .55 * alpha);
-            Triangle(g, 0, 0, .22, 0xDCFAFF, .95 * Math.Max(0, 1 - p / .32));
+            Triangle(g, 0, 0, side, 0x46CFF7, .38 * alpha);
+            Ring(g, side + .14, side, 0x46CFF7, 0, .32 * alpha);
+            Ring(g, side, side - .16, 0xDCFAFF, alpha, alpha);
+            Ring(g, side * .72, side * .72 - .05, 0xDCFAFF, .85 * alpha, .85 * alpha);
+            Triangle(g, 0, 0, .36, 0xFFFFFF, Math.Pow(Math.Max(0, 1 - frame * StepMs / 120.0), .6));
             for (int i = 0; i < 3; i++)
             {
                 double angle = Math.PI * .5 + i * Math.PI * 2 / 3;
                 double distance = .5 + .85 * p;
                 Triangle(g, Math.Cos(angle) * distance, Math.Sin(angle) * distance,
-                    .13 * (1 - .25 * p), 0x46CFF7, .72 * alpha);
+                    .13 * (1 - .25 * p), 0xDCFAFF, .90 * alpha);
             }
             return g;
         }

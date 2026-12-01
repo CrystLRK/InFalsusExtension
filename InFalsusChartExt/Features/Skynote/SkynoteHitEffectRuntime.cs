@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace InFalsusChartExt
 {
-    /// <summary>Owned success events; resolve world poses only in the Track visual pass.</summary>
+    /// <summary>Owned success events carry a frozen source-plane pose, never a future flight position.</summary>
     internal static class SkynoteHitEffectRuntime
     {
         internal const int Capacity = 256;
@@ -12,12 +12,14 @@ namespace InFalsusChartExt
         private struct PendingHit
         {
             internal SkynoteDescriptor Note;
+            internal SkynotePresentedPose Pose;
             internal double Clock;
             internal int Frame;
         }
         private sealed class Effect
         {
             internal GameObject Object;
+            internal Transform Plane;
             internal MeshRenderer Renderer;
             internal MeshFilter Filter;
             internal bool Active;
@@ -74,11 +76,17 @@ namespace InFalsusChartExt
                     !VisualTrackFrame.TryCapture(track, out var frame) || !Owns(plan, track, frame)) return;
                 if (double.IsFinite(_lastClock) && nowMs < _lastClock - .001)
                 { ResetForChartSwitch(); return; }
+                if (!SkynoteVisualRuntime.TryGetPresentedPose(plan, note, track, frame, nowMs, out var pose))
+                {
+                    if (!SkynoteVisualPose.TryAtHit(note, frame, track.flickRightNotePrefab, nowMs, out pose))
+                        throw new InvalidOperationException("Skynote hit pose unavailable");
+                    pose.Bind(note, track, frame, 0, nowMs);
+                }
                 if (!Accepted.Add(note.NativeId)) return;
                 if (_pendingCount == Capacity)
                 { Pending[_head] = default; _head = (_head + 1) % Capacity; _pendingCount--; }
                 Pending[(_head + _pendingCount) % Capacity] = new PendingHit
-                { Note = note, Clock = nowMs, Frame = Time.frameCount };
+                { Note = note, Pose = pose, Clock = nowMs, Frame = Time.frameCount };
                 _pendingCount++;
             }
             catch (Exception error) { Failure(error); }
@@ -108,7 +116,7 @@ namespace InFalsusChartExt
                     if (!effect.Active) continue;
                     try
                     {
-                        if (effect.Object == null || effect.Renderer == null || effect.Filter == null)
+                        if (effect.Object == null || effect.Plane == null || effect.Renderer == null || effect.Filter == null)
                         { Destroy(effect); continue; }
                         if (advance) effect.Age += Math.Max(0, now - effect.LastClock);
                         effect.LastClock = now;
@@ -127,17 +135,17 @@ namespace InFalsusChartExt
                     Pending[_head] = default; _head = (_head + 1) % Capacity; _pendingCount--;
                     if (hit.Frame > Time.frameCount || hit.Clock > now + .001)
                     { ResetForChartSwitch(); return; }
-                    try { Spawn(hit.Note, track, frame); }
+                    try { if (hit.Pose.Matches(hit.Note, track, frame)) Spawn(hit.Pose, frame); }
                     catch (Exception error) { Failure(error); }
                 }
             }
             catch (Exception error) { Failure(error); }
         }
 
-        private static void Spawn(SkynoteDescriptor note, Il2Cppifapp.Game.Scenes.Game.Track track, VisualTrackFrame frame)
+        private static void Spawn(SkynotePresentedPose pose, VisualTrackFrame frame)
         {
-            if (!SkynoteVisualPose.TryWorld(note, frame, track.flickRightNotePrefab,
-                    out Vector3 position, out Quaternion rotation, out float height)) return;
+            Transform parent = frame.NotesParent ?? frame.CameraParent;
+            if (!pose.IsValid || parent == null) return;
             int selected = -1;
             long oldest = long.MaxValue;
             for (int i = 0; i < _created; i++)
@@ -153,12 +161,17 @@ namespace InFalsusChartExt
             }
             if (selected < 0) return;
             Effect effect = Effects[selected];
-            if (effect.Object == null || effect.Renderer == null || effect.Filter == null)
+            if (effect.Object == null || effect.Plane == null || effect.Renderer == null || effect.Filter == null)
             { Destroy(effect); Effects[selected] = effect = Create(); }
             try
             {
-                effect.Object.transform.SetPositionAndRotation(position, rotation);
-                effect.Object.transform.localScale = new Vector3(height, height, height);
+                Transform root = effect.Object.transform;
+                root.SetParent(parent, false);
+                root.localPosition = pose.Center;
+                root.localRotation = pose.RootRotation; root.localScale = pose.RootScale;
+                effect.Plane.localPosition = default;
+                effect.Plane.localRotation = pose.BackingRotation;
+                effect.Plane.localScale = Vector3.Scale(pose.BackingScale, new Vector3(pose.Height, pose.Height, pose.Height));
                 effect.Age = 0; effect.LastClock = frame.NowMs; effect.Serial = ++_serial;
                 effect.MeshFrame = -1;
                 Present(effect); effect.Object.SetActive(true); effect.Active = true;
@@ -178,7 +191,7 @@ namespace InFalsusChartExt
         {
             if (_material != null && Frames[Frames.Length - 1] != null) return true;
             if (_resourceFailed || plan.Notes.Count == 0) return false;
-            if (!SkynoteVisualPose.TryWorld(plan.Notes[0], frame, track.flickRightNotePrefab, out _, out _, out _)) return false;
+            if (!SkynoteVisualPose.TryTemplate(track.flickRightNotePrefab, out _)) return false;
             _resourceFailed = true;
             try
             {
@@ -214,25 +227,32 @@ namespace InFalsusChartExt
 
         private static Effect Create()
         {
-            GameObject obj = null;
+            GameObject obj = null, plane = null;
             try
             {
                 obj = new GameObject("IFCE_SkynoteHit") { layer = SkynoteVisualPose.Layer };
                 obj.SetActive(false);
-                var filter = obj.AddComponent<MeshFilter>();
-                var renderer = obj.AddComponent<MeshRenderer>(); renderer.sharedMaterial = _material;
+                plane = new GameObject("IFCE_SkynoteHitPlane") { layer = SkynoteVisualPose.Layer };
+                plane.transform.SetParent(obj.transform, false);
+                var filter = plane.AddComponent<MeshFilter>();
+                var renderer = plane.AddComponent<MeshRenderer>(); renderer.sharedMaterial = _material;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
-                return new Effect { Object = obj, Renderer = renderer, Filter = filter };
+                return new Effect { Object = obj, Plane = plane.transform, Renderer = renderer, Filter = filter };
             }
-            catch { if (obj != null) UnityEngine.Object.Destroy(obj); throw; }
+            catch
+            {
+                if (plane != null) UnityEngine.Object.Destroy(plane);
+                if (obj != null) UnityEngine.Object.Destroy(obj);
+                throw;
+            }
         }
         private static void Destroy(Effect effect)
         {
             if (effect == null) return;
             try { if (effect.Object != null) effect.Object.SetActive(false); } catch { }
             try { if (effect.Object != null) UnityEngine.Object.Destroy(effect.Object); } catch { }
-            effect.Object = null; effect.Renderer = null; effect.Filter = null;
+            effect.Object = null; effect.Plane = null; effect.Renderer = null; effect.Filter = null;
             effect.Active = false; effect.MeshFrame = -1;
         }
         private static void ClearPending()
@@ -257,6 +277,7 @@ namespace InFalsusChartExt
             _plan = _retiredPlan = null; _retiredGeneration = -1; _generation = -1; _trackId = _parentId = 0;
             _trackPointer = _parentPointer = IntPtr.Zero; _serial = 0; _lastClock = double.NaN;
             SkynoteVisualPose.Reset();
+            SkynoteVisualRuntime.InvalidatePresentedPoses();
         }
         private static void Failure(Exception error)
         {

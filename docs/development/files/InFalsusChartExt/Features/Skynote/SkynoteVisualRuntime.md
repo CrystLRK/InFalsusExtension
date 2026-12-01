@@ -1,8 +1,24 @@
 # SkynoteVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.cs`
-> SHA256：`DA8E707FD8EE9ED2204F85F9CAC89FAF2B2815E1D79EF134EDBDFDD80B56687B`
-> 代码行数：157
+> SHA256：`9017F967B0B1B3E397777F7FD40BAF24408D84D8C1123C2CB568A608E60FF267`
+> 代码行数：193
+
+## 现行职责（2026-12-01 可见姿态锁定与亮度）
+
+现有音符呈现不变，在完成显示/可见性判断后发布实例几何数值快照。
+
+## 入口、数据流、状态与生命周期
+
+每Visual保存Pose，只有完整pass提交_completedPass后可查询；TryGetPresentedPose核plan/谱代/source/native身份、Track/parent实例和时钟；回池失活/异常/owner改变使快照失效。效果入口仍先运行，不受皮肤失败封死。
+
+## 所有权、原生边界与性能
+
+不新增全谱姿态历史；快照随现有Visual分配，发布读实例局部变换，不读Mesh顶点。覆盖同帧/隔帧、早晚输入、无可见姿态、部分失败、复用/重进/暂停和实际alterego。
+
+仅自有Skynote呈现；原判定/计分/音效/皮肤外观与原生正常流程保持。真实Unity/GPU待用户验收。修改前像backups/skynote_pose_brightness_20261201/implementation-before。
+
+## 历史（与现行职责冲突时以现行职责为准）
 
 ## 现行职责（2026-12-01 三角光效同步）
 

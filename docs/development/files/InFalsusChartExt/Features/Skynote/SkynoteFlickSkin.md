@@ -1,8 +1,24 @@
 # SkynoteFlickSkin.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteFlickSkin.cs`
-> SHA256：`0857A188914B965936E25C0D206A3F64E4AAB73332E19EB3520B98248E0440D1`
-> 代码行数：167
+> SHA256：`8AD803E755219C0462B72A23E0A55E1CD3410056CCFCAE24E3C084D4BE5AD4F4`
+> 代码行数：187
+
+## 现行职责（2026-12-01 可见姿态锁定与亮度）
+
+既有Mei皮肤不变，仅只读导出完成后的可见矩形中心与实例两级平面。
+
+## 入口、数据流、状态与生命周期
+
+Update在已有宽度切换时缓存_visibleCenter；TryPresentedPose读取实际root/backing局部变换并包含中心归零，不使用飞行公式或世界AABB作为期望。parent不符/资源失效返回false。
+
+## 所有权、原生边界与性能
+
+不改生成网格/材质颜色/高度；不每帧回读顶点。导出为值，数次Unity变换属性读；密谱开销和真实互操作待测试。测试真实可见中心、宽度、负缩放、非均匀缩放、中心标记与回池。
+
+仅自有Skynote呈现；原判定/计分/音效/皮肤外观与原生正常流程保持。真实Unity/GPU待用户验收。修改前像backups/skynote_pose_brightness_20261201/implementation-before。
+
+## 历史（与现行职责冲突时以现行职责为准）
 
 ## 现行职责（2026-12-01）
 
