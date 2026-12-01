@@ -1,8 +1,24 @@
 # SkynoteVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.cs`
-> SHA256：`1385213273078772E776DA9C32DD9746B7C25BB2B468D9BBB6A30E1249750735`
-> 代码行数：152
+> SHA256：`DA8E707FD8EE9ED2204F85F9CAC89FAF2B2815E1D79EF134EDBDFDD80B56687B`
+> 代码行数：157
+
+## 现行职责（2026-12-01 三角光效同步）
+
+Skynote网格与命中光效共用本次Track视觉frame。
+
+## 数据流、所有权及生命周期
+
+TrackMove/SceneControl已由原调用者刷新；只捕获一次frame，先调用独立光效Tick，再执行皮肤状态；皮肤失败不阻断效果，失效plan清光效。
+
+## 性能、边界与测试映射
+
+S01共享frame与两种先后；L01隐藏/皮肤失败/换谱；当前网格几何和既有运动公式不变。
+
+仅自有Skynote视觉，不改变原生正常音符/计分/材质/对象池。实机待用户验收，离线模拟与双构建不替代实机。修改前像backups/skynote_triangle_sync_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
 
 ## 现行职责（2026-12-01）
 

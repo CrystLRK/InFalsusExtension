@@ -261,7 +261,7 @@ namespace InFalsusChartExt
                         {
                             SkynoteNativeBridge.PlayHit(Marshal.ReadInt32(
                                 note + NativeLayoutCatalog.Note.LaneFirst));
-                            SkynoteHitEffectRuntime.TrySpawn(plan, binding.Note, track, now);
+                            SkynoteHitEffectRuntime.Request(plan, binding.Note, track, now);
                         }
                         Active.RemoveAt(i);
                     }

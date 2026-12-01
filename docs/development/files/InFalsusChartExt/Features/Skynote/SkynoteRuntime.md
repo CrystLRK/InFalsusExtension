@@ -1,8 +1,24 @@
 # SkynoteRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs`
-> SHA256：`BFC838F23B4E0085DD6268DB4FDA431B14FA0A23DB37F1AF654FC2774520723A`
+> SHA256：`C15983A2D11A446223A0018799D4CC79956DEFFD9FE302E73D6349FF5A3A124C`
 > 代码行数：323
+
+## 现行职责（2026-12-01 三角光效同步）
+
+独立Skynote判定与当前记录提交；仅成功命中后的视觉调用改为Request。
+
+## 数据流、所有权及生命周期
+
+grade/final事务、队列回滚、Tap音效及当前记录解析不变；成功后仅登记自有光效，不在判定回调创建Unity网格或固定world。
+
+## 性能、边界与测试映射
+
+B01实际记录池/计分与事件提交回归；源码字节差异限定一处调用名。
+
+仅自有Skynote视觉，不改变原生正常音符/计分/材质/对象池。实机待用户验收，离线模拟与双构建不替代实机。修改前像backups/skynote_triangle_sync_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
 
 ## 现行职责（2026-12-01）
 

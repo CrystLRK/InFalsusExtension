@@ -1,8 +1,40 @@
 # SkynoteHitEffectRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteHitEffectRuntime.cs`
-> SHA256：`39C071797E5F517053995C51725E3FDB74EBDD970D20AD3C7CCC56CD07ED09E6`
-> 代码行数：248
+> SHA256：`11BBC7AED01F236230696CF0AA7FFAE3AD81B6862A20456E98ED7FFBFC82993D`
+> 代码行数：266
+
+## 现行职责（2026-12-01 三角光效同步）
+
+成功单向命中登记、同帧Track姿态初生及三角共享动画缓存。
+
+## 数据流、所有权及生命周期
+
+Request只登记当前owner/谱代下256有界待办；Tick消费调用方同frame，在轨道更新后计算world；暂停冻结、首显起240ms，owner/parent变化或时钟回退清空；121网格/一个材质随owner释放，失败负缓存/激活故障退役。空owner/resources的Reset立即返回，不给普通曲每帧清数组。
+
+## 性能、边界与测试映射
+
+S01两种Update顺序/24旧缺口回归；L01暂停/串代/故障/容量/普通曲空清理；G01几何；P01暖态分配和初始化。
+
+仅自有Skynote视觉，不改变原生正常音符/计分/材质/对象池。实机待用户验收，离线模拟与双构建不替代实机。修改前像backups/skynote_triangle_sync_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
+
+## 现行职责（2026-12-01 三角光效同步）
+
+成功单向命中登记、同帧Track姿态初生及三角共享动画缓存。
+
+## 数据流、所有权及生命周期
+
+Request只登记当前owner/谱代下256有界待办；Tick消费调用方同frame，在轨道更新后计算world；暂停冻结、首显起240ms，owner/parent变化或时钟回退清空；121网格/一个材质随owner释放，失败负缓存/激活故障退役。
+
+## 性能、边界与测试映射
+
+S01两种Update顺序/24旧缺口场景回归；L01暂停/串代/故障/容量；G01几何阶段；P01暖态分配和缓存初始化。
+
+仅自有Skynote视觉，不改变原生正常音符/计分/材质/对象池。实机待用户验收，离线模拟与双构建不替代实机。修改前像backups/skynote_triangle_sync_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
 
 ## 现行职责（2026-12-01）
 

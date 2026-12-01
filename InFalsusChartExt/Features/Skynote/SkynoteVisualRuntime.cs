@@ -37,14 +37,15 @@ namespace InFalsusChartExt
         internal static void Tick(Il2Cppifapp.Game.Scenes.Game.Track track)
         {
             SkynotePlan plan = SkynoteRuntime.CurrentPlan;
-            SkynoteHitEffectRuntime.Tick(plan, track);
             if (plan != null && !SkynoteRuntime.IsVisualCurrent(plan))
             {
+                SkynoteHitEffectRuntime.ResetForChartSwitch();
                 foreach (var item in Assigned.Values) item.Object.SetActive(false);
                 return;
             }
             if (plan == null || plan.Notes.Count == 0)
             {
+                SkynoteHitEffectRuntime.ResetForChartSwitch();
                 if (_plan != null) ResetForChartSwitch();
                 return;
             }
@@ -52,9 +53,13 @@ namespace InFalsusChartExt
             {
                 SkynoteInput.ObserveGate();
                 if (track == null || !BuildProfile.Supports(NativeCapability.VisualNotes)) return;
+                if (!VisualTrackFrame.TryCapture(track, out var frame)) return;
+                // Both consumers use this post-TrackMove frame, including its parent.
+                // A disabled skin must not prevent committed hit effects from updating.
+                SkynoteHitEffectRuntime.Tick(plan, track, frame);
                 if (_plan != plan || _generation != ChartExtState.ChartGeneration || _track != track.Pointer)
                     Prepare(plan, track.Pointer);
-                if (_failed || !VisualTrackFrame.TryCapture(track, out var frame)) return;
+                if (_failed) return;
                 int serial = ++_serial;
                 for (int g = 0; g < Groups.Count; g++)
                 {
