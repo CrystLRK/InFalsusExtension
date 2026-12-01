@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using Il2CppInterop.Runtime;
 #if MELONLOADER
@@ -19,9 +18,6 @@ namespace InFalsusChartExt
     internal static class CustomDifficultyUnlockPatch
     {
         private const int SongInfoBaseNameOffset = 8;
-        private static readonly ConcurrentDictionary<ushort, byte>
-            UnlockMasks =
-                new ConcurrentDictionary<ushort, byte>();
         private static NativeDetourHook<DifficultyStatusDelegate>
             _detour;
         private static DifficultyStatusDelegate _original;
@@ -63,6 +59,7 @@ namespace InFalsusChartExt
                 _original = _detour.Trampoline;
                 ChartExtMod.Log.Msg(
                     "[ChartExt] difficulty unlock native detour installed");
+                CustomDifficultyAvailabilityPatch.Install();
             }
             catch (Exception exception)
             {
@@ -73,12 +70,12 @@ namespace InFalsusChartExt
 
         internal static void Uninstall()
         {
+            CustomDifficultyAvailabilityPatch.Uninstall();
             try { _detour?.Detach(); }
             catch { }
             _detour = null;
             _original = null;
             _replacement = null;
-            UnlockMasks.Clear();
         }
 
         private static byte Detour(
@@ -100,23 +97,7 @@ namespace InFalsusChartExt
                 return original;
             try
             {
-                ushort songId =
-                    (ushort)Marshal.ReadInt16(songInfo);
-                if (!UnlockMasks.TryGetValue(
-                        songId, out byte unlockMask))
-                {
-                    IntPtr baseNamePointer =
-                        Marshal.ReadIntPtr(
-                            songInfo + SongInfoBaseNameOffset);
-                    string baseName =
-                        baseNamePointer == IntPtr.Zero
-                            ? string.Empty
-                            : IL2CPP.Il2CppStringToManaged(
-                                baseNamePointer);
-                    unlockMask = BuildUnlockMask(baseName);
-                    UnlockMasks.TryAdd(songId, unlockMask);
-                }
-                return (unlockMask & difficulty) != 0
+                return TryGetOwnedDifficulty(songInfo, difficulty, out bool available) && available
                     ? (byte)Il2Cpp_K._Ch._vZA
                     : original;
             }
@@ -127,16 +108,18 @@ namespace InFalsusChartExt
             }
         }
 
-        private static byte BuildUnlockMask(string baseName)
+        internal static bool TryGetOwnedDifficulty(IntPtr songInfo, byte difficulty, out bool available)
         {
-            if (!CustomSongRuntime.TryGetSongByBaseName(
-                    baseName,
-                    out var song))
-                return 0;
-            byte mask = 0;
+            available = false;
+            if (songInfo == IntPtr.Zero || CustomSongRuntime.ValidatedGeneration == 0 ||
+                !CustomSongRuntime.TryGetSongByRuntimeId((ushort)Marshal.ReadInt16(songInfo), out var song)) return false;
+            IntPtr basePointer = Marshal.ReadIntPtr(songInfo + SongInfoBaseNameOffset);
+            if (basePointer == IntPtr.Zero || !string.Equals(IL2CPP.Il2CppStringToManaged(basePointer),
+                song.BaseName, StringComparison.Ordinal)) return false;
             for (int i = 0; i < song.Charts.Count; i++)
-                mask |= (byte)song.Charts[i].Difficulty;
-            return mask;
+                if ((byte)song.Charts[i].Difficulty == difficulty &&
+                    CustomSongRuntime.TryGetValidatedChart(song.Charts[i], out _)) { available = true; break; }
+            return true;
         }
 
         private static void LogError(

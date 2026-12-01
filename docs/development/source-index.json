@@ -79,8 +79,8 @@
   },
   {
     "source": "InFalsusChartExt/InFalsusChartExt.csproj",
-    "sha256": "A02F43A7D9868DDC861C743C3C9FAB853856DC358DC7E78D86AF4C32362C0C9D",
-    "lines": 164,
+    "sha256": "BE4C7A72694C0A8F2672742F2E4B06FE98E0D54292666CEF9E3FD6B5A6ED7B13",
+    "lines": 166,
     "document": "files/InFalsusChartExt/InFalsusChartExt.csproj.md"
   },
   {
@@ -490,5 +490,35 @@
     "sha256": "C1C46E7652344C8BAB3847E5E7FB74251E92FDE4174DA63A26D3123F422FAC72",
     "lines": 46,
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedHoldRuntimeGroups.md"
+  },
+  {
+    "source": "InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs",
+    "document": "files/InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs.md",
+    "sha256": "B07A9EC6C2AA77E090FBC726FEE4EC0AA6A2B2F64B4FC054E2861994AAD2C0FF",
+    "lines": 1180
+  },
+  {
+    "source": "InFalsusChartExt/Patches/CustomDifficultyUnlockPatch.cs",
+    "document": "files/InFalsusChartExt/Patches/CustomDifficultyUnlockPatch.cs.md",
+    "sha256": "18E87E49BD02A91FC02FE7379FF40BBB358FFE8C8483ACFA8D687C2EC7090C8E",
+    "lines": 142
+  },
+  {
+    "source": "InFalsusChartExt/Patches/CustomDifficultyAvailabilityPatch.cs",
+    "document": "files/InFalsusChartExt/Patches/CustomDifficultyAvailabilityPatch.cs.md",
+    "sha256": "8CC8F34768809E9DB937E2F0638C09DED58C954D04FE193F5FEBD6E63EBB7F08",
+    "lines": 76
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Discovery/OwnedDifficultyAvailabilityClone.cs",
+    "document": "files/InFalsusChartExt/CustomSong/Discovery/OwnedDifficultyAvailabilityClone.cs.md",
+    "sha256": "D5AF263879DA1747239C8E38F34099D624C0AADC370CBCD21DDBE3BE14F7AF97",
+    "lines": 127
+  },
+  {
+    "source": "InFalsusChartExt/Profiles/profiles/latest.json",
+    "document": "files/InFalsusChartExt/Profiles/profiles/latest.json.md",
+    "sha256": "6040C19E5C553AAE28092C37E8928AD68F1797E1E9772E1BD1F9769FA56DAC15",
+    "lines": 923
   }
 ]

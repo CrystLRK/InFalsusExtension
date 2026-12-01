@@ -1,8 +1,13 @@
 # InFalsusChartExt.csproj
 
 > 源码：`InFalsusExtension/InFalsusChartExt/InFalsusChartExt.csproj`
-> SHA256：`A02F43A7D9868DDC861C743C3C9FAB853856DC358DC7E78D86AF4C32362C0C9D`
-> 代码行数：164
+> SHA256：`BE4C7A72694C0A8F2672742F2E4B06FE98E0D54292666CEF9E3FD6B5A6ED7B13`
+> 代码行数：166
 
-同一net6项目按Loader分支构建Melon/Bep，引用当前游戏interop和加载器SDK，Private=false引用不进入发行包。资源沿Bomb/Skynote/ABI配置声明及既有BuildRoot。新热重载菜单复制体需使用原游戏已有Tweens.dll，分别引用Il2CppTweens/Tweens，不添加第三方依赖或复制游戏文件到发行。原参数/版本/产物布局保持。构建必须两loader0警告0错误；提交检出/开发文档覆盖/发行资源清单核对不可省，完整回退publisher_before和901daede/before。
-完整重载原生在途HashSet新增Melon已有Il2CppSystem.Core编译引用，Private=false，不拷贝游戏程序集到发行包；Bep已有System.Core引用保持。
+## 当前职责与入口
+
+同一net6工程双Loader构建，新增Iced编译引用分别来自已有Melon/net6与Bep/core，Private=false，不随发行新增第三方程序集。其余参数、版本、资源与输出保持。复制体在安装事件做固定内存分配，游戏内无逐帧Iced解码。
+
+## 所有权、边界和验证
+
+仅本轮明确自制目标使用新路径；普通对象维持原入口。数据、输入输出、状态及生命周期见上述职责。源码绑定检查、双加载器构建、原生完整复制体重定位与字体恢复专项记录在output/candidates/20261201_disk_font_availability。用户中文流程见internal-docs/测试_大曲包字体恢复与自制可用性_2026-12-01.md。无需重导，原if/base_bpm/正式谱面和成绩不改。回退dev6eaed1be及backups/disk_font_availability_20261201/before，不以离线通过替代实机验收。
