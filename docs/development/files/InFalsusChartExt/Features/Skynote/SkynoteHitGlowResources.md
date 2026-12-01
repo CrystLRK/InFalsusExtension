@@ -1,8 +1,18 @@
 # SkynoteHitGlowResources.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteHitGlowResources.cs`
-> SHA256：`D11DC6E2C6985CDD5F88E5D64B0019DE98C35F15B567B13225B58DE2483AD33A`
-> 代码行数：117
+> SHA256：`85A17E5E96B2DFAE8AA8DDF3833543B057A194B4A89027B6D1751089E18323E0`
+> 代码行数：164
+
+## 现行职责（2026-12-01 直接材质Shader引用）
+
+从当前Flick模板otherStandardMeshRenderers最多16项只读取源sharedMaterial，校验同预制体归属、Shader支持性/属性/pass/透明关键词及唯一Shader身份，完整new Material(source)再配置自有加法材质；不再Shader.Find、不按全局名字匹配、不加载原bundle。分空源/不支持/合同失败日志，原材质和Shader只读。每owner一次准备/失败负缓存，成功ready及首次实际非零Renderer提交各一条可退役ASCII取证，不宣称GPU像素通过。Reset清自有资源/取证，不销毁源Material/Shader；原UV/包络/几何/范围不变。
+
+## 所有权、性能与测试
+
+只读当前Flick模板字段，不改原版组件或材质；Geometry/定位/判定/计分/音效不变。至多16来源检查一次、每owner成功取证最多2条，验证后移除成功取证、保留失败提示；共享有限资源和双层owner清理保持。对应实际生产源码链接检查/Find空负对照/原材质不变/来源隔离/原几何位置回归/双构建；Unity原生与GPU仍待用户。回退本轮implementation-before及完整配套。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 Shader加法外圈快亮慢灭）
 

@@ -1,8 +1,18 @@
 # SkynoteHitEffectRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteHitEffectRuntime.cs`
-> SHA256：`E0EB82C1AF630A29F4747AB7899B124D3A122A423D5F7CAED56779EF6F14E1B0`
-> 代码行数：316
+> SHA256：`2131E41F1A2580628FF8811F6BC6F89679A364D6D36902DD3BC66E8162B57F15`
+> 代码行数：317
+
+## 现行职责（2026-12-01 直接材质Shader引用）
+
+仅在现有EnsureResources两处调用中传当前Track.flickRightNotePrefab作为明确资源来源；原Request/Owns/Spawn/判定截面/父级/几何/暂停/池与事务保持。Present沿原age设置独立PropertyBlock后调用一次受限非零提交取证；从实际已激活自有Renderer记录，而非资源ready假称GPU绘制。原shader失败仍只保留内区/限频失败提示，Reset成对释放；既有240ms/256上限/2ms共享帧及暖态零分配目标保持。
+
+## 所有权、性能与测试
+
+只读当前Flick模板字段，不改原版组件或材质；Geometry/定位/判定/计分/音效不变。至多16来源检查一次、每owner成功取证最多2条，验证后移除成功取证、保留失败提示；共享有限资源和双层owner清理保持。对应实际生产源码链接检查/Find空负对照/原材质不变/来源隔离/原几何位置回归/双构建；Unity原生与GPU仍待用户。回退本轮implementation-before及完整配套。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 Shader加法外圈快亮慢灭）
 

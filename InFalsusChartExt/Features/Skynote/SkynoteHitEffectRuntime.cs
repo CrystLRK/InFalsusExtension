@@ -191,9 +191,10 @@ namespace InFalsusChartExt
             {
                 effect.GlowFilter.sharedMesh = SkynoteHitGlowResources.Frame(index);
                 effect.GlowBlock.Clear();
-                effect.GlowBlock.SetColor(SkynoteHitGlowResources.TintId,
-                    SkynoteHitGlowResources.Tint((float)SkynoteHitGeometry.HaloIntensity(effect.Age)));
+                float intensity = (float)SkynoteHitGeometry.HaloIntensity(effect.Age);
+                effect.GlowBlock.SetColor(SkynoteHitGlowResources.TintId, SkynoteHitGlowResources.Tint(intensity));
                 effect.GlowRenderer.SetPropertyBlock(effect.GlowBlock);
+                SkynoteHitGlowResources.TraceSubmission(effect.GlowRenderer, effect.GlowFilter.sharedMesh, intensity);
             }
             effect.MeshFrame = index;
         }
@@ -201,7 +202,7 @@ namespace InFalsusChartExt
         private static bool EnsureResources(SkynotePlan plan, Il2Cppifapp.Game.Scenes.Game.Track track, VisualTrackFrame frame)
         {
             if (_material != null && Frames[Frames.Length - 1] != null)
-            { SkynoteHitGlowResources.Ensure(SkynoteVisualPose.Queue + 2); return true; }
+            { SkynoteHitGlowResources.Ensure(SkynoteVisualPose.Queue + 2, track.flickRightNotePrefab); return true; }
             if (_resourceFailed || plan.Notes.Count == 0) return false;
             if (!SkynoteVisualPose.TryTemplate(track.flickRightNotePrefab, out _)) return false;
             _resourceFailed = true;
@@ -231,7 +232,7 @@ namespace InFalsusChartExt
                     mesh.vertices = vertices; mesh.colors = colors; mesh.uv = new Vector2[count];
                     mesh.triangles = geometry.Indices.ToArray(); mesh.RecalculateBounds();
                 }
-                SkynoteHitGlowResources.Ensure(SkynoteVisualPose.Queue + 2);
+                SkynoteHitGlowResources.Ensure(SkynoteVisualPose.Queue + 2, track.flickRightNotePrefab);
                 _resourceFailed = false;
                 return true;
             }

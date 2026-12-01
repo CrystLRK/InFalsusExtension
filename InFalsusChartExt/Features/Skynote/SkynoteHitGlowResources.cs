@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -11,7 +12,10 @@ namespace InFalsusChartExt
         private static readonly Mesh[] Frames = new Mesh[SkynoteHitGeometry.FrameCount];
         private static Material _material;
         private static Texture2D _mask;
-        private static bool _attempted, _warned;
+        private static bool _attempted, _warned, _submitted;
+        private static readonly string[] RequiredProperties = { "_BaseMap", "_BaseColor", "_Surface", "_SrcBlend", "_DstBlend",
+            "_SrcBlendAlpha", "_DstBlendAlpha", "_ZWrite", "_Cull", "_AlphaClip" };
+        private static readonly string[] RequiredPasses = { "Unlit", "DepthOnly", "DepthNormalsOnly", "MotionVectors" };
         private static int _tint;
         internal static bool HasState => _attempted || _material != null || _mask != null || Frames[0] != null;
         internal static bool Ready => _material != null && _mask != null && Frames[Frames.Length - 1] != null;
@@ -21,25 +25,17 @@ namespace InFalsusChartExt
         internal static Mesh Frame(int index) => Frames[index];
         internal static float MaskU(float alpha) => (Math.Clamp(alpha, 0, 1) * (MaskSize - 1) + .5f) / MaskSize;
 
-        internal static bool Ensure(int queue)
+        internal static bool Ensure(int queue, GameObject prefab)
         {
             if (Ready) return true;
             if (_attempted) return false;
             _attempted = true;
             try
             {
-                Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-                if (shader == null || !shader.isSupported)
-                    throw new InvalidOperationException("URP Unlit shader is unavailable or unsupported");
+                Material source = FindSource(prefab, out int slot);
+                Shader shader = source.shader;
                 var keyword = new LocalKeyword(shader, "_SURFACE_TYPE_TRANSPARENT");
-                if (!keyword.isValid) throw new InvalidOperationException("URP transparent shader variant is unavailable");
-                _material = new Material(shader) { name = "IFCE_SkynoteAdditiveHalo", renderQueue = queue };
-                foreach (string name in new[] { "_BaseMap", "_BaseColor", "_Surface", "_SrcBlend", "_DstBlend",
-                    "_SrcBlendAlpha", "_DstBlendAlpha", "_ZWrite", "_Cull", "_AlphaClip" })
-                    if (!_material.HasProperty(Shader.PropertyToID(name)))
-                        throw new InvalidOperationException("URP halo property missing: " + name);
-                foreach (string name in new[] { "Unlit", "DepthOnly", "DepthNormalsOnly", "MotionVectors" })
-                    if (_material.FindPass(name) < 0) throw new InvalidOperationException("URP halo pass missing: " + name);
+                _material = new Material(source) { name = "IFCE_SkynoteAdditiveHalo", renderQueue = queue };
                 _material.SetFloat("_Surface", 1);
                 _material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
                 _material.SetFloat("_DstBlend", (float)BlendMode.One);
@@ -89,6 +85,8 @@ namespace InFalsusChartExt
                     mesh.vertices = vertices; mesh.uv = uv;
                     mesh.triangles = geometry.Indices.ToArray(); mesh.RecalculateBounds();
                 }
+                ChartExtMod.Log.Msg("[ChartExt] Skynote halo ready: source=Flick.otherStandardMeshRenderers[" + slot +
+                    "] shader=" + shader.name + " supported=true rgb=SrcAlpha/One alpha=Zero/One");
                 return true;
             }
             catch (Exception error)
@@ -103,6 +101,55 @@ namespace InFalsusChartExt
             }
         }
 
+        private static Material FindSource(GameObject prefab, out int slot)
+        {
+            slot = -1;
+            if (prefab == null) throw new InvalidOperationException("source_template_missing");
+            var source = prefab.GetComponent<IFCEFlickNoteV3>();
+            if (source == null) throw new InvalidOperationException("source_flick_component_missing");
+            var renderers = source.otherStandardMeshRenderers;
+            if (renderers == null || renderers.Length == 0)
+                throw new InvalidOperationException("source_renderer_array_missing");
+            if (renderers.Length > 16) throw new InvalidOperationException("source_renderer_array_exceeds_limit");
+            Material selected = null;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var renderer = renderers[i];
+                if (renderer == null) throw new InvalidOperationException("source_renderer_missing: slot=" + i);
+                if (!renderer.transform.IsChildOf(prefab.transform))
+                    throw new InvalidOperationException("source_renderer_owner_mismatch: slot=" + i);
+                Material material = renderer.sharedMaterial;
+                if (material == null) throw new InvalidOperationException("source_material_missing: slot=" + i);
+                Shader shader = material.shader;
+                if (shader == null) throw new InvalidOperationException("source_shader_missing: slot=" + i);
+                if (!shader.isSupported) throw new InvalidOperationException("source_shader_unsupported: slot=" + i + " shader=" + shader.name);
+                foreach (string name in RequiredProperties)
+                    if (!material.HasProperty(Shader.PropertyToID(name)))
+                        throw new InvalidOperationException("source_property_missing: slot=" + i + " property=" + name);
+                foreach (string name in RequiredPasses)
+                    if (material.FindPass(name) < 0)
+                        throw new InvalidOperationException("source_pass_missing: slot=" + i + " pass=" + name);
+                var keyword = new LocalKeyword(shader, "_SURFACE_TYPE_TRANSPARENT");
+                if (!keyword.isValid) throw new InvalidOperationException("source_transparent_keyword_missing: slot=" + i);
+                if (selected != null && selected.shader.Pointer != shader.Pointer)
+                    throw new InvalidOperationException("source_shader_ambiguous");
+                if (selected == null) { selected = material; slot = i; }
+            }
+            return selected;
+        }
+
+        // Temporary acceptance evidence: once per owner, removed after runtime acceptance.
+        internal static void TraceSubmission(MeshRenderer renderer, Mesh mesh, float intensity)
+        {
+            if (_submitted || !Ready || !float.IsFinite(intensity) || intensity <= 0 ||
+                renderer == null || mesh == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy ||
+                renderer.sharedMaterial == null || renderer.sharedMaterial.Pointer != _material.Pointer) return;
+            _submitted = true;
+            ChartExtMod.Log.Msg("[ChartExt] Skynote halo submitted: renderer=" + renderer.GetInstanceID() +
+                " mesh=" + mesh.GetInstanceID() + " vertices=" + mesh.vertexCount +
+                " intensity=" + intensity.ToString("0.000", CultureInfo.InvariantCulture));
+        }
+
         private static void DestroyOwned()
         {
             for (int i = 0; i < Frames.Length; i++)
@@ -112,6 +159,6 @@ namespace InFalsusChartExt
             _material = null; _mask = null;
         }
         internal static void Reset()
-        { DestroyOwned(); _attempted = false; _warned = false; _tint = 0; }
+        { DestroyOwned(); _attempted = false; _warned = false; _submitted = false; _tint = 0; }
     }
 }
