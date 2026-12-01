@@ -18,8 +18,9 @@ namespace InFalsusChartExt
         private static int _errors;
         private static Il2CppSystem.Action<InputEventPtr, InputDevice> _handler;
 
-        internal static bool Gate => Application.isFocused &&
+        internal static bool GameplayGate =>
             (byte)Il2Cpp_E._VD._a == 2 && !TimingGroupRuntime.IsPauseLayerActive();
+        internal static bool Gate => Application.isFocused && GameplayGate;
 
         internal static void ObserveGate()
         {

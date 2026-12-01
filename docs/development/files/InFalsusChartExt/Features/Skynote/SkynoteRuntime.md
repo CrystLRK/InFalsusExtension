@@ -1,8 +1,18 @@
 # SkynoteRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs`
-> SHA256：`C15983A2D11A446223A0018799D4CC79956DEFFD9FE302E73D6349FF5A3A124C`
-> 代码行数：323
+> SHA256：`FAC14B628A2013E1752093BCE6CF505F364DF12ED0FAD640643A6C0734FE65FD`
+> 代码行数：325
+
+## 现行职责（2026-12-01 直接材质Shader引用）
+
+AfterNativeJudge先读取/清理手动动作，用GameplayGate守住游玩/暂停；完整自动Enabled&&!GroundOnly才可继续后台，在原当前plan/player/compiled就绪后EnsureRunGuard成功才绕过focus。非自动/GroundOnly/guard失败且失焦仍return；自动不要求finite鼠标cursor，时间必须finite。原Due/Active/晚帧最高判定/当前记录池/事务回滚/队列/MarkUsed/音效光效/Done全部保持，只分离误用的手动焦点门禁，不改原生Hook和共享Auto。
+
+## 所有权、性能与测试
+
+只读当前Flick模板字段，不改原版组件或材质；Geometry/定位/判定/计分/音效不变。至多16来源检查一次、每owner成功取证最多2条，验证后移除成功取证、保留失败提示；共享有限资源和双层owner清理保持。对应实际生产源码链接检查/Find空负对照/原材质不变/来源隔离/原几何位置回归/双构建；Unity原生与GPU仍待用户。回退本轮implementation-before及完整配套。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 三角光效同步）
 

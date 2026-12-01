@@ -17,6 +17,8 @@ namespace InFalsusChartExt
                 R = ((rgb >> 16) & 255) / 255f; G = ((rgb >> 8) & 255) / 255f;
                 B = (rgb & 255) / 255f; A = (float)alpha;
             }
+            internal Point(double x, double y, float r, float g, float b, float a)
+            { X = (float)x; Y = (float)y; R = r; G = g; B = b; A = a; }
         }
         internal sealed class Geometry
         {
@@ -45,6 +47,12 @@ namespace InFalsusChartExt
                 Triangle(g, Math.Cos(angle) * distance, Math.Sin(angle) * distance,
                     .13 * (1 - .25 * p), 0xDCFAFF, .90 * alpha);
             }
+            for (int i = 0; i < g.Vertices.Count; i++)
+            {
+                Point point = g.Vertices[i];
+                g.Vertices[i] = new Point(point.X * .8, point.Y * .8,
+                    point.R, point.G, point.B, point.A);
+            }
             return g;
         }
         // Halo alpha is spatial mask data; time intensity belongs to the individual hit.
@@ -52,12 +60,12 @@ namespace InFalsusChartExt
         {
             if (frame < 0 || frame >= FrameCount) throw new ArgumentOutOfRangeException(nameof(frame));
             double p = frame / (double)(FrameCount - 1);
-            double side = .6 + 1.6 * (1 - (1 - p) * (1 - p));
+            double side = .8 * (.6 + 1.6 * (1 - (1 - p) * (1 - p)));
             var g = new Geometry(48, 144);
             for (int i = 0; i < 8; i++)
             {
                 double u0 = i / 8.0, u1 = (i + 1) / 8.0;
-                Ring(g, side + .56 * u1, side + .56 * u0, 0x46CFF7, HaloMask(u1), HaloMask(u0));
+                Ring(g, side + 1.12 * u1, side + 1.12 * u0, 0x46CFF7, HaloMask(u1), HaloMask(u0));
             }
             return g;
         }
@@ -66,7 +74,8 @@ namespace InFalsusChartExt
             if (!double.IsFinite(ageMs) || ageMs <= 0 || ageMs >= 240) return 0;
             double rise = Math.Clamp(ageMs / 20, 0, 1);
             double fall = Math.Clamp((ageMs - 20) / 220, 0, 1);
-            return rise * rise * (3 - 2 * rise) * (1 - fall * fall * (3 - 2 * fall));
+            double tail = (Math.Exp(-3 * fall) - Math.Exp(-3)) / (1 - Math.Exp(-3));
+            return rise * rise * (3 - 2 * rise) * tail;
         }
         internal static double HaloMask(double u)
         {

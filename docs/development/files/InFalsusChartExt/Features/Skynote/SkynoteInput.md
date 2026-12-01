@@ -1,8 +1,18 @@
 # SkynoteInput.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteInput.cs`
-> SHA256：`9AFBFEEC4096E0CBE2A1BBC0C1490AF229E9838480E15FE1E7C1030C48E82060`
-> 代码行数：105
+> SHA256：`4AAAE286418C8270A4CA220ADBB7B5DA2F57CF1A82606C6C7BF8FDBD38F5D487`
+> 代码行数：106
+
+## 现行职责（2026-12-01 直接材质Shader引用）
+
+新增只含原游玩==2和非暂停的GameplayGate；原手动Gate仍Application.isFocused && GameplayGate。事件捕获/ReadAction/ObserveGate/失焦Suppress清pending/重arm/Start/Stop均不改，后台左键/滚轮不能命中，新增门禁只供自有自动判定使用。不改InputSystem全局设置或Application运行模式，无新事件/资源/扫描，验证需覆盖失焦清pending和恢复首帧不误击。
+
+## 所有权、性能与测试
+
+只读当前Flick模板字段，不改原版组件或材质；Geometry/定位/判定/计分/音效不变。至多16来源检查一次、每owner成功取证最多2条，验证后移除成功取证、保留失败提示；共享有限资源和双层owner清理保持。对应实际生产源码链接检查/Find空负对照/原材质不变/来源隔离/原几何位置回归/双构建；Unity原生与GPU仍待用户。回退本轮implementation-before及完整配套。
+
+## 历史（冲突以现行职责为准）
 
 ## Skynote 当前实现（2026-11-29）
 

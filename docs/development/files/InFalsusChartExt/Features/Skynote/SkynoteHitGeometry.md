@@ -1,8 +1,18 @@
 # SkynoteHitGeometry.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteHitGeometry.cs`
-> SHA256：`62E5EBD2D0D3C2A28A66A38FFC8BE68129A262CF7D430E002BAD4E13AACE3573`
-> 代码行数：106
+> SHA256：`3B5350716E106F804F412E0C55452512D420D42950E450C6A17DEF95DBB0B63D`
+> 代码行数：115
+
+## 现行职责（2026-12-01 直接材质Shader引用）
+
+Build完整内区所有X/Y乘0.8，保留逐点RGBA/索引，包含小白芯/碎片一起缩小；BuildHalo以0.8倍主三角为内边界、带宽.56→1.12，8环mask/数量不变。HaloIntensity保持20ms smoothstep起亮，后220ms使用归零指数尾(exp(-3u)-exp(-3))/(1-exp(-3))，峰值1/240ms归0；现有HaloGain2/Shader/定位不改。75顶点195索引/121共享帧保持，无新增draw/逐帧分配，扩大过绘待GPU密集验收。
+
+## 所有权、性能与测试
+
+只读当前Flick模板字段，不改原版组件或材质；Geometry/定位/判定/计分/音效不变。至多16来源检查一次、每owner成功取证最多2条，验证后移除成功取证、保留失败提示；共享有限资源和双层owner清理保持。对应实际生产源码链接检查/Find空负对照/原材质不变/来源隔离/原几何位置回归/双构建；Unity原生与GPU仍待用户。回退本轮implementation-before及完整配套。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 Shader加法外圈快亮慢灭）
 
