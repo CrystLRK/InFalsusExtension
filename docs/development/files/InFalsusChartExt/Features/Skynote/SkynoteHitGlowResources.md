@@ -1,8 +1,18 @@
 # SkynoteHitGlowResources.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteHitGlowResources.cs`
-> SHA256：`85A17E5E96B2DFAE8AA8DDF3833543B057A194B4A89027B6D1751089E18323E0`
-> 代码行数：164
+> SHA256：`93EFB277B685CC124FBD6E3B3BCCCC5380C6C24CCD51CF48E3F03FA8E7A7D1AE`
+> 代码行数：165
+
+## 现行职责（2026-12-01 直接材质Shader引用）
+
+仅新增HaloGain=2f并作用于Tint RGB，等比例提高自有加法外圈光能，允许HDR分量大于1；不改变原alpha、独立20ms起亮/220ms淡出包络。透明内区/几何/范围/定位/原材质/Shader直接引用和失败清理均保持；无新资源/draw/分配，GPU实际亮度/重叠饱和待用户。当前来源链用户已确认可见，亮度尚待本轮验收。
+
+## 所有权、性能与测试
+
+只读当前Flick模板字段，不改原版组件或材质；Geometry/定位/判定/计分/音效不变。至多16来源检查一次、每owner成功取证最多2条，验证后移除成功取证、保留失败提示；共享有限资源和双层owner清理保持。对应实际生产源码链接检查/Find空负对照/原材质不变/来源隔离/原几何位置回归/双构建；Unity原生与GPU仍待用户。回退本轮implementation-before及完整配套。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 直接材质Shader引用）
 

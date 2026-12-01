@@ -9,6 +9,7 @@ namespace InFalsusChartExt
     internal static class SkynoteHitGlowResources
     {
         internal const int MaskSize = 256;
+        internal const float HaloGain = 2f;
         private static readonly Mesh[] Frames = new Mesh[SkynoteHitGeometry.FrameCount];
         private static Material _material;
         private static Texture2D _mask;
@@ -21,7 +22,7 @@ namespace InFalsusChartExt
         internal static bool Ready => _material != null && _mask != null && Frames[Frames.Length - 1] != null;
         internal static Material SharedMaterial => _material;
         internal static int TintId => _tint;
-        internal static Color Tint(float alpha) => new Color(70 / 255f, 207 / 255f, 247 / 255f, alpha);
+        internal static Color Tint(float alpha) => new Color(HaloGain * 70 / 255f, HaloGain * 207 / 255f, HaloGain * 247 / 255f, alpha);
         internal static Mesh Frame(int index) => Frames[index];
         internal static float MaskU(float alpha) => (Math.Clamp(alpha, 0, 1) * (MaskSize - 1) + .5f) / MaskSize;
 
