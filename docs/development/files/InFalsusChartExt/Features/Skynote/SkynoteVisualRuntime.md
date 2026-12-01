@@ -1,8 +1,24 @@
 # SkynoteVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.cs`
-> SHA256：`94D88E4986B2258FF514C35503EFAE41BA4F9D5854E9E29A5F7F044AECDA75DE`
-> 代码行数：162
+> SHA256：`1385213273078772E776DA9C32DD9746B7C25BB2B468D9BBB6A30E1249750735`
+> 代码行数：152
+
+## 现行职责（2026-12-01）
+
+F04：保持既有Skynote网格运行体，位置公式提取至SkynoteVisualPose并驱动独立命中光效Tick。
+
+## 入口、数据流、所有权及生命周期
+
+光效先按当前plan/owner核验，原网格显隐/noinput/noclip/hidegroup与池仍独立；网格和光效使用同一LocalPosition公式，不缓存命中记录或回写原生状态。
+
+## 性能、原生边界与测试映射
+
+T04/T05位姿等价、hidegroup命中反馈、平面/3D运动与切谱；只额外推进最多256光效，网格可见范围和原生pool保持。
+
+仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
 
 ## 当前职责与入口（四项修复）
 

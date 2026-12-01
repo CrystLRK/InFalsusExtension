@@ -17,10 +17,11 @@ namespace InFalsusChartExt
         private readonly struct MeshKey : IEquatable<MeshKey>
         {
             internal readonly float Left, Right, Bottom, Top, Z;
-            internal MeshKey(float l, float r, float b, float t, float z) { Left = l; Right = r; Bottom = b; Top = t; Z = z; }
-            public bool Equals(MeshKey k) => Left == k.Left && Right == k.Right && Bottom == k.Bottom && Top == k.Top && Z == k.Z;
+            internal readonly double ReferenceHeight;
+            internal MeshKey(float l, float r, float b, float t, float z, double referenceHeight) { Left = l; Right = r; Bottom = b; Top = t; Z = z; ReferenceHeight = referenceHeight; }
+            public bool Equals(MeshKey k) => Left == k.Left && Right == k.Right && Bottom == k.Bottom && Top == k.Top && Z == k.Z && ReferenceHeight == k.ReferenceHeight;
             public override bool Equals(object obj) => obj is MeshKey key && Equals(key);
-            public override int GetHashCode() => HashCode.Combine(Left, Right, Bottom, Top, Z);
+            public override int GetHashCode() => HashCode.Combine(Left, Right, Bottom, Top, Z, ReferenceHeight);
         }
         private static readonly Dictionary<MeshKey, SharedMesh> Meshes = new();
         private Material _material;
@@ -98,7 +99,9 @@ namespace InFalsusChartExt
                 float right3 = _right3 + (1f - width) * _span;
                 float left = Math.Min(Math.Min(_left0, _left1), Math.Min(right2, right3));
                 float right = Math.Max(Math.Max(_left0, _left1), Math.Max(right2, right3));
-                var key = new MeshKey(left, right, _bottom, _top, _z);
+                float centerY = (_bottom + _top) * .5f;
+                float halfHeight = (_top - _bottom) * .45f;
+                var key = new MeshKey(left, right, centerY - halfHeight, centerY + halfHeight, _z, (double)_top - _bottom);
                 if (!Meshes.TryGetValue(key, out var next))
                 {
                     next = new SharedMesh { Mesh = BuildMesh(key) };
@@ -128,7 +131,7 @@ namespace InFalsusChartExt
 
         private static Mesh BuildMesh(MeshKey key)
         {
-                var geometry = SkynoteSkinGeometry.Build(key.Left, key.Right, key.Bottom, key.Top, key.Z);
+                var geometry = SkynoteSkinGeometry.Build(key.Left, key.Right, key.Bottom, key.Top, key.Z, key.ReferenceHeight);
                 var vertices = new Vector3[geometry.Vertices.Count];
                 var colors = new Color[vertices.Length];
                 var uv = new Vector2[vertices.Length];

@@ -1,8 +1,56 @@
 # SceneControlRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/SceneControlRuntime.cs`
-> SHA256：`D7295D2C79AE11D933B41C548E1CC1CA88403CA47C4FD9AC5A860D50C25DD6B5`
-> 代码行数：1279
+> SHA256：`D077FBB538D9EE333FB791F14DFE86E9C81ED6CBACA48B5953034E629B8217A4`
+> 代码行数：1150
+
+## 现行职责（2026-12-01）
+
+F01/F05：只保留自有角色目标缓存与有界失败上下文，退役无调用的宽泛扫描/旧fallback。
+
+## 入口、数据流、所有权及生命周期
+
+Tick独立fadeGeneration与Track/master/notes实例绑定；Gather只委托TrackFadeTargetPolicy，不再保留会重引入判定线的旧fallback。原alpha、小节线/阴影、材质准入及自有材质还原保持。
+
+## 性能、原生边界与测试映射
+
+T01目标27/保护49角色边界、同owner换代；T02去重上限/ASCII/未知组合拒绝。没有逐帧层级字符串或GPU取证，原策略字节不变。
+
+仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
+
+## 现行职责（2026-12-01）
+
+F01/F05：自有轨道角色筛选与失败上下文，材质/变体门禁保持。
+
+## 入口、数据流、所有权及生命周期
+
+Tick独立fadeGeneration避免EnsureTimeline提前更新共用generation而漏刷新；Track/master/notes实例换代重新建缓存，旧材质仅自有替换时恢复。真正失败才附32条以内一次上下文。
+
+## 性能、原生边界与测试映射
+
+T01实际轨道角色正/反向分类、同Track换代与新实例、T02失败去重/ASCII；正常帧无层级字符串构造。
+
+仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
+
+## 现行职责（2026-12-01）
+
+F01/F05：轨道淡出改用角色目标缓存，原alpha/独立小节线/阴影和材质安全准入保持。
+
+## 入口、数据流、所有权及生命周期
+
+Tick核Track实例、master实例、notes实例及谱代次后重建目标；GetFadeMaterial拒绝原态保留并附有界上下文。只还原自己替换的材质，不退回全场目标扫描。
+
+## 性能、原生边界与测试映射
+
+T01/T02：真实资产目标与材料拒绝合同、恢复/切谱/重载；TrackFadeShaderPolicy生产代码完全保持。无逐帧层级字符串，缓存身份检查固定开销。
+
+仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
 
 ## 当前职责与入口（四项修复）
 

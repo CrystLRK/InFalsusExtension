@@ -24,7 +24,7 @@ namespace InFalsusChartExt
             internal readonly double X, Y;
             internal XY(double x, double y) { X = x; Y = y; }
         }
-        internal static Result Build(double left, double right, double bottom, double top, double z)
+        internal static Result Build(double left, double right, double bottom, double top, double z, double referenceHeight = 0)
         {
             double height = top - bottom, width = right - left;
             if (!double.IsFinite(left) || !double.IsFinite(right) || !double.IsFinite(bottom) ||
@@ -32,14 +32,14 @@ namespace InFalsusChartExt
                 throw new ArgumentOutOfRangeException(nameof(right), "Invalid Skynote rectangle");
             var r = new Result { Height = height, Left = left, Right = right };
             double border = height * .055;
-            if (width <= border * 3) { Rectangle(r, left, right, bottom, top, z, 0x289FCB); return r; }
-            Frame(r, left, right, bottom, top, border, z, 0x289FCB);
-            Frame(r, left + border, right - border, bottom + border, top - border, border * .5, z, 0xADE5F5);
+            if (width <= border * 3) { Rectangle(r, left, right, bottom, top, z, 0x1D7FA8); return r; }
+            Frame(r, left, right, bottom, top, border, z, 0x1D7FA8);
+            Frame(r, left + border, right - border, bottom + border, top - border, border * .5, z, 0x8DCCE4);
             double inset = border * 1.5;
             double l = left + inset, h = right - inset, b = bottom + inset, t = top - inset;
             if (h <= l || t <= b) return r;
             // Side depends only on reference Flick height, never the note's horizontal width.
-            double pitch = height / 3.0;
+            double pitch = (referenceHeight > 0 ? referenceHeight : height) / 3.0;
             double side = pitch * 2 / Math.Sqrt(3);
             r.Side = side;
             int columns = checked((int)Math.Ceiling(width / side) + 3);
@@ -69,7 +69,7 @@ namespace InFalsusChartExt
                 XY squareB = new XY(cx + Math.Cos(next) * outerB, cy + Math.Sin(next) * outerB);
                 Polygon(r, new[] { innerA, squareA, squareB }, l, h, b, t, z - .001, 0xFFFFFF);
                 Polygon(r, new[] { innerA, squareB, innerB }, l, h, b, t, z - .001, 0xFFFFFF);
-                Polygon(r, new[] { new XY(cx, cy), innerA, innerB }, l, h, b, t, z - .001, 0x35BADB);
+                Polygon(r, new[] { new XY(cx, cy), innerA, innerB }, l, h, b, t, z - .001, 0x249ABC);
             }
             return r;
         }
@@ -84,7 +84,7 @@ namespace InFalsusChartExt
             double horizontal = Math.Abs(x - (r.Left + r.Right) * .5) / Math.Max((r.Right - r.Left) * .5, 1e-9);
             double vertical = Math.Abs(y - (bottom + top) * .5) / Math.Max((top - bottom) * .5, 1e-9);
             double light = Math.Clamp(Math.Max(horizontal, vertical) * .85 + (triangle[0].Y < triangle[2].Y ? 0 : .12), 0, 1);
-            uint rgb = Mix(0x55BFDD, 0xADE5F5, light);
+            uint rgb = Mix(0x359FBF, 0x83C6DE, light);
             double mx = (r.Left + r.Right) * .5, my = (bottom + top) * .5, half = r.Height * .12;
             if (p.TrueForAll(v => v.X <= mx - half) || p.TrueForAll(v => v.X >= mx + half) ||
                 p.TrueForAll(v => v.Y <= my - half) || p.TrueForAll(v => v.Y >= my + half))

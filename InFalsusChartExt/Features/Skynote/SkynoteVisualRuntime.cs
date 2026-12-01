@@ -37,6 +37,7 @@ namespace InFalsusChartExt
         internal static void Tick(Il2Cppifapp.Game.Scenes.Game.Track track)
         {
             SkynotePlan plan = SkynoteRuntime.CurrentPlan;
+            SkynoteHitEffectRuntime.Tick(plan, track);
             if (plan != null && !SkynoteRuntime.IsVisualCurrent(plan))
             {
                 foreach (var item in Assigned.Values) item.Object.SetActive(false);
@@ -79,18 +80,7 @@ namespace InFalsusChartExt
                         }
                         visual.Seen = serial;
                         Transform transform = visual.Object.transform;
-                        float x = frame.RestPosition.x + ((float)note.Center - 0.5f) * frame.TrackWidth;
-                        float y = float.IsNaN(note.VisualY) ? frame.RestPosition.y : frame.VisualYToWorld(note.VisualY);
-                        ChartExtState.TimingGroupAngles.TryGetValue(note.TimingGroup, out var angle);
-                        // Complete existing 3D Flick approach-offset rotation, scoped to this Skynote.
-                        Vector3 offset = new Vector3(0, 0, (float)frame.Distance(lead));
-                        float ax = (angle?.AngleX ?? 0) / 10f * Mathf.Deg2Rad;
-                        float ay = (angle?.AngleY ?? 0) / 10f * Mathf.Deg2Rad;
-                        if (ax != 0) offset = new Vector3(offset.x, offset.y * Mathf.Cos(ax) + offset.z * Mathf.Sin(ax),
-                            -offset.y * Mathf.Sin(ax) + offset.z * Mathf.Cos(ax));
-                        if (ay != 0) offset = new Vector3(offset.x * Mathf.Cos(ay) - offset.z * Mathf.Sin(ay), offset.y,
-                            offset.x * Mathf.Sin(ay) + offset.z * Mathf.Cos(ay));
-                        transform.localPosition = new Vector3(x, y, frame.RestPosition.z) + offset;
+                        transform.localPosition = SkynoteVisualPose.LocalPosition(note, frame);
                         visual.Skin.Update((float)note.Width, frame.Alpha(lead, note.NoClip));
                         visual.Object.SetActive(true);
                         if (!float.IsNaN(note.VisualY) && !VisualSpawnTiming.IsBoundsVisible(visual.Skin.Bounds))

@@ -258,8 +258,11 @@ namespace InFalsusChartExt
                         Marshal.WriteByte(note + NativeLayoutCatalog.Note.Consumed, 1);
                         binding.Done = true;
                         if (grade == 6)
+                        {
                             SkynoteNativeBridge.PlayHit(Marshal.ReadInt32(
                                 note + NativeLayoutCatalog.Note.LaneFirst));
+                            SkynoteHitEffectRuntime.TrySpawn(plan, binding.Note, track, now);
+                        }
                         Active.RemoveAt(i);
                     }
                     finally { GC.KeepAlive(memory); }

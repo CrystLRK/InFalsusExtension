@@ -105,6 +105,7 @@ namespace InFalsusChartExt
             Run("visual-notes", VisualNoteRuntime.ResetForChartSwitch);
             Run("skynote-judge", SkynoteRuntime.ResetForChartSwitch);
             Run("skynote-visual", SkynoteVisualRuntime.ResetForChartSwitch);
+            Run("skynote-hit-effect", SkynoteHitEffectRuntime.ResetForChartSwitch);
             Run("flick-3d-visual", Flick3DVisualRuntime.ResetForChartSwitch);
             Run("normal-sky-edge", NormalSkyInternalEdgeRuntime.ResetForChartSwitch);
             Run("sky-color", SkyColorRuntime.ResetForChartSwitch);

@@ -1,8 +1,40 @@
 # SkynoteFlickSkin.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteFlickSkin.cs`
-> SHA256：`F3C7442DB362EEC2FF0D9CE866E3033F8138A1F8B69F6C82000397379D184488`
-> 代码行数：164
+> SHA256：`0857A188914B965936E25C0D206A3F64E4AAB73332E19EB3520B98248E0440D1`
+> 代码行数：167
+
+## 现行职责（2026-12-01）
+
+F03：自有Skynote高度90%与精确原参考三角边长。
+
+## 入口、数据流、所有权及生命周期
+
+MeshKey保存未缩高原Flick上下界的double差作为ReferenceHeight，不用90%后float边界反推，避免浮点舍入使边长微变。原宽度端点/XYZ中心/朝向/材质alpha不变；共享Mesh键含参考高度。
+
+## 性能、原生边界与测试映射
+
+T04当前实际模板和多宽度共享引用/中心、90%bounds、原参考pitch；只宽度变化建网格，非每帧。原Flick资源完全保持。
+
+仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
+
+## 现行职责（2026-12-01）
+
+F03：只将Skynote自有网格可见高度收为90%，原生Flick模板不改。
+
+## 入口、数据流、所有权及生命周期
+
+原生宽度端点流程不变，以原矩形中心±45%高建立MeshKey，几何传回原参考高度；完整XYZ中心归root及原朝向/材质/alpha保持。
+
+## 性能、原生边界与测试映射
+
+T04平面/3D及多宽度Transform中心、固定pitch/triangle、共享Mesh引用释放；仅宽度变化建网格，无逐帧新分配。
+
+仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
 
 ## 现行职责
 

@@ -1,8 +1,24 @@
 # ChartRuntimeLifecycle.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs`
-> SHA256：`918EF4FF7CA8672E6F446AF476E68C027ED2DCC6A0C8CCBBAFB7FFCD6EAB6EC6`
-> 代码行数：148
+> SHA256：`72B81A63F1ED32FD9911A4D905AA2247EFF9EDFE2B3DE067E568725B929924A3`
+> 代码行数：149
+
+## 现行职责（2026-12-01）
+
+F04：只在既有自有清理序列登记Skynote命中光效退役。
+
+## 入口、数据流、所有权及生命周期
+
+Dispose在skynote网格清理后调用SkynoteHitEffectRuntime.ResetForChartSwitch；原OnSceneUnloaded延迟、Track非空检查、其它音频/背景/全局清理顺序保持。
+
+## 性能、原生边界与测试映射
+
+T05切谱/退出/重载自有光效释放；原生命周期策略未扩展或改写，无新原生Hook。
+
+仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
 
 ## Skynote 当前实现（2026-11-29）
 

@@ -1,8 +1,24 @@
 # SkynoteSkinGeometry.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteSkinGeometry.cs`
-> SHA256：`6C860E58EFE497CD167E9E70B60E8A7A9F303D0803DD7948C6F90473CC37B949`
+> SHA256：`D518B0FCE9CF22C030452F86C7E338EBD71A074CB1CFE829A72DAE83E5068CAE`
 > 代码行数：170
+
+## 现行职责（2026-12-01）
+
+F03：已确认中度加深配色、固定参考高度正三角铺排。
+
+## 入口、数据流、所有权及生命周期
+
+Build可接收原Flick参考高度，只用它决定pitch；实际上下界仍是缩高后的矩形并逐面裁切；外框/三角/中心配色按确认预览。其余边界/顶点预算保持。
+
+## 性能、原生边界与测试映射
+
+T04等边、跨宽度固定边长、新旧中心/宽度和90%高度、预览颜色精确对照；纯几何离线执行，Unity无新增每帧网格。
+
+仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
 
 ## 2026-11-30 本轮变更
 

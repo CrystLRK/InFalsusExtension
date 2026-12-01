@@ -30,6 +30,7 @@ namespace InFalsusChartExt
         private sealed class Visual
         {
             public GameObject GameObject;
+            public int OwnerTrackId, OwnerParentId, Generation;
             public MeshFilter Filter;
             public MeshRenderer Renderer;
             public Mesh Mesh;
@@ -68,6 +69,10 @@ namespace InFalsusChartExt
         private static bool _propertyIdsReady;
         private static bool _resourcesReady;
         private static int _generation = -1;
+        private static int _retiredGeneration = -1, _ownerTrackId, _ownerParentId;
+        private static IntPtr _ownerTrackPointer, _ownerParentPointer;
+        private static Transform _ownerParent;
+        private static ChartRuntimeFrame _ownerFrame;
         private static int _initialClockGeneration = -1;
         private static double _initialGlobalSpeed = 1.0;
         private static int _errors;
@@ -112,7 +117,12 @@ namespace InFalsusChartExt
                         SceneControlRuntime.IsTimingGroupHidden(
                             info.Entry.TimingGroup))
                         continue;
-                    if (!Assigned.TryGetValue(info.Index, out Visual visual))
+                    bool assigned = Assigned.TryGetValue(info.Index, out Visual visual);
+                    if (assigned && !Reusable(visual))
+                    {
+                        Assigned.Remove(info.Index); DestroyVisual(visual); assigned = false;
+                    }
+                    if (!assigned)
                     {
                         visual = Acquire(frame.TypedTrack);
                         if (visual == null) continue;
@@ -168,6 +178,10 @@ namespace InFalsusChartExt
                 DestroyVisual(visual);
             }
             _generation = -1;
+            _retiredGeneration = -1;
+            _ownerTrackId = _ownerParentId = 0;
+            _ownerTrackPointer = _ownerParentPointer = IntPtr.Zero;
+            _ownerParent = null; _ownerFrame = null;
             _initialClockGeneration = -1;
             _initialGlobalSpeed = 1.0;
         }
@@ -236,13 +250,28 @@ namespace InFalsusChartExt
         private static bool EnsureChart(
             Il2Cppifapp.Game.Scenes.Game.Track track)
         {
-            if (ChartExtState.LineEntries.Count == 0)
-                return false;
             int generation = ChartExtState.ChartGeneration;
-            if (_generation == generation)
-                return Lines.Count > 0;
-
-            ReleaseAll();
+            ChartRuntimeFrame runtime = ChartRuntimeContext.Current;
+            Transform parent = track.notesContainer;
+            if (parent == null) parent = track.transform;
+            int trackId = track.GetInstanceID();
+            int parentId = parent == null ? 0 : parent.GetInstanceID();
+            bool sameOwner = _ownerTrackId == trackId && _ownerTrackPointer == track.Pointer &&
+                _ownerParentId == parentId && parent != null && _ownerParent != null &&
+                _ownerParentPointer == parent.Pointer && ReferenceEquals(_ownerFrame, runtime);
+            if (_ownerTrackId != 0 && (!sameOwner || _generation != generation))
+            {
+                int previousGeneration = _generation;
+                RetireOwner();
+                _retiredGeneration = previousGeneration;
+            }
+            if (runtime == null || runtime.Generation != generation || !runtime.IsExtension ||
+                ChartExtState.LineEntries.Count == 0 || parent == null ||
+                _retiredGeneration == generation) return false;
+            if (sameOwner && _generation == generation) return Lines.Count > 0;
+            _ownerTrackId = trackId; _ownerTrackPointer = track.Pointer;
+            _ownerParentId = parentId; _ownerParentPointer = parent.Pointer;
+            _ownerParent = parent; _ownerFrame = runtime;
             Lines.Clear();
             EnsureInitialGlobalSpeed(generation);
             for (int i = 0; i < ChartExtState.LineEntries.Count; i++)
@@ -267,6 +296,33 @@ namespace InFalsusChartExt
                     $"[ChartExt] line runtime prepared: {Lines.Count} line(s)");
             }
             return Lines.Count > 0;
+        }
+
+        private static void RetireOwner()
+        {
+            foreach (Visual visual in Assigned.Values) DestroyVisual(visual);
+            Assigned.Clear();
+            while (Pool.Count != 0) DestroyVisual(Pool.Pop());
+            Lines.Clear(); Seen.Clear(); Dead.Clear();
+            _ownerTrackId = _ownerParentId = 0;
+            _ownerTrackPointer = _ownerParentPointer = IntPtr.Zero;
+            _ownerParent = null; _ownerFrame = null;
+            _generation = -1;
+        }
+
+        private static bool Reusable(Visual visual)
+        {
+            try
+            {
+                if (visual == null || visual.OwnerTrackId != _ownerTrackId ||
+                    visual.OwnerParentId != _ownerParentId || visual.Generation != _generation ||
+                    visual.GameObject == null || visual.Filter == null || visual.Renderer == null ||
+                    visual.Mesh == null || _ownerParent == null) return false;
+                Transform parent = visual.GameObject.transform.parent;
+                return parent != null && parent.Pointer == _ownerParentPointer &&
+                    parent.GetInstanceID() == _ownerParentId;
+            }
+            catch { return false; }
         }
 
         private static bool TryResolveMotion(
@@ -883,27 +939,32 @@ namespace InFalsusChartExt
         private static Visual Acquire(
             Il2Cppifapp.Game.Scenes.Game.Track track)
         {
-            Visual visual;
-            if (Pool.Count > 0)
+            Visual visual = null;
+            while (Pool.Count > 0)
             {
-                visual = Pool.Pop();
+                Visual candidate = Pool.Pop();
+                if (Reusable(candidate)) { visual = candidate; break; }
+                DestroyVisual(candidate);
             }
-            else
+            visual ??= CreateVisual(track);
+            if (visual == null) return null;
+            try
             {
-                visual = CreateVisual(track);
-                if (visual == null) return null;
+                visual.GameObject.SetActive(true);
+                visual.HasLastRgba = false;
+                return visual;
             }
-            visual.GameObject.SetActive(true);
-            visual.HasLastRgba = false;
-            return visual;
+            catch { DestroyVisual(visual); throw; }
         }
 
         private static Visual CreateVisual(
             Il2Cppifapp.Game.Scenes.Game.Track track)
         {
+            GameObject gameObject = null;
+            Mesh mesh = null;
             try
             {
-                var gameObject = new GameObject("IFCE_Line");
+                gameObject = new GameObject("IFCE_Line");
                 var filter = gameObject.AddComponent<MeshFilter>();
                 var renderer = gameObject.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = _material;
@@ -911,7 +972,7 @@ namespace InFalsusChartExt
                     UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
                 renderer.sortingOrder = 32767;
-                var mesh = new Mesh { name = "IFCE_LineRibbon" };
+                mesh = new Mesh { name = "IFCE_LineRibbon" };
                 filter.sharedMesh = mesh;
                 Transform parent = track != null
                     ? track.notesContainer
@@ -933,6 +994,9 @@ namespace InFalsusChartExt
                 return new Visual
                 {
                     GameObject = gameObject,
+                    OwnerTrackId = _ownerTrackId,
+                    OwnerParentId = _ownerParentId,
+                    Generation = _generation,
                     Filter = filter,
                     Renderer = renderer,
                     Mesh = mesh,
@@ -940,6 +1004,8 @@ namespace InFalsusChartExt
             }
             catch (Exception e)
             {
+                try { if (mesh != null) UnityEngine.Object.Destroy(mesh); } catch { }
+                try { if (gameObject != null) UnityEngine.Object.Destroy(gameObject); } catch { }
                 if (_errors++ < 10)
                     ChartExtMod.Log.Error(
                         "[ChartExt] line object create failed: " + e.Message);
@@ -950,14 +1016,17 @@ namespace InFalsusChartExt
         private static void Release(Visual visual)
         {
             if (visual == null) return;
+            if (!Reusable(visual)) { DestroyVisual(visual); return; }
             try
             {
-                if (visual.GameObject != null &&
-                    visual.GameObject.Pointer != IntPtr.Zero)
-                    visual.GameObject.SetActive(false);
+                visual.GameObject.SetActive(false);
+                Pool.Push(visual);
             }
-            catch { }
-            Pool.Push(visual);
+            catch
+            {
+                DestroyVisual(visual);
+                if (_errors++ < 20) ChartExtMod.Log.Error("[ChartExt] line release failed; owned visual retired");
+            }
         }
 
         private static void ReleaseAll()

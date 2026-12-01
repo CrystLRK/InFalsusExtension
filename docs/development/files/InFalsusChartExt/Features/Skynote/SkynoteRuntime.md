@@ -1,8 +1,24 @@
 # SkynoteRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs`
-> SHA256：`E4E2AB6F65BC7171CC89BB4342C4F04CD415D102AC34A683C932D217775BF91E`
-> 代码行数：320
+> SHA256：`BFC838F23B4E0085DD6268DB4FDA431B14FA0A23DB37F1AF654FC2774520723A`
+> 代码行数：323
+
+## 现行职责（2026-12-01）
+
+F04：当前记录事务与Tap音效保持，成功grade6提交后单向发出自有命中光效。
+
+## 入口、数据流、所有权及生命周期
+
+AfterNativeJudge只有当前record写入与原生反馈入队成功、Consumed/Done已提交后调用TrySpawn；队列失败回滚仍不发光效，Miss/noinput/提前输入不发。视觉异常由自有运行体隔离，不反向带偏计分。
+
+## 性能、原生边界与测试映射
+
+T05及既有记录池649断言/2477大谱映射回归；新增光效依赖模拟需明确，不把边界模拟当原生实机。原记录生命周期修复不变。
+
+仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
 
 ## 现行职责
 

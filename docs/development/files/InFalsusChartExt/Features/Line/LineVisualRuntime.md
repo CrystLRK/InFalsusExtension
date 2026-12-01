@@ -1,8 +1,40 @@
 # LineVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Line/LineVisualRuntime.cs`
-> SHA256：`77C70160E96EE993AC562F06E075A275E93376B51810B39C5F5B8E9F05CA1BFD`
-> 代码行数：989
+> SHA256：`8B787AFA224E3E18465B45DB6375404893EF88940B43901C199C90FCD7CF857A`
+> 代码行数：1058
+
+## 现行职责（2026-12-01）
+
+F02：line自有完整owner/实例/谱代次门禁与失效对象退役。
+
+## 入口、数据流、所有权及生命周期
+
+EnsureChart按运行帧/track/parent绑定，旧代owner变化锁旧代；Reusable身份读取失败也退役，Acquire/Release不回用坏对象；CreateVisual部分创建失败销毁本次自有GameObject/Mesh。原几何/积分/裁剪/颜色、全局延迟不变。
+
+## 性能、原生边界与测试映射
+
+T03新旧owner、地址/实例复用、destroyed对象/mesh、Release故障及部分创建退役；沿活集合检查，不增加全场扫描。离线Unity边界模拟，实机另验。
+
+仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
+
+## 现行职责（2026-12-01）
+
+F02：line自有对象池完整owner/Unity实例/父级/谱代次准入与失效退役。
+
+## 入口、数据流、所有权及生命周期
+
+EnsureChart绑定ChartRuntimeFrame和track/parent实例；owner变化退役并锁住旧代，等待新代；Acquire/Assigned核GameObject/Mesh/Renderer/Filter存活与父级，Release只有停用成功才回池。全局清理延迟、几何/积分/裁剪/颜色保持。
+
+## 性能、原生边界与测试映射
+
+T03旧owner活对象/销毁回池/Release失败/地址复用/旧代新Track/无line谱；每帧固定owner检查和现有活对象检查，不扫描全场。Unity边界仍需实机，当前仅代码完成。
+
+仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
+
+## 历史（冲突时以现行职责为准）
 
 ## 当前职责与入口（四项修复）
 
