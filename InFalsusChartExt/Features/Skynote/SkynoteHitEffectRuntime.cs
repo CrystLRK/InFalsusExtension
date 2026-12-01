@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace InFalsusChartExt
 {
-    /// <summary>Owned success events carry a frozen source-plane pose, never a future flight position.</summary>
+    /// <summary>Owned success events carry a frozen judgment-plane pose, never a note flight position.</summary>
     internal static class SkynoteHitEffectRuntime
     {
         internal const int Capacity = 256;
@@ -76,12 +76,9 @@ namespace InFalsusChartExt
                     !VisualTrackFrame.TryCapture(track, out var frame) || !Owns(plan, track, frame)) return;
                 if (double.IsFinite(_lastClock) && nowMs < _lastClock - .001)
                 { ResetForChartSwitch(); return; }
-                if (!SkynoteVisualRuntime.TryGetPresentedPose(plan, note, track, frame, nowMs, out var pose))
-                {
-                    if (!SkynoteVisualPose.TryAtHit(note, frame, track.flickRightNotePrefab, nowMs, out pose))
-                        throw new InvalidOperationException("Skynote hit pose unavailable");
-                    pose.Bind(note, track, frame, 0, nowMs);
-                }
+                if (!SkynoteVisualPose.TryAtJudgment(note, frame, track.flickRightNotePrefab, out var pose))
+                    throw new InvalidOperationException("Skynote judgment-plane pose unavailable");
+                pose.Bind(note, track, frame, 0, nowMs);
                 if (!Accepted.Add(note.NativeId)) return;
                 if (_pendingCount == Capacity)
                 { Pending[_head] = default; _head = (_head + 1) % Capacity; _pendingCount--; }

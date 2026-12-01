@@ -1,8 +1,18 @@
 # SkynoteHitGeometry.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteHitGeometry.cs`
-> SHA256：`8812FA04C89C133A187FFCACD949761DEDD151A1FB9185832C6E816454751E89`
-> 代码行数：84
+> SHA256：`677F9653C091A8B629B6DA0150BAC85CED8553B38140A0AA96EF3ED01D7E22E8`
+> 代码行数：127
+
+## 现行职责（2026-12-01 竖直判定截面与四倍柔光）
+
+亮度包络取已核原Flick左右30帧像素峰值均值（120Hz线性插值），前180ms对应实际亮芯强度，180..240ms平滑退出；白主轮廓/更大白芯side*.60/填充.65/内轮廓.95延缓原来过早变淡。柔光带.14→.56为4倍宽，8环连续近高斯alpha=.78*包络，外边界0；75顶点/195索引预设容量，121共享帧原始payload421080字节，无新增暖态对象。主三角外边与碎片运动/总240ms保持，不改全屏Bloom或原版材质。
+
+## 原生边界、所有权与验证
+
+仅自有Skynote反馈，无新原生字段/全局Hook；原判定/计分/音效/飞行和普通Flick保持。测试为本轮实际源码判定截面/早晚/组角度/复用/暂停/全121帧几何/暖态分配夹具，Unity/GPU仍需实机。修改前像backups/skynote_judgment_plane_20261201/implementation-before；具体定稿和中文流程在工作区internal-docs。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 局部柔和青蓝泛光）
 

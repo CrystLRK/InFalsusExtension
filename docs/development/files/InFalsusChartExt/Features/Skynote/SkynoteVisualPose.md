@@ -1,8 +1,18 @@
 # SkynoteVisualPose.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteVisualPose.cs`
-> SHA256：`22A1B714973BF98D4EEDAF9C2F40A1C275A8904EC08DD6F6AC61E0229941C929`
-> 代码行数：94
+> SHA256：`8D1D8D8DB591B92A63C60A18F0E89843DD073D162BDBFA1DE4FF65DABDE97F4A`
+> 代码行数：105
+
+## 现行职责（2026-12-01 竖直判定截面与四倍柔光）
+
+新增TryAtJudgment，使用谱面中心/平面或3D作者高度/固定RestPosition.z形成竖直判定截面，不读可见快照、lead、W积分或组角度位移。复用现有模板朝向/尺寸和父级合同；LocalPosition、TryWorld和旧TryAtHit的音符飞行语义保持。方法仅成功反馈调用，模板变化时才读取原有四顶点，无新增逐帧集合。
+
+## 原生边界、所有权与验证
+
+仅自有Skynote反馈，无新原生字段/全局Hook；原判定/计分/音效/飞行和普通Flick保持。测试为本轮实际源码判定截面/早晚/组角度/复用/暂停/全121帧几何/暖态分配夹具，Unity/GPU仍需实机。修改前像backups/skynote_judgment_plane_20261201/implementation-before；具体定稿和中文流程在工作区internal-docs。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 可见姿态锁定与亮度）
 

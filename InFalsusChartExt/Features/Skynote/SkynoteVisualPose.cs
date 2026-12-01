@@ -49,6 +49,17 @@ namespace InFalsusChartExt
                 float.IsFinite(height) && height > 0;
         }
 
+        // The judgment cross-section is the track-local X/Y plane, independent of flight.
+        internal static bool TryAtJudgment(SkynoteDescriptor note, VisualTrackFrame frame,
+            GameObject prefab, out SkynotePresentedPose pose)
+        {
+            if (note == null || !TryTemplate(prefab, out pose)) { pose = default; return false; }
+            float x = frame.RestPosition.x + ((float)note.Center - .5f) * frame.TrackWidth;
+            float y = float.IsNaN(note.VisualY) ? frame.RestPosition.y : frame.VisualYToWorld(note.VisualY);
+            pose.Center = new Vector3(x, y, frame.RestPosition.z);
+            return pose.IsValid;
+        }
+
         internal static bool TryAtHit(SkynoteDescriptor note, VisualTrackFrame frame, GameObject prefab,
             double hitMs, out SkynotePresentedPose pose)
         {

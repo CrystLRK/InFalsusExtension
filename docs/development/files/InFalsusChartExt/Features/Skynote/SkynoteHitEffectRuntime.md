@@ -1,8 +1,18 @@
 # SkynoteHitEffectRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteHitEffectRuntime.cs`
-> SHA256：`7AF20CD40FD04C8CD0E497D6899F539CA9CDB36B446E458FE0588F16CD0E0027`
-> 代码行数：287
+> SHA256：`1D1468368452FF0DCF21BB24CDF2DD593D4E1F1DB3540F8FD83A555EF41B209D`
+> 代码行数：284
+
+## 现行职责（2026-12-01 竖直判定截面与四倍柔光）
+
+Request成功事件改为只调用TryAtJudgment并绑定owner/代次/父级，取消可见快照优先和无快照飞行位置回退。发射不再被早晚、组角度、隐藏/皮肤复用带离竖直判定截面；原256池/队列去重、共同父级、240ms暂停/恢复/清理和单Renderer资源路径保持。无新增运行对象或每帧分配。
+
+## 原生边界、所有权与验证
+
+仅自有Skynote反馈，无新原生字段/全局Hook；原判定/计分/音效/飞行和普通Flick保持。测试为本轮实际源码判定截面/早晚/组角度/复用/暂停/全121帧几何/暖态分配夹具，Unity/GPU仍需实机。修改前像backups/skynote_judgment_plane_20261201/implementation-before；具体定稿和中文流程在工作区internal-docs。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 可见姿态锁定与亮度）
 
