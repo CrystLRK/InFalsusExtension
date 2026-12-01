@@ -83,27 +83,6 @@ flick(time_ms, center_numerator, denominator, width_numerator, direction)
 - `direction=4`：向右；
 - `direction=16`：向左。
 
-### `skynote`
-
-```text
-skynote(time_ms, center_num, denominator, width_num)
-skynote(1000, 1, 2, 1)
-
-#config enable_3d_skynote TRUE
-skynote(time_ms, center_num, denominator, width_num, y_num, y_den)
-skynote(2000, 1, 2, 1, 3, 4)
-```
-
-- 四参数形式固定在 Flick 所在的天空平面；中心为 `center_num / denominator`，宽度为 `width_num / denominator`。
-- 六参数形式指定视觉高度 `y_num / y_den`，坐标与 3D Flick 相同，`y_den` 必须大于 0；只改变显示高度，判定不要求鼠标纵向对准。
-- 平面与 3D 形式均以可见贴图的中心定位；改变宽度不会改变中心锚点，也不会拉伸内部三角形的边长。
-- 分母和宽度必须大于 0。示例为 1000ms、中心 1/2、宽度 1/2。
-- 鼠标位于音符横向范围内时，左键按下或滚轮上／下均可判定；长按左键不会重复触发。
-- 仅接受含边界的 ±50ms，命中即为大 EXACT；过早输入忽略，晚于 50ms 仍未命中才判 Miss。同一操作允许命中多个重叠 Skynote。
-- 每个 Skynote 只计一个 Tap 的物量和最终判定，宽度不增加物量。
-- 支持 timinggroup 变速、隐藏及 `noinput` / `noclip`；平面与 3D 形式均保留组内 `anglex` / `angley` 的接近轨迹。
-- 自动地面保持手动；完整 Auto / Engine 可自动判定，并沿用辅助游玩的成绩保护。
-- 四参数形式不需要开关；六参数形式需在文件开头写 `#config enable_3d_skynote TRUE`。判定音效采用 Tap 音效。
 
 ### `skyarea`
 
@@ -581,3 +560,18 @@ audiooffset(-500)
 
 - 与正常 Skyarea 相反。
 - 游标在 BombArea 范围内时，每个判定点会出现 BREAK，反之出现大 EXACT。
+
+## 12. `skynote`
+
+```text
+skynote(time_ms, center_num, denominator, width_num)
+```
+
+- 本体固定在 Flick 所在的天空平面；中心为 `center_num / denominator`，宽度为 `width_num / denominator`。
+- 判定音效与 Tap 相同。
+
+判定规则：
+
+- 鼠标位于音符横向范围内时，左键按下或滚轮上／下均可判定；长按左键不会重复触发。
+- 仅接受含边界的 ±100ms，命中即为大 EXACT；过早输入忽略，晚于 100ms 仍未命中才判 Miss。同一操作允许命中多个重叠 Skynote。
+- Skynote 的具体判定数量在最终结算中归属于 Tap 一栏。

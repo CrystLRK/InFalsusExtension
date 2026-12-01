@@ -209,15 +209,17 @@ namespace InFalsusChartExt
                         int cleanRuntimeGroupAliases =
                             ingress.SkyBlocks?.ApplyRuntimeGroups(
                                 chart.Notes) ?? 0;
-                        bool changed = cleanRuntimeGroupAliases > 0;
+                        int cleanHoldGroups = applySkyBlocks
+                            ? OwnedHoldRuntimeGroups.Apply(chart.Notes) : 0;
+                        bool changed = cleanRuntimeGroupAliases > 0 || cleanHoldGroups > 0;
                         ChartRuntimeContext.Begin(ingress);
                         if (changed)
                         {
                             ReplaceEncodedSpan(ref span, key, chart);
                             LogOnce(
                                 source, key, length, Head(data),
-                                "clean+skyblocks" +
-                                $" rg={cleanRuntimeGroupAliases}", null);
+                                "clean+runtime-groups" +
+                                $" sky={cleanRuntimeGroupAliases},hold={cleanHoldGroups}", null);
                         }
                         else
                         {
@@ -828,6 +830,7 @@ namespace InFalsusChartExt
                     return;
                 }
                 NormalizeGlobalNegativeBpm(chart);
+                OwnedHoldRuntimeGroups.Apply(chart.Notes);
                 double initialVisualSpeed = IndependentVisualClock.ReadInitialGlobalSpeed(chart.Events);
                 double initialLineSpeed = ChartExtState.LineEntries.Count == 0
                     ? 1.0 : initialVisualSpeed;

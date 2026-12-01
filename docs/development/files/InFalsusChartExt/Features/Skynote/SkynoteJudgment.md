@@ -1,8 +1,15 @@
 # SkynoteJudgment.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteJudgment.cs`
-> SHA256：`EA1C68FADF8A20EE9505526D8808EE6E45D9E059BE570846D58ED3977940AFB8`
-> 代码行数：29
+> SHA256：`FFE59200F7755337673DDDCDED0F075FA077A1E658BB310482754657EE054457`
+> 代码行数：31
+
+## 2026-12-01 当前三项统一修订
+
+WindowMs统一为100.0，Candidate含边界±100均6，早于-100返回0，晚于+100返回1；Step保持早输入忽略、必须有效动作才能命中、终态不重复，Covers不变。Runtime共同引用提前Active门槛，Auto仍采delta0。纯函数不分配，不改Flick/长条判定；验证±100/±100.001、非有限值、早输入后命中、无输入Miss。
+
+以下旧窗口/旧入口细节仅作历史，当前以本节为准。
+
 
 ## 当前职责与数据流
 

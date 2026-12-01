@@ -1,8 +1,15 @@
 # TrackFadeShaderPolicy.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/TrackFadeShaderPolicy.cs`
-> SHA256：`C38AC02C2F774CDAE424DBDF71564C7BF6536C9421B4359499F9CC508D240D15`
-> 代码行数：116
+> SHA256：`EBA0FAF47BE15339E6919F2AAAB82A1D425C79A44364AA97E0F1844E33C5487E`
+> 代码行数：155
+
+## 2026-12-01 当前三项统一修订
+
+TryAdmit新增只读AdmissionView；仅对3个已核Shader的未声明残留名且当前LocalKeyword.isValid=false时，从判断数组剔除；同名有效/未知关键词保持并交旧Supports严格检查。Getter数组、源与克隆material实际关键词不写；资产SHA/API/原生hash和真实已编译pass/stage合同保持。方法IsVerifiedResidual只描述已核残留集合，不能扩展未知程序。首次准入线性遍历，需剔除时才创建List，无帧扫描。8现场组合及有效/未知反例，实际GPU待验。
+
+以下旧窗口/旧入口细节仅作历史，当前以本节为准。
+
 
 ## 当前职责与入口（四项修复）
 

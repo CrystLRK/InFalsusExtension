@@ -90,8 +90,9 @@ namespace InFalsusChartExt
                 CaptureGlobalSpeedEvents(chart.Events);
                 var ingress = _ingress.NativeOnly(key, source, chart.Notes, chart.Events, nativeT2, true);
                 int aliases = new OwnedSkyBlockBuilder(_state).ApplyRuntimeGroups(chart.Notes);
+                int holdGroups = OwnedHoldRuntimeGroups.Apply(chart.Notes);
                 return new CustomCompiledChart(_state, ingress,
-                    aliases > 0 ? Icp1Codec.Encode(chart, key) : data, new List<long>());
+                    aliases > 0 || holdGroups > 0 ? Icp1Codec.Encode(chart, key) : data, new List<long>());
             }
             _state.LastChartIsExtension = true;
                 // 兼容两种 noinput 表示：
@@ -689,6 +690,7 @@ namespace InFalsusChartExt
                     return new CustomCompiledChart(_state, fallbackIngress, data, new List<long>());
                 }
                 NormalizeGlobalNegativeBpm(chart);
+                OwnedHoldRuntimeGroups.Apply(chart.Notes);
 
             return new CustomCompiledChart(_state, transformedIngress,
                 Icp1Codec.Encode(chart, key), negativeSkyIds);

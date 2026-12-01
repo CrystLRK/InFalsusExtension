@@ -196,7 +196,7 @@ namespace InFalsusChartExt
                 if (!SkynoteNativeBridge.EnsurePresentationQueue(judge)) return;
                 var track = Il2Cppifapp.Game.Scenes.Game.Track._a;
                 if (track == null) return;
-                while (_cursor < Due.Count && Due[_cursor].Note.TimeMs - 50.0 <= now)
+                while (_cursor < Due.Count && Due[_cursor].Note.TimeMs - SkynoteJudgment.WindowMs <= now)
                     Active.Add(Due[_cursor++]);
                 for (int i = Active.Count - 1; i >= 0; i--)
                 {

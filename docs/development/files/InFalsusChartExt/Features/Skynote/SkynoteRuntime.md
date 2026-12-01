@@ -1,8 +1,15 @@
 # SkynoteRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs`
-> SHA256：`FAC14B628A2013E1752093BCE6CF505F364DF12ED0FAD640643A6C0734FE65FD`
+> SHA256：`6F4D0A590651D9097370EE0C8C612F1DD08B533912CE846F9E0D673F4CA489C4`
 > 代码行数：325
+
+## 2026-12-01 当前三项统一修订
+
+AfterNativeJudge的Due提前入Active改为SkynoteJudgment.WindowMs，和Candidate共享100ms门槛。输入/焦点/暂停/Auto成绩保护、当前池ResolveCurrentRecord、反馈事务/失败回滚、真实lane音效及特效保持。仍按游标与Active清理，无全谱每帧扫描；平面/3D同一路径。
+
+以下旧窗口/旧入口细节仅作历史，当前以本节为准。
+
 
 ## 现行职责（2026-12-01 直接材质Shader引用）
 

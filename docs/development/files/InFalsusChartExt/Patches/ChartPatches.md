@@ -1,8 +1,15 @@
 # ChartPatches.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/ChartPatches.cs`
-> SHA256：`ED7C9611A4E2286BF05429D77F51FF1178E5CB2333649E41AF753B9229213A4C`
-> 代码行数：1465
+> SHA256：`A35967FEDC16DFE8C9A3B33F401C01C3565426ED75764E3837788236A7E8A660`
+> 代码行数：1468
+
+## 2026-12-01 当前三项统一修订
+
+清谱入口仅IsCustomChartKey且新自有frame时，在Sky别名后调用OwnedHoldRuntimeGroups并将变化计入ReplaceEncodedSpan条件；原版clean旁路。真实扩展最终输出在Encode前执行相同独立函数。原生编译器/音效/判定记录写入器不改，无新增Harmony目标。
+
+以下旧窗口/旧入口细节仅作历史，当前以本节为准。
+
 
 ## 当前职责与入口（四项修复）
 

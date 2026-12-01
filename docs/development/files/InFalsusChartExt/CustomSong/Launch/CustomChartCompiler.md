@@ -1,8 +1,15 @@
 # CustomChartCompiler.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs`
-> SHA256：`8DB35F82975E6CABBEDA9B975C23A2767C59567096E519DDD6A22905989E859F`
-> 代码行数：957
+> SHA256：`5C02D996DCF4C96A1DBEBA32CC2C989026EB253408BED8B2A0F1F9DD1F33F299`
+> 代码行数：959
+
+## 2026-12-01 当前三项统一修订
+
+NativeOnly完成Sky运行别名后、真实扩展输出在最终Encode前调用OwnedHoldRuntimeGroups.Apply。只变自有运行载荷冲突普通Hold组，强制编码条件同时包括holdGroups>0，避免仅Hold无Sky的变化漏编码。源字节/快照来源保持；原生记录/时长不写。全局fallback无真实扩展仍返回旧data，不借该分支影响普通谱。
+
+以下旧窗口/旧入口细节仅作历史，当前以本节为准。
+
 
 ## Skynote 当前实现（2026-11-29）
 

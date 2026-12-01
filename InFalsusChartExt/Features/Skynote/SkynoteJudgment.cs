@@ -2,13 +2,15 @@ using System;
 
 namespace InFalsusChartExt
 {
-    /// <summary>Skynote-only inclusive 50ms final judgment; native Flicks are unchanged.</summary>
+    /// <summary>Skynote-only inclusive 100ms final judgment; native Flicks are unchanged.</summary>
     internal static class SkynoteJudgment
     {
+        internal const double WindowMs = 100.0;
+
         internal static byte Candidate(double delta)
         {
-            if (!double.IsFinite(delta) || delta < -50.0) return 0;
-            return delta <= 50.0 ? (byte)6 : (byte)1;
+            if (!double.IsFinite(delta) || delta < -WindowMs) return 0;
+            return delta <= WindowMs ? (byte)6 : (byte)1;
         }
 
         internal static bool Step(double delta, bool action, ref byte grade, ref bool final)

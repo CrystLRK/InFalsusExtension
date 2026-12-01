@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
@@ -62,9 +63,47 @@ namespace InFalsusChartExt
             var nativeKeywords = source.shaderKeywords;
             var keywords = new string[nativeKeywords?.Length ?? 0];
             for (int i = 0; i < keywords.Length; i++) keywords[i] = nativeKeywords[i];
+            keywords = AdmissionView(shader, keywords);
             if (!Supports(shader.name, keywords, out transparentKeyword))
             { error = "Unsupported track fade shader combination: " + shader.name; return false; }
             return true;
+        }
+
+        internal static string[] AdmissionView(Shader shader, string[] keywords)
+        {
+            if (shader == null || keywords == null) return keywords;
+            List<string> admitted = null;
+            string shaderName = shader.name;
+            for (int i = 0; i < keywords.Length; i++)
+            {
+                string name = keywords[i];
+                bool residual = IsVerifiedResidual(shaderName, name) &&
+                    !new LocalKeyword(shader, name).isValid;
+                if (residual && admitted == null)
+                {
+                    admitted = new List<string>(keywords.Length);
+                    for (int j = 0; j < i; j++) admitted.Add(keywords[j]);
+                }
+                if (!residual && admitted != null) admitted.Add(name);
+            }
+            return admitted == null ? keywords : admitted.ToArray();
+        }
+
+        private static bool IsVerifiedResidual(string shader, string keyword)
+        {
+            // Only names absent from the verified current forward programs.
+            // A name that becomes a valid local keyword must never be removed.
+            return shader switch
+            {
+                "Shader Graphs/matid_edgeglow" => keyword is
+                    "_ALPHAPREMULTIPLY_ON" or "_EMISSION" or
+                    "_ENVIRONMENTREFLECTIONS_OFF" or "_NORMALMAP" or
+                    "_RECEIVE_SHADOWS_OFF" or "_SPECULARHIGHLIGHTS_OFF" or
+                    "_SURFACE_TYPE_TRANSPARENT",
+                "Shader Graphs/TrackControllableHighlight" => keyword == "_RECEIVE_SHADOWS_OFF",
+                "Universal Render Pipeline/Unlit" => keyword == "_EMISSION",
+                _ => false,
+            };
         }
 
         internal static bool Supports(string shader, string[] keywords, out bool transparentKeyword)
