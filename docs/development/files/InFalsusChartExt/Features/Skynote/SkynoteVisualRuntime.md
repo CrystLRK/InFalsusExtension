@@ -1,8 +1,28 @@
 # SkynoteVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.cs`
-> SHA256：`9017F967B0B1B3E397777F7FD40BAF24408D84D8C1123C2CB568A608E60FF267`
-> 代码行数：193
+> SHA256：`08F0DE58E7C71B90DBC143CEEEA2BC239123DDE7E28D29AAE06B8FD4395763B3`
+> 代码行数：250
+
+## 现行职责（2026-12-01 视觉退役与深色边框）
+
+沿定稿实施失效plan完整退役、Assigned/Pool存活检查、异常逐项清理与同owner失败锁存。独立检查补齐回池事务：从Assigned移除后若隐藏/入池失败，局部先Retire再上抛到自有catch，不能让已摘除实例漏出清理集合；两类日志计数到5停止递增，无计数溢出。常规视觉/光效/原版保持，无新增正常帧分配。
+
+## 测试、边界与恢复
+
+当前生产源直接链接生命周期/资源故障夹具及原视觉回归；Unity/native边界模拟，不等同实机。只处理自有Skynote资源，原版模板/共享入口/判定/计分/音效/Shader和打击光效保持。常规不新增分配或绘制，退役按已有实例逐项执行；原生资源销毁若失败须有限报告，不承诺模拟替代实际资源验证。回退backups/skynote_lifecycle_border_20261201/implementation-before及80e530f完整配套。
+
+## 历史（冲突以现行职责为准）
+
+## 现行职责（2026-12-01 视觉退役与深色边框）
+
+Tick将失效plan分支纳入自有try并以finally完整退役皮肤/池；CurrentPlan/未就绪/空谱无条件访问旧对象的缺口关闭。Assigned及Pool复用前检查自有Skin完整存活，已毁条目清理移除并可重新创建；回池前也核存活。主catch只释放实例不清owner身份或_failed锁存，下一有效owner/代次才Prepare，已提交光效先Tick不受皮肤失败阻断。Retire逐个隔离清理异常，ReleaseVisuals及Reset用finally清集合/身份，主错与清理错各最多5条英文报告，日志失败也不逃出原生回调。普通窗口扫描/位姿/显隐/记录判定保持，常规只常数存活检查，无新帧分配。
+
+## 测试、边界与恢复
+
+当前生产源直接链接生命周期/资源故障夹具及原视觉回归；Unity/native边界模拟，不等同实机。只处理自有Skynote资源，原版模板/共享入口/判定/计分/音效/Shader和打击光效保持。常规不新增分配或绘制，退役按已有实例逐项执行；原生资源销毁若失败须有限报告，不承诺模拟替代实际资源验证。回退backups/skynote_lifecycle_border_20261201/implementation-before及80e530f完整配套。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 可见姿态锁定与亮度）
 

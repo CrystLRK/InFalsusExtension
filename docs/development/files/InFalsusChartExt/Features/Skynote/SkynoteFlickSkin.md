@@ -1,8 +1,18 @@
 # SkynoteFlickSkin.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteFlickSkin.cs`
-> SHA256：`8AD803E755219C0462B72A23E0A55E1CD3410056CCFCAE24E3C084D4BE5AD4F4`
-> 代码行数：187
+> SHA256：`2AB093FC874941AA34E8CB2231ADF31FC8BD39D48FA300FE3CB7296660720722`
+> 代码行数：205
+
+## 现行职责（2026-12-01 视觉退役与深色边框）
+
+新增IsAlive只校验自有根/子对象/组件/材质存活，供Assigned与Pool复用前使用。Dispose逐步独立尝试隐藏、销毁根、释放共享网格引用和销毁自有材质，finally解除全部持有；保留首个失败并在全部清理尝试后上报，重复Dispose幂等。某原生销毁若真实失败仍报告，不宣称物理释放必然成功。构造/中心补偿/宽度计算/材质创建及TryPresentedPose保持。
+
+## 测试、边界与恢复
+
+当前生产源直接链接生命周期/资源故障夹具及原视觉回归；Unity/native边界模拟，不等同实机。只处理自有Skynote资源，原版模板/共享入口/判定/计分/音效/Shader和打击光效保持。常规不新增分配或绘制，退役按已有实例逐项执行；原生资源销毁若失败须有限报告，不承诺模拟替代实际资源验证。回退backups/skynote_lifecycle_border_20261201/implementation-before及80e530f完整配套。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 可见姿态锁定与亮度）
 

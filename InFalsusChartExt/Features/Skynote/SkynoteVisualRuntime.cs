@@ -35,26 +35,21 @@ namespace InFalsusChartExt
         private static readonly Stack<Visual> Pool = new();
         private static int _serial;
         private static int _errors;
+        private static int _cleanupErrors;
         private static bool _failed;
 
         internal static void Tick(Il2Cppifapp.Game.Scenes.Game.Track track)
         {
-            SkynotePlan plan = SkynoteRuntime.CurrentPlan;
-            if (plan != null && !SkynoteRuntime.IsVisualCurrent(plan))
-            {
-                InvalidatePresentedPoses();
-                SkynoteHitEffectRuntime.ResetForChartSwitch();
-                foreach (var item in Assigned.Values) item.Object.SetActive(false);
-                return;
-            }
-            if (plan == null || plan.Notes.Count == 0)
-            {
-                SkynoteHitEffectRuntime.ResetForChartSwitch();
-                if (_plan != null) ResetForChartSwitch();
-                return;
-            }
             try
             {
+                SkynotePlan plan = SkynoteRuntime.CurrentPlan;
+                if (plan == null || plan.Notes.Count == 0 || !SkynoteRuntime.IsVisualCurrent(plan))
+                {
+                    // Retire our complete ownership before any old object is touched again.
+                    try { SkynoteHitEffectRuntime.ResetForChartSwitch(); }
+                    finally { ResetForChartSwitch(); }
+                    return;
+                }
                 SkynoteInput.ObserveGate();
                 if (track == null || !BuildProfile.Supports(NativeCapability.VisualNotes)) { InvalidatePresentedPoses(); return; }
                 if (!VisualTrackFrame.TryCapture(track, out var frame)) { InvalidatePresentedPoses(); return; }
@@ -86,9 +81,22 @@ namespace InFalsusChartExt
                         double lead = entry.VisualTime - visualNow;
                         if (lead > frame.MaxLeadMs || Math.Abs(lead) >
                             (note.NoClip ? range : frame.MaxLeadMs)) continue;
-                        if (!Assigned.TryGetValue(note.SourceId, out var visual))
+                        Assigned.TryGetValue(note.SourceId, out var visual);
+                        if (visual != null && !IsAlive(visual))
                         {
-                            visual = Pool.Count > 0 ? Pool.Pop() : Create(frame.NotesParent ?? frame.CameraParent, track.flickRightNotePrefab);
+                            Assigned.Remove(note.SourceId);
+                            Retire(visual);
+                            visual = null;
+                        }
+                        if (visual == null)
+                        {
+                            while (Pool.Count > 0 && visual == null)
+                            {
+                                Visual candidate = Pool.Pop();
+                                if (IsAlive(candidate)) visual = candidate;
+                                else Retire(candidate);
+                            }
+                            visual ??= Create(parent, track.flickRightNotePrefab);
                             Assigned.Add(note.SourceId, visual);
                         }
                         visual.Seen = serial;
@@ -114,9 +122,17 @@ namespace InFalsusChartExt
                 {
                     Visual visual = Assigned[Dead[i]];
                     Assigned.Remove(Dead[i]);
-                    visual.Object.SetActive(false);
-                    visual.Pose = default;
-                    Pool.Push(visual);
+                    if (IsAlive(visual))
+                    {
+                        try
+                        {
+                            visual.Object.SetActive(false);
+                            visual.Pose = default;
+                            Pool.Push(visual);
+                        }
+                        catch { Retire(visual); throw; }
+                    }
+                    else Retire(visual);
                 }
                 _completedPass = serial;
             }
@@ -124,8 +140,9 @@ namespace InFalsusChartExt
             {
                 _failed = true;
                 InvalidatePresentedPoses();
-                foreach (var visual in Assigned.Values) visual.Object.SetActive(false);
-                if (_errors++ < 5) ChartExtMod.Log.Error("[ChartExt] Skynote visual disabled: " + error);
+                // Keep owner identity and its failure latch; retry only after ownership changes.
+                ReleaseVisuals();
+                Report(error, false);
             }
         }
 
@@ -136,7 +153,7 @@ namespace InFalsusChartExt
             pose = default;
             if (!ReferenceEquals(_plan, plan) || _completedPass == 0 || _failed ||
                 _generation != ChartExtState.ChartGeneration || !Assigned.TryGetValue(note.SourceId, out var visual) ||
-                visual.Seen != _completedPass || visual.Pose.Pass != _completedPass || visual.Object == null ||
+                visual.Seen != _completedPass || visual.Pose.Pass != _completedPass || !IsAlive(visual) ||
                 !visual.Object.activeSelf || !double.IsFinite(visual.Pose.Clock) || visual.Pose.Clock > nowMs + .001 ||
                 !visual.Pose.Matches(note, track, frame)) return false;
             pose = visual.Pose;
@@ -181,13 +198,53 @@ namespace InFalsusChartExt
             return new Visual { Object = skin.Object, Skin = skin };
         }
 
+        private static bool IsAlive(Visual visual) =>
+            visual != null && visual.Object != null && visual.Skin != null && visual.Skin.IsAlive;
+
+        private static void Report(Exception error, bool cleanup)
+        {
+            ref int count = ref (cleanup ? ref _cleanupErrors : ref _errors);
+            if (count >= 5) return;
+            count++;
+            try
+            {
+                ChartExtMod.Log.Error((cleanup ? "[ChartExt] Skynote visual cleanup failed: " :
+                    "[ChartExt] Skynote visual disabled: ") + error);
+            }
+            catch { /* A logging failure must not escape the native update callback. */ }
+        }
+
+        private static void Retire(Visual visual)
+        {
+            if (visual == null) return;
+            try { visual.Skin?.Dispose(); }
+            catch (Exception error) { Report(error, true); }
+            finally { visual.Object = null; visual.Skin = null; visual.Pose = default; visual.Seen = 0; }
+        }
+
+        private static void ReleaseVisuals()
+        {
+            try
+            {
+                foreach (var visual in Assigned.Values) Retire(visual);
+                foreach (var visual in Pool) Retire(visual);
+            }
+            finally
+            {
+                Assigned.Clear(); Pool.Clear(); Dead.Clear();
+                InvalidatePresentedPoses();
+            }
+        }
+
         internal static void ResetForChartSwitch()
         {
-            foreach (var visual in Assigned.Values) visual.Skin?.Dispose();
-            foreach (var visual in Pool) visual.Skin?.Dispose();
-            Assigned.Clear(); Pool.Clear(); Dead.Clear(); Groups.Clear();
-            _plan = null; _track = _parent = IntPtr.Zero; _trackId = _parentId = _completedPass = 0;
-            _generation = -1; _serial = 0; _failed = false;
+            try { ReleaseVisuals(); }
+            finally
+            {
+                Groups.Clear();
+                _plan = null; _track = _parent = IntPtr.Zero; _trackId = _parentId = _completedPass = 0;
+                _generation = -1; _serial = 0; _failed = false;
+            }
         }
     }
 }

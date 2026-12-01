@@ -1,8 +1,18 @@
 # SkynoteSkinGeometry.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteSkinGeometry.cs`
-> SHA256：`D518B0FCE9CF22C030452F86C7E338EBD71A074CB1CFE829A72DAE83E5068CAE`
+> SHA256：`9665AD50B873CC691ADC2AC4A60A280E460A375017CD0DB8939F33D9585FA614`
 > 代码行数：170
+
+## 现行职责（2026-12-01 视觉退役与深色边框）
+
+普通Frame最外圈及极窄宽度Rectangle退化色统一由1D7FA8改为125A78；厚度height乘0.055、内部高光8DCCE4、三角调色/边长/裁剪、标记/中心、全部几何/索引及alpha保持。所有宽度同一路径，不改Shader或判定特效，运行量不变。
+
+## 测试、边界与恢复
+
+当前生产源直接链接生命周期/资源故障夹具及原视觉回归；Unity/native边界模拟，不等同实机。只处理自有Skynote资源，原版模板/共享入口/判定/计分/音效/Shader和打击光效保持。常规不新增分配或绘制，退役按已有实例逐项执行；原生资源销毁若失败须有限报告，不承诺模拟替代实际资源验证。回退backups/skynote_lifecycle_border_20261201/implementation-before及80e530f完整配套。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01）
 

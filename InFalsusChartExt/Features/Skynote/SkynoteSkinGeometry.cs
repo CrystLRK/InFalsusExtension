@@ -32,8 +32,8 @@ namespace InFalsusChartExt
                 throw new ArgumentOutOfRangeException(nameof(right), "Invalid Skynote rectangle");
             var r = new Result { Height = height, Left = left, Right = right };
             double border = height * .055;
-            if (width <= border * 3) { Rectangle(r, left, right, bottom, top, z, 0x1D7FA8); return r; }
-            Frame(r, left, right, bottom, top, border, z, 0x1D7FA8);
+            if (width <= border * 3) { Rectangle(r, left, right, bottom, top, z, 0x125A78); return r; }
+            Frame(r, left, right, bottom, top, border, z, 0x125A78);
             Frame(r, left + border, right - border, bottom + border, top - border, border * .5, z, 0x8DCCE4);
             double inset = border * 1.5;
             double l = left + inset, h = right - inset, b = bottom + inset, t = top - inset;

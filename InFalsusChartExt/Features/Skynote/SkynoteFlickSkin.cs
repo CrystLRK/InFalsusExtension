@@ -176,12 +176,30 @@ namespace InFalsusChartExt
             Meshes.Remove(key); UnityEngine.Object.Destroy(held.Mesh);
         }
 
+        internal bool IsAlive => Object != null && _backing != null && _filter != null &&
+            _renderer != null && _material != null;
+
         public void Dispose()
         {
-            if (Object != null) { Object.SetActive(false); UnityEngine.Object.Destroy(Object); }
-            ReleaseMesh(_key, _held); _held = null;
-            if (_material != null) UnityEngine.Object.Destroy(_material);
-            Object = null; _filter = null; _material = null; _backing = null; _renderer = null;
+            Exception failure = null;
+            try
+            {
+                try { if (Object != null) Object.SetActive(false); }
+                catch (Exception error) { failure = error; }
+                try { if (Object != null) UnityEngine.Object.Destroy(Object); }
+                catch (Exception error) { failure ??= error; }
+                try { ReleaseMesh(_key, _held); }
+                catch (Exception error) { failure ??= error; }
+                try { if (_material != null) UnityEngine.Object.Destroy(_material); }
+                catch (Exception error) { failure ??= error; }
+            }
+            finally
+            {
+                _held = null;
+                Object = null; _filter = null; _material = null; _backing = null; _renderer = null;
+            }
+            if (failure != null)
+                throw new InvalidOperationException("Skynote owned skin cleanup failed", failure);
         }
     }
 }
