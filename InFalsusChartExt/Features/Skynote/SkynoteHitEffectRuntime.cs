@@ -22,6 +22,10 @@ namespace InFalsusChartExt
             internal Transform Plane;
             internal MeshRenderer Renderer;
             internal MeshFilter Filter;
+            internal MeshRenderer GlowRenderer;
+            internal MeshFilter GlowFilter;
+            internal MaterialPropertyBlock GlowBlock;
+            internal bool HasHalo;
             internal bool Active;
             internal double Age, LastClock;
             internal int MeshFrame = -1;
@@ -113,7 +117,8 @@ namespace InFalsusChartExt
                     if (!effect.Active) continue;
                     try
                     {
-                        if (effect.Object == null || effect.Plane == null || effect.Renderer == null || effect.Filter == null)
+                        if (effect.Object == null || effect.Plane == null || effect.Renderer == null || effect.Filter == null ||
+                            effect.HasHalo && (effect.GlowRenderer == null || effect.GlowFilter == null || effect.GlowBlock == null))
                         { Destroy(effect); continue; }
                         if (advance) effect.Age += Math.Max(0, now - effect.LastClock);
                         effect.LastClock = now;
@@ -158,7 +163,8 @@ namespace InFalsusChartExt
             }
             if (selected < 0) return;
             Effect effect = Effects[selected];
-            if (effect.Object == null || effect.Plane == null || effect.Renderer == null || effect.Filter == null)
+            if (effect.Object == null || effect.Plane == null || effect.Renderer == null || effect.Filter == null ||
+                            effect.HasHalo && (effect.GlowRenderer == null || effect.GlowFilter == null || effect.GlowBlock == null))
             { Destroy(effect); Effects[selected] = effect = Create(); }
             try
             {
@@ -181,12 +187,21 @@ namespace InFalsusChartExt
             int index = SkynoteHitGeometry.FrameIndex(effect.Age);
             if (effect.MeshFrame == index) return;
             effect.Filter.sharedMesh = Frames[index];
+            if (effect.HasHalo)
+            {
+                effect.GlowFilter.sharedMesh = SkynoteHitGlowResources.Frame(index);
+                effect.GlowBlock.Clear();
+                effect.GlowBlock.SetColor(SkynoteHitGlowResources.TintId,
+                    SkynoteHitGlowResources.Tint((float)SkynoteHitGeometry.HaloIntensity(effect.Age)));
+                effect.GlowRenderer.SetPropertyBlock(effect.GlowBlock);
+            }
             effect.MeshFrame = index;
         }
 
         private static bool EnsureResources(SkynotePlan plan, Il2Cppifapp.Game.Scenes.Game.Track track, VisualTrackFrame frame)
         {
-            if (_material != null && Frames[Frames.Length - 1] != null) return true;
+            if (_material != null && Frames[Frames.Length - 1] != null)
+            { SkynoteHitGlowResources.Ensure(SkynoteVisualPose.Queue + 2); return true; }
             if (_resourceFailed || plan.Notes.Count == 0) return false;
             if (!SkynoteVisualPose.TryTemplate(track.flickRightNotePrefab, out _)) return false;
             _resourceFailed = true;
@@ -216,6 +231,7 @@ namespace InFalsusChartExt
                     mesh.vertices = vertices; mesh.colors = colors; mesh.uv = new Vector2[count];
                     mesh.triangles = geometry.Indices.ToArray(); mesh.RecalculateBounds();
                 }
+                SkynoteHitGlowResources.Ensure(SkynoteVisualPose.Queue + 2);
                 _resourceFailed = false;
                 return true;
             }
@@ -224,7 +240,7 @@ namespace InFalsusChartExt
 
         private static Effect Create()
         {
-            GameObject obj = null, plane = null;
+            GameObject obj = null, plane = null, glow = null;
             try
             {
                 obj = new GameObject("IFCE_SkynoteHit") { layer = SkynoteVisualPose.Layer };
@@ -235,10 +251,23 @@ namespace InFalsusChartExt
                 var renderer = plane.AddComponent<MeshRenderer>(); renderer.sharedMaterial = _material;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
-                return new Effect { Object = obj, Plane = plane.transform, Renderer = renderer, Filter = filter };
+                var effect = new Effect { Object = obj, Plane = plane.transform, Renderer = renderer, Filter = filter };
+                if (SkynoteHitGlowResources.Ready)
+                {
+                    glow = new GameObject("IFCE_SkynoteAdditiveHalo") { layer = SkynoteVisualPose.Layer };
+                    glow.transform.SetParent(plane.transform, false);
+                    effect.GlowFilter = glow.AddComponent<MeshFilter>();
+                    effect.GlowRenderer = glow.AddComponent<MeshRenderer>();
+                    effect.GlowRenderer.sharedMaterial = SkynoteHitGlowResources.SharedMaterial;
+                    effect.GlowRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    effect.GlowRenderer.receiveShadows = false;
+                    effect.GlowBlock = new MaterialPropertyBlock(); effect.HasHalo = true;
+                }
+                return effect;
             }
             catch
             {
+                if (glow != null) UnityEngine.Object.Destroy(glow);
                 if (plane != null) UnityEngine.Object.Destroy(plane);
                 if (obj != null) UnityEngine.Object.Destroy(obj);
                 throw;
@@ -250,6 +279,8 @@ namespace InFalsusChartExt
             try { if (effect.Object != null) effect.Object.SetActive(false); } catch { }
             try { if (effect.Object != null) UnityEngine.Object.Destroy(effect.Object); } catch { }
             effect.Object = null; effect.Plane = null; effect.Renderer = null; effect.Filter = null;
+            try { effect.GlowBlock?.Clear(); } catch { }
+            effect.GlowRenderer = null; effect.GlowFilter = null; effect.GlowBlock = null; effect.HasHalo = false;
             effect.Active = false; effect.MeshFrame = -1;
         }
         private static void ClearPending()
@@ -262,12 +293,13 @@ namespace InFalsusChartExt
             { if (Frames[i] != null) UnityEngine.Object.Destroy(Frames[i]); Frames[i] = null; }
             if (_material != null) UnityEngine.Object.Destroy(_material);
             _material = null;
+            SkynoteHitGlowResources.Reset();
         }
         internal static void ResetForChartSwitch()
         {
             // Ordinary charts have no owner/resources; do not clear fixed arrays every frame.
             if (_plan == null && _retiredPlan == null && _created == 0 && _pendingCount == 0 &&
-                _material == null && Frames[0] == null && !_resourceFailed) return;
+                _material == null && Frames[0] == null && !_resourceFailed && !SkynoteHitGlowResources.HasState) return;
             for (int i = 0; i < _created; i++) { Destroy(Effects[i]); Effects[i] = null; }
             DestroyResources(); ClearPending(); Accepted.Clear();
             _resourceFailed = false; _wasPaused = false; _created = 0;

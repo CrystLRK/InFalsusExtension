@@ -1,8 +1,18 @@
 # SkynoteHitGeometry.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteHitGeometry.cs`
-> SHA256：`677F9653C091A8B629B6DA0150BAC85CED8553B38140A0AA96EF3ED01D7E22E8`
-> 代码行数：127
+> SHA256：`62E5EBD2D0D3C2A28A66A38FFC8BE68129A262CF7D430E002BAD4E13AACE3573`
+> 代码行数：106
+
+## 现行职责（2026-12-01 Shader加法外圈快亮慢灭）
+
+Build完整恢复增白前非外圈27顶点/51索引（.38透明内填充/DCFAFF/小白芯.36在120ms内淡出/原碎片与衰减）；BuildHalo独立48顶点/144索引、8环/.56宽，alpha只表示径向mask，不含时间亮度。HaloIntensity只接受本次命中age，20ms smoothstep起亮、220ms smoothstep消退，0/240边界0，20ms峰1。两层共75/195、121共享帧，几何无Unity原生调用/每帧分配；原判定截面和音符皮肤不动。
+
+## 隔离与验证
+
+仅自有成功Skynote反馈，判定截面/3D作者高度/输入/计分/音效/皮肤保持；不改原版Shader资产/材质/相机。资源有限共享，Unity/GPU实机仍待用户，不以模拟代替。修改前像backups/skynote_additive_halo_20261201/implementation-before。测试映射为本轮实际源码双层/Shader合同/年龄/池/清理/1296位置回归、双构建和范围外IL。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 竖直判定截面与四倍柔光）
 

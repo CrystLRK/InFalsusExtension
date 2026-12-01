@@ -1,8 +1,18 @@
 # SkynoteHitEffectRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteHitEffectRuntime.cs`
-> SHA256：`1D1468368452FF0DCF21BB24CDF2DD593D4E1F1DB3540F8FD83A555EF41B209D`
-> 代码行数：284
+> SHA256：`E0EB82C1AF630A29F4747AB7899B124D3A122A423D5F7CAED56779EF6F14E1B0`
+> 代码行数：316
+
+## 现行职责（2026-12-01 Shader加法外圈快亮慢灭）
+
+保持已通过TryAtJudgment/owner/代次/父级/判定事务入口。Effect新增同plane局部原点的外圈MeshRenderer/Filter及独立MaterialPropertyBlock，与透明内区同龄/同池/同暂停；Present只给该对象写_BaseColor alpha=HaloIntensity(age)，不写共享材质。两层共享mesh只初始化一次，原256活动上限/2ms选帧/240ms保持；外圈资源失败记录明确限频提示但仍保留内区，不影响判定。部分Create失败销毁子树，renderer/parent失效成对退役，Reset先清对象/Block引用再清两层资源；实际GPU与批次性能仍待用户。
+
+## 隔离与验证
+
+仅自有成功Skynote反馈，判定截面/3D作者高度/输入/计分/音效/皮肤保持；不改原版Shader资产/材质/相机。资源有限共享，Unity/GPU实机仍待用户，不以模拟代替。修改前像backups/skynote_additive_halo_20261201/implementation-before。测试映射为本轮实际源码双层/Shader合同/年龄/池/清理/1296位置回归、双构建和范围外IL。
+
+## 历史（冲突以现行职责为准）
 
 ## 现行职责（2026-12-01 竖直判定截面与四倍柔光）
 

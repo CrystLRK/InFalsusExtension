@@ -464,19 +464,25 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteHitEffectRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteHitEffectRuntime.md",
-    "sha256": "1D1468368452FF0DCF21BB24CDF2DD593D4E1F1DB3540F8FD83A555EF41B209D",
-    "lines": 284
+    "sha256": "E0EB82C1AF630A29F4747AB7899B124D3A122A423D5F7CAED56779EF6F14E1B0",
+    "lines": 316
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteHitGeometry.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteHitGeometry.md",
-    "sha256": "677F9653C091A8B629B6DA0150BAC85CED8553B38140A0AA96EF3ED01D7E22E8",
-    "lines": 127
+    "sha256": "62E5EBD2D0D3C2A28A66A38FFC8BE68129A262CF7D430E002BAD4E13AACE3573",
+    "lines": 106
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynotePresentedPose.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynotePresentedPose.md",
     "sha256": "D912294111C6E5DB22DCDB3DA5B962CE335356F79D85FE33032AC3EE3E4CA9AC",
     "lines": 47
+  },
+  {
+    "source": "InFalsusChartExt/Features/Skynote/SkynoteHitGlowResources.cs",
+    "document": "files/InFalsusChartExt/Features/Skynote/SkynoteHitGlowResources.md",
+    "sha256": "D11DC6E2C6985CDD5F88E5D64B0019DE98C35F15B567B13225B58DE2483AD33A",
+    "lines": 117
   }
 ]
