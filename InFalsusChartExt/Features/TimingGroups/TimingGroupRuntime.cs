@@ -90,6 +90,15 @@ namespace InFalsusChartExt
 
             internal bool AllPositive { get; private set; } = true;
 
+            internal void AppendBreakpoints(double start, double end, List<double> output)
+            {
+                int index = FirstEventAtOrAfter(start);
+                for (; index < _times.Count && _times[index] < end; index++)
+                    if (_times[index] > start &&
+                        (output.Count == 0 || output[output.Count - 1] != _times[index]))
+                        output.Add(_times[index]);
+            }
+
             internal void Build(
                 List<(double Time, double Mult, int Order)> events,
                 bool extendFirst = false)
@@ -1507,6 +1516,15 @@ namespace InFalsusChartExt
                 result = steps[i].Bpm;
             }
             return result;
+        }
+
+        internal static void AppendVisualBreakpoints(int group, double start, double end, List<double> output)
+        {
+            EnsureCurves();
+            if (start < 0.0 && end > 0.0) output.Add(0.0);
+            if (group == 0) _globalCurve.AppendBreakpoints(start, end, output);
+            else if (GroupCurves.TryGetValue(group, out SpeedCurve curve))
+                curve.AppendBreakpoints(start, end, output);
         }
 
         private static double WGlobal(double t)

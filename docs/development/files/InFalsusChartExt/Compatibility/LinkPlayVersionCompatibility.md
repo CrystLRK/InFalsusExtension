@@ -1,8 +1,14 @@
 # LinkPlayVersionCompatibility.cs
 
+## 2026-12-02 原生兼容识别
+
+在旧加载器属性门禁前，只读检查真实GetSong所调用的程序集定位方法及其IL：AppDomain.GetAssemblies、SingleOrDefault<Assembly>、Assembly.GetName().Name与InFalsusChartExt的精确比较。验证当前Extension的数据/启动反射合同后，新结构只记录原生兼容，不安装Harmony补丁、不调用第三方查询或启动。旧Melon/Bep门禁继续走既有完整结构匹配，不按LinkPlay版本号分流。
+
+识别状态按程序集持有，重复安装及第二个程序集拒绝；卸载同时清空原生识别和旧补丁归属。反射仅装载时执行，帧内无扫描/分配。测试映射：真实0.3.19与0.3.16、旧Bep、未知定位结构/错误程序集名/多程序集、卸载重装；实际联机仍由用户验收。
+
 > 源码：`InFalsusExtension/InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs`
-> SHA256：`3B00593571CD0C6E664960917A09B973BD3ECE94932A9D32A99B6B35051D29E6`
-> 代码行数：329
+> SHA256：`018C4C6DF99FBD4EC6A98A40799299FA82F79CE5E3407374EDD43E2AB5598E58`
+> 代码行数：370
 
 ## 职责、数据流和生命周期
 

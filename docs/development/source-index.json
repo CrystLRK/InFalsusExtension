@@ -181,8 +181,8 @@
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
-    "sha256": "3B00593571CD0C6E664960917A09B973BD3ECE94932A9D32A99B6B35051D29E6",
-    "lines": 329,
+    "sha256": "018C4C6DF99FBD4EC6A98A40799299FA82F79CE5E3407374EDD43E2AB5598E58",
+    "lines": 370,
     "document": "files/InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.md"
   },
   {
@@ -434,14 +434,14 @@
   {
     "source": "InFalsusChartExt/Features/Line/LineVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Line/LineVisualRuntime.md",
-    "sha256": "8B787AFA224E3E18465B45DB6375404893EF88940B43901C199C90FCD7CF857A",
-    "lines": 1058
+    "sha256": "BC2DDDD5B5026B5C2EFA68FCC105C7269481AE18E8500E13DA38E35312F51216",
+    "lines": 974
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingGroupRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/TimingGroupRuntime.md",
-    "sha256": "86B7A6BDB091A19378A7D80B23320B691881738F39BF9622AE66B8D3AD20E3DD",
-    "lines": 1668
+    "sha256": "66DCB10A4CD6CFADBA0374DF19FEB1CA6DCF48A4E222329BB21CFA7D440736D6",
+    "lines": 1686
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/TrackFadeTargetPolicy.cs",
@@ -520,5 +520,29 @@
     "document": "files/InFalsusChartExt/Profiles/profiles/latest.json.md",
     "sha256": "6040C19E5C553AAE28092C37E8928AD68F1797E1E9772E1BD1F9769FA56DAC15",
     "lines": 923
+  },
+  {
+    "source": "InFalsusChartExt/Features/VisualNotes/ContinuousVisualPath.cs",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/ContinuousVisualPath.md",
+    "sha256": "5D623E2E93DE75E7FC85A2285DB007A866DF9518E262BE945F376DF718D08D35",
+    "lines": 86
+  },
+  {
+    "source": "InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
+    "sha256": "C5ACC51C9D55C592357FE2AF6F3136EE0FE9300C94B941F2F5118AB9765F0136",
+    "lines": 168
+  },
+  {
+    "source": "InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs",
+    "document": "files/InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.md",
+    "sha256": "9DC4CC6C1BAB10D76F66E92905E7EBC907BA3960E28A81C1DC9B92CEF59AF7BC",
+    "lines": 1445
+  },
+  {
+    "source": "InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs",
+    "document": "files/InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.md",
+    "sha256": "3A373EF4B272BEDC332D129AD116A68C14D7463191AD874DA0E95FD92C1273EB",
+    "lines": 1032
   }
 ]

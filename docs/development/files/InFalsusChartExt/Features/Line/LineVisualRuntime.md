@@ -1,8 +1,8 @@
 # LineVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Line/LineVisualRuntime.cs`
-> SHA256：`8B787AFA224E3E18465B45DB6375404893EF88940B43901C199C90FCD7CF857A`
-> 代码行数：1058
+> SHA256：`BC2DDDD5B5026B5C2EFA68FCC105C7269481AE18E8500E13DA38E35312F51216`
+> 代码行数：974
 
 ## 现行职责（2026-12-01）
 
@@ -65,3 +65,7 @@ F03自查：后台验证pending在创建纹理/材质前返回；真实创建/�
 ## 2026-11-30 四项修复实施
 
 F03自查：仅当无有效共享材质时在切谱清除失败负缓存，已就绪资源仍按原边界复用，避免一次失败永久禁用或每帧重建。
+
+## 2026-12-02 持续数学与编辑链修订
+
+line自有丝带每谱缓存完整ContinuousVisualPath，极值准入包含折返；逐行按authored u计算全部原缓动及横纵坐标，再按W映射纵深。普通消费从原始时间边界起，noclip/既有后方保留不裁，authored结束控制noinput生命周期；零时长保持平面。保留原四边截面/宽度1/100、封口、纹理、材质/染色、透明度及所有者退役流程；不借SkyArea原生网格，不写判定。网格缓冲按路径分配并复用，frame.Scale变化失效更新。测试映射：旧恒速线形/全部缓动、跨速/净零/负速/零时长、noclip/hidegroup、切谱/暂停/重试及带角度组。

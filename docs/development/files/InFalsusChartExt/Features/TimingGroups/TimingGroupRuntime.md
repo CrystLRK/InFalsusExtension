@@ -1,8 +1,8 @@
 # TimingGroupRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/TimingGroupRuntime.cs`
-> SHA256：`86B7A6BDB091A19378A7D80B23320B691881738F39BF9622AE66B8D3AD20E3DD`
-> 代码行数：1668
+> SHA256：`66DCB10A4CD6CFADBA0374DF19FEB1CA6DCF48A4E222329BB21CFA7D440736D6`
+> 代码行数：1686
 
 ## 现行职责
 
@@ -37,3 +37,7 @@ TryResolveWarpTable核非空、非负index/length与实际数组capacity，使�
 ## 2026-11-30 当前记录池、完整中心与积分空间修订
 
 自查补齐TryResolveWarpTable的实际数组容量验证：非空/非负之后还须index+length（64位计算）不超数组length，拒绝坏Memory切片；不能仅检查id<声明length。与定稿合法切片门禁一致，未扩大原生修改。
+
+## 2026-12-02 持续数学与编辑链修订
+
+新增只读AppendVisualBreakpoints及SpeedCurve内部断点枚举，供自有持续几何构建使用。保留既有WGlobal/WGroup、同刻SourceOrder和速度/BPM合成，不更改组ID、速度数据或判定记录。负时间跨0显式加断点，对当前谱曲线按事件索引二分后区间枚举；仅加载/缓存重建时使用，调用方列表自行持有。测试映射：组0/global、组BPM×track、0/负/正速度、并列同刻事件、首段规则及缓存世代。

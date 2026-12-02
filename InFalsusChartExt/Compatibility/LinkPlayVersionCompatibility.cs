@@ -16,6 +16,7 @@ namespace InFalsusChartExt
         private static readonly HashSet<Assembly> Examined = new();
         private static HarmonyLib.Harmony _harmony;
         private static MethodInfo _target;
+        private static Assembly _adapterAssembly;
         private static bool _subscribed;
         private static volatile bool _compatible;
 
@@ -44,7 +45,7 @@ namespace InFalsusChartExt
                 !Examined.Add(assembly)) return;
             try
             {
-                if (_target != null) throw new InvalidOperationException("Multiple LinkPlay assemblies");
+                if (_adapterAssembly != null) throw new InvalidOperationException("Multiple LinkPlay assemblies");
                 Type adapter = assembly.GetType(AdapterName, false);
                 MethodInfo entry = adapter?.GetMethod("GetSong", BindingFlags.NonPublic | BindingFlags.Static,
                     null, new[] { typeof(string) }, null);
@@ -54,6 +55,13 @@ namespace InFalsusChartExt
                 if (!outer.Any(i => Equals(i.Operand, "TryGetSongByBaseName")) ||
                     !outer.Any(i => Equals(i.Operand, "InFalsusChartExt.CustomSong.Lifecycle.CustomSongRuntime")))
                     throw new InvalidOperationException("Unknown LinkPlay song lookup contract");
+                ValidateContract(typeof(ChartExtMod).Assembly);
+                if (IsNativeAdapter(entry, outer))
+                {
+                    _adapterAssembly = assembly;
+                    ChartExtMod.Log.Msg("[LinkPlayCompat] Native Extension contract recognized; no version patch required.");
+                    return;
+                }
 #if MELONLOADER
                 const string attributeName = "MelonLoader.MelonInfoAttribute";
                 const string attributeSource = "System.Reflection.Assembly";
@@ -71,7 +79,6 @@ namespace InFalsusChartExt
                 if (ownAttributes.Count(a => a.AttributeType.FullName == attributeName &&
                     a.ConstructorArguments.Count > 2 && Equals(a.ConstructorArguments[2].Value, "0.5.0")) != 1)
                     throw new InvalidOperationException("Unsupported Extension compatibility version");
-                ValidateContract(typeof(ChartExtMod).Assembly);
                 MethodInfo[] predicates = outer.Where(i => i.Code == OpCodes.Ldftn)
                     .Select(i => i.Operand as MethodInfo)
                     .Where(m => m != null && m.ReturnType == typeof(bool) &&
@@ -90,6 +97,7 @@ namespace InFalsusChartExt
                 _harmony.Patch(predicate, transpiler: new HarmonyMethod(
                     typeof(LinkPlayVersionCompatibility), nameof(Transpile)));
                 _compatible = true;
+                _adapterAssembly = assembly;
                 ChartExtMod.Log.Msg("[LinkPlayCompat] Extension version comparison enabled; loader metadata unchanged.");
             }
             catch (Exception error)
@@ -110,6 +118,39 @@ namespace InFalsusChartExt
             => string.Equals(actual, expected, StringComparison.Ordinal) ||
                (_compatible && string.Equals(actual, "0.5.0", StringComparison.Ordinal) &&
                 string.Equals(expected, "0.4.0", StringComparison.Ordinal));
+
+        // Recognize the actual assembly-name lookup, never a release number.
+        // Inspect IL only: do not invoke a third-party catalog or launch method.
+        internal static bool IsNativeAdapter(MethodInfo entry, IReadOnlyList<Instruction> outer)
+        {
+            if (outer.Any(i => Equals(i.Operand, "0.4.0") ||
+                i.Operand is MethodInfo read && read.Name == "GetCustomAttributesData"))
+                return false;
+            MethodInfo[] finders = outer.Where(i => i.Code == OpCodes.Call &&
+                    i.Operand is MethodInfo method && method.IsStatic &&
+                    method.DeclaringType == entry.DeclaringType &&
+                    method.ReturnType == typeof(Assembly) && method.GetParameters().Length == 0)
+                .Select(i => (MethodInfo)i.Operand).Distinct().ToArray();
+            if (finders.Length != 1) return false;
+            List<Instruction> finder = Read(finders[0]);
+            if (!finder.Any(i => IsMember(i, typeof(AppDomain), "GetAssemblies")) ||
+                !finder.Any(i => i.Operand is MethodInfo m && m.DeclaringType == typeof(Enumerable) &&
+                    m.Name == "SingleOrDefault" && m.IsGenericMethod &&
+                    m.GetGenericArguments().SequenceEqual(new[] { typeof(Assembly) })))
+                return false;
+            MethodInfo[] predicates = finder.Where(i => i.Code == OpCodes.Ldftn)
+                .Select(i => i.Operand as MethodInfo)
+                .Where(m => m != null && m.DeclaringType?.Assembly == entry.Module.Assembly &&
+                    m.ReturnType == typeof(bool) && m.GetParameters().Length == 1 &&
+                    m.GetParameters()[0].ParameterType == typeof(Assembly)).Distinct().ToArray();
+            if (predicates.Length != 1) return false;
+            Instruction[] predicate = Read(predicates[0]).Where(i => i.Code != OpCodes.Nop).ToArray();
+            return predicate.Length == 6 && Canonical(predicate[0].Code) == "ldarg" &&
+                IsMember(predicate[1], typeof(Assembly), "GetName") &&
+                IsMember(predicate[2], typeof(AssemblyName), "get_Name") &&
+                predicate[3].Code == OpCodes.Ldstr && Equals(predicate[3].Operand, "InFalsusChartExt") &&
+                IsEquality(predicate[4]) && predicate[5].Code == OpCodes.Ret;
+        }
 
         private static IEnumerable<CodeInstruction> Transpile(
             IEnumerable<CodeInstruction> instructions, MethodBase original)
@@ -322,7 +363,7 @@ namespace InFalsusChartExt
                 try { _harmony?.UnpatchSelf(); }
                 catch (Exception error)
                 { ChartExtMod.Log.Warning("[LinkPlayCompat] Patch cleanup failed; compatibility disabled: " + error.Message); }
-                finally { _harmony = null; _target = null; Examined.Clear(); }
+                finally { _harmony = null; _target = null; _adapterAssembly = null; Examined.Clear(); }
             }
         }
     }
