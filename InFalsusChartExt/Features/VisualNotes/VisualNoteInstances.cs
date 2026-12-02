@@ -287,6 +287,9 @@ namespace InFalsusChartExt
         private MeshRenderer _frontRenderer;
         private MeshRenderer _middleRenderer;
         private MeshRenderer _backRenderer;
+        private readonly SignedHoldVisualPath _path;
+        private OwnedHoldContinuousMesh _front, _middle, _back;
+        private CopiedHoldLayout _layout;
         private static readonly int NonHeldMapProperty =
             Shader.PropertyToID("_NonHeldMap");
         private static readonly int HeldMapProperty =
@@ -296,9 +299,11 @@ namespace InFalsusChartExt
 
         internal VisualHoldNoteInstance(
             VisualNoteDescriptor descriptor,
-            in VisualTrackFrame frame)
+            in VisualTrackFrame frame,
+            SignedHoldVisualPath path)
         {
             Descriptor = descriptor;
+            _path = path ?? throw new ArgumentNullException(nameof(path));
             try
             {
                 int lane = VisualNoteObjectUtil.Lane(descriptor);
@@ -325,11 +330,19 @@ namespace InFalsusChartExt
                 if (_hold == null || _hold.Pointer == IntPtr.Zero)
                     throw new InvalidOperationException(
                         "native hold component is unavailable");
+                // Our complete copy owns preparation and updates. The cloned
+                // component must not later run its native Start/_bZ lifecycle.
+                _hold.enabled = false;
                 _frontRenderer = _hold.frontMeshRenderer;
                 _middleRenderer = _hold.middleMeshRenderer;
                 _backRenderer = _hold.backMeshRenderer;
                 ApplyHoldGuideSetting(GameObject, root, _hold);
                 PrepareNoInputAppearance();
+                int slabs = path.Directions.Length;
+                _front = new OwnedHoldContinuousMesh(_hold.meshFrontFilter, _frontRenderer, true, null, slabs);
+                _middle = new OwnedHoldContinuousMesh(_hold.meshMiddleFilter, _middleRenderer, false, null, slabs);
+                _back = new OwnedHoldContinuousMesh(_hold.meshBackFilter, _backRenderer, false, _hold.originalBackMesh, slabs);
+                _layout = new CopiedHoldLayout(_front.Length, _middle.Length, _back.Length, _hold.repeatMultiplier);
                 GameObject.SetActive(false);
             }
             catch
@@ -345,8 +358,6 @@ namespace InFalsusChartExt
                 return;
             double startLead = frame.Lead(
                 Descriptor.TimingGroup, Descriptor.StartMs);
-            double endLead = frame.Lead(
-                Descriptor.TimingGroup, Descriptor.EndMs);
             int lane = VisualNoteObjectUtil.Lane(Descriptor);
             int width = VisualNoteObjectUtil.Width(Descriptor);
             Transform root = GameObject.transform;
@@ -384,31 +395,29 @@ namespace InFalsusChartExt
                 return;
             }
 
-            float progress = VisualNoteRuntime.HoldTrimProgress(
-                Descriptor.Lifetime, Descriptor.StartMs, Descriptor.EndMs,
-                frame.NowMs, startLead, endLead);
-
-            bool noInputHold =
-                Descriptor.Lifetime == VisualNoteLifetime.NoInput;
-            double holdSpanMs = noInputHold
-                ? endLead - startLead
-                : (Descriptor.EndMs - Descriptor.StartMs);
-            // The native Hold mesh is trimmed from the head by `progress`.
-            // Use the visual span so the cut plane follows the judgement
-            // line under global/group speed changes. The independent Hold
-            // never uses the native "held" material state.
-            _hold._cZ(
-                (float)Math.Abs(
-                    frame.Scale *
-                    holdSpanMs),
-                (float)frame.DepthFactor,
-                progress,
-                false,
-                width,
-                noInputHold,
-                frame.NowMs);
+            double total = _path.Length * Math.Abs(frame.Scale);
+            if (!double.IsFinite(total) || total > float.MaxValue)
+                throw new InvalidOperationException("Owned Hold visual length is invalid");
+            double consumed = Descriptor.Lifetime == VisualNoteLifetime.NoClip ? 0 :
+                _path.ConsumedAt(frame.NowMs) * Math.Abs(frame.Scale);
+            float progress = (float)Math.Clamp(consumed / Math.Max(total, _layout.FrontLength), 0, 1);
+            _layout.SetVisual((float)total, (float)frame.DepthFactor, progress, false, width);
+            _front.Update(_layout.Front, _path, frame.Scale, false, 0, 0);
+            _middle.Update(_layout.Middle, _path, frame.Scale, false, 0, 0);
+            _back.Update(_layout.Back, _path, frame.Scale, true, _layout.Repeat, _layout.ConsumedRepeat);
             if (!GameObject.activeSelf)
                 GameObject.SetActive(true);
+        }
+
+        internal override void Dispose()
+        {
+            try { _front?.Dispose(); } finally
+            {
+                try { _middle?.Dispose(); } finally
+                {
+                    try { _back?.Dispose(); } finally { _front = _middle = _back = null; _layout = null; base.Dispose(); }
+                }
+            }
         }
 
 

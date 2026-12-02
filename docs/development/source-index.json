@@ -544,5 +544,41 @@
     "document": "files/InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.md",
     "sha256": "3A373EF4B272BEDC332D129AD116A68C14D7463191AD874DA0E95FD92C1273EB",
     "lines": 1032
+  },
+  {
+    "source": "InFalsusChartExt/Features/VisualNotes/CopiedHoldLayout.cs",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/CopiedHoldLayout.md",
+    "sha256": "839105D5925513433AFA90C95D71333A3B76448CF487015290C268B2C312982F",
+    "lines": 87
+  },
+  {
+    "source": "InFalsusChartExt/Features/VisualNotes/SignedHoldVisualPath.cs",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/SignedHoldVisualPath.md",
+    "sha256": "6B3F3758C481AA42619636187F3B2D54A3FCB2207AD767188513E6DD2BE860DD",
+    "lines": 61
+  },
+  {
+    "source": "InFalsusChartExt/Features/VisualNotes/HoldTriangleGeometry.cs",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/HoldTriangleGeometry.md",
+    "sha256": "CD277CEE61624D7735EA88DACBE5883D4B700A34E20F470CC5A968CBA6BEF8FD",
+    "lines": 115
+  },
+  {
+    "source": "InFalsusChartExt/Features/VisualNotes/OwnedHoldContinuousMesh.cs",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedHoldContinuousMesh.md",
+    "sha256": "7F2353689F509156D498540FC14DE9AAB836D277647EAD3B3B02364EA3192D92",
+    "lines": 68
+  },
+  {
+    "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.md",
+    "sha256": "B3A8554D836DE29FBAB63F235CDE457B26D97DC6CBF4E2EB6606AC1B6C66238B",
+    "lines": 577
+  },
+  {
+    "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.cs",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.md",
+    "sha256": "1D51A02CA252D1679BFB44E1EF71DA776B2B7BE92C1427E529C0062E282C84CE",
+    "lines": 518
   }
 ]
