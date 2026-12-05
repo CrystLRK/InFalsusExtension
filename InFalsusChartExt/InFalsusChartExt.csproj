@@ -130,6 +130,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\assets\Mods\InFalsusChartExt\ifce-skyarea-color.bundle" LogicalName="IFCE.SkyAreaColor.bundle" />
     <EmbeddedResource Include="..\assets\Mods\InFalsusChartExt\skynote.png" LogicalName="IFCE.Skynote.png" />
     <None Include="..\assets\Mods\InFalsusChartExt\bomb.png"
           Link="InFalsusChartExt\bomb.png"

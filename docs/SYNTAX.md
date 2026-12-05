@@ -412,9 +412,9 @@ showtext(time_ms, id, size)
 ```text
 setcolor(time_ms, skyarea_group, #RRGGBB)
 setcolor(time_ms, skyarea_group, #RRGGBBAA)
-setcolor(time_ms, skyarea_group, #RRGGBB[AA], edge_glow)
+setcolor(time_ms, skyarea_group, #RRGGBB[AA], glow)
 setcolor(time_ms, group, #RRGGBB[AA], line)
-setcolor(time_ms, group, #RRGGBB[AA], edge_glow, line)
+setcolor(time_ms, group, #RRGGBB[AA], glow, line)
 ```
 
 - 从 `time_ms` 起修改对应 authored SkyArea group 的默认配色；
@@ -422,16 +422,18 @@ setcolor(time_ms, group, #RRGGBB[AA], edge_glow, line)
   SkyArea 不会被这条语句合并；
 - 第四或第五个参数为 `line` 时，`group` 改为匹配 `line(...)` 的 groupId；
 - 六位颜色自动补 `FF` alpha；
-- 八位颜色的 alpha 作为原色 alpha 的缩放值；
+- 八位颜色的 alpha 直接覆写基础填充透明度，不再乘原色 alpha；
 - 多条语句按时间顺序生效，同一时刻以文件靠后的语句为准；
 - 原版离区变红和判定警告继续使用红色插值；
 - 共享判定线光带纹理不随该语句改色。
 
-`edge_glow`：
+`glow`：
 
 - `1/true/yes/on`：显示并使用 tint 后的边缘光纹；
-- `0/false/no/off`：隐藏边缘中心和边缘 glow 颜色；
+- `0/false/no/off`：移除边光与 Arch/Dot/Noise 表面光纹，仅保留目标色块和原几何边界/裁剪；
 - 省略时为 `1`。
+- 旧参数名 `edgeglow`/`edge_glow` 仅作为原位置参数的兼容称呼，和新 `glow` 采用同一语义；没有新增具名参数语法。
+- 语义代次 `glow-fill-alpha-v2`；Mod、编辑器和转换器需同代更新，旧生成物必须从可信源重新生成。
 
 示例：
 

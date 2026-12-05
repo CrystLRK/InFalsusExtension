@@ -72,6 +72,9 @@ namespace InFalsusChartExt
                 _material.SetColor("_EdgeGlowColor", Color.Lerp(colors.EdgeGlowColorDefault, colors.EdgeGlowColorRed, blend));
                 _material.SetColor("_FrontBackColor", Color.Lerp(colors.FrontBackDefault, colors.FrontBackRed, blend));
             }
+            if (colors != null && SkyColorRuntime.TryGetCloneStyle(colors.Pointer, out uint rgba, out bool glow))
+                SkyColorMaterials.ApplyOwned(_material, rgba, glow);
+            else SkyColorMaterials.RestoreOwned(_material);
         }
 
         private void Fill(double cut, float horizontalScale, double zPerMs)
@@ -162,6 +165,7 @@ namespace InFalsusChartExt
         {
             if (_filter != null && _filter.sharedMesh == _mesh) _filter.sharedMesh = null;
             if (_mesh != null) UnityEngine.Object.Destroy(_mesh);
+            if (!_shadow) SkyColorMaterials.RestoreOwned(_material);
             _path = null;
         }
     }

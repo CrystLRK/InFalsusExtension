@@ -1,8 +1,8 @@
 # InFalsusChartExt.csproj
 
 > 源码：`InFalsusExtension/InFalsusChartExt/InFalsusChartExt.csproj`
-> SHA256：`BE4C7A72694C0A8F2672742F2E4B06FE98E0D54292666CEF9E3FD6B5A6ED7B13`
-> 代码行数：166
+> SHA256：`8D5053B381E37B5C37F6FC4F6606FD00844610615EDF8C57D4DBB3724CB587FA`
+> 代码行数：167
 
 ## 当前职责与入口
 
@@ -11,3 +11,12 @@
 ## 所有权、边界和验证
 
 仅本轮明确自制目标使用新路径；普通对象维持原入口。数据、输入输出、状态及生命周期见上述职责。源码绑定检查、双加载器构建、原生完整复制体重定位与字体恢复专项记录在output/candidates/20261201_disk_font_availability。用户中文流程见internal-docs/测试_大曲包字体恢复与自制可用性_2026-12-01.md。无需重导，原if/base_bpm/正式谱面和成绩不改。回退dev6eaed1be及backups/disk_font_availability_20261201/before，不以离线通过替代实机验收。
+
+
+<!-- glow-v2-current-start -->
+## 本轮glow同代修订（2026-12-05）
+
+SETCOLOR使用glow-fill-alpha-v2：作者Alpha覆写基础填充；glow关闭移除边缘与Arch/Dot/Noise，仅留颜色块和原几何裁剪。旧edgeglow位置参数与新glow同义，不新增具名语法。SkyColorRuntime只对作者目标生成颜色克隆并登记实际对象样式，BombArea独立染色保留旧路径。SkyColorMaterials显式持有嵌入Bundle→Shader→目标Material；游戏资源只用UV0～2与每对象均匀参数，不使用编辑器合链UV3/4。原生_KZ仍更新+0x40缓存材质，目标绘制消费其当前参数；池换Note归属/失去目标/退役先恢复原材质，切谱恢复所有目标后释放Bundle。原连续Mesh已经拥有的Material只在目标期间切Shader，当前颜色写完再应用作者Alpha，Dispose恢复。资源构建Unity6000.3.9f1、Falsum6000.3.26f1；编译/资源检查不代表用户GPU支持或画面已验收。解析语义同代后按可信源全量重新生成，不修改原if/媒体/存档，不混用新DLL旧资源。
+
+- `InFalsusChartExt/InFalsusChartExt.csproj`：`8D5053B381E37B5C37F6FC4F6606FD00844610615EDF8C57D4DBB3724CB587FA`，167行。
+<!-- glow-v2-current-end -->
