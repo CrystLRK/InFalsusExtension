@@ -959,7 +959,8 @@ namespace InFalsusChartExt
             if (entry.BandArea != null)
             {
                 UpdateOwnedMesh(entry.BandMesh, entry.BandArea, entry, rawNowMs,
-                    visualNowMs, meshProgress, bandScale, zPerMs, bandZScale, redFactor, flags, previousRange, nextRange);
+                    visualNowMs, meshProgress, bandScale, zPerMs, bandZScale, redFactor, flags, previousRange, nextRange,
+                    signedSkyEligible: member.Mode == SkyBlockMode.Normal);
                 Vector3 zero = ReadVector3(
                     track.Pointer +
                     NativeLayoutCatalog.Track.RestPosition);
@@ -1001,7 +1002,7 @@ namespace InFalsusChartExt
         private static void UpdateOwnedMesh(OwnedSkyContinuousMesh mesh,
             Il2Cppifapp.Game.Scenes.Game.SkySafeArea area, Entry entry, double now, double visualNow,
             double progress, float width, double zPerMs, double materialScale, float red,
-            uint flags, Vector2 previous, Vector2 next)
+            uint flags, Vector2 previous, Vector2 next, bool signedSkyEligible = false)
         {
             SkyBlockMember member = entry.Member;
             ContinuousVisualPath path = _paths[member.VisualIndex];
@@ -1010,7 +1011,7 @@ namespace InFalsusChartExt
             mesh.Update(path, cut, member.StartCenter, member.StartWidth, member.EndCenter,
                 member.EndWidth, member.LeftEase, member.RightEase, width, zPerMs, visualNow,
                 anchor, materialScale, red, (flags & HeadFlag) != 0, (flags & TailFlag) != 0,
-                previous, next, area.colorDetails);
+                previous, next, area.colorDetails, signedSkyEligible);
         }
 
         private static Vector2 GetRenderRange(

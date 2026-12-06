@@ -19,12 +19,16 @@ namespace InFalsusChartExt
         private Il2CppStructArray<Vector3> _vertices;
         private Il2CppStructArray<Vector3> _normals;
         private Il2CppStructArray<Vector2> _uv0, _uv1, _uv2;
+        private Il2CppStructArray<Vector2> _endpointTimes;
         private Il2CppStructArray<int> _triangles;
         private ContinuousVisualPath _path;
         private int _segments;
         private double _cut = double.NaN, _lastWidth = double.NaN, _lastScale = double.NaN;
         private double _center, _startWidth, _endCenter, _endWidth;
         private int _leftEase, _rightEase;
+        private Vector4 _endpointWindows;
+        private bool _signed, _signedLayout, _signedUnavailable, _eligible;
+        private bool _disposed;
 
         internal OwnedSkyContinuousMesh(GameObject target, bool shadow)
         {
@@ -47,17 +51,59 @@ namespace InFalsusChartExt
             float horizontalScale, double zPerMs, double visualNow, double visualStart,
             double materialDepthScale, float red, bool head, bool tail,
             Vector2 previousRange, Vector2 nextRange,
-            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors)
+            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors,
+            bool signedSkyEligible = false)
         {
-            bool changed = !ReferenceEquals(_path, path) || _cut != authoredCut ||
+            bool pathChanged = !ReferenceEquals(_path, path);
+            bool eligible = signedSkyEligible && !_shadow;
+            bool changed = pathChanged || _cut != authoredCut ||
                 _lastWidth != horizontalScale || _lastScale != zPerMs ||
                 _center != center || _startWidth != startWidth || _endCenter != endCenter ||
                 _endWidth != endWidth || _leftEase != leftEase || _rightEase != rightEase;
+            bool modeChanged = pathChanged || _eligible != eligible;
             _path = path;
             _center = center; _startWidth = startWidth; _endCenter = endCenter; _endWidth = endWidth;
             _leftEase = leftEase; _rightEase = rightEase;
-            if (changed) Fill(authoredCut, horizontalScale, zPerMs);
-            if (_shadow) return;
+            _eligible = eligible;
+            try
+            {
+                if (modeChanged)
+                {
+                    bool signed = eligible && !_signedUnavailable &&
+                        TryGetEndpointWindows(path, out _endpointWindows);
+                    if (signed && !_signed)
+                    {
+                        SkyColorMaterials.RestoreOwned(_material);
+                        signed = SkyColorMaterials.TryBindSigned(_material);
+                        _signedUnavailable = !signed;
+                    }
+                    if (!signed && _signed)
+                        SkyColorMaterials.RestoreSigned(_material);
+                    _signed = signed;
+                }
+                if (changed || _signedLayout != _signed)
+                    Fill(authoredCut, horizontalScale, zPerMs);
+                if (!_shadow)
+                    UpdateMaterial(path, zPerMs, visualNow, visualStart, materialDepthScale,
+                        red, head, tail, previousRange, nextRange, colors);
+            }
+            catch (Exception error) when (_signed)
+            {
+                _signed = false;
+                _signedUnavailable = true;
+                SkyColorMaterials.ReportSignedFailure(error.Message);
+                SkyColorMaterials.RestoreSigned(_material);
+                Fill(authoredCut, horizontalScale, zPerMs);
+                UpdateMaterial(path, zPerMs, visualNow, visualStart, materialDepthScale,
+                    red, head, tail, previousRange, nextRange, colors);
+            }
+        }
+
+        private void UpdateMaterial(ContinuousVisualPath path, double zPerMs,
+            double visualNow, double visualStart, double materialDepthScale, float red,
+            bool head, bool tail, Vector2 previousRange, Vector2 nextRange,
+            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors)
+        {
             _material.SetVector("_MissingRange", new Vector4(previousRange.x, previousRange.y, nextRange.x, nextRange.y));
             _material.SetFloat("_VisualStart", (float)(visualStart / 1000.0 * materialDepthScale));
             _material.SetFloat("_VisualLength", (float)((path.Wind[path.Count - 1] - path.Wind[0]) * zPerMs));
@@ -72,7 +118,15 @@ namespace InFalsusChartExt
                 _material.SetColor("_EdgeGlowColor", Color.Lerp(colors.EdgeGlowColorDefault, colors.EdgeGlowColorRed, blend));
                 _material.SetColor("_FrontBackColor", Color.Lerp(colors.FrontBackDefault, colors.FrontBackRed, blend));
             }
-            if (colors != null && SkyColorRuntime.TryGetCloneStyle(colors.Pointer, out uint rgba, out bool glow))
+            uint rgba = 0;
+            bool glow = true;
+            bool styled = colors != null && SkyColorRuntime.TryGetCloneStyle(colors.Pointer, out rgba, out glow);
+            if (_signed)
+            {
+                _material.SetVector("_IFEndpointWindows", _endpointWindows);
+                SkyColorMaterials.ApplySignedStyle(_material, styled, rgba, glow);
+            }
+            else if (styled)
                 SkyColorMaterials.ApplyOwned(_material, rgba, glow);
             else SkyColorMaterials.RestoreOwned(_material);
         }
@@ -99,6 +153,8 @@ namespace InFalsusChartExt
                     _triangles[t + 3] = b + 3; _triangles[t + 4] = b + 1; _triangles[t + 5] = b + 2;
                 }
             }
+            if (_signed && (_endpointTimes == null || _endpointTimes.Length != _vertices.Length))
+                _endpointTimes = new Il2CppStructArray<Vector2>(_vertices.Length);
             for (int i = 0; i < segments; i++)
             {
                 // Spent segments become degenerate at the exact authored cut;
@@ -120,7 +176,9 @@ namespace InFalsusChartExt
                 _triangles[ti + 4] = b + (reverse ? 2 : 1);
                 _triangles[ti + 5] = b + (reverse ? 1 : 2);
             }
-            _mesh.Clear();
+            if (_signedLayout != _signed) _mesh.Clear(false);
+            else _mesh.Clear();
+            _signedLayout = _signed;
             if (segments > 0)
             {
                 _mesh.vertices = _vertices;
@@ -128,6 +186,7 @@ namespace InFalsusChartExt
                 _mesh.uv = _uv0;
                 _mesh.uv2 = _uv1;
                 _mesh.uv3 = _uv2;
+                if (_signed) _mesh.uv4 = _endpointTimes;
                 _mesh.triangles = _triangles;
                 _mesh.RecalculateBounds();
             }
@@ -143,15 +202,71 @@ namespace InFalsusChartExt
             double rightEnd = _endCenter - _center + _endWidth * 0.5;
             double left = leftStart + (leftEnd - leftStart) * Ease(_leftEase, u);
             double rightValue = rightStart + (rightEnd - rightStart) * Ease(_rightEase, u);
-            float z = (float)((_path.WindAt(time) - _path.Wind[0]) * zPerMs);
+            double wind = _path.WindAt(time);
+            float z = (float)((wind - _path.Wind[0]) * zPerMs);
             _vertices[vertex] = new Vector3((float)((right ? rightValue : left) * scale), z, 0f);
             _normals[vertex] = Vector3.back;
             // Native three UV channels: absolute left & authored progress;
             // side & signed depth; current width & total longitudinal span.
             _uv0[vertex] = new Vector2((float)(left + _center), (float)u);
             _uv1[vertex] = new Vector2(right ? 1f : 0f, z);
+            double endWind = _path.Wind[_path.Count - 1];
             _uv2[vertex] = new Vector2((float)(rightValue - left),
-                (float)((_path.Wind[_path.Count - 1] - _path.Wind[0]) * zPerMs));
+                _signed ? (float)Math.Abs((endWind - wind) * zPerMs)
+                        : (float)((endWind - _path.Wind[0]) * zPerMs));
+            if (_signed)
+                _endpointTimes[vertex] = new Vector2((float)(time - _path.StartMs),
+                    (float)(_path.EndMs - time));
+        }
+
+        internal static bool TryGetEndpointWindows(ContinuousVisualPath path, out Vector4 windows)
+        {
+            const double tolerance = 1e-9;
+            windows = default;
+            double start = path.StartMs, end = path.EndMs;
+            if (start >= end) return false;
+
+            double first = end, last = start;
+            double startWind = path.Wind[0], endWind = path.Wind[path.Count - 1];
+            bool negative = false, stationaryHead = false, stationaryTail = false;
+            int previousDirection = 0;
+            for (int i = 1; i < path.Count; i++)
+            {
+                double before = path.Wind[i - 1], after = path.Wind[i];
+                double delta = after - before;
+                double from = path.Times[i - 1], to = path.Times[i];
+                negative |= delta < 0;
+                int direction = Math.Abs(delta) <= tolerance ? 0 : Math.Sign(delta);
+                if (i == 1) stationaryHead = direction == 0;
+                if (i == path.Count - 1) stationaryTail = direction == 0;
+                if (i > 1 && direction != previousDirection) Protect(from);
+                previousDirection = direction;
+                ProtectCrossing(startWind, before, after, from, to);
+                if (endWind != startWind)
+                    ProtectCrossing(endWind, before, after, from, to);
+            }
+
+            if (!negative) return false;
+            windows = new Vector4(stationaryHead ? 0f : (float)((first - start) * 0.5),
+                stationaryTail ? 0f : (float)((end - last) * 0.5),
+                stationaryHead ? 1f : 0f, stationaryTail ? 1f : 0f);
+            return true;
+
+            void Protect(double time)
+            {
+                if (!(start < time && time < end)) return;
+                first = Math.Min(first, time);
+                last = Math.Max(last, time);
+            }
+
+            void ProtectCrossing(double level, double before, double after, double from, double to)
+            {
+                double left = before - level, right = after - level;
+                if (Math.Abs(left) <= tolerance) Protect(from);
+                if (Math.Abs(right) <= tolerance) Protect(to);
+                if ((left < 0 && right > 0) || (left > 0 && right < 0))
+                    Protect(from + (to - from) * (left / (left - right)));
+            }
         }
 
         private static double Ease(int ease, double u) => ease switch
@@ -163,9 +278,16 @@ namespace InFalsusChartExt
 
         public void Dispose()
         {
+            if (_disposed) return;
+            _disposed = true;
             if (_filter != null && _filter.sharedMesh == _mesh) _filter.sharedMesh = null;
             if (_mesh != null) UnityEngine.Object.Destroy(_mesh);
-            if (!_shadow) SkyColorMaterials.RestoreOwned(_material);
+            if (!_shadow)
+            {
+                if (_signed) SkyColorMaterials.RestoreSigned(_material);
+                else SkyColorMaterials.RestoreOwned(_material);
+            }
+            _endpointTimes = null;
             _path = null;
         }
     }

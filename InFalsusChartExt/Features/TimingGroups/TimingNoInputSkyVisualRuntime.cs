@@ -760,7 +760,7 @@ namespace InFalsusChartExt
             entry.BandMesh.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,
                 descriptor.EndCenter, descriptor.EndWidth, leftEase, rightEase, bandWidth, zPerMs,
                 visualNow, info.Path.Wind[0], visualScale, 0f, info.IsFirst, info.IsLast,
-                info.PreviousRange, info.NextRange, colors);
+                info.PreviousRange, info.NextRange, colors, signedSkyEligible: true);
             entry.ShadowMesh.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,
                 descriptor.EndCenter, descriptor.EndWidth, leftEase, rightEase, shadowWidth, zPerMs,
                 visualNow, info.Path.Wind[0], trackScale, 0f, info.IsFirst, info.IsLast,
