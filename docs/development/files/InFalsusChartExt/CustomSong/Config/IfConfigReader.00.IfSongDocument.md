@@ -1,8 +1,12 @@
 # IfConfigReader.00.IfSongDocument.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Config/IfConfigReader.00.IfSongDocument.cs`
-> SHA256：`24AE72438FDC234BCBF43048A5CF2C38A0859DCD8C573ACE9112841D3F052740`
-> 代码行数：30
+> SHA256：`D81133F586083957093930CC40BFC8241C0205BE5137B49212C1905D8F678F7F`
+> 代码行数：31
+
+## 1.0.0 自制谱异象片头
+
+保存四个可空且各自携带媒体解析状态的 AnomalyMedia 槽。
 
 ## 职责与拆分性质
 

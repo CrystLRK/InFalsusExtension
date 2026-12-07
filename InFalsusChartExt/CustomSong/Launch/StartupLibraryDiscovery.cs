@@ -268,7 +268,8 @@ namespace InFalsusChartExt.CustomSong.Discovery
                     song.ChartDesigners?[slot],
                     song.JacketDesigners?[slot],
                     song.JacketLargePaths?[slot],
-                    song.JacketSmallPaths?[slot]);
+                    song.JacketSmallPaths?[slot],
+                    song.AnomalyMedia?[slot]);
                 charts.Add(plan);
             }
 

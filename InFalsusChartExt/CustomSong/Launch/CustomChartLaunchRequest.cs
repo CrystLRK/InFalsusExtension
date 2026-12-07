@@ -70,6 +70,14 @@ namespace InFalsusChartExt
             }
             catch { return false; }
         }
+        internal bool TryGetAnomalyVideo(CustomLibraryGeneration generation, out string path, out string problem)
+        {
+            path = null; problem = null;
+            if (!AnomalyEnabled || IsTerminal || Blueprint.AnomalyMedia == null) return false;
+            string snapshotRoot = generation?.Number == LibraryGeneration && !generation.Retired
+                ? generation.Inputs?.Root : null;
+            return Blueprint.AnomalyMedia.TryGetSnapshotVideo(snapshotRoot, out path, out problem);
+        }
         internal void Confirm()
         {
             if (Phase!=CustomChartLaunchPhase.Instantiated || !SourceIsCurrent()) throw new InvalidOperationException("Custom confirmation source stale");

@@ -1,8 +1,8 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`8A5F170456F6EEC72CEAF3564FAC61A4F77BCD8FE358B7FBE8B9107E23E8B26E`
-> 代码行数：309
+> SHA256：`7B6781C282BEDC2BE4C2059B83721E5670F497FF68CDD3A18AD32FEB17D2AF09`
+> 代码行数：389
 
 ## 1.0.0 自制谱异象
 
@@ -19,3 +19,7 @@
 ## 1.0.0 自制加载谱师
 
 使用已有 Tick 观察自制加载层的原生阶段。启动消费失败按实际 request ID 释放谱师副本，卸载时清理。
+
+## 1.0.0 自制谱异象片头
+
+只在支持的自制首玩和结算续接挂一个独立视频。原结果分支和音效在结束、跳过或失败后一次执行，取消或所有者变化仅回收，即时重开沿已安装模式跳过片头。

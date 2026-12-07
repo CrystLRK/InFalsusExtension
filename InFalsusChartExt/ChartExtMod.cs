@@ -175,6 +175,7 @@ namespace InFalsusChartExt
             DisplayModeRuntime.DrawWarning();
             StartupLoadingScreen.OnGUI();
             AutoplaySettingsOverlay.OnGUI();
+            CustomSongLaunchRoutes.DrawAnomaly();
         }
 
         internal static void OnSceneLoaded(
@@ -212,6 +213,7 @@ namespace InFalsusChartExt
 
         internal static void OnApplicationQuit()
         {
+            CustomSongLaunchRoutes.CancelAnomaly();
             StaticPortraitRuntime.Dispose();
             OwnedLoadingChartCredit.Clear();
             CustomSongAudioController.PrepareForShutdown();

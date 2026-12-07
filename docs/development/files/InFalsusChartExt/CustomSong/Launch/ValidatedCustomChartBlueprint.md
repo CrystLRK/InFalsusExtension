@@ -1,8 +1,12 @@
 # ValidatedCustomChartBlueprint.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/ValidatedCustomChartBlueprint.cs`
-> SHA256：`CFE82B01657777F2EDD1D49A20996E7EEDE76A41EF83BD6AAF3A6EBC4D234BE4`
-> 代码行数：26
+> SHA256：`98B957A1FC739035CCD44DEC7392C35621B5805755761C064361B0F4FE815D6A`
+> 代码行数：29
+
+## 1.0.0 自制谱异象片头
+
+将启动验证时每槽媒体随已有源谱/配置摘要绑定至镜像蓝图，并计入额外引用内存。
 
 ## 1.0.0 SCN mode 6
 

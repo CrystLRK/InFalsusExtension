@@ -1,8 +1,12 @@
 # CustomChartLaunchRequest.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs`
-> SHA256：`E60296ACC332AD2EFA7B1F6C40C8A84C6573730CCEB10FDFA6FA777FBE672BDC`
-> 代码行数：125
+> SHA256：`0F9C139D41D736C47CEE470124D0DDF018B32EBA81F850D0E0110CB630810074`
+> 代码行数：133
+
+## 1.0.0 自制谱异象片头
+
+可选异象媒体必须属于本次蓝图及本次有效镜像谱代，开关关闭或缓存回落不打开视频。判定 SCREEN 模式保持与媒体结果独立。
 
 ## 1.0.0 自制谱异象
 

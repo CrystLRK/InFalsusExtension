@@ -1,8 +1,12 @@
 # IfConfigReader.02.IfConfigReader.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Config/IfConfigReader.02.IfConfigReader.cs`
-> SHA256：`2299BD2E75E3E50742AABB9BF0B02A1D58D109EE0E06ABDF4E27159FE2D55C3D`
-> 代码行数：1187
+> SHA256：`A67D3A0FF1024718BD8CDEEFEA2649146F48D665643154AC7F92070B2866FFB6`
+> 代码行数：1188
+
+## 1.0.0 自制谱异象片头
+
+一般读者共用可选的 anomaly MP4/四槽解析，文件错误保持原谱有效。
 
 ## 职责与拆分性质
 

@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`C8B6C907A86874F174009CA947743C8290DD6A205D35023E53C40199E5F56DD9`
-> 代码行数：445
+> SHA256：`2D7F16DAA23A8651A3A6DA230B53C3E11FCBABCD175F63EB8C60AEA45B4A0358`
+> 代码行数：447
 
 ## 1.0.0 自制加载谱师
 
@@ -47,3 +47,7 @@ Melon OnLateUpdate 与 BepInEx runtime LateUpdate 调用同一个 ChartExtMod.La
 ## 1.0.0 本机静态人物立绘
 
 在 BuildProfile 初始化后安装本机静态人物立绘场景事件。退出与卸载解绑，并释放该场景实例所拥有的纹理和材质。入口与自制谱曲库无耦合。
+
+## 1.0.0 自制谱异象片头
+
+将自有异象片头接入既有 IMGUI 和退出回收入口。无持有者时为空调用。
