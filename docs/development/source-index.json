@@ -712,5 +712,11 @@
     "document": "files/InFalsusChartExt/Bootstrap/OptionsOverlay.md",
     "sha256": "93370795CB88500C663ED103FB192F82EA14BD37A8E678A9A0DA954C5FEEE1BC",
     "lines": 206
+  },
+  {
+    "source": "InFalsusChartExt/Features/SkyArea/ArcVisualRuntime.cs",
+    "sha256": "82D7EF4DF9EF3CA751DAC35438E049D51C0121356C4379746FC749A17389D533",
+    "lines": 973,
+    "document": "files/InFalsusChartExt/Features/SkyArea/ArcVisualRuntime.md"
   }
 ]

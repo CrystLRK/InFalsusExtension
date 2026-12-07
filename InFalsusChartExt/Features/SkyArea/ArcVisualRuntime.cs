@@ -63,6 +63,7 @@ namespace InFalsusChartExt
             public double PathStart = double.NaN;
             public double PathEnd = double.NaN;
             public float ZScale = float.NaN;
+            public Vector3 FlightAxis;
             public double ShadowPathStart = double.NaN;
             public double ShadowPathEnd = double.NaN;
             public float ShadowZScale = float.NaN;
@@ -268,14 +269,17 @@ namespace InFalsusChartExt
                     out double zLength))
                 return;
             double lineScale = frame.Scale;
+            float headDepth = (float)(lineScale * rootLead);
+            bool angled = GroupPointFlight.TryGetAxis(entry.TimingGroup, out Vector3 axis);
+            Vector3 shadowAxis = new Vector3(axis.x, 0f, axis.z);
             Vector3 root = new Vector3(
                 frame.RestPosition.x,
                 homeY,
-                frame.RestPosition.z +
-                (float)(lineScale * rootLead));
+                frame.RestPosition.z + headDepth);
             float meshZScale = (float)(lineScale * zLength);
             Transform transform = visual.GameObject.transform;
-            transform.localPosition = root;
+            transform.localPosition = angled
+                ? GroupPointFlight.Apply(root, frame.RestPosition.z, headDepth, axis) : root;
             transform.localRotation = Quaternion.identity;
             transform.localScale = new Vector3(1f, 1f, meshZScale);
             Transform shadowTransform =
@@ -284,7 +288,8 @@ namespace InFalsusChartExt
                     : null;
             if (shadowTransform != null)
             {
-                shadowTransform.localPosition = root;
+                shadowTransform.localPosition = angled
+                    ? GroupPointFlight.Apply(root, frame.RestPosition.z, headDepth, shadowAxis) : root;
                 shadowTransform.localRotation =
                     Quaternion.identity;
                 shadowTransform.localScale =
@@ -297,20 +302,22 @@ namespace InFalsusChartExt
                 visual.ShadowGameObject.SetActive(true);
             if (Math.Abs(pathStart - visual.PathStart) > 1e-7 ||
                 Math.Abs(pathEnd - visual.PathEnd) > 1e-7 ||
+                !visual.FlightAxis.Equals(axis) ||
                 !float.IsFinite(visual.ZScale) ||
                 Math.Abs(meshZScale - visual.ZScale) > 1e-4f)
             {
                 FillMesh(
                     visual, entry, frame,
                     (float)pathStart, (float)pathEnd,
-                    meshZScale, false);
+                    meshZScale, false, angled ? axis : null);
                 if (visual.ShadowMesh != null)
                 {
                     FillMesh(
                         visual, entry, frame,
                         (float)pathStart, (float)pathEnd,
-                        meshZScale, true);
+                        meshZScale, true, angled ? shadowAxis : null);
                 }
+                visual.FlightAxis = axis;
             }
             Bounds visibleBounds = visual.Renderer.bounds;
             if (visual.ShadowRenderer != null)
@@ -507,7 +514,7 @@ namespace InFalsusChartExt
             float pathStart,
             float pathEnd,
             float zScale,
-            bool shadow)
+            bool shadow, Vector3? flightAxis)
         {
             var vertices = shadow
                 ? visual.ShadowVertices
@@ -554,7 +561,14 @@ namespace InFalsusChartExt
                     ? 0f
                     : (yValue - GroundY) /
                       (SkyY - GroundY) * ySpan;
-                centers[i] = new Vector3(x, y, u);
+                if (flightAxis.HasValue && u != 0f)
+                {
+                    Vector3 axis = flightAxis.Value;
+                    float depth = u * zScale;
+                    centers[i] = new Vector3(x + depth * axis.x, y + depth * axis.y, u * axis.z);
+                }
+                else
+                    centers[i] = new Vector3(x, y, u);
             }
 
             int vertex = 0;
