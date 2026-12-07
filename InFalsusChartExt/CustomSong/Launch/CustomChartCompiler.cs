@@ -125,6 +125,13 @@ namespace InFalsusChartExt
                     if (note.Type == 3 && containerMagic == ChartExtState.SceneControlMagic)
                     {
                         int mode = (int)(note.Flags & 0xFF);
+                        if (mode == ChartExtState.SceneGroupAlpha)
+                        {
+                            if (!GroupAlphaTimeline.TryReadControl(note, currentNoteOrder, out var groupAlpha))
+                                throw new InvalidDataException("invalid group alpha record at note " + currentNoteOrder);
+                            _state.SceneControls.Add(groupAlpha);
+                            continue;
+                        }
                         ChartExtState.SceneControlEntry scene =
                             new ChartExtState.SceneControlEntry
                         {

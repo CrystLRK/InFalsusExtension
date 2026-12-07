@@ -36,3 +36,7 @@ Skynote入口/计划提取、原生分区和启动冻结的完整接入。新标
 - 第891行：`private bool HasNegativeSpeed(`
 - 第936行：`private int CompareTimeAndOrder(`
 - 第943行：`private int CompareTimeAndOrder(`
+
+## 1.0.0 分组透明度
+
+Validates SCN 5 against the restored ICP1 pairs and collects it in the custom snapshot event list. A malformed record is rejected before publication.

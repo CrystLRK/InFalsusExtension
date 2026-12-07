@@ -110,14 +110,14 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.md",
-    "sha256": "5C02D996DCF4C96A1DBEBA32CC2C989026EB253408BED8B2A0F1F9DD1F33F299",
-    "lines": 959
+    "sha256": "7605EB9F8A4625B637CE9AC58573C5C430B25B1E2C977623AB9EEAA5EABF11FB",
+    "lines": 966
   },
   {
     "source": "InFalsusChartExt/Patches/ChartPatches.cs",
     "document": "files/InFalsusChartExt/Patches/ChartPatches.md",
-    "sha256": "A35967FEDC16DFE8C9A3B33F401C01C3565426ED75764E3837788236A7E8A660",
-    "lines": 1468
+    "sha256": "248026FDA3C9CEA4954E894B760E15DBF66A4B42A8D3BAB7B26F62C7DC19C033",
+    "lines": 1474
   },
   {
     "source": "InFalsusChartExt/Core/ChartModel/ChartIngress.cs",
@@ -631,8 +631,8 @@
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/GroupAlphaTimeline.cs",
-    "sha256": "BFC12F34E7FAE2E6870E9B133DC3D44A8ED1820A70ADC8C49DAE908EE4F28CD2",
-    "lines": 67,
+    "sha256": "5CE7EE4509A0C20634214D594017C1A931140C5F321290267B876883F2ADDAEC",
+    "lines": 104,
     "document": "files/InFalsusChartExt/Features/SceneControl/GroupAlphaTimeline.md"
   },
   {
@@ -664,5 +664,11 @@
     "document": "files/InFalsusChartExt/Features/SceneControl/SpecialScreenRuntime.md",
     "sha256": "7B51A0071A4C716FFB58423F58528900850F037D0D1B5297E188FF20FA113711",
     "lines": 138
+  },
+  {
+    "source": "InFalsusChartExt/Core/ChartState/ChartExtState.cs",
+    "document": "files/InFalsusChartExt/Core/ChartState/ChartExtState.md",
+    "sha256": "DF6C043DED849AEF7C6522BFB392A1AEB83BC7B1738B8F2D5202594E751D2832",
+    "lines": 904
   }
 ]

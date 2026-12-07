@@ -12,6 +12,43 @@ namespace InFalsusChartExt
     {
         private readonly Dictionary<int, List<Keyframe>> _groups = new();
 
+        internal static bool TryReadControl(Icp1Codec.Note note, int sourceOrder,
+            out ChartExtState.SceneControlEntry entry)
+        {
+            entry = null;
+            if (note.StartMs > int.MaxValue || note.EndMs != 0 ||
+                note.Group < 0 || note.Group > ChartExtState.TimingGroupIdMask ||
+                !note.TryGetScaledPair(0, out int alpha, out int alphaDenominator) ||
+                (uint)alpha > 255 || alphaDenominator != 255 ||
+                !note.TryGetScaledPair(1, out int duration, out int durationDenominator) ||
+                duration < 0 || durationDenominator != 1 ||
+                !note.TryGetScaledPair(2, out int unused2, out int unusedDenominator2) ||
+                unused2 != 0 || unusedDenominator2 != 1 ||
+                !note.TryGetScaledPair(3, out int unused3, out int unusedDenominator3) ||
+                unused3 != 0 || unusedDenominator3 != 1)
+                return false;
+            entry = new ChartExtState.SceneControlEntry
+            {
+                Mode = ChartExtState.SceneGroupAlpha,
+                TimeMs = (int)note.StartMs,
+                GroupId = (int)note.Group,
+                DurationMs = duration,
+                Value = alpha,
+                SourceOrder = sourceOrder,
+            };
+            return true;
+        }
+
+        internal static GroupAlphaTimeline FromControls(List<ChartExtState.SceneControlEntry> controls)
+        {
+            List<GroupAlphaEvent> events = null;
+            foreach (ChartExtState.SceneControlEntry control in controls)
+                if (control.Mode == ChartExtState.SceneGroupAlpha)
+                    (events ??= new List<GroupAlphaEvent>()).Add(new GroupAlphaEvent(
+                        control.TimeMs, control.GroupId, control.DurationMs, (byte)control.Value, control.SourceOrder));
+            return events == null ? null : new GroupAlphaTimeline(events);
+        }
+
         internal GroupAlphaTimeline(IEnumerable<GroupAlphaEvent> events)
         {
             foreach (GroupAlphaEvent entry in events

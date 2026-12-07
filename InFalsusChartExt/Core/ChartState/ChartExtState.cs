@@ -27,6 +27,7 @@ namespace InFalsusChartExt
         internal const int SceneTrackDisplay = 1;
         internal const int SceneHideGroup = 2;
         internal const int SceneScreen = 3;
+        internal const int SceneGroupAlpha = 5;
         internal const int SkyColorModeSkyArea = 0;
         internal const int SkyColorModeLine = 1;
 
@@ -137,6 +138,19 @@ namespace InFalsusChartExt
         }
         internal static readonly List<SceneControlEntry> SceneControls =
             new List<SceneControlEntry>();
+        private static GroupAlphaTimeline _groupAlpha;
+        private static int _groupAlphaGeneration = -1;
+
+        internal static float GroupAlphaAt(int groupId, double authoredMs)
+        {
+            if (_groupAlphaGeneration != ChartGeneration)
+            {
+                _groupAlpha = GroupAlphaTimeline.FromControls(SceneControls);
+                _groupAlphaGeneration = ChartGeneration;
+            }
+            return _groupAlpha?.Evaluate(groupId, authoredMs) ?? 1f;
+        }
+
         internal static readonly HashSet<int> HideGroupControlledTimingGroups =
             new HashSet<int>();
 
@@ -502,6 +516,8 @@ namespace InFalsusChartExt
             SceneControls.Clear();
             CopySceneControls(
                 snapshot.SceneControls, SceneControls);
+            _groupAlpha = null;
+            _groupAlphaGeneration = -1;
             HideGroupControlledTimingGroups.Clear();
             HideGroupControlledTimingGroups.UnionWith(
                 snapshot.HideGroupControlledTimingGroups);
@@ -862,6 +878,8 @@ namespace InFalsusChartExt
             HasAudioOffset = false;
             AudioOffsetMs = 0;
             SceneControls.Clear();
+            _groupAlpha = null;
+            _groupAlphaGeneration = -1;
             HideGroupControlledTimingGroups.Clear();
             SkyColorEvents.Clear();
             LineEntries.Clear();
