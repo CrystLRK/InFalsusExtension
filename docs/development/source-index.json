@@ -530,19 +530,19 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "96BCB402B2F600412296630FDFA9DB71449FA6DCD684426A5F422203D720AD36",
-    "lines": 172
+    "sha256": "524FB4EA4D8AD4201321008553F0F3102F223C3D03D079DE226557E5926A4A31",
+    "lines": 350
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.md",
-    "sha256": "9DC4CC6C1BAB10D76F66E92905E7EBC907BA3960E28A81C1DC9B92CEF59AF7BC",
-    "lines": 1445
+    "sha256": "5AD9053181A2E8DDEF214AA873454F0E259D342307D6EE26E243E6ED9C1F2A06",
+    "lines": 1446
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.md",
-    "sha256": "3A373EF4B272BEDC332D129AD116A68C14D7463191AD874DA0E95FD92C1273EB",
+    "sha256": "D422E742A79CBE4B65D079F424CC65756D160CDFCAF4C0D25C7D46AED93E8BD0",
     "lines": 1032
   },
   {
@@ -590,8 +590,8 @@
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "A97B8B1A1EB06E47C6918C897B60F7D692D278AC2BDDAF6FB151F7E46C2FB613",
-    "lines": 121
+    "sha256": "18DB376F29F13499EBF85B5A11A8D1E2625624F5B5EA0DDFE13D04D8839424D0",
+    "lines": 404
   },
   {
     "source": "assets/Mods/InFalsusChartExt/SkyAreaColor.shader",
@@ -600,9 +600,15 @@
     "lines": 323
   },
   {
+    "source": "assets/Mods/InFalsusChartExt/SkyAreaSigned.shader",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
+    "sha256": "1D887C7DE50ABD11BEB859B52375DD86D75B1259A8928E8BA6D5ACCFF4F77354",
+    "lines": 375
+  },
+  {
     "source": "assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "D6478B74C0C7FC88A2460EC11F960980F536B4040E42BEC1F9A3C7027137D4D2",
+    "sha256": "8FAEF24CE9BA1FC31223827DB853377FCCD8FCF9C1366A0D159C5B012B4D024F",
     "lines": 0
   },
   {
