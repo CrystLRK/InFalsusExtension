@@ -171,6 +171,7 @@ namespace InFalsusChartExt
                                 throw new InvalidDataException("invalid group alpha record at note " + currentNoteOrder);
                             _state.SceneControls.Add(groupAlpha);
                             continue;
+                        }
                         bool conditionalScreen = mode == AnomalyScreenMode;
                         if (conditionalScreen)
                         {
