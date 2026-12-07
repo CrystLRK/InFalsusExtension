@@ -12,6 +12,13 @@ namespace InFalsusChartExt
         Engine = 2,
     }
 
+    internal enum AutoplayRange
+    {
+        All,
+        Ground,
+        Sky,
+    }
+
     /// <summary>
     /// autoplay：把每个可判定音符自动判为最高 EXACT（大 EXACT / Shiny，记录字节 6），
     /// 覆盖原版与扩展音符；**noinput 跳过**（其记录被 park，不参与任何判定与计分），
@@ -28,7 +35,7 @@ namespace InFalsusChartExt
     {
         private static bool _enabled;
         private static AutoplayMode _mode;
-        private static bool _groundOnly;
+        private static AutoplayRange _range;
         private static int _cursor;
         private static int _continuousCursor;
         private static double _lastOutcomeNow = double.NaN;
@@ -56,10 +63,7 @@ namespace InFalsusChartExt
                 if (!_enabled)
                 {
                     _mode = AutoplayMode.Off;
-                    _groundOnly = false;
-                    AutoplayEngineInput.Enabled = false;
-                    AutoplayEngineInput.ReleaseAll();
-                    RdAutoplayRuntime.ReleaseAll();
+                    DisableInputs();
                 }
                 else if (_mode == AutoplayMode.Off)
                 {
@@ -87,10 +91,7 @@ namespace InFalsusChartExt
                 if (_mode == AutoplayMode.Off)
                 {
                     _enabled = false;
-                    _groundOnly = false;
-                    AutoplayEngineInput.Enabled = false;
-                    AutoplayEngineInput.ReleaseAll();
-                    RdAutoplayRuntime.ReleaseAll();
+                    DisableInputs();
                 }
                 else
                 {
@@ -108,31 +109,67 @@ namespace InFalsusChartExt
             }
         }
 
-        /// <summary>
-        /// When enabled together with Enabled, only ground notes (tap/hold,
-        /// types 1/2) receive automatic judgments. Flick and SkyArea remain
-        /// manual while still participating in native scoring normally.
-        /// </summary>
-        internal static bool GroundOnly
+        internal static bool GroundOnly => _range == AutoplayRange.Ground;
+        internal static bool SkyOnly => _range == AutoplayRange.Sky;
+
+        internal static bool HasPendingGroundInput =>
+            RdAutoplayRuntime.HasPendingGroundInput ||
+            AutoplayEngineInput.HasPendingGroundInput;
+
+        internal static bool TryToggleRange(AutoplayRange option)
         {
-            get => _groundOnly;
-            set
+            AutoplayRange next = _range == option ? AutoplayRange.All : option;
+            bool changesSkyOnly = SkyOnly || next == AutoplayRange.Sky;
+
+            // The native lane slot does not identify the input source. An
+            // existing hold can retire in its owner; switching may not clear it.
+            if (changesSkyOnly && HasPendingGroundInput)
+                return false;
+            if (next != AutoplayRange.All && _mode == AutoplayMode.Off)
+                Mode = AutoplayMode.Auto;
+
+            bool wasGroundOnly = GroundOnly;
+            _range = next;
+            if (changesSkyOnly)
             {
-                if (_groundOnly == value) return;
-                if (value && _mode == AutoplayMode.Off)
-                    Mode = AutoplayMode.Auto;
-                _groundOnly = value;
+                AutoplayEngineInput.DiscardGroundSchedule();
+                if (wasGroundOnly || GroundOnly)
+                    AutoplayEngineInput.CancelSkyGesture();
+                if (GroundOnly)
+                    SkyBlockFeedbackRuntime.SetAutoplaySkyHoldActive(false);
+            }
+            else
+            {
                 AutoplayEngineInput.ReleaseAll();
                 RdAutoplayRuntime.ReleaseAll();
                 ResetCursors();
-                try
-                {
-                    ChartExtMod.Log.Msg(
-                        $"[ChartExt] autoplay mode {(_groundOnly ? "GROUND_ONLY" : "ALL")}");
-                }
-                catch { }
             }
+
+            try { ChartExtMod.Log.Msg("[ChartExt] autoplay range " + _range); }
+            catch { }
+            return true;
         }
+
+        private static void DisableInputs()
+        {
+            bool wasSkyOnly = SkyOnly;
+            _range = AutoplayRange.All;
+            AutoplayEngineInput.Enabled = false;
+            if (wasSkyOnly)
+            {
+                AutoplayEngineInput.CancelSkyGesture();
+                return;
+            }
+            AutoplayEngineInput.ReleaseAll();
+            RdAutoplayRuntime.ReleaseAll();
+        }
+
+        internal static bool AllowsOutcomeType(int type) => _range switch
+        {
+            AutoplayRange.Ground => type == 1 || type == 2,
+            AutoplayRange.Sky => type == 4 || type == 5,
+            _ => true,
+        };
 
         /// <summary>每帧维护时间游标（跳过已远离的条目；时钟回退时归零自愈）。</summary>
         internal static void Tick()
@@ -296,7 +333,7 @@ namespace InFalsusChartExt
                 for (int i = 0; i < candidates.Count; i++)
                 {
                     ChartExtState.AutoplayDue due = candidates[i];
-                    bool sky = due.Type == 5 && !_groundOnly &&
+                    bool sky = due.Type == 5 && !GroundOnly &&
                         !SkyBlockJudgeRuntime.IsManagedMember(due.Id);
                     if (sky && now >= due.StartMs && now < due.EndMs)
                         skyHoldActive = true;
@@ -366,8 +403,7 @@ namespace InFalsusChartExt
         {
             if (SkyBlockJudgeRuntime.IsManagedMember(due.Id))
                 return false;
-            if (_groundOnly &&
-                due.Type != 1 && due.Type != 2)
+            if (!AllowsOutcomeType(due.Type))
                 return false;
             IntPtr basePtr = NativeNoteSlotTable.SlotBase(due.Side);
             if (basePtr == IntPtr.Zero) return false;

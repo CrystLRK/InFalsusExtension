@@ -125,6 +125,32 @@ namespace InFalsusChartExt
             RestoreCursorVisual();
         }
 
+        internal static bool HasPendingGroundInput
+        {
+            get
+            {
+                foreach (ActiveInput input in Active.Values)
+                    if (input.IsGround && input.Pressed)
+                        return true;
+                return false;
+            }
+        }
+
+        // Active holds only ground attempts. Caller checks for a completed
+        // injection before discarding entries with no ownership.
+        internal static void DiscardGroundSchedule()
+        {
+            Active.Clear();
+            _lastGroundLane = -1;
+        }
+
+        internal static void CancelSkyGesture()
+        {
+            _flickGestureActive = false;
+            _cursorIdleMs = 0.0;
+            RestoreCursorVisual();
+        }
+
         internal static void ReleaseAll()
         {
             foreach (ActiveInput input in Active.Values)
@@ -150,7 +176,9 @@ namespace InFalsusChartExt
                 return;
             try
             {
-                ReleaseExpired(nowMs);
+                bool ground = !AutoplayRuntime.SkyOnly;
+                if (ground)
+                    ReleaseExpired(nowMs);
                 List<ChartExtState.AutoplayDue> dues =
                     ChartExtState.AutoplayDues;
                 if (dues.Count == 0)
@@ -167,21 +195,24 @@ namespace InFalsusChartExt
                         UnityEngine.Time.frameCount;
                     UpdateCursor(judge, nowMs);
                 }
-                for (int i = _driveCursor; i < dues.Count; i++)
+                if (ground)
                 {
-                    ChartExtState.AutoplayDue due = dues[i];
-                    if (due.StartMs > nowMs + 150.0)
-                        break;
-                    if (!ShouldDrive(due))
-                        continue;
-                    Drive(judge, due, nowMs);
-                }
-                foreach (ActiveInput input in Active.Values)
-                {
-                    if (input.Due.StartMs >=
-                        nowMs - 5000.0)
-                        continue;
-                    Drive(judge, input.Due, nowMs);
+                    for (int i = _driveCursor; i < dues.Count; i++)
+                    {
+                        ChartExtState.AutoplayDue due = dues[i];
+                        if (due.StartMs > nowMs + 150.0)
+                            break;
+                        if (!ShouldDrive(due))
+                            continue;
+                        Drive(judge, due, nowMs);
+                    }
+                    foreach (ActiveInput input in Active.Values)
+                    {
+                        if (input.Due.StartMs >=
+                            nowMs - 5000.0)
+                            continue;
+                        Drive(judge, input.Due, nowMs);
+                    }
                 }
                 ClampCursorState(judge);
             }
@@ -583,7 +614,7 @@ namespace InFalsusChartExt
                     return;
                 }
             }
-            else
+            else if (!AutoplayRuntime.SkyOnly)
             {
                 _cursorIdleMs += dt * 1000.0;
                 if (_cursorIdleMs >= CursorRecenterDelayMs)
@@ -615,6 +646,11 @@ namespace InFalsusChartExt
                         return;
                     }
                 }
+            }
+            if (AutoplayRuntime.SkyOnly && ActiveBombAreas.Count == 0)
+            {
+                RestoreCursorVisual();
+                return;
             }
             ApplyBombAreaAvoidance(
                 nowMs,
@@ -1421,7 +1457,7 @@ namespace InFalsusChartExt
 
         internal static void ConsumeGroundEdges()
         {
-            if (!Enabled || _failed)
+            if (!Enabled || _failed || AutoplayRuntime.SkyOnly)
                 return;
             IntPtr judge = JudgePointer();
             if (judge == IntPtr.Zero)

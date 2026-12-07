@@ -21,6 +21,7 @@ namespace InFalsusChartExt
         private static RuntimeCanvasUi.CanvasButton _auto;
         private static RuntimeCanvasUi.CanvasButton _engine;
         private static RuntimeCanvasUi.CanvasButton _ground;
+        private static RuntimeCanvasUi.CanvasButton _sky;
         private static RuntimeCanvasUi.CanvasButton _storyReplay;
         private static RuntimeCanvasUi.CanvasButton _reload;
         private static Text _reloadStatus;
@@ -34,6 +35,9 @@ namespace InFalsusChartExt
         private static AutoplayMode _lastMode =
             (AutoplayMode)(-1);
         private static bool _lastGround;
+        private static bool _lastSky;
+        private static bool _skySwitchBlocked;
+        private static bool _lastSkySwitchBlocked;
         private static bool _lastStoryReplay;
         private static Il2CppStr.Strings.Localization _lastLanguage =
             (Il2CppStr.Strings.Localization)(-1);
@@ -175,16 +179,22 @@ namespace InFalsusChartExt
                     () => Choose(AutoplayMode.Engine));
                 RuntimeCanvasUi.CreateText(
                     panel,
-                    "GROUND ONLY",
+                    "AUTOPLAY RANGE",
                     18,
                     new Vector2(330f, 30f),
                     new Vector2(18f, -188f));
                 _ground = RuntimeCanvasUi.CreateButton(
                     panel,
                     string.Empty,
-                    new Vector2(334f, 38f),
+                    new Vector2(161f, 38f),
                     new Vector2(18f, -216f),
                     ToggleGround);
+                _sky = RuntimeCanvasUi.CreateButton(
+                    panel,
+                    string.Empty,
+                    new Vector2(161f, 38f),
+                    new Vector2(191f, -216f),
+                    ToggleSky);
                 RuntimeCanvasUi.CreateText(
                     panel,
                     "STORY TRANSITION",
@@ -221,6 +231,7 @@ namespace InFalsusChartExt
         private static void Choose(AutoplayMode mode)
         {
             AutoplayRuntime.Mode = mode;
+            _skySwitchBlocked = false;
             Refresh();
         }
 
@@ -243,8 +254,14 @@ namespace InFalsusChartExt
 
         private static void ToggleGround()
         {
-            AutoplayRuntime.GroundOnly =
-                !AutoplayRuntime.GroundOnly;
+            AutoplayRuntime.TryToggleRange(AutoplayRange.Ground);
+            _skySwitchBlocked = false;
+            Refresh();
+        }
+
+        private static void ToggleSky()
+        {
+            _skySwitchBlocked = !AutoplayRuntime.TryToggleRange(AutoplayRange.Sky);
             Refresh();
         }
 
@@ -268,18 +285,25 @@ namespace InFalsusChartExt
                 _auto is null ||
                 _engine is null ||
                 _ground is null ||
+                _sky is null ||
                 _storyReplay is null)
                 return;
             Il2CppStr.Strings.Localization language =
                 Il2CppStr.Strings.GetCurrentLocalization();
+            if (_skySwitchBlocked && !AutoplayRuntime.HasPendingGroundInput)
+                _skySwitchBlocked = false;
             if (_lastMode == AutoplayRuntime.Mode &&
                 _lastGround == AutoplayRuntime.GroundOnly &&
+                _lastSky == AutoplayRuntime.SkyOnly &&
+                _lastSkySwitchBlocked == _skySwitchBlocked &&
                 _lastStoryReplay ==
                     StoryTransitionLaunchRuntime.StoryReplayMode &&
                 _lastLanguage == language)
                 return;
             _lastMode = AutoplayRuntime.Mode;
             _lastGround = AutoplayRuntime.GroundOnly;
+            _lastSky = AutoplayRuntime.SkyOnly;
+            _lastSkySwitchBlocked = _skySwitchBlocked;
             _lastStoryReplay =
                 StoryTransitionLaunchRuntime.StoryReplayMode;
             _lastLanguage = language;
@@ -293,6 +317,7 @@ namespace InFalsusChartExt
             _ground.Label.text = GroundLabel(
                 language,
                 AutoplayRuntime.GroundOnly);
+            _sky.Label.text = SkyLabel(language, _lastSky, _skySwitchBlocked);
             _storyReplay.Label.text = StoryReplayLabel(
                 language,
                 StoryTransitionLaunchRuntime.StoryReplayMode);
@@ -366,6 +391,12 @@ namespace InFalsusChartExt
             {
                 _clickFrame = Time.frameCount;
                 ToggleGround();
+                return true;
+            }
+            if (Contains(_sky, position))
+            {
+                _clickFrame = Time.frameCount;
+                ToggleSky();
                 return true;
             }
             if (Contains(_storyReplay, position))
@@ -452,6 +483,22 @@ namespace InFalsusChartExt
                         ? "GROUND ONLY: ON"
                         : "GROUND ONLY: OFF";
             }
+        }
+
+        private static string SkyLabel(
+            Il2CppStr.Strings.Localization language, bool enabled, bool blocked)
+        {
+            string label = language switch
+            {
+                Il2CppStr.Strings.Localization.ChineseSC =>
+                    blocked ? "地面键结束后重试" : "仅天空",
+                Il2CppStr.Strings.Localization.ChineseTC =>
+                    blocked ? "地面鍵結束後重試" : "僅天空",
+                Il2CppStr.Strings.Localization.Japanese =>
+                    blocked ? "地上入力終了後に再試行" : "空中のみ",
+                _ => blocked ? "RETRY AFTER HOLD" : "SKY ONLY",
+            };
+            return enabled ? "> " + label : label;
         }
 
         private static string StoryReplayLabel(

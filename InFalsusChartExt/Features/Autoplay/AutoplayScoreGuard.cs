@@ -127,8 +127,10 @@ namespace InFalsusChartExt
                 AutoplayRuntime.Mode == AutoplayMode.Engine
                     ? "ENGINE"
                     : "AUTO";
-            return AutoplayRuntime.GroundOnly
-                ? $"AUTOPLAY ({mode} / GROUND ONLY)"
+            if (AutoplayRuntime.GroundOnly)
+                return $"AUTOPLAY ({mode} / GROUND ONLY)";
+            return AutoplayRuntime.SkyOnly
+                ? $"AUTOPLAY ({mode} / SKY ONLY)"
                 : $"AUTOPLAY ({mode})";
         }
 
