@@ -85,7 +85,7 @@ namespace InFalsusChartExt
                         target._qk(key,request.Model);
                         SkynoteRuntime.RequireReady();
                     }
-                    catch(Exception error) { request.Fail(); Notify(failure,error); }
+                    catch(Exception error) { OwnedLoadingChartCredit.Abort(request.Id); request.Fail(); Notify(failure,error); }
                 })));
             var completed=request.RetainCallback(DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameScene>>(
                 new Action<GameScene>(target =>
@@ -96,11 +96,12 @@ namespace InFalsusChartExt
                         {
                             if (target==null) throw new InvalidOperationException("Custom completion scene missing");
                             target._eVA();
+                            OwnedLoadingChartCredit.Complete(request.Id);
                             request.Complete();
                         }
                         else if (request.Phase==CustomChartLaunchPhase.Failed) request.Complete();
                     }
-                    catch(Exception error) { request.Fail(); Notify(failure,error); }
+                    catch(Exception error) { OwnedLoadingChartCredit.Abort(request.Id); request.Fail(); Notify(failure,error); }
                 })));
             return (ref _nG payload, SceneFlags flags, long generation, Action sourceEffects) =>
             {
@@ -118,17 +119,27 @@ namespace InFalsusChartExt
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_encounter_id_raw",((byte)snapshot._HYA.Value).ToString());
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_visual_flags_raw",((byte)flags).ToString());
             settings._vNA().TryGetResult(ref song,difficulty,out GameResultV4 best);
+            var layer = TransitionLayer._zB;
             if (snapshot._HYA.Value<=0 || ((byte)flags & 2)!=0)
-                TransitionLayer._zB._GA(ref song,difficulty,ref best,flags);
+                layer._GA(ref song,difficulty,ref best,flags);
             else
             {
                 EncounterDetail encounter=access.EncounterDetails._amA(snapshot._HYA);
                 settings._xNA().TryGetResult(snapshot._HYA,out EncounterResult previous);
                 var hand=snapshot._NYA;
-                TransitionLayer._zB._hA(ref hand,ref song,difficulty,ref best,ref encounter,ref previous,flags);
+                layer._hA(ref hand,ref song,difficulty,ref best,ref encounter,ref previous,flags);
             }
-            CoreScene._c._Bj<TFromScene,GameScene>((_AB)6,null,loaded,completed,null);
-            payload._IKA();
+            OwnedLoadingChartCredit.Begin(layer, request);
+            try
+            {
+                CoreScene._c._Bj<TFromScene,GameScene>((_AB)6,null,loaded,completed,null);
+                payload._IKA();
+            }
+            catch
+            {
+                OwnedLoadingChartCredit.Abort(request.Id);
+                throw;
+            }
             };
         }
 

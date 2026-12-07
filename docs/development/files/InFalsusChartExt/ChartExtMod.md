@@ -1,8 +1,12 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`5FE581074AD7F069ACA644D0CDBA26972742FF0F310A933E24031AEEE34A01FA`
-> 代码行数：427
+> SHA256：`71CBFE1ED891F76D745370E8CDCD83DE457ABBE8EFB865B0C00A7F901654D2E0`
+> 代码行数：428
+
+## 1.0.0 自制加载谱师
+
+插件退出时清理自制加载谱师副本。该分支不更换原生退出流程。
 
 ## 当前职责与入口（四项修复）
 

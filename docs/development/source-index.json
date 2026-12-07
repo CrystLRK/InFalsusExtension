@@ -176,8 +176,8 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "5FE581074AD7F069ACA644D0CDBA26972742FF0F310A933E24031AEEE34A01FA",
-    "lines": 427
+    "sha256": "71CBFE1ED891F76D745370E8CDCD83DE457ABBE8EFB865B0C00A7F901654D2E0",
+    "lines": 428
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
@@ -344,8 +344,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.md",
-    "sha256": "9514E6D09FA2EFB9EEFC6059A4F7460BD5707207801A1383B55CC309421E8C33",
-    "lines": 298
+    "sha256": "69B896B92586AD5FD4C500B5CBD76018E8EEF851FE693CC5FC4C7AF490347C6B",
+    "lines": 306
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs",
@@ -416,8 +416,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.md",
-    "sha256": "CA58D5AC957B61A2FC6211CF869D7BF9109C85812FF01CF587139341711F5CE8",
-    "lines": 181
+    "sha256": "8D81F8F233B8340FD0A2A18B52E40B2F1F0F67DAEC193EBC64156B28490294B1",
+    "lines": 192
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/TrackFadeShaderPolicy.cs",
@@ -616,5 +616,11 @@
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
     "sha256": "4EAD1C0E321D6CDF21E565CD4B6B7211E7B693DAD25AB5A93DE02182E734E93E",
     "lines": 119
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.cs",
+    "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.md",
+    "sha256": "3540D4E94AB3E3B7C4DC834B924BFC477C232AEC629FD6D78BAAA6535F4CF6F9",
+    "lines": 356
   }
 ]

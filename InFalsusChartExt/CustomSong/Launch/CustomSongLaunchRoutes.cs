@@ -212,6 +212,7 @@ namespace InFalsusChartExt
             if(payload==IntPtr.Zero || !CustomSongRuntime.TryGetSongByRuntimeId((ushort)Marshal.ReadInt16(payload,360),out _))
             { _loadOriginal(access,settings,payload,flags,method); return; }
             bool owned=false;
+            long requestId = 0;
             try
             {
                 owned=true;
@@ -223,13 +224,18 @@ namespace InFalsusChartExt
                     throw new InvalidOperationException("自制谱剧情源未就绪");
                 var input=new _nG(IL2CPP.il2cpp_value_box(Il2CppClassPointerStore<_nG>.NativeClassPtr,payload));
                 if(!OwnedCustomSceneFlow.Matches(_pending,input)) throw new InvalidOperationException("最终自制谱目标与已准备模型不一致");
+                requestId = _pending.Id;
                 _gameSubmitted=true;
                 _preparedLoad(ref input,(SceneFlags)flags,CustomSongRuntime.ValidatedGeneration,null);
                 IntPtr exception=IntPtr.Zero;
                 IL2CPP.il2cpp_runtime_invoke(_resetPayload,payload,null,ref exception);
                 Il2CppException.RaiseExceptionIfNecessary(exception);
             }
-            catch(Exception error) { if(owned) Report(_storyScene,error); else SafeLog(error); }
+            catch(Exception error)
+            {
+                OwnedLoadingChartCredit.Abort(requestId);
+                if(owned) Report(_storyScene,error); else SafeLog(error);
+            }
         }
         private static void CheckPayloadLayout()
         {
@@ -262,6 +268,7 @@ namespace InFalsusChartExt
         }
         internal static void Tick()
         {
+            OwnedLoadingChartCredit.Tick();
             if(_pending?.IsTerminal==true) { _pending.Dispose(); _pending=null; _songSelect=null; _preparedLoad=null; _storyScene=null; }
         }
         private static void Report(Component source,Exception error)
@@ -276,6 +283,7 @@ namespace InFalsusChartExt
         { try { ChartExtMod.Log.Error("[CustomSong] start refused: "+error); } catch { } }
         internal static void Uninstall()
         {
+            OwnedLoadingChartCredit.Clear();
             ++_owner;
             _pending?.Dispose(); _pending=null; _songSelect=null; _preparedLoad=null; _storyScene=null;
             try { _loadHook?.Detach(); } catch { } try { _restartHook?.Detach(); } catch { } try { _resultsHook?.Detach(); } catch { }

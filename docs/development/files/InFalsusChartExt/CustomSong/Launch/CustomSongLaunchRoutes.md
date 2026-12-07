@@ -1,8 +1,12 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`9514E6D09FA2EFB9EEFC6059A4F7460BD5707207801A1383B55CC309421E8C33`
-> 代码行数：298
+> SHA256：`69B896B92586AD5FD4C500B5CBD76018E8EEF851FE693CC5FC4C7AF490347C6B`
+> 代码行数：306
+
+## 1.0.0 自制加载谱师
+
+使用已有 Tick 观察自制加载层的原生阶段。启动消费失败按实际 request ID 释放谱师副本，卸载时清理。
 
 ## 职责与目标隔离
 
