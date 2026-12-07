@@ -1,8 +1,12 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`71CBFE1ED891F76D745370E8CDCD83DE457ABBE8EFB865B0C00A7F901654D2E0`
-> 代码行数：428
+> SHA256：`7C4C55C8F698AFD065D6DBE1D29F1D5ED8E8995860999C0B303327321B1EA680`
+> 代码行数：431
+
+## 1.0.0 本机静态人物立绘
+
+在 BuildProfile 初始化后安装本机静态人物立绘场景事件。退出与卸载解绑，并释放该场景实例所拥有的纹理和材质。入口与自制谱曲库无耦合。
 
 ## 1.0.0 自制加载谱师
 

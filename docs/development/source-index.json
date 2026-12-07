@@ -176,8 +176,8 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "71CBFE1ED891F76D745370E8CDCD83DE457ABBE8EFB865B0C00A7F901654D2E0",
-    "lines": 428
+    "sha256": "7C4C55C8F698AFD065D6DBE1D29F1D5ED8E8995860999C0B303327321B1EA680",
+    "lines": 431
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
@@ -622,5 +622,11 @@
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.md",
     "sha256": "3540D4E94AB3E3B7C4DC834B924BFC477C232AEC629FD6D78BAAA6535F4CF6F9",
     "lines": 356
+  },
+  {
+    "source": "InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.cs",
+    "sha256": "8B80335D040A0992B2589E19235C1C1B510778A01517A46068977182D6D4B9AD",
+    "lines": 356,
+    "document": "files/InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.md"
   }
 ]
