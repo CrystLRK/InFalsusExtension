@@ -45,6 +45,7 @@ namespace InFalsusChartExt
         {
             MigrateLegacyData();
             BuildProfile.Initialize();
+            StaticPortraitRuntime.Install();
             TrackFadeShaderPolicy.BeginVerification();
             LinkPlayVersionCompatibility.Install();
             CustomDifficultyUnlockPatch.Install();
@@ -211,6 +212,7 @@ namespace InFalsusChartExt
 
         internal static void OnApplicationQuit()
         {
+            StaticPortraitRuntime.Dispose();
             OwnedLoadingChartCredit.Clear();
             CustomSongAudioController.PrepareForShutdown();
         }
@@ -218,6 +220,7 @@ namespace InFalsusChartExt
         internal static void Dispose()
         {
             StandardScoreHud.Dispose();
+            StaticPortraitRuntime.Dispose();
             LinkPlayVersionCompatibility.Uninstall();
             CustomSongAudioController.PrepareForShutdown();
             ChartRuntimeLifecycle.DisposeForModUnload();

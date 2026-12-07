@@ -188,8 +188,8 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "6358A2D6DE880ACD324089559DE7BAE0B55F25CDDAA5FD7C74F922AB62B6261F",
-    "lines": 442
+    "sha256": "C8B6C907A86874F174009CA947743C8290DD6A205D35023E53C40199E5F56DD9",
+    "lines": 445
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
@@ -718,5 +718,11 @@
     "sha256": "A906F71874F6ADDAF9AAF6E1FCBC44A40735588AFE0AE083C059F49BA283F482",
     "lines": 1011,
     "document": "files/InFalsusChartExt/Features/SkyArea/ArcVisualRuntime.md"
+  },
+  {
+    "source": "InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.cs",
+    "sha256": "8B80335D040A0992B2589E19235C1C1B510778A01517A46068977182D6D4B9AD",
+    "lines": 356,
+    "document": "files/InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.md"
   }
 ]
