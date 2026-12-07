@@ -1,7 +1,7 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`7B6781C282BEDC2BE4C2059B83721E5670F497FF68CDD3A18AD32FEB17D2AF09`
+> SHA256：`6264D2FC7E5B2F54E63AF10940D2A2AEC9DCA8FBFD6021A7320BDB70A73BD1F4`
 > 代码行数：389
 
 ## 1.0.0 自制谱异象
@@ -22,4 +22,4 @@
 
 ## 1.0.0 自制谱异象片头
 
-只在支持的自制首玩和结算续接挂一个独立视频。原结果分支和音效在结束、跳过或失败后一次执行，取消或所有者变化仅回收，即时重开沿已安装模式跳过片头。
+只在支持的自制首玩和结算续接挂一个独立视频。取得栈顶输入后，原结果分支和音效在结束、跳过或失败时一次执行。输入门禁超时、取消或所有者变化仅回收，即时重开沿已安装模式跳过片头。

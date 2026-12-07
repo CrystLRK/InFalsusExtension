@@ -329,7 +329,7 @@ namespace InFalsusChartExt
             var video = _video;
             if (video == null) return;
             _video = null;
-            bool continuing = OwnedCustomAnomalyVideo.CanResume(end, VideoSourceIsCurrent(video));
+            bool continuing = OwnedCustomAnomalyVideo.CanResume(end, VideoSourceIsCurrent(video), video.OwnsInput);
             bool nativeHandoff = video.Request.Phase == CustomChartLaunchPhase.Submitted ||
                 video.Request.Phase == CustomChartLaunchPhase.Installed;
             video.Release(continuing || nativeHandoff);

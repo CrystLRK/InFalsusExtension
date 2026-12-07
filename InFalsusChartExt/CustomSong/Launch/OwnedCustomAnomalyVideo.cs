@@ -44,6 +44,7 @@ namespace InFalsusChartExt
         private double _deadline;
         private int _signal;
         internal string Problem { get; private set; }
+        internal bool OwnsInput => _inputOwned;
 
         internal OwnedCustomAnomalyVideo(InputReceiver source, CustomChartLaunchRequest request, string path,
             Func<bool> targetMatches, Action resume, CustomLibraryGeneration generation, bool results)
@@ -60,8 +61,8 @@ namespace InFalsusChartExt
         internal static bool IsBeforeSubmit(CustomChartLaunchPhase phase) =>
             phase == CustomChartLaunchPhase.Instantiated || phase == CustomChartLaunchPhase.Confirming;
 
-        internal static bool CanResume(End end, bool current) =>
-            current && (end == End.Continue || end == End.Failed);
+        internal static bool CanResume(End end, bool current, bool ownsInput) =>
+            current && ownsInput && (end == End.Continue || end == End.Failed);
 
         internal End Tick()
         {
@@ -76,9 +77,9 @@ namespace InFalsusChartExt
                 if (_player == null)
                 {
                     if (!OwnedCustomLibraryMenuFlow.InputHeadIs(_source) || _source.DisableInputEvents != _results)
-                        return now < _deadline ? End.Pending : Fail("anomaly could not acquire its source input");
-                    _inputOwned = true;
+                        return now < _deadline ? End.Pending : End.Cancel;
                     if (!_results) _source.DisableInputEvents = true;
+                    _inputOwned = true;
                     Prepare();
                     _deadline = now + PrepareSeconds;
                 }
