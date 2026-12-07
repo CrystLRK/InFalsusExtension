@@ -1,8 +1,8 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`462FFAD21E54EDF8A586A6FA4CE0EA283D2D5FAEDDEA894E1D959ED41DA4A625`
-> 代码行数：301
+> SHA256：`8A5F170456F6EEC72CEAF3564FAC61A4F77BCD8FE358B7FBE8B9107E23E8B26E`
+> 代码行数：309
 
 ## 1.0.0 自制谱异象
 
@@ -15,3 +15,7 @@
 新增完整热重载只读门禁：请求HasNativeOwnership包含hand-off/model/prepared，Routes.HasReloadBlocker保护非终态及仍有原生根的失败请求；Lifecycle.IsSceneCleanupPending暴露实际延迟清理状态。不主动取消正常请求/不修改原清理算法，按钮需等真实根与pending收束，不能只等三帧。无新扫描/状态改写，验证T01/T11/T12/T13。
 
 验证：本轮双loader编译通过；真实原生调用/菜单与失败恢复待实机。回退901daede/before。
+
+## 1.0.0 自制加载谱师
+
+使用已有 Tick 观察自制加载层的原生阶段。启动消费失败按实际 request ID 释放谱师副本，卸载时清理。

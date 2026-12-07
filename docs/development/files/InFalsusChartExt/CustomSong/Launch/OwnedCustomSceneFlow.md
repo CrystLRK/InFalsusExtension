@@ -1,8 +1,12 @@
 # OwnedCustomSceneFlow.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs`
-> SHA256：`CA58D5AC957B61A2FC6211CF869D7BF9109C85812FF01CF587139341711F5CE8`
-> 代码行数：181
+> SHA256：`8D81F8F233B8340FD0A2A18B52E40B2F1F0F67DAEC193EBC64156B28490294B1`
+> 代码行数：192
+
+## 1.0.0 自制加载谱师
+
+仅 PrepareLoad 在原 _GA/_hA 成功后、进入 _Bj 前准备选定难度的谱师副本。原回调失败按请求释放，成功交由原出场阶段收束。关内 Restart 保持既有转场。
 
 ## 当前职责与入口（四项修复）
 

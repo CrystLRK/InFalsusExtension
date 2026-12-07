@@ -208,6 +208,7 @@ namespace InFalsusChartExt
 
         internal static void OnApplicationQuit()
         {
+            OwnedLoadingChartCredit.Clear();
             CustomSongAudioController.PrepareForShutdown();
         }
 
