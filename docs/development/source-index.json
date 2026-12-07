@@ -628,5 +628,11 @@
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
     "sha256": "AC2396C1BB4DB1053D40406BC9B85B6AB40DB5DA5810B0074940AF095BB13F6D",
     "lines": 124
+  },
+  {
+    "source": "InFalsusChartExt/Features/SceneControl/GroupAlphaTimeline.cs",
+    "sha256": "BFC12F34E7FAE2E6870E9B133DC3D44A8ED1820A70ADC8C49DAE908EE4F28CD2",
+    "lines": 67,
+    "document": "files/InFalsusChartExt/Features/SceneControl/GroupAlphaTimeline.md"
   }
 ]
