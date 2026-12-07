@@ -29,12 +29,11 @@ namespace InFalsusChartExt
         private static readonly List<MeshRenderer> TrackRenderers =
             new List<MeshRenderer>();
         private static readonly HashSet<long> TrackRendererPtrs = new HashSet<long>();
-        private static readonly HashSet<long> ExcludedRendererPtrs = new HashSet<long>();
-        private static readonly List<Transform> ProtectedRoots = new List<Transform>();
         private static readonly Dictionary<long, Material> FadeMaterialBySource =
             new Dictionary<long, Material>();
         private static readonly HashSet<long> FadeMaterialPointers =
             new HashSet<long>();
+        private static readonly HashSet<long> RejectedFadeSources = new HashSet<long>();
         private static readonly Dictionary<long, Material> OriginalMaterialByRenderer =
             new Dictionary<long, Material>();
         private static readonly Dictionary<long, float> AppliedRendererAlpha =
@@ -65,6 +64,9 @@ namespace InFalsusChartExt
         private static MaterialPropertyBlock _tintBlock;
         private static MaterialPropertyBlock _clearBlock;
         private static IntPtr _trackPointer;
+        private static int _fadeTrackInstance, _fadeMasterInstance, _fadeNotesInstance;
+        private static int _fadeGeneration = -1;
+        private static Transform _fadeMaster;
         private static int _generation = -1;
         private static bool _hasTrackDisplayEvents;
         private static bool _measureLineCacheReady;
@@ -101,8 +103,6 @@ namespace InFalsusChartExt
             DestroyScreenShadowResources();
             TrackRenderers.Clear();
             TrackRendererPtrs.Clear();
-            ExcludedRendererPtrs.Clear();
-            ProtectedRoots.Clear();
             HiddenGroups.Clear();
             HideGroupEvents.Clear();
             TrackDisplayTimeline.Clear();
@@ -111,6 +111,9 @@ namespace InFalsusChartExt
             MeasureLineIsFloor.Clear();
             _notesContainer = null;
             _trackPointer = IntPtr.Zero;
+            _fadeTrackInstance = _fadeMasterInstance = _fadeNotesInstance = 0;
+            _fadeGeneration = -1;
+            _fadeMaster = null;
             _generation = -1;
             _hasTrackDisplayEvents = false;
             _measureLineCacheReady = false;
@@ -363,10 +366,23 @@ namespace InFalsusChartExt
                     if (_appliedAlpha >= 0f) ClearTrackTint();
                     return;
                 }
-                if (_trackPointer != track.Pointer)
+                int trackInstance = track.GetInstanceID();
+                IntPtr masterPointer = Marshal.ReadIntPtr(track.Pointer + NativeLayoutCatalog.Track.MasterScene);
+                Transform notesOwner = track.notesContainer;
+                bool ownerChanged = _trackPointer != track.Pointer || _fadeTrackInstance != trackInstance ||
+                    _fadeGeneration != ChartExtState.ChartGeneration || _fadeMaster == null ||
+                    _fadeMaster.Pointer != masterPointer || _fadeMaster.GetInstanceID() != _fadeMasterInstance ||
+                    (notesOwner == null ? 0 : notesOwner.GetInstanceID()) != _fadeNotesInstance;
+                if (ownerChanged)
                 {
                     ClearTrackTint();
                     _trackPointer = track.Pointer;
+                    _fadeTrackInstance = trackInstance;
+                    _fadeGeneration = ChartExtState.ChartGeneration;
+                    _fadeMaster = masterPointer == IntPtr.Zero ? null : new Transform(masterPointer);
+                    _fadeMasterInstance = _fadeMaster == null ? 0 : _fadeMaster.GetInstanceID();
+                    _fadeNotesInstance = notesOwner == null ? 0 : notesOwner.GetInstanceID();
+                    TrackFadeFailureContext.Reset(ChartExtState.ChartGeneration, trackInstance);
                     TrackRenderers.Clear();
                     TrackRendererPtrs.Clear();
                     MeasureLineRenderers.Clear();
@@ -429,153 +445,8 @@ namespace InFalsusChartExt
 
         private static void GatherTrackRenderers(Il2Cppifapp.Game.Scenes.Game.Track track)
         {
-            ExcludedRendererPtrs.Clear();
-            ProtectedRoots.Clear();
-            AddProtectedRoot(
-                track.Pointer + NativeLayoutCatalog.Track.SkyCursor);
-            AddProtectedRoot(
-                track.Pointer + NativeLayoutCatalog.Track.SkyGhostCursor);
-            AddProtectedRoot(
-                track.Pointer + NativeLayoutCatalog.Track.CursorExtrasContainer);
-            try
-            {
-                IntPtr skyGlow = Marshal.ReadIntPtr(
-                    track.Pointer +
-                    NativeLayoutCatalog.Track.SkyJudgementLineGlowRenderer);
-                if (skyGlow != IntPtr.Zero) ExcludedRendererPtrs.Add(skyGlow.ToInt64());
-            }
-            catch { }
-
-            IntPtr masterPtr = Marshal.ReadIntPtr(
-                track.Pointer + NativeLayoutCatalog.Track.MasterScene);
-            if (masterPtr != IntPtr.Zero)
-            {
-                var master = new Transform(masterPtr);
-                AddProtectedName(master, "JUDGEMENT_SKY_START_LINE");
-                AddProtectedName(master, "JUDGEMENT_SKY_END_LINE");
-                AddHierarchy(master, track);
-            }
-            if (TrackRenderers.Count == 0)
-            {
-                AddPtr(
-                    track.Pointer + NativeLayoutCatalog.Track.LeftLaneRenderer);
-                AddPtr(
-                    track.Pointer +
-                    NativeLayoutCatalog.Track.LeftLaneJudgementLine);
-                AddPtr(
-                    track.Pointer + NativeLayoutCatalog.Track.RightLaneAnchor);
-                AddPtr(
-                    track.Pointer + NativeLayoutCatalog.Track.RightLaneRenderer);
-                AddPtr(
-                    track.Pointer + NativeLayoutCatalog.Track.LeftWallRenderer);
-                AddPtr(
-                    track.Pointer + NativeLayoutCatalog.Track.RightWallRenderer);
-                AddRendererArray(Marshal.ReadIntPtr(
-                    track.Pointer + NativeLayoutCatalog.Track.RuntimeRenderers));
-                AddRendererArray(Marshal.ReadIntPtr(
-                    track.Pointer + NativeLayoutCatalog.Track.LaneRenderers));
-            }
-        }
-
-        private static void AddHierarchy(
-            Transform root, Il2Cppifapp.Game.Scenes.Game.Track track)
-        {
-            try
-            {
-                MeshRenderer[] renderers =
-                    root.GetComponentsInChildren<MeshRenderer>(true);
-                if (renderers == null) return;
-                Transform notes = track.notesContainer;
-                for (int i = 0; i < renderers.Length; i++)
-                {
-                    MeshRenderer r = renderers[i];
-                    if (r == null || r.Pointer == IntPtr.Zero) continue;
-                    if (ExcludedRendererPtrs.Contains(r.Pointer.ToInt64())) continue;
-                    bool protectedRenderer = false;
-                    for (int p = 0; p < ProtectedRoots.Count; p++)
-                    {
-                        try
-                        {
-                            if (r.transform.IsChildOf(ProtectedRoots[p]))
-                            {
-                                protectedRenderer = true;
-                                break;
-                            }
-                        }
-                        catch { }
-                    }
-                    if (protectedRenderer) continue;
-                    if (notes != null && notes.Pointer != IntPtr.Zero)
-                    {
-                        try
-                        {
-                            if (r.transform.IsChildOf(notes)) continue;
-                        }
-                        catch { }
-                    }
-                    if (TrackRendererPtrs.Add(r.Pointer.ToInt64()))
-                        TrackRenderers.Add(r);
-                }
-            }
-            catch { }
-        }
-
-        private static void AddProtectedRoot(IntPtr fieldAddress)
-        {
-            try
-            {
-                if (fieldAddress == IntPtr.Zero) return;
-                // The callers pass the address of the Track field, not the Transform
-                // object itself. Reading the field is essential: constructing a
-                // Transform wrapper around the field address makes IsChildOf walk
-                // arbitrary memory inside the Track object.
-                IntPtr transformPtr = Marshal.ReadIntPtr(fieldAddress);
-                if (transformPtr == IntPtr.Zero) return;
-                ProtectedRoots.Add(new Transform(transformPtr));
-            }
-            catch { }
-        }
-
-        private static void AddProtectedName(Transform master, string name)
-        {
-            try
-            {
-                Transform root = master.Find(name);
-                if (root != null && root.Pointer != IntPtr.Zero)
-                    ProtectedRoots.Add(root);
-            }
-            catch { }
-        }
-
-        private static void AddPtr(IntPtr address)
-        {
-            try
-            {
-                IntPtr p = Marshal.ReadIntPtr(address);
-                if (p == IntPtr.Zero) return;
-                if (TrackRendererPtrs.Add(p.ToInt64()))
-                    TrackRenderers.Add(new MeshRenderer(p));
-            }
-            catch { }
-        }
-
-        private static void AddRendererArray(IntPtr arrayObject)
-        {
-            try
-            {
-                if (arrayObject == IntPtr.Zero) return;
-                int length = Marshal.ReadInt32(
-                    arrayObject + NativeLayoutCatalog.ArrayLengthOffset);
-                if (length <= 0 || length > 64) return;
-                IntPtr data = arrayObject + InteropUtil.ArrayDataOffset;
-                for (int i = 0; i < length; i++)
-                {
-                    IntPtr p = Marshal.ReadIntPtr(data + i * IntPtr.Size);
-                    if (p != IntPtr.Zero && TrackRendererPtrs.Add(p.ToInt64()))
-                        TrackRenderers.Add(new MeshRenderer(p));
-                }
-            }
-            catch { }
+            if (!TrackFadeTargetPolicy.Collect(track, TrackRenderers, TrackRendererPtrs))
+                TrackFadeFailureContext.Report(null, null, 1f, "Verified track target hierarchy unavailable");
         }
 
         private static void ApplyTrackAlpha(
@@ -690,6 +561,7 @@ namespace InFalsusChartExt
             if (renderer == null || renderer.Pointer == IntPtr.Zero) return;
             try
             {
+                if (alpha >= 0.999f) { RestoreRendererMaterial(renderer); return; }
                 long rendererId = renderer.Pointer.ToInt64();
                 Material observed = renderer.sharedMaterial;
                 if (observed == null || observed.Pointer == IntPtr.Zero) return;
@@ -712,7 +584,7 @@ namespace InFalsusChartExt
                     source = observed;
                     OriginalMaterialByRenderer[rendererId] = source;
                 }
-                Material faded = GetFadeMaterial(source);
+                Material faded = GetFadeMaterial(source, renderer, alpha);
                 if (faded == null) return;
                 ApplyMaterialAlpha(source, faded, alpha);
                 if (renderer.sharedMaterial.Pointer != faded.Pointer)
@@ -732,9 +604,9 @@ namespace InFalsusChartExt
                 if (!OriginalMaterialByRenderer.TryGetValue(
                         rendererId, out Material source))
                     return;
-                if (source != null && source.Pointer != IntPtr.Zero &&
-                    (renderer.sharedMaterial == null ||
-                     renderer.sharedMaterial.Pointer != source.Pointer))
+                Material observed = renderer.sharedMaterial;
+                if (source != null && source.Pointer != IntPtr.Zero && observed != null &&
+                    FadeMaterialPointers.Contains(observed.Pointer.ToInt64()))
                     renderer.sharedMaterial = source;
                 OriginalMaterialByRenderer.Remove(rendererId);
                 AppliedRendererAlpha.Remove(rendererId);
@@ -742,11 +614,22 @@ namespace InFalsusChartExt
             catch { }
         }
 
-        private static Material GetFadeMaterial(Material source)
+        private static Material GetFadeMaterial(Material source, MeshRenderer renderer, float alpha)
         {
             long ptr = source.Pointer.ToInt64();
             if (FadeMaterialBySource.TryGetValue(ptr, out Material cached))
                 return cached;
+            if (RejectedFadeSources.Contains(ptr))
+            {
+                TrackFadeFailureContext.Report(renderer, source, alpha, "Previously rejected source combination");
+                return null;
+            }
+            if (!TrackFadeShaderPolicy.TryAdmit(source, out bool transparentKeyword, out string admissionError))
+            {
+                if (!TrackFadeShaderPolicy.VerificationPending) RejectedFadeSources.Add(ptr);
+                TrackFadeFailureContext.Report(renderer, source, alpha, admissionError);
+                return null;
+            }
             Material material = null;
             try
             {
@@ -754,19 +637,7 @@ namespace InFalsusChartExt
                 {
                     name = "IFCE_TrackFade_" + source.name,
                 };
-                material.SetOverrideTag("RenderType", "Transparent");
-                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                if (material.HasProperty(Shader.PropertyToID("_Surface")))
-                    material.SetFloat(Shader.PropertyToID("_Surface"), 1f);
-                if (material.HasProperty(Shader.PropertyToID("_Blend")))
-                    material.SetFloat(Shader.PropertyToID("_Blend"), 0f);
-                if (material.HasProperty(Shader.PropertyToID("_SrcBlend")))
-                    material.SetFloat(Shader.PropertyToID("_SrcBlend"), 5f);
-                if (material.HasProperty(Shader.PropertyToID("_DstBlend")))
-                    material.SetFloat(Shader.PropertyToID("_DstBlend"), 10f);
-                if (material.HasProperty(Shader.PropertyToID("_ZWrite")))
-                    material.SetFloat(Shader.PropertyToID("_ZWrite"), 0f);
-                material.renderQueue = 3000;
+                TrackFadeShaderPolicy.Prepare(material, transparentKeyword);
                 FadeMaterialBySource[ptr] = material;
                 try
                 {
@@ -839,16 +710,20 @@ namespace InFalsusChartExt
                     {
                         var r = new MeshRenderer(new IntPtr(item.Key));
                         if (r == null || r.Pointer == IntPtr.Zero) continue;
-                        if (item.Value != null)
-                            r.sharedMaterial = item.Value;
-                        r.SetPropertyBlock(_clearBlock);
-                        r.forceRenderingOff = false;
+                        Material observed = r.sharedMaterial;
+                        if (observed != null && FadeMaterialPointers.Contains(observed.Pointer.ToInt64()))
+                        {
+                            if (item.Value != null) r.sharedMaterial = item.Value;
+                            r.SetPropertyBlock(_clearBlock);
+                            r.forceRenderingOff = false;
+                        }
                     }
                     catch { }
                 }
             }
             catch { }
             DestroyFadeMaterials();
+            RejectedFadeSources.Clear();
             _appliedAlpha = -1f;
             AppliedRendererAlpha.Clear();
         }

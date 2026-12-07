@@ -106,6 +106,7 @@ namespace InFalsusChartExt
                 foreach(long id in _negativeSkyIds) NegativeSpeedVisualRuntime.RegisterIndependentSky(id);
             ChartRuntimeContext.InstallPrepared(_frame);
             CustomPreparedBindingScope.Install(blueprint,next);
+            if (ChartExtState.SkyColorEvents.Exists(e => e.Mode == 0)) SkyColorMaterials.Prepare();
             _installed=true; _frame=null; _state=null; _negativeSkyIds=null;
             ChartRuntimeLifecycle.MarkChartActive();
         }

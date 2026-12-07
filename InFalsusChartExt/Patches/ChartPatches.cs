@@ -151,7 +151,8 @@ namespace InFalsusChartExt
                         markerNotes++;
                     // bomb / noinput 标记位（同一 bit）：原版 303 张谱里 type1 的 flags 恒为 0、
                     // type5 从无 0x8000，因此该位可作为"本 Mod 扩展谱面"的安全入口判据。
-                    else if ((n.Type == 1 || n.Type == 5) && (n.Flags & ChartExtState.NoInputFlag) != 0)
+                    else if (SkynotePlan.IsCarrier(n) ||
+                             ((n.Type == 1 || n.Type == 5) && (n.Flags & ChartExtState.NoInputFlag) != 0))
                         markerNotes++;
                     // timinggroup：组号存在 group 的高 32 位（官谱从未使用；trackmove 的 group
                     // 是坐标数据、showtext 的 group 是文本 id，均跳过）。
@@ -208,15 +209,17 @@ namespace InFalsusChartExt
                         int cleanRuntimeGroupAliases =
                             ingress.SkyBlocks?.ApplyRuntimeGroups(
                                 chart.Notes) ?? 0;
-                        bool changed = cleanRuntimeGroupAliases > 0;
+                        int cleanHoldGroups = applySkyBlocks
+                            ? OwnedHoldRuntimeGroups.Apply(chart.Notes) : 0;
+                        bool changed = cleanRuntimeGroupAliases > 0 || cleanHoldGroups > 0;
                         ChartRuntimeContext.Begin(ingress);
                         if (changed)
                         {
                             ReplaceEncodedSpan(ref span, key, chart);
                             LogOnce(
                                 source, key, length, Head(data),
-                                "clean+skyblocks" +
-                                $" rg={cleanRuntimeGroupAliases}", null);
+                                "clean+runtime-groups" +
+                                $" sky={cleanRuntimeGroupAliases},hold={cleanHoldGroups}", null);
                         }
                         else
                         {
@@ -616,7 +619,8 @@ namespace InFalsusChartExt
                 for (int i = 0; i < keptNotes.Count; i++)
                 {
                     Icp1Codec.Note note = keptNotes[i];
-                    if (note.Type == 1 && (note.Flags & ChartExtState.BombFlag) != 0)
+                    if (note.Type == 1 && !SkynotePlan.IsCarrier(note) &&
+                        (note.Flags & ChartExtState.BombFlag) != 0)
                     {
                         ChartExtState.BombIds.Add(i);
                         note.Flags &= ~(uint)ChartExtState.BombFlag;
@@ -668,6 +672,9 @@ namespace InFalsusChartExt
                 var bombIdsBeforeMigration =
                     new System.Collections.Generic.HashSet<long>(
                         ChartExtState.BombIds);
+                SkynotePlan skynotes = SkynotePlan.Extract(keptNotes,
+                    noteTimingGroupBeforeMigration, ChartExtState.NoInputTimingGroups,
+                    ChartExtState.NoClipTimingGroups);
                 BombPlan bombPlan = BombPlan.TryBuild(
                     keptNotes,
                     noteTimingGroupBeforeMigration,
@@ -691,6 +698,7 @@ namespace InFalsusChartExt
                 var oldIdByNew = partition.OldIdByNew;
                 var visualNotes = partition.VisualNotes;
                 int removedVisualNotes = partition.RemovedCount;
+                skynotes?.BindAndPrepareNative(keptNotes, oldIdByNew);
                 if (bombPlan != null &&
                     !bombPlan.BindAfterPartition(
                         oldIdByNew, visualNotes))
@@ -741,6 +749,12 @@ namespace InFalsusChartExt
                         ChartExtState.GroupOrigins[timingGroup] = start;
                 }
 
+                if (skynotes != null)
+                    foreach (var sky in skynotes.Notes)
+                        if (sky.TimingGroup > 0 &&
+                            (!ChartExtState.GroupOrigins.TryGetValue(sky.TimingGroup, out double origin) || sky.TimeMs < origin))
+                            ChartExtState.GroupOrigins[sky.TimingGroup] = sky.TimeMs;
+
                 if (visualNotes.Count > 0)
                 {
                     ChartExtMod.Log.Msg(
@@ -764,6 +778,7 @@ namespace InFalsusChartExt
                     ChartIngress.FromCurrentState(
                         key, source, keptNotes, keptEvents, nativeT2,
                         bombPlan);
+                transformedIngress.Skynotes = skynotes;
                 int extensionRuntimeGroupAliases =
                     transformedIngress.SkyBlocks
                         ?.ApplyRuntimeGroups(keptNotes) ?? 0;
@@ -791,7 +806,7 @@ namespace InFalsusChartExt
 
                 // 防御性兜底：处理完成后若没有任何真实扩展内容（trackmove / noinput / bomb 全空），
                 // 说明只是入口判据误触发——保持原始字节不变，绝不重编码非本 Mod 的谱面。
-                if (ChartExtState.TrackMoves.Count == 0 && noInputGroups.Count == 0 &&
+                if (skynotes == null && ChartExtState.TrackMoves.Count == 0 && noInputGroups.Count == 0 &&
                     ChartExtState.BombIds.Count == 0 &&
                     ChartExtState.BombAreaIds.Count == 0 &&
                     removedVisualNotes == 0 &&
@@ -815,6 +830,7 @@ namespace InFalsusChartExt
                     return;
                 }
                 NormalizeGlobalNegativeBpm(chart);
+                OwnedHoldRuntimeGroups.Apply(chart.Notes);
                 double initialVisualSpeed = IndependentVisualClock.ReadInitialGlobalSpeed(chart.Events);
                 double initialLineSpeed = ChartExtState.LineEntries.Count == 0
                     ? 1.0 : initialVisualSpeed;
@@ -844,6 +860,7 @@ namespace InFalsusChartExt
                     ChartExtState.ChartGeneration, initialVisualSpeed);
                 LineVisualRuntime.ConfigureInitialGlobalSpeed(
                     ChartExtState.ChartGeneration, initialLineSpeed);
+                SkynoteRuntime.InstallParsedSource(encoded, key);
                 ChartExtState.CommitTransform(transform);
                 transform = null;
 
@@ -1279,11 +1296,12 @@ namespace InFalsusChartExt
                 "logicalNotePlayerIb");
 
         [HarmonyPrefix]
-        private static void Prefix()
+        private static void Prefix(Il2Cppifapp.Game.LogicalNotePlayer __instance)
         {
             if (!BuildProfile.Supports(NativeCapability.ChartIngress) ||
                 !BuildProfile.SupportsNativeRead)
                 return;
+            SkynoteRuntime.BeginCompile(__instance);
             AutoplayRuntime.ResetForChartSwitch();
             TimingGroupRuntime.BeginCompile();
             // 每次编译重新锁存槽位，避免重复编译时累积。
@@ -1310,6 +1328,7 @@ namespace InFalsusChartExt
                 {
                     return;
                 }
+                SkynoteRuntime.OnChartCompiled(__instance);
                 // L4 改在首帧渲染执行（编译 Postfix 时运行期数据尚未定型）。
 
                 var sides = compiled._vC;
@@ -1347,7 +1366,7 @@ namespace InFalsusChartExt
                                     Position = i,
                                     Id = id,
                                 });
-                        if (allowTimingGroup &&
+                        if (allowTimingGroup && !SkynoteRuntime.IsManagedFor(__instance, id) &&
                             ChartExtState.NoteTimingGroup.TryGetValue(
                                 id, out int timingGroup))
                             ChartExtState.GroupedSlots.Add(new ChartExtState.GroupSlot
@@ -1405,7 +1424,7 @@ namespace InFalsusChartExt
                         // autoplay：锁存所有可判定音符（Bomb 除外）的
                         // (时间, id, 槽位)。
                         if (allowAutoplay &&
-                            !ChartExtState.BombIds.Contains(id))
+                            !ChartExtState.BombIds.Contains(id) && !SkynoteRuntime.IsManagedFor(__instance, id))
                         {
                             ChartExtState.AutoplayDues.Add(new ChartExtState.AutoplayDue
                             {

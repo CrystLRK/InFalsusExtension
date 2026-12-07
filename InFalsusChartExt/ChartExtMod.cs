@@ -21,7 +21,7 @@ using UnityEngine.SceneManagement;
 [assembly: MelonInfo(
     typeof(InFalsusChartExt.MelonChartExtMod),
     "InFalsus Chart Ext",
-    "0.4.0",
+    "0.5.0",
     "IFCE")]
 [assembly: MelonGame("lowiro", "infalsus")]
 #endif
@@ -45,6 +45,8 @@ namespace InFalsusChartExt
         {
             MigrateLegacyData();
             BuildProfile.Initialize();
+            TrackFadeShaderPolicy.BeginVerification();
+            LinkPlayVersionCompatibility.Install();
             CustomDifficultyUnlockPatch.Install();
             StoryReplayNativeRoutePatch.Install();
             StoryTransitionPlayNativePatch.Install();
@@ -163,6 +165,7 @@ namespace InFalsusChartExt
             ShowTextRuntime.OnGUI();
             ScreenResourceNotice.OnGUI();
             CustomSongLaunchNotice.OnGUI();
+            CustomLibraryReloadCoordinator.OnGUI();
             SpecialLevelRuntime.OnGUI();
             OptionsOverlay.OnGUI();
             AutoplayScoreGuard.OnGUI();
@@ -210,6 +213,7 @@ namespace InFalsusChartExt
 
         internal static void Dispose()
         {
+            LinkPlayVersionCompatibility.Uninstall();
             CustomSongAudioController.PrepareForShutdown();
             ChartRuntimeLifecycle.DisposeForModUnload();
             CustomSongLaunchRoutes.Uninstall();
@@ -310,7 +314,7 @@ namespace InFalsusChartExt
     [BepInPlugin(
         "com.ifce.chartext",
         "InFalsus Chart Ext",
-        "0.4.0")]
+        "0.5.0")]
     [BepInProcess("infalsus.exe")]
     public sealed class BepInExChartExtPlugin : BasePlugin
     {

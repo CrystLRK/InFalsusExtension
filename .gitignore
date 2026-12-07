@@ -10,3 +10,6 @@ Desktop.ini
 **/bin/
 **/obj/
 *.log
+
+# Local validation sources stay local.
+/tests/

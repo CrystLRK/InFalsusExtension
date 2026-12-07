@@ -93,6 +93,8 @@ namespace InFalsusChartExt
                     isNoClip =
                         Contains(noClipTimingGroups, timingGroup);
                 }
+                // Skynote owns its complete visual-only lifecycle.
+                if (isTimingNoInput && SkynotePlan.IsCarrier(note)) continue;
                 if (!isLegacy && !isTimingNoInput)
                 {
                     partition.OldIdByNew.Add(i);

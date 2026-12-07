@@ -83,6 +83,7 @@ namespace InFalsusChartExt
                         CustomSongRuntime.Select(request.Chart);
                         request.Install(installedGeneration);
                         target._qk(key,request.Model);
+                        SkynoteRuntime.RequireReady();
                     }
                     catch(Exception error) { request.Fail(); Notify(failure,error); }
                 })));
@@ -147,6 +148,7 @@ namespace InFalsusChartExt
                         if (target==null || !Matches(request,GameScene._dN)) throw new InvalidOperationException("Custom restart loaded target changed");
                         CustomSongRuntime.Select(request.Chart);
                         request.Install(installedGeneration); target._qk(key,request.Model);
+                        SkynoteRuntime.RequireReady();
                     }
                     catch(Exception error) { request.Fail(); Notify(failure,error); }
                 })));

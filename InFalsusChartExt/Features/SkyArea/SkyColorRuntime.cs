@@ -6,8 +6,8 @@ using UnityEngine;
 namespace InFalsusChartExt
 {
     /// <summary>
-    /// setcolor: replaces only the Default colors on a cloned SafeAreaColorDetails.
-    /// The original red warning colors, shader, mesh and SkySafeArea._KZ path stay intact.
+    /// SETCOLOR owns authored color clones and explicitly targeted materials.
+    /// Native geometry, cached uniform updates, warning state and pools remain native.
     /// </summary>
     internal static class SkyColorRuntime
     {
@@ -178,6 +178,8 @@ namespace InFalsusChartExt
                 AppliedEdgeGlow.Clear();
                 OwnedAppliedRgba.Clear();
                 Clones.Clear();
+                CloneStyles.Clear();
+                SkyColorMaterials.Reset();
                 BombAreaApplied.Clear();
                 BombAreaOriginal.Clear();
                 BombAreaClones.Clear();
@@ -221,13 +223,26 @@ namespace InFalsusChartExt
                 double nowMs = TimingGroupRuntime.CurrentMs();
                 if (double.IsNaN(nowMs)) return;
                 ActiveZones.Clear();
+                SkyColorMaterials.BeginFrame();
 
                 foreach (KeyValuePair<long, List<long>> group in CandidateIdsByGroup)
                 {
                     if (!TryGetActiveColor(
                             group.Key, nowMs,
                             out uint rgba, out bool edgeGlow))
+                    {
+                        foreach (long id in group.Value)
+                            if (Applied.TryGetValue(id, out var old) && old != null && OriginalDetails.TryGetValue(id, out var source))
+                            {
+                                // A pooled component can already belong to another
+                                // Note. Restore only the current original pool owner.
+                                var current = FindSafeArea(track, id);
+                                if (current != null && current.Pointer == old.Pointer)
+                                    Marshal.WriteIntPtr(old.Pointer + ColorDetailsOffset, source);
+                                Applied.Remove(id); OriginalDetails.Remove(id); AppliedRgba.Remove(id); AppliedEdgeGlow.Remove(id);
+                            }
                         continue;
+                    }
                     List<long> ids = group.Value;
                     for (int i = 0; i < ids.Count; i++)
                     {
@@ -237,6 +252,7 @@ namespace InFalsusChartExt
                         if (area == null || area.Pointer == IntPtr.Zero) continue;
                         if (!SceneControlRuntime.IsNoteHidden(id))
                             AddActiveZone(id, group.Key, rgba, area);
+                        SkyColorMaterials.ApplyNative(id, area, rgba, edgeGlow);
                         if (AppliedRgba.TryGetValue(id, out uint oldRgba) &&
                             oldRgba == rgba &&
                             AppliedEdgeGlow.TryGetValue(
@@ -269,6 +285,7 @@ namespace InFalsusChartExt
                         }
                     }
                 }
+                SkyColorMaterials.EndFrame();
                 ApplyBracketAndCursorTints(track);
             }
             catch (Exception e)
@@ -711,6 +728,13 @@ namespace InFalsusChartExt
             }
         }
 
+        private static readonly Dictionary<long, (uint Rgba, bool Glow)> CloneStyles = new Dictionary<long, (uint, bool)>();
+        internal static bool TryGetCloneStyle(IntPtr pointer, out uint rgba, out bool glow)
+        {
+            if (CloneStyles.TryGetValue(pointer.ToInt64(), out var style)) { rgba = style.Rgba; glow = style.Glow; return true; }
+            rgba = 0; glow = true; return false;
+        }
+
         internal static Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails GetClone(
             IntPtr source, uint rgba, bool edgeGlow)
         {
@@ -726,8 +750,9 @@ namespace InFalsusChartExt
                 if (clone == null || clone.Pointer == IntPtr.Zero) return null;
                 clone.name = $"IFCE_SkyColor_{rgba:X8}";
                 ApplyDefaultColors(
-                    source, clone.Pointer, rgba, edgeGlow);
+                    source, clone.Pointer, rgba, edgeGlow, true);
                 Clones[key] = clone;
+                CloneStyles[clone.Pointer.ToInt64()] = (rgba, edgeGlow);
                 return clone;
             }
             catch (Exception e)
@@ -919,7 +944,7 @@ namespace InFalsusChartExt
         }
 
         private static void ApplyDefaultColors(
-            IntPtr source, IntPtr target, uint rgba, bool edgeGlow)
+            IntPtr source, IntPtr target, uint rgba, bool edgeGlow, bool authoredColor = false)
         {
             float tr = ((rgba >> 24) & 0xFF) / 255f;
             float tg = ((rgba >> 16) & 0xFF) / 255f;
@@ -951,7 +976,7 @@ namespace InFalsusChartExt
                 OutputColor[0] = tr * scale;
                 OutputColor[1] = tg * scale;
                 OutputColor[2] = tb * scale;
-                OutputColor[3] = SourceColor[3] * alphaScale;
+                OutputColor[3] = authoredColor && i == 0 ? alphaScale : SourceColor[3] * alphaScale;
                 Marshal.Copy(OutputColor, 0, target + offset, 4);
             }
         }

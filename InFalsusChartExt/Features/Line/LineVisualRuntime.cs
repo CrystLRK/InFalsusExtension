@@ -13,7 +13,6 @@ namespace InFalsusChartExt
     /// </summary>
     internal static class LineVisualRuntime
     {
-        private const int Samples = 24;
         private const float LineWidthFraction = 0.01f;
         private const float LengthEpsilon = 1e-6f;
         private const float GroundY = -0.2f;
@@ -25,11 +24,13 @@ namespace InFalsusChartExt
             public int Index;
             public ChartExtState.LineEntry Entry;
             public bool KeepRearSegment;
+            public ContinuousVisualPath Path;
         }
 
         private sealed class Visual
         {
             public GameObject GameObject;
+            public int OwnerTrackId, OwnerParentId, Generation;
             public MeshFilter Filter;
             public MeshRenderer Renderer;
             public Mesh Mesh;
@@ -44,6 +45,8 @@ namespace InFalsusChartExt
                 .Il2CppStructArray<int> Triangles;
             public Vector3[] Centers;
             public int SampleCount;
+            public ContinuousVisualPath Geometry;
+            public double IntegratedScale = double.NaN;
             public double PathStart = double.NaN;
             public double PathEnd = double.NaN;
             public float ZScale = float.NaN;
@@ -68,6 +71,10 @@ namespace InFalsusChartExt
         private static bool _propertyIdsReady;
         private static bool _resourcesReady;
         private static int _generation = -1;
+        private static int _retiredGeneration = -1, _ownerTrackId, _ownerParentId;
+        private static IntPtr _ownerTrackPointer, _ownerParentPointer;
+        private static Transform _ownerParent;
+        private static ChartRuntimeFrame _ownerFrame;
         private static int _initialClockGeneration = -1;
         private static double _initialGlobalSpeed = 1.0;
         private static int _errors;
@@ -112,13 +119,18 @@ namespace InFalsusChartExt
                         SceneControlRuntime.IsTimingGroupHidden(
                             info.Entry.TimingGroup))
                         continue;
-                    if (!Assigned.TryGetValue(info.Index, out Visual visual))
+                    bool assigned = Assigned.TryGetValue(info.Index, out Visual visual);
+                    if (assigned && !Reusable(visual))
+                    {
+                        Assigned.Remove(info.Index); DestroyVisual(visual); assigned = false;
+                    }
+                    if (!assigned)
                     {
                         visual = Acquire(frame.TypedTrack);
                         if (visual == null) continue;
                         try
                         {
-                            BuildMesh(visual, info.Entry, frame);
+                            BuildMesh(visual, info.Entry, info.Path, frame);
                         }
                         catch
                         {
@@ -157,6 +169,7 @@ namespace InFalsusChartExt
 
         internal static void ResetForChartSwitch()
         {
+            if (_material == null) _resourcesReady = false;
             ReleaseAll();
             Lines.Clear();
             Seen.Clear();
@@ -167,6 +180,10 @@ namespace InFalsusChartExt
                 DestroyVisual(visual);
             }
             _generation = -1;
+            _retiredGeneration = -1;
+            _ownerTrackId = _ownerParentId = 0;
+            _ownerTrackPointer = _ownerParentPointer = IntPtr.Zero;
+            _ownerParent = null; _ownerFrame = null;
             _initialClockGeneration = -1;
             _initialGlobalSpeed = 1.0;
         }
@@ -235,13 +252,28 @@ namespace InFalsusChartExt
         private static bool EnsureChart(
             Il2Cppifapp.Game.Scenes.Game.Track track)
         {
-            if (ChartExtState.LineEntries.Count == 0)
-                return false;
             int generation = ChartExtState.ChartGeneration;
-            if (_generation == generation)
-                return Lines.Count > 0;
-
-            ReleaseAll();
+            ChartRuntimeFrame runtime = ChartRuntimeContext.Current;
+            Transform parent = track.notesContainer;
+            if (parent == null) parent = track.transform;
+            int trackId = track.GetInstanceID();
+            int parentId = parent == null ? 0 : parent.GetInstanceID();
+            bool sameOwner = _ownerTrackId == trackId && _ownerTrackPointer == track.Pointer &&
+                _ownerParentId == parentId && parent != null && _ownerParent != null &&
+                _ownerParentPointer == parent.Pointer && ReferenceEquals(_ownerFrame, runtime);
+            if (_ownerTrackId != 0 && (!sameOwner || _generation != generation))
+            {
+                int previousGeneration = _generation;
+                RetireOwner();
+                _retiredGeneration = previousGeneration;
+            }
+            if (runtime == null || runtime.Generation != generation || !runtime.IsExtension ||
+                ChartExtState.LineEntries.Count == 0 || parent == null ||
+                _retiredGeneration == generation) return false;
+            if (sameOwner && _generation == generation) return Lines.Count > 0;
+            _ownerTrackId = trackId; _ownerTrackPointer = track.Pointer;
+            _ownerParentId = parentId; _ownerParentPointer = parent.Pointer;
+            _ownerParent = parent; _ownerFrame = runtime;
             Lines.Clear();
             EnsureInitialGlobalSpeed(generation);
             for (int i = 0; i < ChartExtState.LineEntries.Count; i++)
@@ -252,6 +284,8 @@ namespace InFalsusChartExt
                 {
                     Index = i,
                     Entry = entry,
+                    Path = ContinuousVisualPath.ForGroup(entry.TimingGroup, entry.TimeMs,
+                        (double)entry.TimeMs + entry.DurationMs),
                     // Negative history is valid for global and named clocks.
                     KeepRearSegment =
                         TimingGroupRuntime.VisualTimeMs(
@@ -266,6 +300,33 @@ namespace InFalsusChartExt
                     $"[ChartExt] line runtime prepared: {Lines.Count} line(s)");
             }
             return Lines.Count > 0;
+        }
+
+        private static void RetireOwner()
+        {
+            foreach (Visual visual in Assigned.Values) DestroyVisual(visual);
+            Assigned.Clear();
+            while (Pool.Count != 0) DestroyVisual(Pool.Pop());
+            Lines.Clear(); Seen.Clear(); Dead.Clear();
+            _ownerTrackId = _ownerParentId = 0;
+            _ownerTrackPointer = _ownerParentPointer = IntPtr.Zero;
+            _ownerParent = null; _ownerFrame = null;
+            _generation = -1;
+        }
+
+        private static bool Reusable(Visual visual)
+        {
+            try
+            {
+                if (visual == null || visual.OwnerTrackId != _ownerTrackId ||
+                    visual.OwnerParentId != _ownerParentId || visual.Generation != _generation ||
+                    visual.GameObject == null || visual.Filter == null || visual.Renderer == null ||
+                    visual.Mesh == null || _ownerParent == null) return false;
+                Transform parent = visual.GameObject.transform.parent;
+                return parent != null && parent.Pointer == _ownerParentPointer &&
+                    parent.GetInstanceID() == _ownerParentId;
+            }
+            catch { return false; }
         }
 
         private static bool TryResolveMotion(
@@ -301,31 +362,10 @@ namespace InFalsusChartExt
                         motion.DurationMs, 0.0, 1.0);
             }
 
-            double headLead = motion.LeadMs;
-            double tailLead = headLead + motion.DurationMs;
-            double maxLead = frame.MaxLeadMs;
-            // A line is visible when any part of its integrated visual
-            // interval intersects the render window. Using headLead alone
-            // would discard long negative-speed lines whose tail is still
-            // at the judgement line.
-            double spanLow = Math.Min(headLead, tailLead);
-            double spanHigh = Math.Max(headLead, tailLead);
-            double behindLimit = info.Entry.NoClip
-                ? frame.NoClipTailMs
-                : maxLead;
-            if (spanHigh < -behindLimit || spanLow > maxLead)
+            double behindLimit = entry.NoClip ? frame.NoClipTailMs : frame.MaxLeadMs;
+            if (!info.Path.Intersects(motion.VisualNowMs, behindLimit, frame.MaxLeadMs))
                 return true;
-
-            if (!info.Entry.NoClip &&
-                !motion.HasVisualSpan &&
-                frame.NowMs >= entry.TimeMs + durationMs)
-                return true;
-
-            // Noclip never consumes at the judgement line. Other lines
-            // follow the same visual-progress lifetime as noinput SkyArea.
-            if (!info.Entry.NoClip &&
-                motion.HasVisualSpan &&
-                motion.Progress >= 1.0)
+            if (!entry.NoClip && now >= (double)entry.TimeMs + Math.Max(1, durationMs))
                 return true;
             visible = true;
             return true;
@@ -345,14 +385,9 @@ namespace InFalsusChartExt
             float homeY = ReadY(
                 frame.Track,
                 NativeLayoutCatalog.Track.HomePosition);
-            if (!TryGetRenderPath(
-                    motion,
-                    keepRearSegment || entry.NoClip,
-                    out double pathStart,
-                    out double pathEnd,
-                    out double rootLead,
-                    out double zLength))
-                return;
+            double pathStart = keepRearSegment || entry.NoClip ? 0.0 : motion.AuthoredProgress;
+            double pathEnd = 1.0;
+            double rootLead = motion.LeadMs;
             double lineScale = frame.Scale;
             Vector3 root = new Vector3(
                 frame.RestPosition.x,
@@ -360,9 +395,7 @@ namespace InFalsusChartExt
                 frame.RestPosition.z +
                 (float)(lineScale * rootLead));
             bool planar = entry.DurationMs == 0;
-            float meshZScale = planar
-                ? 0f
-                : (float)(lineScale * zLength);
+            float meshZScale = 1f;
             Transform transform = visual.GameObject.transform;
             transform.localPosition = root;
             transform.localScale = new Vector3(1f, 1f, meshZScale);
@@ -370,7 +403,7 @@ namespace InFalsusChartExt
                 visual.GameObject.SetActive(true);
             if (Math.Abs(pathStart - visual.PathStart) > 1e-7 ||
                 Math.Abs(pathEnd - visual.PathEnd) > 1e-7 ||
-                visual.Planar != planar ||
+                visual.Planar != planar || visual.IntegratedScale != frame.Scale ||
                 !float.IsFinite(visual.ZScale) ||
                 Math.Abs(meshZScale - visual.ZScale) > 1e-4f)
                 FillMesh(
@@ -386,76 +419,13 @@ namespace InFalsusChartExt
             ApplyColor(visual, rgba);
         }
 
-        private static bool TryGetRenderPath(
-            in ContinuousVisualMotion motion,
-            bool keepWhole,
-            out double pathStart,
-            out double pathEnd,
-            out double rootLead,
-            out double zLength)
-        {
-            pathStart = 0.0;
-            pathEnd = 1.0;
-            rootLead = motion.LeadMs;
-            zLength = motion.DurationMs;
-            if (!motion.HasVisualSpan)
-            {
-                zLength = 0.0;
-                return true;
-            }
-
-            double head = motion.LeadMs;
-            double tail = head + motion.DurationMs;
-            if (keepWhole)
-            {
-                if (motion.DurationMs < 0.0)
-                {
-                    pathStart = 1.0;
-                    pathEnd = 0.0;
-                    rootLead = tail;
-                    zLength = head - tail;
-                }
-                return true;
-            }
-            if (motion.DurationMs > 0.0)
-            {
-                if (tail < 0.0) return false;
-                if (head < 0.0)
-                {
-                    pathStart = Math.Clamp(
-                        -head / motion.DurationMs, 0.0, 1.0);
-                    rootLead = 0.0;
-                    zLength = tail;
-                }
-                return true;
-            }
-
-            if (head < 0.0) return false;
-            if (tail >= 0.0)
-            {
-                // Keep the rendered depth positive while reversing the
-                // authored path, matching a mirrored continuous band.
-                pathStart = 1.0;
-                pathEnd = 0.0;
-                rootLead = tail;
-                zLength = head - tail;
-                return true;
-            }
-
-            pathStart = Math.Clamp(
-                -head / motion.DurationMs, 0.0, 1.0);
-            pathEnd = 0.0;
-            rootLead = 0.0;
-            zLength = head;
-            return true;
-        }
-
         private static void BuildMesh(
             Visual visual,
-            ChartExtState.LineEntry entry,
+            ChartExtState.LineEntry entry, ContinuousVisualPath path,
             in VisualTrackFrame frame)
         {
-            int sampleCount = Samples;
+            visual.Geometry = path;
+            int sampleCount = Math.Max(2, path.Count);
             int vertexCount = sampleCount * 4;
             int triangleCount =
                 (sampleCount - 1) * 4 * 6 + 2 * 6;
@@ -573,10 +543,9 @@ namespace InFalsusChartExt
             }
             for (int i = 0; i < sampleCount; i++)
             {
-                float u = sampleCount == 1
-                    ? 0f
-                    : (float)i / (sampleCount - 1);
-                float t = pathStart + (pathEnd - pathStart) * u;
+                double authored = visual.Geometry.Times[Math.Min(i, visual.Geometry.Count - 1)];
+                float t = Math.Max(pathStart, (float)visual.Geometry.ProgressAt(authored));
+                if (planar) t = (float)i / (sampleCount - 1);
                 EasePair(entry.Ease, t, out float xK, out float yK);
                 float x = (entry.StartX +
                            (entry.EndX - entry.StartX) * xK - 0.5f) *
@@ -585,7 +554,10 @@ namespace InFalsusChartExt
                                (entry.EndY - entry.StartY) * yK;
                 float y = (yValue - GroundY) /
                           (SkyY - GroundY) * ySpan;
-                float z = planar ? 0f : u;
+                double time = visual.Geometry.StartMs +
+                    (visual.Geometry.EndMs - visual.Geometry.StartMs) * t;
+                float z = planar ? 0f : (float)(frame.Scale *
+                    (visual.Geometry.WindAt(time) - visual.Geometry.Wind[0]));
                 centers[i] = new Vector3(x, y, z);
             }
 
@@ -627,6 +599,7 @@ namespace InFalsusChartExt
                 mesh.triangles = visual.Triangles;
                 mesh.RecalculateBounds();
             }
+            visual.IntegratedScale = frame.Scale;
             visual.PathStart = pathStart;
             visual.PathEnd = pathEnd;
             visual.ZScale = zScale;
@@ -743,6 +716,7 @@ namespace InFalsusChartExt
             if (_resourcesReady)
                 return _material != null &&
                        _material.Pointer != IntPtr.Zero;
+            if (!TrackFadeShaderPolicy.ResourcesReady(out _)) return false;
             try
             {
                 Shader shader = Shader.Find("Unlit/StenciledUnlitSprite");
@@ -783,7 +757,9 @@ namespace InFalsusChartExt
                 _material.SetFloat("_Blend", 0f);
                 _material.SetFloat("_AlphaClip", 0f);
                 _material.SetFloat("_QueueControl", -1f);
-                _material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                if (!TrackFadeShaderPolicy.TryAdmit(_material, out bool transparentKeyword, out string materialError))
+                    throw new InvalidOperationException(materialError);
+                if (transparentKeyword) _material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 _material.renderQueue = 4000;
                 _colorId = Shader.PropertyToID("_Color");
                 _baseColorId = Shader.PropertyToID("_BaseColor");
@@ -796,6 +772,10 @@ namespace InFalsusChartExt
                 if (_errors++ < 10)
                     ChartExtMod.Log.Error(
                         "[ChartExt] line material create failed: " + e.Message);
+                if (_material != null) UnityEngine.Object.Destroy(_material);
+                if (_edgeTexture != null) UnityEngine.Object.Destroy(_edgeTexture);
+                _material = null; _edgeTexture = null;
+                _resourcesReady = true;
                 return false;
             }
         }
@@ -875,27 +855,32 @@ namespace InFalsusChartExt
         private static Visual Acquire(
             Il2Cppifapp.Game.Scenes.Game.Track track)
         {
-            Visual visual;
-            if (Pool.Count > 0)
+            Visual visual = null;
+            while (Pool.Count > 0)
             {
-                visual = Pool.Pop();
+                Visual candidate = Pool.Pop();
+                if (Reusable(candidate)) { visual = candidate; break; }
+                DestroyVisual(candidate);
             }
-            else
+            visual ??= CreateVisual(track);
+            if (visual == null) return null;
+            try
             {
-                visual = CreateVisual(track);
-                if (visual == null) return null;
+                visual.GameObject.SetActive(true);
+                visual.HasLastRgba = false;
+                return visual;
             }
-            visual.GameObject.SetActive(true);
-            visual.HasLastRgba = false;
-            return visual;
+            catch { DestroyVisual(visual); throw; }
         }
 
         private static Visual CreateVisual(
             Il2Cppifapp.Game.Scenes.Game.Track track)
         {
+            GameObject gameObject = null;
+            Mesh mesh = null;
             try
             {
-                var gameObject = new GameObject("IFCE_Line");
+                gameObject = new GameObject("IFCE_Line");
                 var filter = gameObject.AddComponent<MeshFilter>();
                 var renderer = gameObject.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = _material;
@@ -903,7 +888,7 @@ namespace InFalsusChartExt
                     UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
                 renderer.sortingOrder = 32767;
-                var mesh = new Mesh { name = "IFCE_LineRibbon" };
+                mesh = new Mesh { name = "IFCE_LineRibbon" };
                 filter.sharedMesh = mesh;
                 Transform parent = track != null
                     ? track.notesContainer
@@ -925,6 +910,9 @@ namespace InFalsusChartExt
                 return new Visual
                 {
                     GameObject = gameObject,
+                    OwnerTrackId = _ownerTrackId,
+                    OwnerParentId = _ownerParentId,
+                    Generation = _generation,
                     Filter = filter,
                     Renderer = renderer,
                     Mesh = mesh,
@@ -932,6 +920,8 @@ namespace InFalsusChartExt
             }
             catch (Exception e)
             {
+                try { if (mesh != null) UnityEngine.Object.Destroy(mesh); } catch { }
+                try { if (gameObject != null) UnityEngine.Object.Destroy(gameObject); } catch { }
                 if (_errors++ < 10)
                     ChartExtMod.Log.Error(
                         "[ChartExt] line object create failed: " + e.Message);
@@ -942,14 +932,17 @@ namespace InFalsusChartExt
         private static void Release(Visual visual)
         {
             if (visual == null) return;
+            if (!Reusable(visual)) { DestroyVisual(visual); return; }
             try
             {
-                if (visual.GameObject != null &&
-                    visual.GameObject.Pointer != IntPtr.Zero)
-                    visual.GameObject.SetActive(false);
+                visual.GameObject.SetActive(false);
+                Pool.Push(visual);
             }
-            catch { }
-            Pool.Push(visual);
+            catch
+            {
+                DestroyVisual(visual);
+                if (_errors++ < 20) ChartExtMod.Log.Error("[ChartExt] line release failed; owned visual retired");
+            }
         }
 
         private static void ReleaseAll()

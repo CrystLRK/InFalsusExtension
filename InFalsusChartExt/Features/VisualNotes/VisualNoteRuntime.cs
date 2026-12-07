@@ -257,6 +257,7 @@ namespace InFalsusChartExt
             new Dictionary<long, VisualNoteInstance>();
         private static readonly List<VisualNoteDescriptor> RuntimeNotes =
             new List<VisualNoteDescriptor>();
+        private static readonly Dictionary<long, SignedHoldVisualPath> HoldPaths = new Dictionary<long, SignedHoldVisualPath>();
         private static int _generation = -1;
         private static readonly Dictionary<int, double>
             VisualNowCache = new Dictionary<int, double>(8);
@@ -293,8 +294,17 @@ namespace InFalsusChartExt
                         if (descriptor != null &&
                             descriptor.Kind != VisualNoteKind.SkyArea)
                         {
-                            CacheVisualTimes(descriptor);
-                            RuntimeNotes.Add(descriptor);
+                            try
+                            {
+                                CacheVisualTimes(descriptor);
+                                if (descriptor.Kind == VisualNoteKind.Hold)
+                                    HoldPaths.Add(descriptor.VisualId, new SignedHoldVisualPath(ContinuousVisualPath.ForGroup(descriptor.TimingGroup, descriptor.StartMs, descriptor.EndMs)));
+                                RuntimeNotes.Add(descriptor);
+                            }
+                            catch (Exception error)
+                            {
+                                if (_errors++ < 20) ChartExtMod.Log.Error("[ChartExt] owned visual cache failed: " + error);
+                            }
                         }
                     }
                 }
@@ -314,9 +324,10 @@ namespace InFalsusChartExt
                         descriptor.VisualStartMs - visualNow;
                     double endLead =
                         descriptor.VisualEndMs - visualNow;
-                    bool active = IsVisualWindowActive(descriptor.Lifetime,
-                        descriptor.EndMs, frame.NowMs, startLead, endLead,
-                        frame.MaxLeadMs, frame.NoClipTailMs);
+                    bool active = HoldPaths.TryGetValue(descriptor.VisualId, out var holdPath)
+                        ? (descriptor.Lifetime != VisualNoteLifetime.NoInput || frame.NowMs <= descriptor.EndMs + .5) &&
+                            holdPath.Path.Intersects(visualNow, descriptor.Lifetime == VisualNoteLifetime.NoClip ? frame.NoClipTailMs : frame.MaxLeadMs, frame.MaxLeadMs)
+                        : IsVisualWindowActive(descriptor.Lifetime, descriptor.EndMs, frame.NowMs, startLead, endLead, frame.MaxLeadMs, frame.NoClipTailMs);
 
                     if (!active)
                     {
@@ -363,6 +374,7 @@ namespace InFalsusChartExt
             }
             Instances.Clear();
             RuntimeNotes.Clear();
+            HoldPaths.Clear();
             VisualNowCache.Clear();
             _generation = -1;
             _track = IntPtr.Zero;
@@ -384,17 +396,6 @@ namespace InFalsusChartExt
             double behind = lifetime == VisualNoteLifetime.NoClip
                 ? noClipTailMs : maxLeadMs;
             return low <= maxLeadMs && high >= -behind;
-        }
-
-        internal static float HoldTrimProgress(VisualNoteLifetime lifetime,
-            uint startMs, uint endMs, double nowMs, double startLead, double endLead)
-        {
-            if (lifetime == VisualNoteLifetime.NoClip || nowMs < startMs) return 0f;
-            double span = endLead - startLead;
-            double progress = Math.Abs(span) > 1e-6
-                ? -startLead / span
-                : endMs > startMs ? (nowMs - startMs) / (endMs - startMs) : 1.0;
-            return (float)Math.Clamp(progress, 0.0, 1.0);
         }
 
         private static void CacheVisualTimes(
@@ -431,7 +432,8 @@ namespace InFalsusChartExt
                     case VisualNoteKind.Tap:
                         return new VisualTapNoteInstance(descriptor, in frame);
                     case VisualNoteKind.Hold:
-                        return new VisualHoldNoteInstance(descriptor, in frame);
+                        if (!HoldPaths.TryGetValue(descriptor.VisualId, out var path)) throw new InvalidOperationException("Owned Hold path cache is unavailable");
+                        return new VisualHoldNoteInstance(descriptor, in frame, path);
                     case VisualNoteKind.Flick:
                         return new VisualFlickNoteInstance(descriptor, in frame);
                     case VisualNoteKind.Bomb:

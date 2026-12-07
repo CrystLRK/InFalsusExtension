@@ -24,6 +24,7 @@ namespace InFalsusChartExt
             internal SkyBlockMember Member;
             internal GameObject Band;
             internal GameObject Shadow;
+            internal OwnedSkyContinuousMesh BandMesh, ShadowMesh;
             internal GameObject LeftBracket;
             internal GameObject RightBracket;
             internal Il2Cppifapp.Game.Scenes.Game.SkySafeArea
@@ -50,6 +51,7 @@ namespace InFalsusChartExt
         private static readonly Stack<Entry> FreeEntries =
             new Stack<Entry>(64);
         private static Entry[] _entries = Array.Empty<Entry>();
+        private static ContinuousVisualPath[] _paths = Array.Empty<ContinuousVisualPath>();
         private static int _generation = -1;
         private static SkyVisualWindowIndex _windowIndex;
         private static SkyBlockPlan _windowPlan;
@@ -134,6 +136,7 @@ namespace InFalsusChartExt
                        plan.VisualMembers.Count == 0
                 ? Array.Empty<Entry>()
                 : new Entry[plan.VisualMembers.Count];
+            _paths = new ContinuousVisualPath[_entries.Length];
             VisualIndexById.Clear();
             if (plan != null)
             {
@@ -144,6 +147,7 @@ namespace InFalsusChartExt
                     SkyBlockMember member =
                         plan.VisualMembers[i];
                     VisualIndexById[member.Id] = i;
+                    _paths[i] = ContinuousVisualPath.ForGroup(member.TimingGroup, member.StartMs, member.EndMs);
                     member.VisualTimingGeneration = -1;
                     member.VisualStartMs = 0.0;
                     member.VisualEndMs = 0.0;
@@ -272,38 +276,16 @@ namespace InFalsusChartExt
                         visualEnd - visualStart;
                     double endDeltaMs =
                         visualEnd - visualNow;
-                    if (leadMs > _spawnLeadMs)
+                    if (!_paths[member.VisualIndex].Intersects(visualNow, EndRetainMs, _spawnLeadMs))
                     {
                         ReleaseActiveAt(i);
                         i--;
                         continue;
                     }
-                    double visualProgress =
-                        Math.Max(0.0, Math.Min(
-                            1.0,
-                            (visualNow - visualStart) /
-                            (visualEnd - visualStart)));
-                    double meshProgress = member.TimingGroup == 0
-                        ? Math.Min(
-                            RawProgress(member, now),
-                            visualProgress)
-                        : visualProgress;
-                    // Lifetime is driven by the speed-warped visual clock.
-                    // Authored progress is only used for mesh trimming, so a
-                    // 0.2x section cannot release the strip five times early.
-                    double lifetimeProgress = visualProgress;
-                    double lifetimeEndDelta = endDeltaMs;
-                    if (member.TimingGroup == 0)
-                    {
-                        // Preserve the accepted fast-speed behavior: wait
-                        // for both the authored and the visual end.
-                        lifetimeProgress = Math.Min(
-                            visualProgress,
-                            RawProgress(member, now));
-                        lifetimeEndDelta = Math.Max(
-                            endDeltaMs,
-                            member.EndMs - now);
-                    }
+                    double visualProgress = RawProgress(member, now);
+                    double meshProgress = RawProgress(member, now);
+                    double lifetimeProgress = meshProgress;
+                    double lifetimeEndDelta = member.EndMs - now;
                     if (ShouldReleaseAfterLine(
                             member, lifetimeProgress, lifetimeEndDelta,
                             now) && !continuousBomb)
@@ -319,7 +301,7 @@ namespace InFalsusChartExt
                         visualProgress >= 1.0 && retainWholeStrip;
 
                     PublishLineState(
-                        member, visualProgress, now);
+                        member, meshProgress, now);
 
                     Entry entry = _entries[member.VisualIndex];
                     if (entry == null)
@@ -356,6 +338,7 @@ namespace InFalsusChartExt
             _lineActive = false;
             ActiveMembers.Clear();
             _entries = Array.Empty<Entry>();
+            _paths = Array.Empty<ContinuousVisualPath>();
             _generation = -1;
             ClearWindowIndex();
             _lastNow = double.NaN;
@@ -428,7 +411,7 @@ namespace InFalsusChartExt
                 if (!member.BombAreaRetained &&
                     (!TryGetVisualTiming(member, now, out double vn,
                         out double vs, out double ve) ||
-                     vs - vn > _spawnLeadMs || vn >= ve + EndRetainMs ||
+                     !_paths[index].Intersects(vn, EndRetainMs, _spawnLeadMs) ||
                      !ShouldTrackMember(member, now)))
                     continue;
                 int lastVisit = _lastWindowVisit[index];
@@ -459,32 +442,11 @@ namespace InFalsusChartExt
                     RetainedCandidates.Add(i);
                     continue;
                 }
-                int domain = member.TimingGroup;
-                double start = IndependentVisualClock.VisualTimeMs(domain, member.StartMs);
-                double end = IndependentVisualClock.VisualTimeMs(domain, member.EndMs);
-                if (domain == 0 &&
-                    (!IsFinite(start) || !IsFinite(end) || Math.Abs(end - start) <= 1e-6))
-                {
-                    // Same fallback contract as TryGetVisualTiming; a late
-                    // slot binding invalidates only this fallback index.
-                    _windowUsesFallback = true;
-                    double globalNow = GlobalVisualNow(now);
-                    if (!TryGetCachedGlobalVisualTiming(member, out start, out end) ||
-                        !IsFinite(globalNow) || end == start)
-                    {
-                        domain = -1;
-                        start = member.StartMs;
-                        end = member.EndMs;
-                    }
-                    else if (end < start)
-                    {
-                        double swap = start;
-                        start = end;
-                        end = swap;
-                    }
-                }
-                if (IsFinite(start) && IsFinite(end) && end > start)
-                    windows.Add(new SkyVisualWindowIndex.Window(i, domain, start, end));
+                ContinuousVisualPath path = _paths[i];
+                // Include extrema inside a reversal, even when both endpoints coincide.
+                double start = path.Minimum, end = path.Maximum;
+                if (end <= start) end = start + 1e-6;
+                windows.Add(new SkyVisualWindowIndex.Window(i, member.TimingGroup, start, end));
             }
             _windowIndex = new SkyVisualWindowIndex(windows);
             _windowPlan = plan;
@@ -515,88 +477,10 @@ namespace InFalsusChartExt
             out double visualStart,
             out double visualEnd)
         {
-            if (member.TimingGroup == 0)
-            {
-                // 组 0：位置、now、长度全部用同一条 WGlobal（track 曲线），
-                // 避免 `_IA`（编译期时钟）与 WGlobal 混用导致忽略慢速段。
-                double globalNow = GlobalVisualNow(now);
-                double globalStart =
-                    IndependentVisualClock.VisualTimeMs(0, member.StartMs);
-                double globalEnd =
-                    IndependentVisualClock.VisualTimeMs(0, member.EndMs);
-                if (IsFinite(globalNow) &&
-                    IsFinite(globalStart) &&
-                    IsFinite(globalEnd) &&
-                    Math.Abs(globalEnd - globalStart) > 1e-6)
-                {
-                    visualNow = globalNow;
-                    visualStart = globalStart;
-                    visualEnd = globalEnd;
-                    return true;
-                }
-                if (!TryGetCachedGlobalVisualTiming(
-                        member,
-                        out visualStart,
-                        out visualEnd))
-                {
-                    visualNow = now;
-                    visualStart = member.StartMs;
-                    visualEnd = member.EndMs;
-                }
-                else
-                {
-                    visualNow = GlobalVisualNow(now);
-                    if (!IsFinite(visualNow))
-                    {
-                        visualNow = now;
-                        visualStart = member.StartMs;
-                        visualEnd = member.EndMs;
-                    }
-                    else if (visualEnd < visualStart)
-                    {
-                        // Negative-speed reversal: keep the compiled visual
-                        // interval and anchor it at the near end. Falling back
-                        // to authored time here made the strip fly away.
-                        double swap = visualStart;
-                        visualStart = visualEnd;
-                        visualEnd = swap;
-                    }
-                    else if (visualEnd == visualStart)
-                    {
-                        visualNow = now;
-                        visualStart = member.StartMs;
-                        visualEnd = member.EndMs;
-                    }
-                }
-            }
-            else
-            {
-                // managed SkyBlock 由本模块自绘，不需要原生坐标系。
-                // 全局速度为 0/负时 InvGlobal 不可逆，走原生投影会把
-                // 距离算成 now±60000；这里直接用组时间线的相对距离。
-                double groupNow = IndependentVisualClock.VisualTimeMs(
-                    member.TimingGroup, now);
-                double groupStart = IndependentVisualClock.VisualTimeMs(
-                    member.TimingGroup, member.StartMs);
-                double groupEnd = IndependentVisualClock.VisualTimeMs(
-                    member.TimingGroup, member.EndMs);
-                if (!IsFinite(groupNow) ||
-                    !IsFinite(groupStart) ||
-                    !IsFinite(groupEnd))
-                {
-                    visualNow = 0.0;
-                    visualStart = 0.0;
-                    visualEnd = 0.0;
-                    return false;
-                }
-                visualNow = 0.0;
-                visualStart = groupStart - groupNow;
-                visualEnd = groupEnd - groupNow;
-            }
-            return IsFinite(visualNow) &&
-                   IsFinite(visualStart) &&
-                   IsFinite(visualEnd) &&
-                   visualEnd > visualStart;
+            visualNow = IndependentVisualClock.VisualTimeMs(member.TimingGroup, now);
+            visualStart = IndependentVisualClock.VisualTimeMs(member.TimingGroup, member.StartMs);
+            visualEnd = IndependentVisualClock.VisualTimeMs(member.TimingGroup, member.EndMs);
+            return IsFinite(visualNow) && IsFinite(visualStart) && IsFinite(visualEnd);
         }
 
         private static bool TryGetCachedGlobalVisualTiming(
@@ -671,7 +555,7 @@ namespace InFalsusChartExt
                     out double visualNow,
                     out double visualEnd))
                 return now < member.EndMs + EndRetainMs;
-            return visualNow < visualEnd + EndRetainMs;
+            return now < member.EndMs || visualNow < _paths[member.VisualIndex].Maximum + EndRetainMs;
         }
 
         internal static bool ShouldRetainUnavailableMember(
@@ -686,7 +570,7 @@ namespace InFalsusChartExt
                     out double visualNow,
                     out double visualEnd))
                 return now < member.EndMs + EndRetainMs;
-            return visualNow < visualEnd + EndRetainMs;
+            return now < member.EndMs || visualNow < _paths[member.VisualIndex].Maximum + EndRetainMs;
         }
 
         private static bool TryGetEffectiveVisualWindow(
@@ -869,6 +753,8 @@ namespace InFalsusChartExt
                 entry.ShadowRenderers =
                     entry.Shadow.GetComponentsInChildren<
                         UnityEngine.MeshRenderer>(true);
+                entry.BandMesh = new OwnedSkyContinuousMesh(entry.Band, false);
+                entry.ShadowMesh = new OwnedSkyContinuousMesh(entry.Shadow, true);
                 entry.BandActive = true;
                 entry.ShadowActive = true;
                 entry.RenderSuppressed = false;
@@ -1072,17 +958,9 @@ namespace InFalsusChartExt
 
             if (entry.BandArea != null)
             {
-                entry.BandArea._KZ(
-                    ref note,
-                    bandScale,
-                    (float)chartSeconds,
-                    noteStartSeconds,
-                    visualLength,
-                    bandZScale,
-                    redFactor,
-                    meshProgress,
-                    previousRange,
-                    nextRange);
+                UpdateOwnedMesh(entry.BandMesh, entry.BandArea, entry, rawNowMs,
+                    visualNowMs, meshProgress, bandScale, zPerMs, bandZScale, redFactor, flags, previousRange, nextRange,
+                    signedSkyEligible: member.Mode == SkyBlockMode.Normal);
                 Vector3 zero = ReadVector3(
                     track.Pointer +
                     NativeLayoutCatalog.Track.RestPosition);
@@ -1100,17 +978,8 @@ namespace InFalsusChartExt
 
             if (entry.ShadowArea != null)
             {
-                entry.ShadowArea._KZ(
-                    ref note,
-                    shadowScale,
-                    (float)chartSeconds,
-                    noteStartSeconds,
-                    visualLength,
-                    shadowZScale,
-                    redFactor,
-                    meshProgress,
-                    previousRange,
-                    nextRange);
+                UpdateOwnedMesh(entry.ShadowMesh, entry.ShadowArea, entry, rawNowMs,
+                    visualNowMs, meshProgress, shadowScale, zPerMs, shadowZScale, redFactor, flags, previousRange, nextRange);
                 Vector3 zero = ReadVector3(
                     track.Pointer +
                     NativeLayoutCatalog.Track.HomePosition);
@@ -1128,6 +997,21 @@ namespace InFalsusChartExt
 
             UpdateBrackets(
                 track, entry, ref note, displayLeadMs);
+        }
+
+        private static void UpdateOwnedMesh(OwnedSkyContinuousMesh mesh,
+            Il2Cppifapp.Game.Scenes.Game.SkySafeArea area, Entry entry, double now, double visualNow,
+            double progress, float width, double zPerMs, double materialScale, float red,
+            uint flags, Vector2 previous, Vector2 next, bool signedSkyEligible = false)
+        {
+            SkyBlockMember member = entry.Member;
+            ContinuousVisualPath path = _paths[member.VisualIndex];
+            double cut = member.StartMs + (member.EndMs - member.StartMs) * progress;
+            double anchor = member.BombAreaRetained ? visualNow : path.Wind[0];
+            mesh.Update(path, cut, member.StartCenter, member.StartWidth, member.EndCenter,
+                member.EndWidth, member.LeftEase, member.RightEase, width, zPerMs, visualNow,
+                anchor, materialScale, red, (flags & HeadFlag) != 0, (flags & TailFlag) != 0,
+                previous, next, area.colorDetails, signedSkyEligible);
         }
 
         private static Vector2 GetRenderRange(
@@ -1457,6 +1341,9 @@ namespace InFalsusChartExt
         private static void DestroyEntry(Entry entry)
         {
             if (entry == null) return;
+            entry.BandMesh?.Dispose();
+            entry.ShadowMesh?.Dispose();
+            entry.BandMesh = entry.ShadowMesh = null;
             DestroyMaterials(entry.OwnedMaterials);
             entry.OwnedMaterials.Clear();
             try

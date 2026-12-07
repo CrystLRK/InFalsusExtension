@@ -22,6 +22,8 @@ namespace InFalsusChartExt
         private static RuntimeCanvasUi.CanvasButton _engine;
         private static RuntimeCanvasUi.CanvasButton _ground;
         private static RuntimeCanvasUi.CanvasButton _storyReplay;
+        private static RuntimeCanvasUi.CanvasButton _reload;
+        private static Text _reloadStatus;
         private static PluginConfigEntry<bool> _storyReplayEntry;
         private static PluginConfigCategory _storyReplayCategory;
         private static bool _failed;
@@ -94,6 +96,7 @@ namespace InFalsusChartExt
             if (!_visible)
                 return;
             HandleClicks();
+            RefreshReload();
             Refresh();
         }
 
@@ -194,6 +197,11 @@ namespace InFalsusChartExt
                     new Vector2(334f, 38f),
                     new Vector2(18f, -288f),
                     ToggleStoryReplay);
+                _reload = RuntimeCanvasUi.CreateButton(panel,
+                    "重载自制谱", new Vector2(334f, 38f), new Vector2(18f, -344f), Reload);
+                _reloadStatus = RuntimeCanvasUi.CreateText(panel, "", 15,
+                    new Vector2(330f, 100f), new Vector2(18f, -390f));
+                RefreshReload();
                 Refresh();
                 if (_logs++ < 2)
                 {
@@ -214,6 +222,23 @@ namespace InFalsusChartExt
         {
             AutoplayRuntime.Mode = mode;
             Refresh();
+        }
+
+        private static void Reload()
+        {
+            if (CustomLibraryReloadCoordinator.CanCancel) CustomLibraryReloadCoordinator.Cancel();
+            else CustomLibraryReloadCoordinator.Start();
+            RefreshReload();
+        }
+        private static void RefreshReload()
+        {
+            if (_reload?.Label == null || _reloadStatus == null) return;
+            bool cancel = CustomLibraryReloadCoordinator.CanCancel;
+            bool enabled = cancel || CustomLibraryReloadCoordinator.CanStart(out _);
+            _reload.Label.text = cancel ? "取消曲库重载" : "重载自制谱";
+            _reload.Label.color = enabled ? Color.white : new Color(0.5f, 0.5f, 0.5f, 1);
+            _reloadStatus.text = CustomLibraryReloadCoordinator.IsBusy ? CustomLibraryReloadCoordinator.Status :
+                CustomLibraryReloadCoordinator.CanStart(out string reason) ? CustomLibraryReloadCoordinator.Status : reason;
         }
 
         private static void ToggleGround()
@@ -347,6 +372,12 @@ namespace InFalsusChartExt
             {
                 _clickFrame = Time.frameCount;
                 ToggleStoryReplay();
+                return true;
+            }
+            if (Contains(_reload, position))
+            {
+                _clickFrame = Time.frameCount;
+                Reload();
                 return true;
             }
             return false;

@@ -19,23 +19,17 @@ namespace InFalsusChartExt
         /// 默认开启：noinput / noclip SkyArea 不显示入口方括号。
         /// </summary>
         internal static bool HideBrackets = true;
-        private static int _diagLogs;
 
         private const double BracketLeadMinMs = 5.0;
         private const double JoinTimeToleranceMs = 2.0;
         private const float JoinSpaceTolerance = 1e-9f;
-        // SkySafeArea 的 _KZ 网格缓存键（与 NegativeSpeedVisualRuntime 一致）。
-        private const int SkyCacheKeyOffset = 0x58;
-        private const double SkyCacheInvalid = -2.0;
-        private static int _negDebugLogs;
-        private static int _meshDebugLogs;
-
         private sealed class Entry
         {
             public long Id;
             public long AuthoredGroup;
             public GameObject Band;
             public GameObject Shadow;
+            public OwnedSkyContinuousMesh BandMesh, ShadowMesh;
             public Transform BandTransform;
             public Transform ShadowTransform;
             public GameObject LeftBracket;
@@ -79,6 +73,7 @@ namespace InFalsusChartExt
             public readonly List<Vector2> NextRanges =
                 new List<Vector2>(2);
             public VisualNoteDescriptor Descriptor;
+            public ContinuousVisualPath Path;
         }
 
         private static readonly Dictionary<long, Entry> Entries =
@@ -195,15 +190,6 @@ namespace InFalsusChartExt
                             out double durationMs,
                             out double progress))
                         continue;
-                    if (_diagLogs < 24 && leadMs > 0.0 && leadMs < 4000.0)
-                    {
-                        _diagLogs++;
-                        ChartExtMod.Log.Msg(
-                            $"[diag-sky] id={visualId} group={timingGroup}" +
-                            $" start={info.StartMs} end={info.EndMs}" +
-                            $" lead={leadMs:F1} dur={durationMs:F1}" +
-                            $" prog={progress:F3}");
-                    }
                     if (noClip)
                     {
                         // Noclip disables judgement-line consumption entirely.
@@ -211,11 +197,9 @@ namespace InFalsusChartExt
                         // nearly empty line and visually equal disappearance.
                         progress = 0.0;
                     }
-                    bool pastVisibleTail = noClip &&
-                        leadMs < -noClipTailMs;
-                    if (leadMs > maxLeadMs ||
-                        (!noClip && progress >= 1.0) ||
-                        pastVisibleTail)
+                    double visualNow = IndependentVisualClock.VisualTimeMs(timingGroup, now);
+                    if (!info.Path.Intersects(visualNow, noClip ? noClipTailMs : maxLeadMs, maxLeadMs) ||
+                        (!noClip && now >= info.EndMs))
                     {
                         Hide(visualId);
                         continue;
@@ -237,7 +221,7 @@ namespace InFalsusChartExt
                         Entries[visualId] = entry;
                     }
                     entry.SeenFrame = frame;
-                    UpdateEntry(track, entry, ref note, now,
+                    UpdateEntry(track, entry, info, ref note, now,
                         leadMs, durationMs, progress);
                     UpdateBrackets(
                         track, entry, ref note, leadMs,
@@ -300,8 +284,7 @@ namespace InFalsusChartExt
                 return false;
             // 负速组里 W(t) 单调递减，visualEnd < visualStart；
             // 这是合法跨度，长度取负值后由 UpdateEntry 渲染到线后。
-            if (!motion.HasVisualSpan)
-                return false;
+
 
             // The scroll lead belongs entirely to this timing group.
             // UpdateEntry applies the existing display scale; global time
@@ -309,7 +292,7 @@ namespace InFalsusChartExt
             // the main timeline changes speed.
             leadMs = motion.LeadMs;
             durationMs = motion.DurationMs;
-            progress = motion.Progress;
+            progress = motion.AuthoredProgress;
             return true;
         }
 
@@ -385,16 +368,11 @@ namespace InFalsusChartExt
                         descriptor.EndWidth * 0.5),
                     Descriptor = descriptor,
                 };
-                info.VisualStartMs = IndependentVisualClock.VisualTimeMs(
-                    info.TimingGroup, info.StartMs);
-                info.VisualEndMs = IndependentVisualClock.VisualTimeMs(
-                    info.TimingGroup, info.EndMs);
-                info.NegativeSpan =
-                    info.VisualEndMs < info.VisualStartMs;
-                if (!double.IsFinite(info.VisualStartMs))
-                    info.VisualStartMs = info.StartMs;
-                if (!double.IsFinite(info.VisualEndMs))
-                    info.VisualEndMs = info.EndMs;
+                info.Path = ContinuousVisualPath.ForGroup(info.TimingGroup, info.StartMs, info.EndMs);
+                info.VisualStartMs = info.Path.Minimum;
+                info.VisualEndMs = Math.Max(info.Path.Maximum, info.Path.Minimum + 1e-6);
+                // Every signed interval now has a proper extrema index.
+                info.NegativeSpan = false;
                 OrderedRanges.Add(info);
                 Ranges[info.Id] = info;
                 if (info.NegativeSpan)
@@ -681,6 +659,8 @@ namespace InFalsusChartExt
                     DestroyEntry(entry);
                     return null;
                 }
+                entry.BandMesh = new OwnedSkyContinuousMesh(entry.Band, false);
+                entry.ShadowMesh = new OwnedSkyContinuousMesh(entry.Shadow, true);
                 entry.BandTransform = entry.Band.transform;
                 entry.ShadowTransform = entry.Shadow.transform;
                 entry.BandArea =
@@ -753,255 +733,47 @@ namespace InFalsusChartExt
 
         private static void UpdateEntry(
             Il2Cppifapp.Game.Scenes.Game.Track track,
-            Entry entry, ref Il2Cpp_b._fA note,
-            double nowMs, double leadMs,
-            double durationMs, double progress)
+            Entry entry, RangeInfo info, ref Il2Cpp_b._fA note,
+            double nowMs, double leadMs, double durationMs, double progress)
         {
-            float bandScale = BitConverter.Int32BitsToSingle(
-                Marshal.ReadInt32(
-                    track.Pointer + NativeLayoutCatalog.Track.TrackWidth));
-            float shadowScale = BitConverter.Int32BitsToSingle(
-                Marshal.ReadInt32(
-                    track.Pointer + NativeLayoutCatalog.Track.NoteWidthScale));
-            double trackLength = BitConverter.Int64BitsToDouble(
-                Marshal.ReadInt64(
-                    track.Pointer + NativeLayoutCatalog.Track.BaseSpeed));
-            double speed = BitConverter.Int64BitsToDouble(
-                Marshal.ReadInt64(
-                    track.Pointer + NativeLayoutCatalog.Track.DepthFactor));
+            float bandWidth = BitConverter.Int32BitsToSingle(Marshal.ReadInt32(
+                track.Pointer + NativeLayoutCatalog.Track.TrackWidth));
+            float shadowWidth = BitConverter.Int32BitsToSingle(Marshal.ReadInt32(
+                track.Pointer + NativeLayoutCatalog.Track.NoteWidthScale));
+            double trackLength = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(
+                track.Pointer + NativeLayoutCatalog.Track.BaseSpeed));
+            double speed = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(
+                track.Pointer + NativeLayoutCatalog.Track.DepthFactor));
             double trackScale = trackLength / 3.333333334;
             double visualScale = trackScale * speed;
             double zPerMs = visualScale / 1000.0;
-            float bandZScale = (float)visualScale;
-            float shadowZScale = (float)trackScale;
-            double durationSeconds = durationMs / 1000.0;
-            double visualLength = durationSeconds * visualScale;
-            double anchorLead = leadMs;
-            double bandProgress = progress;
-            double anchorSeconds = leadMs;
-            bool mirroredBand = false;
-            if (durationMs < 0.0)
-            {
-                // 负速组：整条带长度不变，只在判定线处逐段消耗。
-                // 用 progress（0..1）交给 _KZ 裁剪，网格与材质做
-                // 轴对称；锚点保持在头部，长度取正值。
-                visualLength = Math.Abs(
-                    durationSeconds * visualScale);
-                anchorLead = leadMs;
-                bandProgress = progress;
-                anchorSeconds = leadMs;
-                mirroredBand = true;
-                // 条带锚在尾端时，_fA 的运行时 lead 也必须同步为尾端，
-                // 否则 _KZ 会按头部时间与尾端长度错配，把条带压扁。
-                note._Ee = anchorSeconds;
-                if (_negDebugLogs < 120)
-                {
-                    _negDebugLogs++;
-                    ChartExtMod.Log.Msg(
-                        "[noinput-debug] id=" + entry.Id +
-                        " now=" + nowMs.ToString("F1") +
-                        " leadS=" + leadMs.ToString("F3") +
-                        " dur=" + durationMs.ToString("F3") +
-                        " progress=" + progress.ToString("F4") +
-                        " len=" + visualLength.ToString("F4") +
-                        " z=" + (zPerMs * anchorLead).ToString("F3"));
-                }
-            }
-            double chartSeconds = nowMs / 1000.0;
-            double noteStartSeconds =
-                chartSeconds + anchorSeconds / 1000.0;
-            Vector2 rangePrev = mirroredBand
-                ? Vector2.zero : entry.PreviousRange;
-            Vector2 rangeNext = mirroredBand
-                ? Vector2.zero : entry.NextRange;
-
-            if (entry.BandArea != null)
-            {
-                if (SkyColorRuntime.TryGetActiveColor(
-                        entry.AuthoredGroup, nowMs,
-                        out uint rgba, out bool edgeGlow) &&
-                    track.safeAreaColorDetails != null)
-                {
-                    var tinted = SkyColorRuntime.GetClone(
-                        track.safeAreaColorDetails.Pointer,
-                        rgba, edgeGlow);
-                    if (tinted != null)
-                        entry.BandArea.colorDetails = tinted;
-                }
-                else
-                {
-                    entry.BandArea.colorDetails =
-                            entry.BaseColorDetails ?? track.safeAreaColorDetails;
-                }
-            }
-
-            if (entry.BandArea != null)
-            {
-                if (durationMs < 0.0)
-                    InvalidateSkyCache(entry.BandArea);
-                entry.BandArea._KZ(
-                    ref note,
-                    bandScale,
-                    (float)chartSeconds,
-                    noteStartSeconds,
-                    visualLength,
-                    bandZScale,
-                    0f,
-                    bandProgress,
-                    rangePrev,
-                    rangeNext);
-                Vector3 zero = ReadVector3(
-                    track.Pointer + NativeLayoutCatalog.Track.RestPosition);
-                float x = -bandScale * 0.5f +
-                          bandScale * note._Ce._LD;
-                float z = (float)(zPerMs * anchorLead);
-                Transform tr = entry.BandTransform;
-                if (tr == null) tr = entry.Band.transform;
-                tr.localPosition = new Vector3(
-                    zero.x + x, zero.y,
-                    zero.z + z);
-                if (!entry.Band.activeSelf) entry.Band.SetActive(true);
-                if (durationMs < 0.0)
-                {
-                    MirrorArea(entry.BandArea, entry.Band);
-                    if (_meshDebugLogs < 60)
-                    {
-                        _meshDebugLogs++;
-                        try
-                        {
-                            MeshFilter filter = entry.BandArea.meshFilter;
-                            Mesh mesh = filter == null
-                                ? null : filter.sharedMesh;
-                            if (mesh != null &&
-                                mesh.Pointer != IntPtr.Zero)
-                            {
-                                Bounds b = mesh.bounds;
-                                ChartExtMod.Log.Msg(
-                                    "[noinput-mesh] id=" + entry.Id +
-                                    " want=" +
-                                    visualLength.ToString("F4") +
-                                    " size=(" +
-                                    b.size.x.ToString("F3") + "," +
-                                    b.size.y.ToString("F3") + "," +
-                                    b.size.z.ToString("F3") + ")" +
-                                    " center=(" +
-                                    b.center.x.ToString("F3") + "," +
-                                    b.center.y.ToString("F3") + "," +
-                                    b.center.z.ToString("F3") + ")");
-                            }
-                        }
-                        catch { }
-                    }
-                }
-            }
-
-            if (entry.ShadowArea != null)
-            {
-                if (durationMs < 0.0)
-                    InvalidateSkyCache(entry.ShadowArea);
-                entry.ShadowArea._KZ(
-                    ref note,
-                    shadowScale,
-                    (float)chartSeconds,
-                    noteStartSeconds,
-                    visualLength,
-                    shadowZScale,
-                    0f,
-                    bandProgress,
-                    rangePrev,
-                    rangeNext);
-                Vector3 zero = ReadVector3(
-                    track.Pointer + NativeLayoutCatalog.Track.HomePosition);
-                float x = -shadowScale * 0.5f +
-                          shadowScale * note._Ce._LD;
-                float z = (float)(zPerMs * anchorLead);
-                Transform tr = entry.ShadowTransform;
-                if (tr == null) tr = entry.Shadow.transform;
-                tr.localPosition = new Vector3(
-                    zero.x + x, zero.y,
-                    zero.z + z);
-                if (!entry.Shadow.activeSelf) entry.Shadow.SetActive(true);
-                if (durationMs < 0.0)
-                    MirrorArea(entry.ShadowArea, entry.Shadow);
-            }
-        }
-
-        private static void InvalidateSkyCache(
-            Il2Cppifapp.Game.Scenes.Game.SkySafeArea area)
-        {
-            try
-            {
-                if (area == null || area.Pointer == IntPtr.Zero) return;
-                Marshal.WriteInt64(
-                    area.Pointer + SkyCacheKeyOffset,
-                    BitConverter.DoubleToInt64Bits(SkyCacheInvalid));
-            }
-            catch { }
-        }
-
-        /// <summary>
-        /// 负速条带的轴对称：沿局部 Y（长度轴）镜像网格并反转三角形
-        /// 绕序，同时把材质的可见区间映射到 p -> -p。
-        /// </summary>
-        private static void MirrorArea(
-            Il2Cppifapp.Game.Scenes.Game.SkySafeArea area,
-            GameObject go)
-        {
-            try
-            {
-                if (area == null || area.Pointer == IntPtr.Zero) return;
-                MeshFilter filter = area.meshFilter;
-                if (filter == null && go != null &&
-                    go.Pointer != IntPtr.Zero)
-                {
-                    try { filter = go.GetComponent<MeshFilter>(); }
-                    catch { }
-                }
-                Mesh mesh = filter == null ? null : filter.sharedMesh;
-                if (mesh == null || mesh.Pointer == IntPtr.Zero) return;
-                Vector3[] vertices = mesh.vertices;
-                if (vertices == null || vertices.Length == 0) return;
-                for (int i = 0; i < vertices.Length; i++)
-                {
-                    Vector3 v = vertices[i];
-                    v.y = -v.y;
-                    vertices[i] = v;
-                }
-                mesh.vertices = vertices;
-                int[] triangles = mesh.triangles;
-                if (triangles != null)
-                {
-                    for (int i = 0; i + 2 < triangles.Length; i += 3)
-                    {
-                        int swap = triangles[i + 1];
-                        triangles[i + 1] = triangles[i + 2];
-                        triangles[i + 2] = swap;
-                    }
-                    mesh.triangles = triangles;
-                }
-                mesh.RecalculateBounds();
-                MeshRenderer renderer = area.meshRenderer;
-                if (renderer == null && go != null &&
-                    go.Pointer != IntPtr.Zero)
-                {
-                    try { renderer = go.GetComponent<MeshRenderer>(); }
-                    catch { }
-                }
-                Material material = renderer == null
-                    ? null
-                    : renderer.material;
-                if (material == null ||
-                    material.Pointer == IntPtr.Zero) return;
-                if (!material.HasProperty("_VisualStart") ||
-                    !material.HasProperty("_VisualLength")) return;
-                float start = material.GetFloat("_VisualStart");
-                float length = material.GetFloat("_VisualLength");
-                if (float.IsNaN(start) || float.IsNaN(length) ||
-                    float.IsInfinity(start) || float.IsInfinity(length))
-                    return;
-                material.SetFloat("_VisualStart", -(start + length));
-            }
-            catch { }
+            double visualNow = IndependentVisualClock.VisualTimeMs(info.TimingGroup, nowMs);
+            double cut = info.StartMs + (info.EndMs - info.StartMs) * progress;
+            VisualNoteDescriptor descriptor = info.Descriptor;
+            uint flags = descriptor.Flags;
+            int leftEase = (flags & 8) != 0 ? 1 : (flags & 16) != 0 ? 2 : 0;
+            int rightEase = (flags & 64) != 0 ? 1 : (flags & 128) != 0 ? 2 : 0;
+            var colors = entry.BaseColorDetails ?? track.safeAreaColorDetails;
+            if (SkyColorRuntime.TryGetActiveColor(info.Group, nowMs, out uint rgba, out bool edgeGlow) &&
+                track.safeAreaColorDetails != null)
+                colors = SkyColorRuntime.GetClone(track.safeAreaColorDetails.Pointer, rgba, edgeGlow) ?? colors;
+            entry.BandMesh.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,
+                descriptor.EndCenter, descriptor.EndWidth, leftEase, rightEase, bandWidth, zPerMs,
+                visualNow, info.Path.Wind[0], visualScale, 0f, info.IsFirst, info.IsLast,
+                info.PreviousRange, info.NextRange, colors, signedSkyEligible: true);
+            entry.ShadowMesh.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,
+                descriptor.EndCenter, descriptor.EndWidth, leftEase, rightEase, shadowWidth, zPerMs,
+                visualNow, info.Path.Wind[0], trackScale, 0f, info.IsFirst, info.IsLast,
+                info.PreviousRange, info.NextRange, colors);
+            Vector3 sky = ReadVector3(track.Pointer + NativeLayoutCatalog.Track.RestPosition);
+            Vector3 home = ReadVector3(track.Pointer + NativeLayoutCatalog.Track.HomePosition);
+            float z = (float)(leadMs * zPerMs);
+            entry.BandTransform.localPosition = new Vector3(
+                sky.x + (float)((descriptor.StartCenter - 0.5) * bandWidth), sky.y, sky.z + z);
+            entry.ShadowTransform.localPosition = new Vector3(
+                home.x + (float)((descriptor.StartCenter - 0.5) * shadowWidth), home.y, home.z + z);
+            if (!entry.Band.activeSelf) entry.Band.SetActive(true);
+            if (!entry.Shadow.activeSelf) entry.Shadow.SetActive(true);
         }
 
         private static void UpdateBrackets(
@@ -1218,6 +990,8 @@ namespace InFalsusChartExt
         private static void DestroyEntry(Entry entry)
         {
             if (entry == null) return;
+            entry.BandMesh?.Dispose(); entry.ShadowMesh?.Dispose();
+            entry.BandMesh = entry.ShadowMesh = null;
             DestroyMaterials(entry.OwnedMaterials);
             entry.OwnedMaterials.Clear();
             try { if (entry.Band != null) UnityEngine.Object.Destroy(entry.Band); } catch { }

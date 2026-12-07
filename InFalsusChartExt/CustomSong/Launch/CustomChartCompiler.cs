@@ -61,7 +61,8 @@ namespace InFalsusChartExt
                         markerNotes++;
                     // bomb / noinput 标记位（同一 bit）：原版 303 张谱里 type1 的 flags 恒为 0、
                     // type5 从无 0x8000，因此该位可作为"本 Mod 扩展谱面"的安全入口判据。
-                    else if ((n.Type == 1 || n.Type == 5) && (n.Flags & ChartExtState.NoInputFlag) != 0)
+                    else if (SkynotePlan.IsCarrier(n) ||
+                             ((n.Type == 1 || n.Type == 5) && (n.Flags & ChartExtState.NoInputFlag) != 0))
                         markerNotes++;
                     // timinggroup：组号存在 group 的高 32 位（官谱从未使用；trackmove 的 group
                     // 是坐标数据、showtext 的 group 是文本 id，均跳过）。
@@ -89,8 +90,9 @@ namespace InFalsusChartExt
                 CaptureGlobalSpeedEvents(chart.Events);
                 var ingress = _ingress.NativeOnly(key, source, chart.Notes, chart.Events, nativeT2, true);
                 int aliases = new OwnedSkyBlockBuilder(_state).ApplyRuntimeGroups(chart.Notes);
+                int holdGroups = OwnedHoldRuntimeGroups.Apply(chart.Notes);
                 return new CustomCompiledChart(_state, ingress,
-                    aliases > 0 ? Icp1Codec.Encode(chart, key) : data, new List<long>());
+                    aliases > 0 || holdGroups > 0 ? Icp1Codec.Encode(chart, key) : data, new List<long>());
             }
             _state.LastChartIsExtension = true;
                 // 兼容两种 noinput 表示：
@@ -477,7 +479,8 @@ namespace InFalsusChartExt
                 {
                     CustomCompileBudget.Check();
                     Icp1Codec.Note note = keptNotes[i];
-                    if (note.Type == 1 && (note.Flags & ChartExtState.BombFlag) != 0)
+                    if (note.Type == 1 && !SkynotePlan.IsCarrier(note) &&
+                        (note.Flags & ChartExtState.BombFlag) != 0)
                     {
                         _state.BombIds.Add(i);
                         note.Flags &= ~(uint)ChartExtState.BombFlag;
@@ -531,6 +534,9 @@ namespace InFalsusChartExt
                 var bombIdsBeforeMigration =
                     new System.Collections.Generic.HashSet<long>(
                         _state.BombIds);
+                SkynotePlan skynotes = SkynotePlan.Extract(keptNotes,
+                    noteTimingGroupBeforeMigration, _state.NoInputTimingGroups,
+                    _state.NoClipTimingGroups);
                 BombPlan bombPlan = BombPlan.TryBuild(
                     keptNotes,
                     noteTimingGroupBeforeMigration,
@@ -554,6 +560,7 @@ namespace InFalsusChartExt
                 var oldIdByNew = partition.OldIdByNew;
                 var visualNotes = partition.VisualNotes;
                 int removedVisualNotes = partition.RemovedCount;
+                skynotes?.BindAndPrepareNative(keptNotes, oldIdByNew);
                 if (bombPlan != null &&
                     !bombPlan.BindAfterPartition(
                         oldIdByNew, visualNotes))
@@ -607,6 +614,12 @@ namespace InFalsusChartExt
                         _state.GroupOrigins[timingGroup] = start;
                 }
 
+                if (skynotes != null)
+                    foreach (var sky in skynotes.Notes)
+                        if (sky.TimingGroup > 0 &&
+                            (!_state.GroupOrigins.TryGetValue(sky.TimingGroup, out double origin) || sky.TimeMs < origin))
+                            _state.GroupOrigins[sky.TimingGroup] = sky.TimeMs;
+
                 if (visualNotes.Count > 0)
                 {
                     _state.Diagnostics.Add(
@@ -631,6 +644,7 @@ namespace InFalsusChartExt
                     _ingress.FromCurrentState(
                         key, source, keptNotes, keptEvents, nativeT2,
                         bombPlan);
+                transformedIngress.Skynotes = skynotes;
                 int extensionRuntimeGroupAliases =
                     new OwnedSkyBlockBuilder(_state).ApplyRuntimeGroups(keptNotes);
                 if (extensionRuntimeGroupAliases > 0)
@@ -657,7 +671,7 @@ namespace InFalsusChartExt
 
                 // 防御性兜底：处理完成后若没有任何真实扩展内容（trackmove / noinput / bomb 全空），
                 // 说明只是入口判据误触发——保持原始字节不变，绝不重编码非本 Mod 的谱面。
-                if (_state.TrackMoves.Count == 0 && noInputGroups.Count == 0 &&
+                if (skynotes == null && _state.TrackMoves.Count == 0 && noInputGroups.Count == 0 &&
                     _state.BombIds.Count == 0 &&
                     _state.BombAreaIds.Count == 0 &&
                     removedVisualNotes == 0 &&
@@ -676,6 +690,7 @@ namespace InFalsusChartExt
                     return new CustomCompiledChart(_state, fallbackIngress, data, new List<long>());
                 }
                 NormalizeGlobalNegativeBpm(chart);
+                OwnedHoldRuntimeGroups.Apply(chart.Notes);
 
             return new CustomCompiledChart(_state, transformedIngress,
                 Icp1Codec.Encode(chart, key), negativeSkyIds);
