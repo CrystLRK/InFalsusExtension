@@ -770,7 +770,13 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayFile.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayFile.md",
-    "sha256": "2F22974375FEE0C6D493623229B9A2A1DAC3EA76B25CB15990215C7BC0F6FC1D",
-    "lines": 252
+    "sha256": "1DE97357BFFB7153A5C654B960424563FC5249796718895449AE04967E09EABA",
+    "lines": 264
+  },
+  {
+    "source": "InFalsusChartExt/Features/Replay/ReplayRecordingSession.cs",
+    "document": "files/InFalsusChartExt/Features/Replay/ReplayRecordingSession.md",
+    "sha256": "448FDADCF80207B11DE039CB21ECCFACE4C8FC78839855BBAF1C9497D9DFA77F",
+    "lines": 113
   }
 ]

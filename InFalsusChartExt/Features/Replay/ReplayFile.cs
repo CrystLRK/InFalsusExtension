@@ -164,6 +164,18 @@ namespace InFalsusChartExt
             return ReplayReadStatus.Success;
         }
 
+        internal static int RecordingCapacity<T>(int parameterLength, IReplayInputCodec<T> codec) where T : unmanaged
+        {
+            if (parameterLength < 0 || parameterLength > MaxParametersBytes)
+                throw new ArgumentOutOfRangeException(nameof(parameterLength));
+
+            int payloadWidth = CodecWidth(codec);
+            int fileCapacity = (MaxFileBytes - HeaderSize - parameterLength - HashSize) /
+                (EntryPrefixSize + payloadWidth);
+            int decodedCapacity = MaxDecodedBytes / Unsafe.SizeOf<ReplayInputEntry<T>>();
+            return Math.Min(MaxEntries, Math.Min(fileCapacity, decodedCapacity));
+        }
+
         private static bool TrySize<T>(int width, int count, int parameterLength, out int size) where T : unmanaged
         {
             size = 0;
