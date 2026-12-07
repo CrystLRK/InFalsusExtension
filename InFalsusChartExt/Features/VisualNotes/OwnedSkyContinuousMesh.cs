@@ -146,9 +146,9 @@ namespace InFalsusChartExt
             float z = (float)((_path.WindAt(time) - _path.Wind[0]) * zPerMs);
             _vertices[vertex] = new Vector3((float)((right ? rightValue : left) * scale), z, 0f);
             _normals[vertex] = Vector3.back;
-            // Native three UV channels: absolute left & authored progress;
+            // Native three UV channels: absolute vertex X & authored progress;
             // side & signed depth; current width & total longitudinal span.
-            _uv0[vertex] = new Vector2((float)(left + _center), (float)u);
+            _uv0[vertex] = new Vector2((float)((right ? rightValue : left) + _center), (float)u);
             _uv1[vertex] = new Vector2(right ? 1f : 0f, z);
             _uv2[vertex] = new Vector2((float)(rightValue - left),
                 (float)((_path.Wind[_path.Count - 1] - _path.Wind[0]) * zPerMs));
