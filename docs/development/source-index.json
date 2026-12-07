@@ -2,7 +2,7 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/ValidatedCustomChartBlueprint.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/ValidatedCustomChartBlueprint.md",
-    "sha256": "A39F9BC8259DB6FDC5A9B8FB97475E104F0933F4D32662F3D0DF04B4514B602C",
+    "sha256": "CFE82B01657777F2EDD1D49A20996E7EEDE76A41EF83BD6AAF3A6EBC4D234BE4",
     "lines": 26
   },
   {
@@ -110,8 +110,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.md",
-    "sha256": "7605EB9F8A4625B637CE9AC58573C5C430B25B1E2C977623AB9EEAA5EABF11FB",
-    "lines": 966
+    "sha256": "043843E526EE32B11D874ADC3B0A3579E35B782D85505D8B0325BF6C8253807C",
+    "lines": 1056
   },
   {
     "source": "InFalsusChartExt/Patches/ChartPatches.cs",
@@ -229,8 +229,8 @@
   },
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomLibraryValidation.cs",
-    "sha256": "D9B753263CA94678AB014021351E455ECDAFA018345841F1CC8B9599E0E47689",
-    "lines": 146,
+    "sha256": "82AD01154976C7C48B9D7CB8D4440E4DDCD9A38BE5E5F998860FBDC96D267950",
+    "lines": 147,
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomLibraryValidation.md"
   },
   {

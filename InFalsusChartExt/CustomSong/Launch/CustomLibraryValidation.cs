@@ -79,7 +79,8 @@ namespace InFalsusChartExt
                             string configPath = Path.Combine(song.Directory, IfConfigReader.IfFileName);
                             if (!discovery.ContentDigests.TryGetValue(configPath, out string digest))
                                 throw new InvalidDataException("configuration identity was not captured");
-                            blueprint = new ValidatedCustomChartBlueprint(generation, chart, input.digest, digest, snapshot, bindings);
+                            blueprint = new ValidatedCustomChartBlueprint(generation, chart, input.digest, digest,
+                                snapshot, bindings, compiled.AnomalyOnlyScreen);
                         }
                         catch (Exception error) when (error is not OperationCanceledException && error is not OutOfMemoryException && error is not CustomNativeValidationException)
                         {

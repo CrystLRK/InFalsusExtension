@@ -1,8 +1,12 @@
 # CustomChartCompiler.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs`
-> SHA256：`5C02D996DCF4C96A1DBEBA32CC2C989026EB253408BED8B2A0F1F9DD1F33F299`
-> 代码行数：959
+> SHA256：`3B40D1824DC9C1D4C69EF32AEEB76B642DE60734A0BFD800DF7B1D638FD73A7F`
+> 代码行数：1050
+
+## 1.0.0 SCN mode 6
+
+扫描自制谱载体时将普通 SCREEN、异象 SCREEN 与显式空声明区分。真实 mode 6 验原 SCREEN 的目录、操作、参数和可表示时间，再归一为 mode 3，保留时间、过渡和作者源序。拒绝 mode 3/6 混用、空声明重复、空声明与真实事件共存及损坏载荷。空声明不入任何事件或原生载荷。仅声明的原生自制谱走已有 NativeOnly，压缩封包 index，保留非载体顺序和组数据。特殊语义随 CustomCompiledChart.AnomalyOnlyScreen 返回，既有 mode 5 和普通 mode 3 合同保持。
 
 ## 2026-12-01 当前三项统一修订
 
@@ -18,24 +22,24 @@ Skynote入口/计划提取、原生分区和启动冻结的完整接入。新标
 ## 类型、方法与配置入口
 
 - 第7行：`internal sealed class CustomCompiledChart`
-- 第13行：`internal CustomCompiledChart(CustomCompileState state, ChartIngressResult ingress, byte[] encoded, List<long> negativeSkyIds)`
-- 第16行：`internal sealed class CustomChartCompiler`
-- 第19行：`internal CustomChartCompiler(CustomCompilePolicy policy) { _policy = policy ?? throw new ArgumentNullException(nameof(policy)); }`
-- 第22行：`internal CustomCompiledChart Compile(byte[] data, string key)`
-- 第696行：`private void NormalizeGlobalNegativeBpm(`
-- 第775行：`private void CaptureGlobalSpeedEvents(`
-- 第798行：`private int CompareTimeAndOrder(`
-- 第805行：`private int CompareTimeAndOrder(`
-- 第812行：`private int CompareTimeAndOrder(`
-- 第819行：`private int CompareTimeAndOrder(`
-- 第826行：`private int CompareTimeAndOrder(`
-- 第833行：`private int CompareTimeAndOrder(`
-- 第840行：`private int CompareTimeAndOrder(`
-- 第847行：`private float ReadLineFraction(`
-- 第857行：`private List<long> AddNegativeSkyVisuals(`
-- 第891行：`private bool HasNegativeSpeed(`
-- 第936行：`private int CompareTimeAndOrder(`
-- 第943行：`private int CompareTimeAndOrder(`
+- 第14行：`internal CustomCompiledChart(CustomCompileState state,`
+- 第21行：`internal sealed class CustomChartCompiler`
+- 第25行：`internal CustomChartCompiler(CustomCompilePolicy policy)`
+- 第28行：`internal CustomCompiledChart Compile(byte[] data, string key)`
+- 第789行：`private void NormalizeGlobalNegativeBpm(`
+- 第868行：`private void CaptureGlobalSpeedEvents(`
+- 第891行：`private int CompareTimeAndOrder(`
+- 第898行：`private int CompareTimeAndOrder(`
+- 第905行：`private int CompareTimeAndOrder(`
+- 第912行：`private int CompareTimeAndOrder(`
+- 第919行：`private int CompareTimeAndOrder(`
+- 第926行：`private int CompareTimeAndOrder(`
+- 第933行：`private int CompareTimeAndOrder(`
+- 第940行：`private float ReadLineFraction(`
+- 第950行：`private List<long> AddNegativeSkyVisuals(`
+- 第984行：`private bool HasNegativeSpeed(`
+- 第1029行：`private int CompareTimeAndOrder(`
+- 第1036行：`private int CompareTimeAndOrder(`
 
 ## 1.0.0 分组透明度
 

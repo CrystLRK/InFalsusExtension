@@ -13,7 +13,7 @@ namespace InFalsusChartExt
         internal long ByteCount => _snapshot.ByteCount + Bindings.ByteCount;
         internal ValidatedCustomChartBlueprint(long generation, CustomChartPlan chart, string sourceDigest,
             string configurationDigest, CustomChartSnapshot snapshot, CustomPreparedBindings bindings,
-            bool anomalyOnlyScreen = false)
+            bool anomalyOnlyScreen)
         {
             LibraryGeneration = generation; LogicalKey = chart.LogicalChartKey; ParserKey = chart.ParserKey;
             SourceDigest = sourceDigest; ConfigurationDigest = configurationDigest;
