@@ -22,9 +22,12 @@ namespace InFalsusChartExt
             new Dictionary<long, VisualEntry>();
         private static IntPtr _track;
         private static GameObject _template;
+        private static GameObject _spanTemplate;
+        private static readonly bool[] TemplateFailures = new bool[4];
         private static GameObject _sideLeftTemplate;
         private static GameObject _sideRightTemplate;
         private static List<Material> _templateMaterials;
+        private static List<Material> _spanTemplateMaterials;
         private static List<Material> _sideLeftTemplateMaterials;
         private static List<Material> _sideRightTemplateMaterials;
         private static Il2Cppifapp.Game.Scenes.Game.Track.__c
@@ -73,52 +76,9 @@ namespace InFalsusChartExt
             public Vector3 RootScale;
             public bool Visible;
             public int EndMs;
+            public int TemplateKind;
             public readonly List<Material> OwnedMaterials =
                 new List<Material>(4);
-        }
-
-        internal static void RegisterTap(
-            Il2Cppifapp.Game.Scenes.Game.TapNote live)
-        {
-            if (live == null || live.Pointer == IntPtr.Zero || _template != null)
-                return;
-            GameObject tpl = null;
-            List<Material> materials = null;
-            try
-            {
-                string liveName = "";
-                try { liveName = live.gameObject.name; } catch { }
-                if (liveName.StartsWith(
-                        "IFCE_", StringComparison.Ordinal))
-                    return;
-                Transform root = live.transform;
-                _parent = root.parent;
-                _rootY = root.localPosition.y;
-                _rootRot = root.localRotation;
-                _rootScale = root.localScale;
-                _rootLayer = root.gameObject.layer;
-
-                tpl = UnityEngine.Object.Instantiate(root.gameObject);
-                tpl.name = "IFCE_TGTapTemplate";
-                tpl.SetActive(false);
-                materials = CloneMaterials(tpl);
-                _template = tpl;
-                _templateMaterials = materials;
-                materials = null;
-            }
-            catch (Exception e)
-            {
-                DestroyMaterials(materials);
-                try
-                {
-                    if (tpl != null)
-                        UnityEngine.Object.Destroy(tpl);
-                }
-                catch { }
-                if (_errors++ < 10)
-                    ChartExtMod.Log.Error("[ChartExt] timing visual template failed: " +
-                                          e.Message);
-            }
         }
 
         internal static void ApplyFlip(
@@ -132,6 +92,9 @@ namespace InFalsusChartExt
                     if (_lastSpawnFlipFrame == frame)
                         return;
                     _lastSpawnFlipFrame = frame;
+                    if (trackPtr != IntPtr.Zero && ChartExtState.LastChartIsExtension &&
+                        ChartExtState.GroupedSlots.Count != 0)
+                        PrepareTapTemplates(new Il2Cppifapp.Game.Scenes.Game.Track(trackPtr));
                 }
                 FlipTargets.Clear();
                 var slots = ChartExtState.GroupedSlots;
@@ -192,11 +155,8 @@ namespace InFalsusChartExt
                     {
                         int lane = Marshal.ReadInt32(
                             note + NativeLayoutCatalog.Note.Lane);
-                        GameObject template = lane == 0
-                            ? _sideLeftTemplate
-                            : lane == 5
-                                ? _sideRightTemplate
-                                : _template;
+                        int width = Marshal.ReadInt32(note + NativeLayoutCatalog.Note.PackedStartWidth);
+                        GameObject template = TemplateFor(lane, width);
                         if (template == null)
                         {
                             // Never hide the native note when the replacement
@@ -340,22 +300,7 @@ namespace InFalsusChartExt
                 if (!TimingGroupRuntime.Active ||
                     track == null || track.Pointer == IntPtr.Zero)
                     return;
-                string chartKey = ChartExtState.LastChartName ?? "";
-                int chartGeneration = ChartExtState.ChartGeneration;
-                if (!string.Equals(chartKey, _chartKey, StringComparison.Ordinal) ||
-                    chartGeneration != _chartGeneration)
-                {
-                    _chartKey = chartKey;
-                    _chartGeneration = chartGeneration;
-                    DestroyEntries();
-                    DestroyTemplates();
-                }
-                EnsureTapTemplate(track);
-                if (_track != track.Pointer)
-                {
-                    _track = track.Pointer;
-                    DestroyEntries();
-                }
+                PrepareTapTemplates(track);
 
                 if (!VisualTrackFrame.TryCapture(
                         track, out VisualTrackFrame frame) ||
@@ -460,9 +405,16 @@ namespace InFalsusChartExt
                         continue;
                     }
 
-                    if (!Entries.TryGetValue(id, out VisualEntry e))
+                    Entries.TryGetValue(id, out VisualEntry e);
+                    if (e != null && e.TemplateKind != TemplateKind(lane, width))
                     {
-                        e = CreateEntry(lane);
+                        DestroyEntry(e);
+                        Entries.Remove(id);
+                        e = null;
+                    }
+                    if (e == null)
+                    {
+                        e = CreateEntry(lane, width);
                         if (e == null) continue;
                         Entries[id] = e;
                     }
@@ -587,17 +539,13 @@ namespace InFalsusChartExt
             }
         }
 
-        private static VisualEntry CreateEntry(int lane)
+        private static VisualEntry CreateEntry(int lane, int width)
         {
             GameObject go = null;
             List<Material> materials = null;
             try
             {
-                GameObject source = lane == 0
-                    ? _sideLeftTemplate
-                    : lane == 5
-                        ? _sideRightTemplate
-                        : _template;
+                GameObject source = TemplateFor(lane, width);
                 if (source == null) return null;
                 Transform sourceTransform = source.transform;
                 go = UnityEngine.Object.Instantiate(source);
@@ -628,6 +576,7 @@ namespace InFalsusChartExt
                 var result = new VisualEntry
                 {
                     Go = go, Note = note, Renderer = mr2,
+                    TemplateKind = TemplateKind(lane, width),
                     RootY = tr.localPosition.y,
                     RootRot = tr.localRotation,
                     RootScale = tr.localScale,
@@ -682,6 +631,45 @@ namespace InFalsusChartExt
             }
         }
 
+        private static int TemplateKind(int lane, int width) => lane == 0 ? 2 : lane == 5 ? 3 : width > 1 ? 1 : 0;
+
+        private static GameObject TemplateFor(int lane, int width) => TemplateKind(lane, width) switch
+        {
+            0 => _template,
+            1 => _spanTemplate,
+            2 => _sideLeftTemplate,
+            _ => _sideRightTemplate,
+        };
+
+        private static void PrepareTapTemplates(Il2Cppifapp.Game.Scenes.Game.Track track)
+        {
+            string key = ChartExtState.LastChartName ?? "";
+            int generation = ChartExtState.ChartGeneration;
+            if (_track != track.Pointer || _chartGeneration != generation ||
+                !string.Equals(key, _chartKey, StringComparison.Ordinal))
+            {
+                DestroyEntries();
+                DestroyTemplates();
+                _track = track.Pointer;
+                _chartKey = key;
+                _chartGeneration = generation;
+            }
+            EnsureTapTemplate(track);
+        }
+
+        private static GameObject BuildTemplate(GameObject prefab, string name, int kind, out List<Material> materials)
+        {
+            materials = null;
+            if (TemplateFailures[kind]) return null;
+            GameObject template = CloneTemplate(prefab, name, out materials);
+            if (template == null)
+            {
+                TemplateFailures[kind] = true;
+                ChartExtMod.Log.Error("[ChartExt] timing tap template unavailable: " + name);
+            }
+            return template;
+        }
+
         private static void EnsureTapTemplate(
             Il2Cppifapp.Game.Scenes.Game.Track track)
         {
@@ -699,9 +687,9 @@ namespace InFalsusChartExt
                 }
                 if (_template == null)
                 {
-                    _template = CloneTemplate(
+                    _template = BuildTemplate(
                         track.notePrefab,
-                        "IFCE_TGTapTemplate",
+                        "IFCE_TGTapTemplate", 0,
                         out _templateMaterials);
                     ApplyTapGuideSetting(
                         _template,
@@ -709,11 +697,18 @@ namespace InFalsusChartExt
                         _template?.GetComponent<
                             Il2Cppifapp.Game.Scenes.Game.TapNote>());
                 }
+                if (_spanTemplate == null)
+                {
+                    _spanTemplate = BuildTemplate(track.noteSpanPrefab,
+                        "IFCE_TGTapSpanTemplate", 1, out _spanTemplateMaterials);
+                    ApplyTapGuideSetting(_spanTemplate, _spanTemplate?.transform,
+                        _spanTemplate?.GetComponent<Il2Cppifapp.Game.Scenes.Game.TapNote>());
+                }
                 if (_sideLeftTemplate == null)
                 {
-                    _sideLeftTemplate = CloneTemplate(
+                    _sideLeftTemplate = BuildTemplate(
                         track.sideNotePrefab,
-                        "IFCE_TGTapSideLeftTemplate",
+                        "IFCE_TGTapSideLeftTemplate", 2,
                         out _sideLeftTemplateMaterials);
                     ApplyTapGuideSetting(
                         _sideLeftTemplate,
@@ -723,9 +718,9 @@ namespace InFalsusChartExt
                 }
                 if (_sideRightTemplate == null)
                 {
-                    _sideRightTemplate = CloneTemplate(
+                    _sideRightTemplate = BuildTemplate(
                         track.sideNoteAltPrefab,
-                        "IFCE_TGTapSideRightTemplate",
+                        "IFCE_TGTapSideRightTemplate", 3,
                         out _sideRightTemplateMaterials);
                     ApplyTapGuideSetting(
                         _sideRightTemplate,
@@ -827,8 +822,14 @@ namespace InFalsusChartExt
 
         private static void DestroyTemplates()
         {
+            Array.Clear(TemplateFailures, 0, TemplateFailures.Length);
             DestroyMaterials(_templateMaterials);
             _templateMaterials = null;
+            DestroyMaterials(_spanTemplateMaterials);
+            _spanTemplateMaterials = null;
+            try { if (_spanTemplate != null) UnityEngine.Object.Destroy(_spanTemplate); }
+            catch { }
+            _spanTemplate = null;
             DestroyMaterials(_sideLeftTemplateMaterials);
             _sideLeftTemplateMaterials = null;
             DestroyMaterials(_sideRightTemplateMaterials);

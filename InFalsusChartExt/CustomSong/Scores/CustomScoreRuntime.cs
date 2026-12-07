@@ -344,6 +344,51 @@ namespace InFalsusChartExt.CustomSong.Scores
             Status = "尚未加载";
         }
 
+        // This binding does not replay TryUpdate: refresh must not append history.
+        internal sealed class ReloadBinding
+        {
+            private readonly CustomScoreDocument _oldDocument, _nextDocument;
+            private readonly CustomScorePlanIndex _oldIndex, _nextIndex;
+            private readonly CustomLibraryPlan _oldPending;
+            private readonly float _oldAttempt;
+            private readonly bool _oldReady, _oldBlocked, _oldWaiting;
+            private readonly string _oldStatus;
+            private bool _published;
+
+            internal ReloadBinding(CustomLibraryPlan oldPlan, CustomLibraryPlan plan,
+                IReadOnlyList<SongInfo> songs, CustomScoreDocument document)
+            {
+                if (_writeBlocked || oldPlan.Packs.Count != 0 && !_ready)
+                    throw new InvalidOperationException("Custom score runtime is not ready for library reload");
+                _oldDocument = _document; _oldIndex = _index; _oldPending = _pendingPlan;
+                _oldAttempt = _nextAttemptTime; _oldReady = _ready; _oldBlocked = _writeBlocked;
+                _oldWaiting = _waitingLogged; _oldStatus = Status;
+                _nextDocument = document; _nextIndex = new CustomScorePlanIndex(plan, songs);
+            }
+
+            internal void Publish()
+            {
+                if (_published || !ReferenceEquals(_document, _oldDocument) || !ReferenceEquals(_index, _oldIndex))
+                    throw new InvalidOperationException("Custom score binding owner changed during reload");
+                _published = true;
+                _document = _nextDocument; _index = _nextIndex; _pendingPlan = null;
+                _ready = true; _writeBlocked = false; _waitingLogged = false;
+                RebuildEntryIndex();
+                Status = $"已加载 {EntriesByKey.Count} 条最佳成绩";
+            }
+
+            internal void Restore()
+            {
+                if (!_published) return;
+                _document = _oldDocument; _index = _oldIndex; _pendingPlan = _oldPending;
+                _nextAttemptTime = _oldAttempt; _ready = _oldReady; _writeBlocked = _oldBlocked;
+                _waitingLogged = _oldWaiting; Status = _oldStatus;
+                EntriesByKey.Clear();
+                if (_document != null) RebuildEntryIndex();
+                _published = false;
+            }
+        }
+
         private static bool MergeNative(
             CustomPackPlan pack,
             CustomSongPlan song,

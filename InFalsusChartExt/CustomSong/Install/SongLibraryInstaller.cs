@@ -35,6 +35,7 @@ namespace InFalsusChartExt.CustomSong.Install
                 new Dictionary<ushort, SongInfo>();
         [ThreadStatic]
         private static bool _refreshingMetadata;
+        internal static CustomLibraryOfficialBaseline OfficialBaseline { get; private set; }
 
         internal static void Tick()
         {
@@ -61,6 +62,9 @@ namespace InFalsusChartExt.CustomSong.Install
                 }
                 if (plan.Packs.Count == 0)
                 {
+                    DataAccess emptyAccess = FindLoadedDataAccess();
+                    if (emptyAccess?.SongData == null || emptyAccess.PackData == null) return;
+                    OfficialBaseline ??= new CustomLibraryOfficialBaseline(emptyAccess.SongData, emptyAccess.PackData);
                     CustomSongRuntime.MarkInstalled(plan);
                     _installed = true;
                     StartupLoadingScreen.MarkLibraryReady();
@@ -172,6 +176,7 @@ namespace InFalsusChartExt.CustomSong.Install
             PackData packData = access.PackData;
             DynamicStringMapping strings =
                 access.DynamicStringMapping;
+            OfficialBaseline ??= new CustomLibraryOfficialBaseline(songData, packData);
 
             Il2CppReferenceArray<SongInfo> oldSongs =
                 songData.allSongInfo ??
@@ -765,6 +770,32 @@ namespace InFalsusChartExt.CustomSong.Install
         internal static void ResetInstalledSongInfo()
         {
             InstalledSongInfo.Clear();
+            OfficialBaseline = null;
+        }
+
+        internal sealed class ReloadBinding
+        {
+            private readonly Dictionary<ushort, SongInfo> _old = new(InstalledSongInfo);
+            private readonly Dictionary<ushort, SongInfo> _next = new();
+            private bool _published;
+            internal ReloadBinding(IReadOnlyList<SongInfo> songs)
+            {
+                foreach (SongInfo song in songs) _next.Add(song.Id.Value, song);
+            }
+            internal void Publish()
+            {
+                if (_published || InstalledSongInfo.Count != _old.Count ||
+                    _old.Any(pair => !InstalledSongInfo.TryGetValue(pair.Key, out var current) || current.Pointer != pair.Value.Pointer))
+                    throw new InvalidOperationException("Installed custom song info changed during reload");
+                _published = true;
+                Replace(_next);
+            }
+            internal void Restore() { if (_published) { Replace(_old); _published = false; } }
+            private static void Replace(Dictionary<ushort, SongInfo> source)
+            {
+                InstalledSongInfo.Clear();
+                foreach (var pair in source) InstalledSongInfo.Add(pair.Key, pair.Value);
+            }
         }
 
         private static int SlotForDifficulty(

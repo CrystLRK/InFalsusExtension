@@ -13,6 +13,7 @@ namespace InFalsusChartExt
     {
         private static bool _sceneCleanupPending;
         private static int _cleanupNotBeforeFrame;
+        internal static bool IsSceneCleanupPending => _sceneCleanupPending;
 
         internal static void OnSceneLoaded(int buildIndex, string sceneName)
         {
@@ -102,6 +103,9 @@ namespace InFalsusChartExt
             Run("line-visual", LineVisualRuntime.ResetForChartSwitch);
             Run("arc-visual", ArcVisualRuntime.ResetForChartSwitch);
             Run("visual-notes", VisualNoteRuntime.ResetForChartSwitch);
+            Run("skynote-judge", SkynoteRuntime.ResetForChartSwitch);
+            Run("skynote-visual", SkynoteVisualRuntime.ResetForChartSwitch);
+            Run("skynote-hit-effect", SkynoteHitEffectRuntime.ResetForChartSwitch);
             Run("flick-3d-visual", Flick3DVisualRuntime.ResetForChartSwitch);
             Run("normal-sky-edge", NormalSkyInternalEdgeRuntime.ResetForChartSwitch);
             Run("sky-color", SkyColorRuntime.ResetForChartSwitch);

@@ -37,12 +37,19 @@ namespace InFalsusChartExt
         {
             public Il2CppFastText.Data.FastTextFontFamily Family;
             public int Localization;
+            public Il2CppFastText.FastText Owner;
+            public int InstanceId;
         }
 
         private static readonly Dictionary<IntPtr, FontState> Originals =
             new Dictionary<IntPtr, FontState>();
-        private static readonly Dictionary<IntPtr, string> Applied =
-            new Dictionary<IntPtr, string>();
+        private sealed class AppliedState
+        {
+            internal Il2CppFastText.FastText Owner;
+            internal int InstanceId;
+            internal string Text;
+        }
+        private static readonly Dictionary<IntPtr, AppliedState> Applied = new();
         private static Il2CppFastText.FastText _lastDonor;
         private sealed class PendingLevel
         {
@@ -68,9 +75,28 @@ namespace InFalsusChartExt
 
         internal static void ResetForScene()
         {
-            Originals.Clear();
+            var owners = new List<FontState>(Originals.Values);
+            foreach (FontState state in owners)
+            {
+                if (IsFontOwnerAlive(state)) RestoreFont(state.Owner);
+                else if (state.Owner is not null) Originals.Remove(state.Owner.Pointer);
+            }
+            foreach (AppliedState state in new List<AppliedState>(Applied.Values))
+            {
+                try
+                {
+                    if (state.Owner != null && state.Owner.GetInstanceID() == state.InstanceId &&
+                        !string.IsNullOrEmpty(state.Text))
+                    {
+                        state.Owner.SetTextNonLocalized(state.Text, Il2CppFastText.FastText.UpdateType.Default);
+                        state.Owner.EnsureDirtyFlagsProcessed();
+                    }
+                }
+                catch (Exception e) { Guard("scene label restore", e); }
+            }
             Applied.Clear();
             Pending.Clear();
+            _lastDonor = null;
             _hud = null;
             _transition = null;
             _results = null;
@@ -362,7 +388,7 @@ namespace InFalsusChartExt
                         System.Globalization.CultureInfo.InvariantCulture)
                     : null;
                 if (Applied.TryGetValue(
-                        text.Pointer, out string previousText))
+                        text.Pointer, out AppliedState previous))
                 {
                     // Prefer the current difficulty's own rating. A reused
                     // text component may have captured null/empty before the
@@ -370,7 +396,7 @@ namespace InFalsusChartExt
                     // show nothing at all.
                     string restore = restoreRating;
                     if (string.IsNullOrEmpty(restore))
-                        restore = previousText;
+                        restore = previous.Owner != null && previous.InstanceId == text.GetInstanceID() ? previous.Text : null;
                     try
                     {
                         if (!string.IsNullOrEmpty(restore))
@@ -405,13 +431,13 @@ namespace InFalsusChartExt
 
             if (current != special)
             {
-                if (Applied.Count >= 64) Applied.Clear();
-                Applied[text.Pointer] = current ?? string.Empty;
+                if (Applied.Count >= 1024) return;
+                Applied[text.Pointer] = new AppliedState { Owner = text, InstanceId = text.GetInstanceID(), Text = current ?? string.Empty };
             }
             else if (!Applied.ContainsKey(text.Pointer))
             {
-                if (Applied.Count >= 64) Applied.Clear();
-                Applied[text.Pointer] = rating ?? string.Empty;
+                if (Applied.Count >= 1024) return;
+                Applied[text.Pointer] = new AppliedState { Owner = text, InstanceId = text.GetInstanceID(), Text = rating ?? string.Empty };
             }
 
             if (HasNonAscii(special) && donor != null)
@@ -453,13 +479,17 @@ namespace InFalsusChartExt
                 if (text.fontFamilyAsset == donor.fontFamilyAsset)
                     return;
                 IntPtr key = text.Pointer;
+                if (Originals.TryGetValue(key, out FontState captured) &&
+                    !IsFontOwnerAlive(captured)) Originals.Remove(key);
                 if (!Originals.ContainsKey(key))
                 {
-                    if (Originals.Count >= 64) Originals.Clear();
+                    if (Originals.Count >= 1024) return;
                     Originals[key] = new FontState
                     {
                         Family = text.fontFamilyAsset,
                         Localization = (int)text.targetLocalization,
+                        Owner = text,
+                        InstanceId = text.GetInstanceID(),
                     };
                 }
                 SetFamily(text, donor.fontFamilyAsset);
@@ -481,15 +511,31 @@ namespace InFalsusChartExt
                 if (!Originals.TryGetValue(
                         text.Pointer, out FontState state))
                     return;
+                if (!IsFontOwnerAlive(state) || text.GetInstanceID() != state.InstanceId)
+                {
+                    Originals.Remove(text.Pointer);
+                    return;
+                }
                 SetFamily(text, state.Family);
                 text.targetLocalization =
                     (Il2CppStr.Strings.Localization)state.Localization;
+                text.EnsureDirtyFlagsProcessed();
                 Originals.Remove(text.Pointer);
             }
             catch (Exception e)
             {
                 Guard("label font restore", e);
             }
+        }
+
+        private static bool IsFontOwnerAlive(FontState state)
+        {
+            try
+            {
+                return state.Owner != null && state.Owner.Pointer != IntPtr.Zero &&
+                    state.Owner.GetInstanceID() == state.InstanceId;
+            }
+            catch { return false; }
         }
 
         private static void SetFamily(
@@ -502,7 +548,7 @@ namespace InFalsusChartExt
             }
             catch
             {
-                try { text.fontFamilyAsset = family; } catch { }
+                text.fontFamilyAsset = family;
             }
         }
 

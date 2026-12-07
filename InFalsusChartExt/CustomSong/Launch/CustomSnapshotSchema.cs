@@ -7,6 +7,8 @@ namespace InFalsusChartExt
     {
         internal static readonly Dictionary<Type, string[]> Fields = new()
         {
+            [typeof(InFalsusChartExt.SkynoteDescriptor)] = new[] { "Center", "NativeId", "NoClip", "NoInput", "SourceId", "TimeMs", "TimingGroup", "VisualY", "Width" },
+            [typeof(InFalsusChartExt.SkynotePlan)] = new[] { "NativeIds", "Notes" },
             [typeof(InFalsusChartExt.BombDescriptor)] = new[] { "AuthoredGroup", "EndCenter", "EndMs", "EndWidth", "Lane", "Mode", "NativeId", "NativePosition", "NativeSide", "Side", "SourceId", "StartCenter", "StartMs", "StartWidth", "TimingGroup", "VisualId", "VisualIndex", "Width" },
             [typeof(InFalsusChartExt.BombPlan)] = new[] { "Descriptors", "Due", "NativeMembers", "VisualMembers", "_byNativeId", "_bySourceId", "_byVisualId" },
             [typeof(InFalsusChartExt.ChartExtState.ArcEntry)] = new[] { "DurationMs", "Ease", "EndX", "EndY", "GroupId", "NoClip", "NoInput", "SourceOrder", "StartX", "StartY", "TimeMs", "TimingGroup" },
@@ -24,7 +26,7 @@ namespace InFalsusChartExt
             [typeof(InFalsusChartExt.ChartExtState.SpeedEvent)] = new[] { "Mult", "SourceOrder", "TimeMs" },
             [typeof(InFalsusChartExt.ChartExtState.TimingGroupAngle)] = new[] { "AngleX", "AngleY" },
             [typeof(InFalsusChartExt.ChartExtState.TrackMoveEntry)] = new[] { "AngXoy", "AngXoz", "AngYoz", "DurationMs", "Ease", "SourceOrder", "TimeMs", "X", "Y", "Z" },
-            [typeof(InFalsusChartExt.ChartIngressResult)] = new[] { "Bombs", "ChartKey", "Generation", "IsExtension", "NativeChart", "Rules", "SkyBlocks", "Source", "VisualChart" },
+            [typeof(InFalsusChartExt.ChartIngressResult)] = new[] { "Bombs", "ChartKey", "Generation", "IsExtension", "NativeChart", "Rules", "SkyBlocks", "Skynotes", "Source", "VisualChart" },
             [typeof(InFalsusChartExt.ChartRuntimeRules)] = new[] { "AudioOffsetMs", "NoClipTimingGroups", "NoInputTimingGroups", "NoteTimingGroups", "SceneControlCount", "ShowTextCount", "SkyColorCount", "TrackMoveCount" },
             [typeof(InFalsusChartExt.CustomCompilePolicy)] = new[] { "EnableSharedBranchJudgement", "MergeAcrossAuthoredGroups", "OverlapHitPadding" },
             [typeof(InFalsusChartExt.CustomCompileState)] = new[] { "ArcEntries", "AudioOffsetMs", "AutoplayDues", "BombAreaEntries", "BombAreaIds", "BombIds", "ChartGeneration", "CompileGeneration", "Diagnostics", "ExpectedSkyAreaCount", "Flick3DEntries", "GroupOrigins", "GroupSpeeds", "GroupedSlots", "HasAudioOffset", "HideGroupControlledTimingGroups", "IndependentNativeVisualIds", "IndependentVisualSlots", "LastChartIsExtension", "LastChartName", "LineEntries", "NegativeSpeedSlots", "NoClipTimingGroups", "NoInputTimingGroups", "NoteTimingGroup", "Policy", "SceneControls", "ShowTextEntries", "SkyAreaGroupById", "SkyAreaSlots", "SkyColorEvents", "SpawnKeysNow", "SpeedEvents", "TimingGroupAngles", "TrackMoves" },

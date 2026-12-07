@@ -13,7 +13,7 @@
     <Loader Condition="'$(Loader)' == ''">Melon</Loader>
     <DefineConstants Condition="'$(Loader)' == 'BepInEx'">$(DefineConstants);BEPINEX</DefineConstants>
     <DefineConstants Condition="'$(Loader)' != 'BepInEx'">$(DefineConstants);MELONLOADER</DefineConstants>
-    <BuildRoot>$(MSBuildProjectDirectory)\..\..\build\InFalsusExtension</BuildRoot>
+    <BuildRoot>$(MSBuildProjectDirectory)\..\..\output\build\InFalsusExtension</BuildRoot>
     <OutputPath Condition="'$(Loader)' == 'BepInEx'">$(BuildRoot)\bin\BepInEx\$(Configuration)\</OutputPath>
     <OutputPath Condition="'$(Loader)' != 'BepInEx'">$(BuildRoot)\bin\Melon\$(Configuration)\</OutputPath>
     <IntermediateOutputPath Condition="'$(Loader)' == 'BepInEx'">$(BuildRoot)\obj\BepInEx\$(Configuration)\</IntermediateOutputPath>
@@ -25,9 +25,9 @@
     <MlDir>$(GameDir)\MelonLoader\net6</MlDir>
     <Il2CppDir>$(GameDir)\MelonLoader\Il2CppAssemblies</Il2CppDir>
     <StagedDir>$(GameDir)\MelonLoader\Dependencies\Il2CppAssemblyGenerator\Il2CppInterop\Il2CppAssemblies</StagedDir>
-    <BepInExDir Condition="'$(BepInExDir)' == ''">..\..\references\bepinex-6.0.0-be.793</BepInExDir>
+    <BepInExDir Condition="'$(BepInExDir)' == ''">..\..\references\sdk\bepinex-6.0.0-be.793</BepInExDir>
     <BepInExCoreDir>$(BepInExDir)\BepInEx\core</BepInExCoreDir>
-    <BepInExInteropDir Condition="'$(BepInExInteropDir)' == ''">..\..\references\bepinex-interop-work-latest\interop</BepInExInteropDir>
+    <BepInExInteropDir Condition="'$(BepInExInteropDir)' == ''">..\..\references\sdk\bepinex-interop-work-latest\interop</BepInExInteropDir>
   </PropertyGroup>
 
   <Target Name="ValidateGameDir" BeforeTargets="ResolveReferences">
@@ -44,6 +44,7 @@
   </Target>
 
   <ItemGroup Condition="'$(Loader)' != 'BepInEx'">
+    <Reference Include="Iced"><HintPath>$(MlDir)\Iced.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CrashReportingModule"><HintPath>$(Il2CppDir)\UnityEngine.CrashReportingModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="MelonLoader"><HintPath>$(MlDir)\MelonLoader.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(MlDir)\0Harmony.dll</HintPath><Private>false</Private></Reference>
@@ -51,9 +52,11 @@
     <Reference Include="MonoMod.Utils"><HintPath>$(MlDir)\MonoMod.Utils.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppInterop.Runtime"><HintPath>$(MlDir)\Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2Cppmscorlib"><HintPath>$(Il2CppDir)\Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppSystem.Core"><HintPath>$(Il2CppDir)\Il2CppSystem.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGame"><HintPath>$(Il2CppDir)\Il2CppGame.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGame.Data"><HintPath>$(Il2CppDir)\Il2CppGame.Data.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGame.Common"><HintPath>$(Il2CppDir)\Il2CppGame.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppTweens"><HintPath>$(Il2CppDir)\Il2CppTweens.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGame.Input"><HintPath>$(Il2CppDir)\Il2CppGame.Input.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGame.NovelEngine"><HintPath>$(Il2CppDir)\Il2CppGame.NovelEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppStr"><HintPath>$(Il2CppDir)\Il2CppStr.dll</HintPath><Private>false</Private></Reference>
@@ -83,6 +86,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(Loader)' == 'BepInEx'">
+    <Reference Include="Iced"><HintPath>$(BepInExCoreDir)\Iced.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CrashReportingModule"><HintPath>$(BepInExInteropDir)\UnityEngine.CrashReportingModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepInEx.Core"><HintPath>$(BepInExCoreDir)\BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepInEx.Unity.Common"><HintPath>$(BepInExCoreDir)\BepInEx.Unity.Common.dll</HintPath><Private>false</Private></Reference>
@@ -95,6 +99,7 @@
     <Reference Include="Game"><HintPath>$(BepInExInteropDir)\Game.dll</HintPath><Aliases>global,GameCore</Aliases><Private>false</Private></Reference>
     <Reference Include="Game.Data"><HintPath>$(BepInExInteropDir)\Game.Data.dll</HintPath><Private>false</Private><Aliases>global,GameData</Aliases></Reference>
     <Reference Include="Game.Common"><HintPath>$(BepInExInteropDir)\Game.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Tweens"><HintPath>$(BepInExInteropDir)\Tweens.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Game.Input"><HintPath>$(BepInExInteropDir)\Game.Input.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Game.Audio"><HintPath>$(BepInExInteropDir)\Game.Audio.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Game.UI.Common"><HintPath>$(BepInExInteropDir)\Game.UI.Common.dll</HintPath><Private>false</Private></Reference>
@@ -125,6 +130,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\assets\Mods\InFalsusChartExt\ifce-skyarea-color.bundle" LogicalName="IFCE.SkyAreaColor.bundle" />
+    <EmbeddedResource Include="..\assets\Mods\InFalsusChartExt\skynote.png" LogicalName="IFCE.Skynote.png" />
     <None Include="..\assets\Mods\InFalsusChartExt\bomb.png"
           Link="InFalsusChartExt\bomb.png"
           CopyToOutputDirectory="PreserveNewest" />

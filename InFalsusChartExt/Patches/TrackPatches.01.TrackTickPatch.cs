@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using HarmonyLib;
+using UnityEngine;
+
+namespace InFalsusChartExt
+{
+
+    [HarmonyPatch]
+    internal static class TrackTickPatch
+    {
+        [HarmonyPrepare]
+        private static bool Prepare() =>
+            NativePatchTargetResolver.IsAvailable("trackUpdate");
+
+        [HarmonyTargetMethod]
+        private static System.Reflection.MethodBase TargetMethod()
+        {
+            return NativePatchTargetResolver.ResolveHarmony(
+                "trackUpdate");
+        }
+
+        [HarmonyPrefix]
+        private static void Prefix(
+            Il2Cppifapp.Game.Scenes.Game.Track __instance)
+        {
+            // Track.Update renders the native notes. Hide grouped taps for
+            // this render pass; the judge list prefix restores type 1 before
+            // judgement. Leaving the restore at the end of the frame made the
+            // native body visible again on the next frame.
+            if (TimingGroupRuntime.Active)
+            {
+                TimingGroupVisualRuntime.ApplyFlip(
+                    true,
+                    __instance != null
+                        ? __instance.Pointer
+                        : IntPtr.Zero);
+            }
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance)
+        {
+            TrackMoveRuntime.Tick(__instance);
+            SceneControlRuntime.Tick(__instance);
+            SkyColorRuntime.Tick(__instance);
+            BackgroundSkin.Tick();
+            TimingNoInputSkyVisualRuntime.Tick(__instance);
+            LineVisualRuntime.Tick(__instance);
+            ArcVisualRuntime.Tick(__instance);
+            VisualNoteRuntime.Tick(__instance);
+            Flick3DVisualRuntime.Tick(__instance);
+            SkynoteVisualRuntime.Tick(__instance);
+            // 负速长条窗口叠在 timinggroup 的 _IA 事务之上：必须先还原
+            // 我们保存的“已 warp 值”，再让 TimingGroupRuntime 还原真值。
+            NegativeSpeedVisualRuntime.RestoreSkyWarp();
+            TimingGroupRuntime.Restore();
+            TimingGroupVisualRuntime.Tick(__instance);
+            NegativeSpeedVisualRuntime.Tick(__instance);
+            NegativeFlickVisualRuntime.Tick(__instance);
+            ShowTextRuntime.EnsureLoaded();
+            // JudgeListFilter disabled for now: the game rebuilds the judge list every
+            // frame after this postfix, so the strip does not reliably precede the
+            // judge tick. The filter will be re-attached at the list's source instead.
+            BombSkinRuntime.Tick(__instance);
+            AudioOffsetRuntime.Tick();
+            HideGroupSkyColorRuntime.Tick(__instance);
+            NormalSkyInternalEdgeRuntime.Tick(__instance);
+            SkyBlockVisualRuntime.Tick(__instance);
+            SkyBlockLineGlowRuntime.Tick(__instance);
+            IndependentVisualTypeFlip.Apply(false);
+        }
+    }
+
+}

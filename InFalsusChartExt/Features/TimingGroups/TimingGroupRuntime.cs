@@ -44,6 +44,7 @@ namespace InFalsusChartExt
         private static int _curveGroupEvents = -1;
         private static int _visualTableCompileGeneration = -1;
         private static IntPtr _visualTableBase = IntPtr.Zero;
+        private static IntPtr _visualTableOwner = IntPtr.Zero;
         private static int _visualTableLength;
         private static bool _visualTableReady;
 
@@ -88,6 +89,15 @@ namespace InFalsusChartExt
             private bool _extendFirst;
 
             internal bool AllPositive { get; private set; } = true;
+
+            internal void AppendBreakpoints(double start, double end, List<double> output)
+            {
+                int index = FirstEventAtOrAfter(start);
+                for (; index < _times.Count && _times[index] < end; index++)
+                    if (_times[index] > start &&
+                        (output.Count == 0 || output[output.Count - 1] != _times[index]))
+                        output.Add(_times[index]);
+            }
 
             internal void Build(
                 List<(double Time, double Mult, int Order)> events,
@@ -469,7 +479,10 @@ namespace InFalsusChartExt
                 for (int i = 0; i < slots.Count; i++)
                 {
                     ChartExtState.GroupSlot slot = slots[i];
-                    if (!TryResolveSlotNote(slot, out IntPtr note))
+                    if (slot.CompiledOwner != compiledOwner ||
+                        slot.CompileGeneration != compileGeneration ||
+                        !TryResolveSlotNote(slot, out IntPtr note) ||
+                        Marshal.ReadInt64(note + NativeLayoutCatalog.Note.Id) != slot.Id)
                         continue;
                     int be = Marshal.ReadInt32(
                         note + NativeLayoutCatalog.Note.StartMs);
@@ -540,22 +553,10 @@ namespace InFalsusChartExt
                         NativeLayoutCatalog.Compiled.WarpEntryEnd));
                     double orig = BitConverter.Int64BitsToDouble(origBits);
                     double orig2 = BitConverter.Int64BitsToDouble(orig2Bits);
-                    bool origUninitialized =
-                        !double.IsNaN(orig) && !double.IsInfinity(orig) &&
-                        Math.Abs(orig) <= 1e-9 && be > 1000;
-                    bool sane = !double.IsNaN(orig) &&
-                                !double.IsInfinity(orig) &&
-                                (origUninitialized ||
-                                 Math.Abs(orig * 1000.0 - be) <= 120000.0);
-                    bool orig2Uninitialized =
-                        !double.IsNaN(orig2) &&
-                        !double.IsInfinity(orig2) &&
-                        Math.Abs(orig2) <= 1e-9 && end > 1000;
-                    bool saneEnd =
-                        !double.IsNaN(orig2) &&
-                        !double.IsInfinity(orig2) &&
-                        (orig2Uninitialized ||
-                         Math.Abs(orig2 * 1000.0 - end) <= 120000.0);
+                    // Native _Kb writes integrated scroll seconds, not raw
+                    // authored seconds. Validate in that same coordinate space.
+                    bool sane = IsCompiledWindValid(orig, WGlobal(be));
+                    bool saneEnd = IsCompiledWindValid(orig2, WGlobal(end));
                     if (!sane || !saneEnd)
                     {
                         if (_iaSkipLogs < 6)
@@ -953,6 +954,13 @@ namespace InFalsusChartExt
                     iaLength = 0;
                     return false;
                 }
+                int capacity = Marshal.ReadInt32(
+                    tableObj + NativeLayoutCatalog.ArrayLengthOffset);
+                if ((long)tableIndex + iaLength > capacity)
+                {
+                    iaLength = 0;
+                    return false;
+                }
                 iaBase = new IntPtr(
                     tableObj.ToInt64() +
                     NativeLayoutCatalog.ArrayDataOffset +
@@ -1340,30 +1348,11 @@ namespace InFalsusChartExt
                         entry.ToInt64() +
                         NativeLayoutCatalog.Compiled.WarpEntryEnd))) *
                     1000.0;
-                if (!IsFinite(startMs) ||
-                    !IsFinite(endMs) ||
-                    endMs < startMs)
-                    return false;
-                bool startUninitialized =
-                    Math.Abs(startMs) <= 1e-6 &&
-                    expectedStartMs > 1000.0;
-                bool endUninitialized =
-                    Math.Abs(endMs) <= 1e-6 &&
-                    expectedEndMs > 1000.0;
-                // Scroll time can legitimately differ from authored time by
-                // much more than two minutes on long charts with sustained
-                // speed changes. Keep the uninitialized guard, but scale the
-                // sanity bound with the chart position.
-                double allowed = Math.Max(
-                    120000.0,
-                    Math.Max(
-                        Math.Abs(expectedStartMs),
-                        Math.Abs(expectedEndMs)) +
-                    60000.0);
-                return !startUninitialized &&
-                       !endUninitialized &&
-                       Math.Abs(startMs - expectedStartMs) <= allowed &&
-                       Math.Abs(endMs - expectedEndMs) <= allowed;
+                // This fallback reads the global compiled coordinates. A
+                // zero-speed section may validly integrate to zero, and a
+                // negative-speed section may reverse the endpoint order.
+                return IsCompiledWindValid(startMs / 1000.0, WGlobal(expectedStartMs)) &&
+                       IsCompiledWindValid(endMs / 1000.0, WGlobal(expectedEndMs));
             }
             catch
             {
@@ -1376,14 +1365,18 @@ namespace InFalsusChartExt
         private static bool EnsureCompiledVisualTable()
         {
             int generation = ChartExtState.CompileGeneration;
-            if (_visualTableCompileGeneration == generation)
+            if (!TryGetCompiledOwner(out IntPtr owner))
+            {
+                ResetVisualTableCache();
+                return false;
+            }
+            if (_visualTableCompileGeneration == generation && _visualTableOwner == owner)
                 return _visualTableReady;
             _visualTableCompileGeneration = generation;
             _visualTableBase = IntPtr.Zero;
             _visualTableLength = 0;
             _visualTableReady = false;
-            if (!TryGetCompiledOwner(out IntPtr owner))
-                return false;
+            _visualTableOwner = owner;
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
@@ -1410,9 +1403,20 @@ namespace InFalsusChartExt
         private static void ResetVisualTableCache()
         {
             _visualTableCompileGeneration = -1;
+            _visualTableOwner = IntPtr.Zero;
             _visualTableBase = IntPtr.Zero;
             _visualTableLength = 0;
             _visualTableReady = false;
+        }
+
+        // Native multipliers are floats accumulated in double precision.
+        // Permit rounding at that precision, never raw-vs-integral distance.
+        internal static bool IsCompiledWindValid(double seconds, double expectedMs)
+        {
+            double actualMs = seconds * 1000.0;
+            if (!IsFinite(actualMs) || !IsFinite(expectedMs)) return false;
+            double tolerance = Math.Max(1.0, Math.Abs(expectedMs) * 1e-6);
+            return Math.Abs(actualMs - expectedMs) <= tolerance;
         }
 
         private static bool IsFinite(double value)
@@ -1512,6 +1516,15 @@ namespace InFalsusChartExt
                 result = steps[i].Bpm;
             }
             return result;
+        }
+
+        internal static void AppendVisualBreakpoints(int group, double start, double end, List<double> output)
+        {
+            EnsureCurves();
+            if (start < 0.0 && end > 0.0) output.Add(0.0);
+            if (group == 0) _globalCurve.AppendBreakpoints(start, end, output);
+            else if (GroupCurves.TryGetValue(group, out SpeedCurve curve))
+                curve.AppendBreakpoints(start, end, output);
         }
 
         private static double WGlobal(double t)

@@ -1,0 +1,350 @@
+using System;
+using UnityEngine;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+
+namespace InFalsusChartExt
+{
+    /// <summary>
+    /// Target-only copy of SkySafeArea's material/cache and _lA._aB strip
+    /// stages. Each segment keeps native UV channels and authored easing;
+    /// only its longitudinal coordinates consume the full signed W curve.
+    /// </summary>
+    internal sealed class OwnedSkyContinuousMesh : IDisposable
+    {
+        private readonly MeshFilter _filter;
+        private readonly MeshRenderer _renderer;
+        private readonly bool _shadow;
+        private readonly Material _material;
+        private readonly Mesh _mesh;
+        private Il2CppStructArray<Vector3> _vertices;
+        private Il2CppStructArray<Vector3> _normals;
+        private Il2CppStructArray<Vector2> _uv0, _uv1, _uv2;
+        private Il2CppStructArray<Vector2> _endpointTimes;
+        private Il2CppStructArray<int> _triangles;
+        private ContinuousVisualPath _path;
+        private int _segments;
+        private double _cut = double.NaN, _lastWidth = double.NaN, _lastScale = double.NaN;
+        private double _center, _startWidth, _endCenter, _endWidth;
+        private int _leftEase, _rightEase;
+        private Vector4 _endpointWindows;
+        private bool _signed, _signedLayout, _signedUnavailable, _eligible;
+        private bool _disposed, _meshDetached, _restorePending, _restoreRetried;
+
+        internal OwnedSkyContinuousMesh(GameObject target, bool shadow)
+        {
+            _filter = target.GetComponent<MeshFilter>();
+            _renderer = target.GetComponent<MeshRenderer>();
+            if (_filter == null || _renderer == null || _renderer.sharedMaterial == null)
+                throw new InvalidOperationException("Owned SkyArea mesh resources are unavailable");
+            _shadow = shadow;
+            // The caller already cloned every target material; this handle
+            // neither mutates nor owns the prefab's shared asset.
+            _material = _renderer.sharedMaterial;
+            _mesh = new Mesh { name = "IFCE_AuthoredSkyStrip" };
+            _mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            _mesh.MarkDynamic();
+            _filter.sharedMesh = _mesh;
+        }
+
+        internal void Update(ContinuousVisualPath path, double authoredCut, double center,
+            double startWidth, double endCenter, double endWidth, int leftEase, int rightEase,
+            float horizontalScale, double zPerMs, double visualNow, double visualStart,
+            double materialDepthScale, float red, bool head, bool tail,
+            Vector2 previousRange, Vector2 nextRange,
+            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors,
+            bool signedSkyEligible = false)
+        {
+            if (_restorePending)
+            {
+                if (_restoreRetried) return;
+                _restoreRetried = true;
+                if (!SkyColorMaterials.RestoreSigned(_material)) return;
+                _restorePending = false;
+                _signed = false;
+                _signedUnavailable = true;
+            }
+            bool pathChanged = !ReferenceEquals(_path, path);
+            bool eligible = signedSkyEligible && !_shadow;
+            bool changed = pathChanged || _cut != authoredCut ||
+                _lastWidth != horizontalScale || _lastScale != zPerMs ||
+                _center != center || _startWidth != startWidth || _endCenter != endCenter ||
+                _endWidth != endWidth || _leftEase != leftEase || _rightEase != rightEase;
+            bool modeChanged = pathChanged || _eligible != eligible;
+            _path = path;
+            _center = center; _startWidth = startWidth; _endCenter = endCenter; _endWidth = endWidth;
+            _leftEase = leftEase; _rightEase = rightEase;
+            _eligible = eligible;
+            var stage = SkyColorMaterials.SignedStage.MaterialBinding;
+            try
+            {
+                if (modeChanged)
+                {
+                    bool signed = eligible && !_signedUnavailable &&
+                        TryGetEndpointWindows(path, out _endpointWindows);
+                    if (signed && !_signed)
+                    {
+                        DetachMesh();
+                        SkyColorMaterials.RestoreOwned(_material);
+                        signed = SkyColorMaterials.TryBindSigned(_material, out _restorePending);
+                        _signedUnavailable = !signed;
+                        if (_restorePending) return;
+                    }
+                    if (!signed && _signed)
+                    {
+                        DetachMesh();
+                        if (!SkyColorMaterials.RestoreSigned(_material))
+                        {
+                            _restorePending = true;
+                            return;
+                        }
+                    }
+                    _signed = signed;
+                }
+                bool submittingSigned = _signed && !_signedLayout;
+                stage = SkyColorMaterials.SignedStage.MeshLayout;
+                if (changed || _meshDetached || _signedLayout != _signed)
+                    Fill(authoredCut, horizontalScale, zPerMs);
+                stage = SkyColorMaterials.SignedStage.MaterialParameters;
+                if (!_shadow)
+                    UpdateMaterial(path, zPerMs, visualNow, visualStart, materialDepthScale,
+                        red, head, tail, previousRange, nextRange, colors);
+                stage = SkyColorMaterials.SignedStage.MeshLayout;
+                AttachMesh();
+                if (submittingSigned)
+                    SkyColorMaterials.ReportSignedSubmitted();
+            }
+            catch (Exception error) when (_signed)
+            {
+                SkyColorMaterials.ReportSignedFailure(stage, error);
+                _signedUnavailable = true;
+                DetachMesh();
+                if (!SkyColorMaterials.RestoreSigned(_material))
+                {
+                    _restorePending = true;
+                    return;
+                }
+                _signed = false;
+                Fill(authoredCut, horizontalScale, zPerMs);
+                UpdateMaterial(path, zPerMs, visualNow, visualStart, materialDepthScale,
+                    red, head, tail, previousRange, nextRange, colors);
+                AttachMesh();
+            }
+        }
+
+        private void DetachMesh()
+        {
+            if (_meshDetached) return;
+            if (_filter.sharedMesh != _mesh)
+                throw new InvalidOperationException("Owned SkyArea mesh is no longer attached to its filter");
+            // The caller may activate its Band after this update. Publish a mesh only
+            // once the corresponding shader, layout and material parameters are ready.
+            _filter.sharedMesh = null;
+            _meshDetached = true;
+            if (_filter.sharedMesh != null)
+                throw new InvalidOperationException("Owned SkyArea mesh detachment failed");
+        }
+
+        private void AttachMesh()
+        {
+            if (!_meshDetached) return;
+            if (_filter.sharedMesh != null)
+                throw new InvalidOperationException("Owned SkyArea mesh filter acquired another mesh");
+            _filter.sharedMesh = _mesh;
+            if (_filter.sharedMesh != _mesh)
+                throw new InvalidOperationException("Owned SkyArea mesh attachment failed");
+            _meshDetached = false;
+        }
+
+        private void UpdateMaterial(ContinuousVisualPath path, double zPerMs,
+            double visualNow, double visualStart, double materialDepthScale, float red,
+            bool head, bool tail, Vector2 previousRange, Vector2 nextRange,
+            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors)
+        {
+            _material.SetVector("_MissingRange", new Vector4(previousRange.x, previousRange.y, nextRange.x, nextRange.y));
+            _material.SetFloat("_VisualStart", (float)(visualStart / 1000.0 * materialDepthScale));
+            _material.SetFloat("_VisualLength", (float)((path.Wind[path.Count - 1] - path.Wind[0]) * zPerMs));
+            _material.SetFloat("_VisualChartProgress", (float)(visualNow / 1000.0 * materialDepthScale));
+            _material.SetFloat("_IsFirstOfGroup", head ? 1f : 0f);
+            _material.SetFloat("_IsLastOfGroup", tail ? 1f : 0f);
+            if (colors != null)
+            {
+                float blend = red * red;
+                _material.SetColor("_Color", Color.Lerp(colors.MainColorDefault, colors.MainColorRed, blend));
+                _material.SetColor("_EdgeCenterColor", Color.Lerp(colors.EdgeCenterColorDefault, colors.EdgeCenterColorRed, blend));
+                _material.SetColor("_EdgeGlowColor", Color.Lerp(colors.EdgeGlowColorDefault, colors.EdgeGlowColorRed, blend));
+                _material.SetColor("_FrontBackColor", Color.Lerp(colors.FrontBackDefault, colors.FrontBackRed, blend));
+            }
+            uint rgba = 0;
+            bool glow = true;
+            bool styled = colors != null && SkyColorRuntime.TryGetCloneStyle(colors.Pointer, out rgba, out glow);
+            if (_signed)
+            {
+                _material.SetVector("_IFEndpointWindows", _endpointWindows);
+                SkyColorMaterials.ApplySignedStyle(_material, styled, rgba, glow);
+            }
+            else if (styled)
+                SkyColorMaterials.ApplyOwned(_material, rgba, glow);
+            else SkyColorMaterials.RestoreOwned(_material);
+        }
+
+        private void Fill(double cut, float horizontalScale, double zPerMs)
+        {
+            double first = Math.Clamp(cut, _path.StartMs, _path.EndMs);
+            int segments = _path.Count - 1;
+            if (_vertices == null || _segments != segments)
+            {
+                _segments = segments;
+                int vertices = segments * 4;
+                _vertices = new Il2CppStructArray<Vector3>(vertices);
+                _normals = new Il2CppStructArray<Vector3>(vertices);
+                _uv0 = new Il2CppStructArray<Vector2>(vertices);
+                _uv1 = new Il2CppStructArray<Vector2>(vertices);
+                _uv2 = new Il2CppStructArray<Vector2>(vertices);
+                _triangles = new Il2CppStructArray<int>(segments * 6);
+                for (int i = 0; i < segments; i++)
+                {
+                    int b = i * 4, t = i * 6;
+                    // Native triangles (0,1,3) and (3,1,2).
+                    _triangles[t] = b; _triangles[t + 1] = b + 1; _triangles[t + 2] = b + 3;
+                    _triangles[t + 3] = b + 3; _triangles[t + 4] = b + 1; _triangles[t + 5] = b + 2;
+                }
+            }
+            if (_signed && (_endpointTimes == null || _endpointTimes.Length != _vertices.Length))
+                _endpointTimes = new Il2CppStructArray<Vector2>(_vertices.Length);
+            for (int i = 0; i < segments; i++)
+            {
+                // Spent segments become degenerate at the exact authored cut;
+                // fixed-capacity buffers survive every frame and pool reuse.
+                double previous = Math.Max(first, _path.Times[i]);
+                double end = Math.Max(first, _path.Times[i + 1]);
+                WriteRow(i * 4, previous, horizontalScale, zPerMs, false);
+                WriteRow(i * 4 + 1, end, horizontalScale, zPerMs, false);
+                WriteRow(i * 4 + 2, end, horizontalScale, zPerMs, true);
+                WriteRow(i * 4 + 3, previous, horizontalScale, zPerMs, true);
+                // Preserve front-facing winding for each reverse leg, as the
+                // former independent mirrored strip did for a whole span.
+                int b = i * 4, ti = i * 6;
+                bool reverse = _path.WindAt(end) < _path.WindAt(previous);
+                _triangles[ti] = b;
+                _triangles[ti + 1] = b + (reverse ? 3 : 1);
+                _triangles[ti + 2] = b + (reverse ? 1 : 3);
+                _triangles[ti + 3] = b + 3;
+                _triangles[ti + 4] = b + (reverse ? 2 : 1);
+                _triangles[ti + 5] = b + (reverse ? 1 : 2);
+            }
+            if (_signedLayout != _signed) _mesh.Clear(false);
+            else _mesh.Clear();
+            _signedLayout = _signed;
+            if (segments > 0)
+            {
+                _mesh.vertices = _vertices;
+                _mesh.normals = _normals;
+                _mesh.uv = _uv0;
+                _mesh.uv2 = _uv1;
+                _mesh.uv3 = _uv2;
+                if (_signed) _mesh.uv4 = _endpointTimes;
+                _mesh.triangles = _triangles;
+                _mesh.RecalculateBounds();
+            }
+            _cut = cut; _lastWidth = horizontalScale; _lastScale = zPerMs;
+        }
+
+        private void WriteRow(int vertex, double time, float scale, double zPerMs, bool right)
+        {
+            double u = _path.ProgressAt(time);
+            double leftStart = -_startWidth * 0.5;
+            double rightStart = _startWidth * 0.5;
+            double leftEnd = _endCenter - _center - _endWidth * 0.5;
+            double rightEnd = _endCenter - _center + _endWidth * 0.5;
+            double left = leftStart + (leftEnd - leftStart) * Ease(_leftEase, u);
+            double rightValue = rightStart + (rightEnd - rightStart) * Ease(_rightEase, u);
+            double wind = _path.WindAt(time);
+            float z = (float)((wind - _path.Wind[0]) * zPerMs);
+            _vertices[vertex] = new Vector3((float)((right ? rightValue : left) * scale), z, 0f);
+            _normals[vertex] = Vector3.back;
+            // Native three UV channels: absolute vertex X & authored progress;
+            // side & signed depth; current width & total longitudinal span.
+            _uv0[vertex] = new Vector2((float)((right ? rightValue : left) + _center), (float)u);
+            _uv1[vertex] = new Vector2(right ? 1f : 0f, z);
+            double endWind = _path.Wind[_path.Count - 1];
+            _uv2[vertex] = new Vector2((float)(rightValue - left),
+                _signed ? (float)Math.Abs((endWind - wind) * zPerMs)
+                        : (float)((endWind - _path.Wind[0]) * zPerMs));
+            if (_signed)
+                _endpointTimes[vertex] = new Vector2((float)(time - _path.StartMs),
+                    (float)(_path.EndMs - time));
+        }
+
+        internal static bool TryGetEndpointWindows(ContinuousVisualPath path, out Vector4 windows)
+        {
+            const double tolerance = 1e-9;
+            windows = default;
+            double start = path.StartMs, end = path.EndMs;
+            if (start >= end) return false;
+
+            double first = end, last = start;
+            double startWind = path.Wind[0], endWind = path.Wind[path.Count - 1];
+            bool negative = false, stationaryHead = false, stationaryTail = false;
+            int previousDirection = 0;
+            for (int i = 1; i < path.Count; i++)
+            {
+                double before = path.Wind[i - 1], after = path.Wind[i];
+                double delta = after - before;
+                double from = path.Times[i - 1], to = path.Times[i];
+                negative |= delta < 0;
+                int direction = Math.Abs(delta) <= tolerance ? 0 : Math.Sign(delta);
+                if (i == 1) stationaryHead = direction == 0;
+                if (i == path.Count - 1) stationaryTail = direction == 0;
+                if (i > 1 && direction != previousDirection) Protect(from);
+                previousDirection = direction;
+                ProtectCrossing(startWind, before, after, from, to);
+                if (endWind != startWind)
+                    ProtectCrossing(endWind, before, after, from, to);
+            }
+
+            if (!negative) return false;
+            windows = new Vector4(stationaryHead ? 0f : (float)((first - start) * 0.5),
+                stationaryTail ? 0f : (float)((end - last) * 0.5),
+                stationaryHead ? 1f : 0f, stationaryTail ? 1f : 0f);
+            return true;
+
+            void Protect(double time)
+            {
+                if (!(start < time && time < end)) return;
+                first = Math.Min(first, time);
+                last = Math.Max(last, time);
+            }
+
+            void ProtectCrossing(double level, double before, double after, double from, double to)
+            {
+                double left = before - level, right = after - level;
+                if (Math.Abs(left) <= tolerance) Protect(from);
+                if (Math.Abs(right) <= tolerance) Protect(to);
+                if ((left < 0 && right > 0) || (left > 0 && right < 0))
+                    Protect(from + (to - from) * (left / (left - right)));
+            }
+        }
+
+        private static double Ease(int ease, double u) => ease switch
+        {
+            1 => Math.Sin(u * Math.PI * 0.5),
+            2 => 1.0 - Math.Cos(u * Math.PI * 0.5),
+            _ => u,
+        };
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            if (_filter != null && _filter.sharedMesh == _mesh) _filter.sharedMesh = null;
+            if (_mesh != null) UnityEngine.Object.Destroy(_mesh);
+            if (!_shadow)
+            {
+                if (_signed || _restorePending) SkyColorMaterials.RestoreSigned(_material);
+                else SkyColorMaterials.RestoreOwned(_material);
+            }
+            _endpointTimes = null;
+            _path = null;
+        }
+    }
+}

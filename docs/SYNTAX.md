@@ -1,8 +1,8 @@
 # InFalsusExtension 扩展谱面语句总览
 
-> 适用版本：InFalsusExtension 0.2.0-patch1
+> 适用版本：InFalsusExtension 0.5.0
 >
-> 转换工具：SPCConverter 1.2.4-patch1
+> 转换工具：SPCConverter NEW 2.0.0
 >
 > 本文以当前 V0 解析器、ChartIngress 和运行时实现为准。
 
@@ -19,6 +19,7 @@
 | `scenecontrol(...)`        | 支持     | 控制轨道透明度或隐藏 timing group 视觉    |
 | `audiooffset(...)`         | 支持     | 调整 gameplay 音乐起播位置                |
 | `bombarea(...)`            | 支持     | 独立视觉、独立判定的地雷 SkyArea          |
+| `skynote(...)`             | 支持     | 天空点击／滚轮音符，计分和物量归 Tap      |
 
 ## 1. 基本规则
 
@@ -81,6 +82,7 @@ flick(time_ms, center_numerator, denominator, width_numerator, direction)
 - `denominator` 必须大于 0；
 - `direction=4`：向右；
 - `direction=16`：向左。
+
 
 ### `skyarea`
 
@@ -410,9 +412,9 @@ showtext(time_ms, id, size)
 ```text
 setcolor(time_ms, skyarea_group, #RRGGBB)
 setcolor(time_ms, skyarea_group, #RRGGBBAA)
-setcolor(time_ms, skyarea_group, #RRGGBB[AA], edge_glow)
+setcolor(time_ms, skyarea_group, #RRGGBB[AA], glow)
 setcolor(time_ms, group, #RRGGBB[AA], line)
-setcolor(time_ms, group, #RRGGBB[AA], edge_glow, line)
+setcolor(time_ms, group, #RRGGBB[AA], glow, line)
 ```
 
 - 从 `time_ms` 起修改对应 authored SkyArea group 的默认配色；
@@ -420,16 +422,17 @@ setcolor(time_ms, group, #RRGGBB[AA], edge_glow, line)
   SkyArea 不会被这条语句合并；
 - 第四或第五个参数为 `line` 时，`group` 改为匹配 `line(...)` 的 groupId；
 - 六位颜色自动补 `FF` alpha；
-- 八位颜色的 alpha 作为原色 alpha 的缩放值；
+- 八位颜色的 alpha 直接覆写基础填充透明度，不再乘原色 alpha；
 - 多条语句按时间顺序生效，同一时刻以文件靠后的语句为准；
 - 原版离区变红和判定警告继续使用红色插值；
 - 共享判定线光带纹理不随该语句改色。
 
-`edge_glow`：
+`glow`：
 
 - `1/true/yes/on`：显示并使用 tint 后的边缘光纹；
-- `0/false/no/off`：隐藏边缘中心和边缘 glow 颜色；
+- `0/false/no/off`：移除边光与 Arch/Dot/Noise 表面光纹，仅保留目标色块和原几何边界/裁剪；
 - 省略时为 `1`。
+- 旧参数名 `edgeglow`/`edge_glow` 仅作为原位置参数的兼容称呼，和新 `glow` 采用同一语义；
 
 示例：
 
@@ -558,3 +561,18 @@ audiooffset(-500)
 
 - 与正常 Skyarea 相反。
 - 游标在 BombArea 范围内时，每个判定点会出现 BREAK，反之出现大 EXACT。
+
+## 12. `skynote`
+
+```text
+skynote(time_ms, center_num, denominator, width_num)
+```
+
+- 本体固定在 Flick 所在的天空平面；中心为 `center_num / denominator`，宽度为 `width_num / denominator`。
+- 判定音效与 Tap 相同。
+
+判定规则：
+
+- 鼠标位于音符横向范围内时，左键按下或滚轮上／下均可判定；长按左键不会重复触发。
+- 仅接受含边界的 ±100ms，命中即为大 EXACT；过早输入忽略，晚于 100ms 仍未命中才判 Miss。同一操作允许命中多个重叠 Skynote。
+- Skynote 的具体判定数量在最终结算中归属于 Tap 一栏。

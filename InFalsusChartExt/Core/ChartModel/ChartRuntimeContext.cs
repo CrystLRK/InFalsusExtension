@@ -14,6 +14,7 @@ namespace InFalsusChartExt
         internal ChartRuntimeRules Rules;
         internal SkyBlockPlan SkyBlocks;
         internal BombPlan Bombs;
+        internal SkynotePlan Skynotes;
 
         internal void Dispose()
         {
@@ -26,6 +27,7 @@ namespace InFalsusChartExt
             Rules = null;
             SkyBlocks = null;
             Bombs = null;
+            Skynotes = null;
         }
     }
 
@@ -66,12 +68,14 @@ namespace InFalsusChartExt
                 Rules = ingress.Rules,
                 SkyBlocks = ingress.SkyBlocks,
                 Bombs = ingress.Bombs,
+                Skynotes = ingress.Skynotes,
             };
             ingress.NativeChart = null;
             ingress.VisualChart = null;
             ingress.Rules = null;
             ingress.SkyBlocks = null;
             ingress.Bombs = null;
+            ingress.Skynotes = null;
             return prepared;
         }
 

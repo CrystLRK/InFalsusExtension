@@ -42,6 +42,7 @@ namespace InFalsusChartExt
         private static bool _gameSubmitted,_storyLoaded;
         private static StorySongTransitionScene _storyScene;
         private static string _label;
+        internal static bool HasReloadBlocker => _pending != null && (!_pending.IsTerminal || _pending.HasNativeOwnership);
         internal static bool IsReady => StoryTransitionPlayNativePatch.IsInstalled &&
             _resultsHook?.IsHooked==true && _restartHook?.IsHooked==true && _loadHook?.IsHooked==true;
 

@@ -130,7 +130,9 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
         private static CustomLibraryPlan _plan;
         private static bool _scanCompleted;
         private static string _scanReport;
-        private static CustomStartupValidationJob _startup;
+        private static CustomLibraryStartupJob _startup;
+        private static CustomLibraryGeneration _initialGeneration;
+        internal static readonly CustomLibraryGenerationStore Generations = new();
         private static ValidatedCustomLibrary _preparedLibrary;
         private static ValidatedCustomLibrary _validated;
         private static bool _startupFailed;
@@ -177,13 +179,14 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
                     StartupLoadingScreen.SetStatus("CHECKING CUSTOM CHARTS...");
                     var policy=new CustomCompilePolicy(SkyBlockPolicy.OverlapHitPadding,
                         SkyBlockPolicy.MergeAcrossAuthoredGroups,SkyBlockPolicy.EnableSharedBranchJudgement);
-                    _startup=new CustomStartupValidationJob(CustomSongPaths.ChartsRoot,policy);
+                    _startup=new CustomLibraryStartupJob(CustomSongPaths.ChartsRoot,policy);
                     return null;
                 }
                 if(!_startup.IsCompleted) return null;
                 try
                 {
                     _preparedLibrary=_startup.GetCompleted();
+                    _initialGeneration=_startup.ClaimGeneration();
                     _plan=_preparedLibrary.Plan;
                     _scanCompleted=true;
                     _scanReport=string.Join(Environment.NewLine,_preparedLibrary.Diagnostics);
@@ -206,7 +209,60 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
                 _plan = plan;
                 _validated=_preparedLibrary;
                 _installed = installed;
+                Generations.Initialize(_initialGeneration);
+                _initialGeneration = null;
+                _startup?.Dispose(); _startup = null;
                 StartupLoadingScreen.ShowLibraryReadyStatus();
+            }
+        }
+
+        internal sealed class ReloadBinding
+        {
+            private readonly InstalledCustomLibrary _oldInstalled, _nextInstalled;
+            private readonly ValidatedCustomLibrary _oldValidated, _oldPrepared, _next;
+            private readonly CustomLibraryPlan _oldPlan;
+            private readonly string _oldReport;
+            private readonly bool _hadSelection;
+            private readonly ushort _selectedSong;
+            private readonly Il2Cppifapp.Game.Data.ChartDifficultyFlag _selectedDifficulty;
+            private bool _published;
+
+            internal ReloadBinding(CustomLibraryGeneration expected, CustomLibraryGeneration next)
+            {
+                if (expected == null || next == null || !ReferenceEquals(Generations.Active, expected) ||
+                    !ReferenceEquals(_validated, expected.Library) || !CustomSongLaunchRoutes.IsReady)
+                    throw new InvalidOperationException("Custom library binding generation changed");
+                _oldInstalled = _installed; _oldValidated = _validated; _oldPrepared = _preparedLibrary;
+                _oldPlan = _plan; _oldReport = _scanReport; _next = next.Library;
+                _nextInstalled = new InstalledCustomLibrary(_next.Plan);
+                _hadSelection = SongSelectionState.TryGetDifficulty(out _selectedDifficulty);
+                _selectedSong = SongSelectionState.SongId;
+            }
+
+            internal void Publish()
+            {
+                lock (Gate)
+                {
+                    if (_published || !ReferenceEquals(_installed, _oldInstalled) || !ReferenceEquals(_validated, _oldValidated))
+                        throw new InvalidOperationException("Installed custom library changed during reload");
+                    _published = true;
+                    _installed = _nextInstalled; _validated = _next; _preparedLibrary = _next;
+                    _plan = _next.Plan; _scanReport = string.Join(Environment.NewLine, _next.Diagnostics);
+                    SongSelectionState.Reset();
+                }
+            }
+
+            internal void Restore()
+            {
+                if (!_published) return;
+                lock (Gate)
+                {
+                    _installed = _oldInstalled; _validated = _oldValidated; _preparedLibrary = _oldPrepared;
+                    _plan = _oldPlan; _scanReport = _oldReport;
+                    if (_hadSelection) SongSelectionState.Set(_selectedSong, _selectedDifficulty);
+                    else SongSelectionState.Reset();
+                    _published = false;
+                }
             }
         }
 
@@ -297,6 +353,7 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
             _startup?.Tick();
             CustomSongLaunchRoutes.Tick();
             SongLibraryInstaller.Tick();
+            CustomLibraryReloadCoordinator.Tick();
             if (_installed is not null && _installed.Plan.Packs.Count>0)
             {
                 CustomScoreRuntime.Tick();
@@ -321,6 +378,7 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
         {
             lock (Gate)
             {
+                CustomLibraryReloadCoordinator.Dispose();
                 _startup?.Dispose(); _startup=null;
                 _validated=null; _preparedLibrary=null; _startupFailed=false;
                 _installed = null;
@@ -330,6 +388,8 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
                 SongLibraryInstaller.ResetInstalledSongInfo();
                 JacketMaterialService.Dispose();
                 PackAssetInstaller.Dispose();
+                _initialGeneration?.Dispose(); _initialGeneration = null;
+                Generations.Dispose();
                 _scanCompleted = false;
                 _scanReport = null;
                 SongSelectionState.Reset();
@@ -343,6 +403,8 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
                 _startupFailed=true;
                 _startup?.Dispose(); _startup=null;
                 _plan=null; _preparedLibrary=null;
+                _initialGeneration?.Dispose(); _initialGeneration=null;
+                Generations.Dispose();
                 _installed=null; _validated=null;
                 SongLibraryInstaller.ResetInstalledSongInfo();
                 JacketMaterialService.Dispose(); PackAssetInstaller.Dispose();
