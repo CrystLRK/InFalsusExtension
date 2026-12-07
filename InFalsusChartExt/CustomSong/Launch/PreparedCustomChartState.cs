@@ -12,14 +12,11 @@ namespace InFalsusChartExt
         private readonly bool _anomalyEnabled;
         private readonly double _initialLineSpeed;
         private readonly double _initialVisualSpeed;
-        internal PreparedCustomChartState(CustomSnapshotRoot root, ValidatedCustomChartBlueprint blueprint, bool anomalyEnabled)
+        internal PreparedCustomChartState(CustomSnapshotRoot root, bool anomalyEnabled)
         {
             if (root == null || root.State == null || root.Ingress == null) throw new ArgumentNullException(nameof(root));
             _state=root.State; _negativeSkyIds=root.NegativeSkyIds;
             _anomalyEnabled=anomalyEnabled;
-            // The request owns this fresh snapshot instance. Filter before SCREEN can publish or prewarm.
-            if (blueprint.AnomalyOnlyScreen && !_anomalyEnabled)
-                _state.SceneControls.RemoveAll(static entry => entry.Mode == ChartExtState.SceneScreen);
             _initialVisualSpeed = IndependentVisualClock.ReadInitialGlobalSpeed(root.Native.Events);
             _initialLineSpeed = _state.LineEntries.Count == 0 ? 1.0 : _initialVisualSpeed;
             NegativeSpeedVisualRuntime.ReserveCustomIndependentSky(_negativeSkyIds?.Count ?? 0);

@@ -25,6 +25,9 @@ internal static void Install(ValidatedCustomChartBlueprint blueprint, int chartG
         internal static bool IsAnomalyEnabled(ValidatedCustomChartBlueprint blueprint) =>
             _anomalyEnabled && _generation==ChartExtState.ChartGeneration && ReferenceEquals(_blueprint,blueprint);
 
+        internal static bool SuppressOwnedScreen =>
+            _generation==ChartExtState.ChartGeneration && _blueprint?.AnomalyOnlyScreen==true && !_anomalyEnabled;
+
         internal static void Clear() { _bindings=null; _blueprint=null; _generation=0; _anomalyEnabled=false; }
     }
 }

@@ -54,7 +54,7 @@ namespace InFalsusChartExt
                 CustomSnapshotRoot root=blueprint.Instantiate();
                 request._model=new OwnedNativeChartModel(root.Native);
                 request._model.Advance(int.MaxValue,double.PositiveInfinity);
-                request._prepared=new PreparedCustomChartState(root,blueprint,request.AnomalyEnabled);
+                request._prepared=new PreparedCustomChartState(root,request.AnomalyEnabled);
                 return request;
             }
             catch { request.Fail(); throw; }

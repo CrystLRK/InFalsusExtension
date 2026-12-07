@@ -18,7 +18,7 @@ SETCOLOR使用glow-fill-alpha-v2：作者Alpha覆写基础填充；glow关闭移
 - `InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`：`4848F489DEEA00B03B96C4EFE7952C36CE63E260C067469D52F473C8B3A17066`，172行。
 - `InFalsusChartExt/Features/SkyArea/SkyColorRuntime.cs`：`87EC99B5B7EA4EC3730F4B8DA0B22F09A499FFBEC669487CFB55FAD0595A78A8`，991行。
 - `InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs`：`A97B8B1A1EB06E47C6918C897B60F7D692D278AC2BDDAF6FB151F7E46C2FB613`，121行。
-- `InFalsusChartExt/CustomSong/Launch/PreparedCustomChartState.cs`：`AC2396C1BB4DB1053D40406BC9B85B6AB40DB5DA5810B0074940AF095BB13F6D`，124行。
+- `InFalsusChartExt/CustomSong/Launch/PreparedCustomChartState.cs`：`402ABB0D71C39C9C783FF152F314C7966FA4FFC1DBF4D6C9554C5D37D08A0921`，121行。
 - `assets/Mods/InFalsusChartExt/SkyAreaColor.shader`：`DFE9583B8EA689A59C7CB2FDDCCF9E3D30BB9093FE947FF202DBFBA6B1A4619A`，323行。
 - `assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle`：`D6478B74C0C7FC88A2460EC11F960980F536B4040E42BEC1F9A3C7027137D4D2`，0行。
 <!-- glow-v2-current-end -->
@@ -55,4 +55,4 @@ WriteRow 的 TEXCOORD0.x 沿原版 _b._lA._aB 写逐顶点绝对横坐标。左�
 
 ## 1.0.0 自制谱 SCREEN
 
-同局请求准备阶段仅对已标记且关闭异象的自制谱副本滤掉 mode 3 全组操作。其余场景语句及存续事件原有顺序保留。筛选一次且在 SceneControls 发布前，安装时随既有绑定作用域存储本局模式。
+安装时随既有绑定作用域存储本局模式。完整发布 SceneControls 供所有既有消费者使用，保留 GameplayStateGuard 使用的作者尾端时刻。自有 SCREEN 时间线另按模式决定是否收集其操作。
