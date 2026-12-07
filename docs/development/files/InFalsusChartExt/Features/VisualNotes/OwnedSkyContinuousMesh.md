@@ -1,8 +1,8 @@
 # OwnedSkyContinuousMesh.cs
 
-> 源码：`InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`
-> SHA256：`524FB4EA4D8AD4201321008553F0F3102F223C3D03D079DE226557E5926A4A31`
-> 代码行数：350
+> 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`
+> SHA256：`41A165C25DF4D13F402EB358F181D8ABFD7CC30D44E03AA2F7235DD23A84A5AA`
+> 代码行数：372
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -56,3 +56,5 @@ WriteRow 的 TEXCOORD0.x 沿原版 _b._lA._aB 写逐顶点绝对横坐标。左�
 ## 1.0.0 自制谱 SCREEN
 
 安装时随既有绑定作用域存储本局模式。完整发布 SceneControls 供所有既有消费者使用，保留 GameplayStateGuard 使用的作者尾端时刻。自有 SCREEN 时间线另按模式决定是否收集其操作。
+
+组角度只进入自有带/地影的几何提交。现有头根和每个作者采样深度沿同一轨道飞行轴，带本体用完整轴，地影使用它在原地平面的投影，方括号沿已移位的原本体头根。保持既有分组、合并、裁切、过线、UV、signed mode 及判定；所附 Mesh 仍属原实例。无角度时沿原根与顶点赋值。仅带角度实例在原几何更新上多算轴/法线及逐截面平移，未新增 Mesh 或材质；实机帧耗与像素待验。

@@ -956,19 +956,23 @@ namespace InFalsusChartExt
                 ? 0.0
                 : displayProgress;
 
+            bool angled = GroupPointFlight.TryGetAxis(member.TimingGroup, out Vector3 axis);
+            Vector3 shadowAxis = new Vector3(axis.x, 0f, axis.z);
             if (entry.BandArea != null)
             {
                 UpdateOwnedMesh(entry.BandMesh, entry.BandArea, entry, rawNowMs,
                     visualNowMs, meshProgress, bandScale, zPerMs, bandZScale, redFactor, flags, previousRange, nextRange,
-                    signedSkyEligible: member.Mode == SkyBlockMode.Normal);
+                    signedSkyEligible: member.Mode == SkyBlockMode.Normal,
+                    flightAxis: angled ? axis : null);
                 Vector3 zero = ReadVector3(
                     track.Pointer +
                     NativeLayoutCatalog.Track.RestPosition);
                 float x = -bandScale * 0.5f +
                           bandScale * note._Ce._LD;
                 float z = (float)(zPerMs * displayLeadMs);
-                entry.Band.transform.localPosition =
-                    new Vector3(zero.x + x, zero.y, zero.z + z);
+                Vector3 position = new Vector3(zero.x + x, zero.y, zero.z + z);
+                entry.Band.transform.localPosition = angled
+                    ? GroupPointFlight.Apply(position, zero.z, z, axis) : position;
                 if (!entry.BandActive)
                 {
                     entry.Band.SetActive(true);
@@ -979,15 +983,17 @@ namespace InFalsusChartExt
             if (entry.ShadowArea != null)
             {
                 UpdateOwnedMesh(entry.ShadowMesh, entry.ShadowArea, entry, rawNowMs,
-                    visualNowMs, meshProgress, shadowScale, zPerMs, shadowZScale, redFactor, flags, previousRange, nextRange);
+                    visualNowMs, meshProgress, shadowScale, zPerMs, shadowZScale, redFactor, flags, previousRange, nextRange,
+                    flightAxis: angled ? shadowAxis : null);
                 Vector3 zero = ReadVector3(
                     track.Pointer +
                     NativeLayoutCatalog.Track.HomePosition);
                 float x = -shadowScale * 0.5f +
                           shadowScale * note._Ce._LD;
                 float z = (float)(zPerMs * displayLeadMs);
-                entry.Shadow.transform.localPosition =
-                    new Vector3(zero.x + x, zero.y, zero.z + z);
+                Vector3 position = new Vector3(zero.x + x, zero.y, zero.z + z);
+                entry.Shadow.transform.localPosition = angled
+                    ? GroupPointFlight.Apply(position, zero.z, z, shadowAxis) : position;
                 if (!entry.ShadowActive)
                 {
                     entry.Shadow.SetActive(true);
@@ -1002,7 +1008,8 @@ namespace InFalsusChartExt
         private static void UpdateOwnedMesh(OwnedSkyContinuousMesh mesh,
             Il2Cppifapp.Game.Scenes.Game.SkySafeArea area, Entry entry, double now, double visualNow,
             double progress, float width, double zPerMs, double materialScale, float red,
-            uint flags, Vector2 previous, Vector2 next, bool signedSkyEligible = false)
+            uint flags, Vector2 previous, Vector2 next, bool signedSkyEligible = false,
+            Vector3? flightAxis = null)
         {
             SkyBlockMember member = entry.Member;
             ContinuousVisualPath path = _paths[member.VisualIndex];
@@ -1011,7 +1018,7 @@ namespace InFalsusChartExt
             mesh.Update(path, cut, member.StartCenter, member.StartWidth, member.EndCenter,
                 member.EndWidth, member.LeftEase, member.RightEase, width, zPerMs, visualNow,
                 anchor, materialScale, red, (flags & HeadFlag) != 0, (flags & TailFlag) != 0,
-                previous, next, area.colorDetails, signedSkyEligible);
+                previous, next, area.colorDetails, signedSkyEligible, flightAxis);
         }
 
         private static Vector2 GetRenderRange(

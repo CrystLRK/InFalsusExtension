@@ -15,6 +15,9 @@ namespace InFalsusChartExt
         private readonly MeshRenderer _renderer;
         private readonly bool _shadow;
         private readonly Material _material;
+        private readonly Transform _transform;
+        private Vector3 _flightAxis, _flightNormal;
+        private bool _hasFlight;
         private readonly Mesh _mesh;
         private Il2CppStructArray<Vector3> _vertices;
         private Il2CppStructArray<Vector3> _normals;
@@ -37,6 +40,7 @@ namespace InFalsusChartExt
             if (_filter == null || _renderer == null || _renderer.sharedMaterial == null)
                 throw new InvalidOperationException("Owned SkyArea mesh resources are unavailable");
             _shadow = shadow;
+            _transform = _filter.transform;
             // The caller already cloned every target material; this handle
             // neither mutates nor owns the prefab's shared asset.
             _material = _renderer.sharedMaterial;
@@ -52,7 +56,7 @@ namespace InFalsusChartExt
             double materialDepthScale, float red, bool head, bool tail,
             Vector2 previousRange, Vector2 nextRange,
             Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors,
-            bool signedSkyEligible = false)
+            bool signedSkyEligible = false, Vector3? flightAxis = null)
         {
             if (_restorePending)
             {
@@ -63,9 +67,24 @@ namespace InFalsusChartExt
                 _signed = false;
                 _signedUnavailable = true;
             }
+            Vector3 meshAxis = default;
+            if (flightAxis.HasValue)
+            {
+                Vector3 scale = _transform.localScale;
+                Vector3 rotated = Quaternion.Inverse(_transform.localRotation) * flightAxis.Value;
+                meshAxis = new Vector3(rotated.x / scale.x, rotated.y / scale.y, rotated.z / scale.z);
+            }
+            bool flightChanged = _hasFlight != flightAxis.HasValue || !_flightAxis.Equals(meshAxis);
+            if (flightChanged)
+            {
+                _hasFlight = flightAxis.HasValue;
+                _flightAxis = meshAxis;
+                Vector3 towardBack = Vector3.Cross(meshAxis, Vector3.right);
+                _flightNormal = towardBack.sqrMagnitude > 1e-12f ? towardBack.normalized : Vector3.back;
+            }
             bool pathChanged = !ReferenceEquals(_path, path);
             bool eligible = signedSkyEligible && !_shadow;
-            bool changed = pathChanged || _cut != authoredCut ||
+            bool changed = pathChanged || flightChanged || _cut != authoredCut ||
                 _lastWidth != horizontalScale || _lastScale != zPerMs ||
                 _center != center || _startWidth != startWidth || _endCenter != endCenter ||
                 _endWidth != endWidth || _leftEase != leftEase || _rightEase != rightEase;
@@ -260,8 +279,11 @@ namespace InFalsusChartExt
             double rightValue = rightStart + (rightEnd - rightStart) * Ease(_rightEase, u);
             double wind = _path.WindAt(time);
             float z = (float)((wind - _path.Wind[0]) * zPerMs);
-            _vertices[vertex] = new Vector3((float)((right ? rightValue : left) * scale), z, 0f);
-            _normals[vertex] = Vector3.back;
+            float x = (float)((right ? rightValue : left) * scale);
+            _vertices[vertex] = _hasFlight
+                ? new Vector3(x + _flightAxis.x * z, _flightAxis.y * z, _flightAxis.z * z)
+                : new Vector3(x, z, 0f);
+            _normals[vertex] = _hasFlight ? _flightNormal : Vector3.back;
             // Native three UV channels: absolute vertex X & authored progress;
             // side & signed depth; current width & total longitudinal span.
             _uv0[vertex] = new Vector2((float)((right ? rightValue : left) + _center), (float)u);

@@ -1,8 +1,8 @@
 # TimingNoInputSkyVisualRuntime.cs
 
-> 源码：`InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs`
-> SHA256：`D422E742A79CBE4B65D079F424CC65756D160CDFCAF4C0D25C7D46AED93E8BD0`
-> 代码行数：1032
+> 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs`
+> SHA256：`B747F2A65E8E71D1ACADC03EC3BCE5F3E3CE4BDCA2046D24F346B1AB16357C2A`
+> 代码行数：1039
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -12,3 +12,5 @@ noinput/noclip Sky仅自有实例迁移至OwnedSkyContinuousMesh，完整配色/
 ## 2026-12-06 自有 SkyArea 尾缘修订
 
 UpdateEntry 仅给独立 BandMesh 传入有符号尾缘资格，ShadowMesh 沿原布局。目标实际负向区间与端点窗口由 OwnedSkyContinuousMesh 检查。同一条已编译的普通负速天空与作者 NOINPUT/NOCLIP 沿各自原裁切、资源、范围和退役条件。BuildRanges 的首尾连接/范围、括号、隐藏和时钟保持。测试映射为 Acid God 原作正反例、两类视觉生命周期、暂停恢复和换代。
+
+组角度只进入自有带/地影的几何提交。现有头根和每个作者采样深度沿同一轨道飞行轴，带本体用完整轴，地影使用它在原地平面的投影，方括号沿已移位的原本体头根。保持既有分组、合并、裁切、过线、UV、signed mode 及判定；所附 Mesh 仍属原实例。无角度时沿原根与顶点赋值。仅带角度实例在原几何更新上多算轴/法线及逐截面平移，未新增 Mesh 或材质；实机帧耗与像素待验。

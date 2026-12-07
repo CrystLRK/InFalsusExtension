@@ -757,21 +757,28 @@ namespace InFalsusChartExt
             if (SkyColorRuntime.TryGetActiveColor(info.Group, nowMs, out uint rgba, out bool edgeGlow) &&
                 track.safeAreaColorDetails != null)
                 colors = SkyColorRuntime.GetClone(track.safeAreaColorDetails.Pointer, rgba, edgeGlow) ?? colors;
+            bool angled = GroupPointFlight.TryGetAxis(info.TimingGroup, out Vector3 axis);
+            Vector3 shadowAxis = new Vector3(axis.x, 0f, axis.z);
             entry.BandMesh.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,
                 descriptor.EndCenter, descriptor.EndWidth, leftEase, rightEase, bandWidth, zPerMs,
                 visualNow, info.Path.Wind[0], visualScale, 0f, info.IsFirst, info.IsLast,
-                info.PreviousRange, info.NextRange, colors, signedSkyEligible: true);
+                info.PreviousRange, info.NextRange, colors, signedSkyEligible: true,
+                flightAxis: angled ? axis : null);
             entry.ShadowMesh.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,
                 descriptor.EndCenter, descriptor.EndWidth, leftEase, rightEase, shadowWidth, zPerMs,
                 visualNow, info.Path.Wind[0], trackScale, 0f, info.IsFirst, info.IsLast,
-                info.PreviousRange, info.NextRange, colors);
+                info.PreviousRange, info.NextRange, colors, flightAxis: angled ? shadowAxis : null);
             Vector3 sky = ReadVector3(track.Pointer + NativeLayoutCatalog.Track.RestPosition);
             Vector3 home = ReadVector3(track.Pointer + NativeLayoutCatalog.Track.HomePosition);
             float z = (float)(leadMs * zPerMs);
-            entry.BandTransform.localPosition = new Vector3(
+            Vector3 bandPosition = new Vector3(
                 sky.x + (float)((descriptor.StartCenter - 0.5) * bandWidth), sky.y, sky.z + z);
-            entry.ShadowTransform.localPosition = new Vector3(
+            Vector3 shadowPosition = new Vector3(
                 home.x + (float)((descriptor.StartCenter - 0.5) * shadowWidth), home.y, home.z + z);
+            entry.BandTransform.localPosition = angled
+                ? GroupPointFlight.Apply(bandPosition, sky.z, z, axis) : bandPosition;
+            entry.ShadowTransform.localPosition = angled
+                ? GroupPointFlight.Apply(shadowPosition, home.z, z, shadowAxis) : shadowPosition;
             if (!entry.Band.activeSelf) entry.Band.SetActive(true);
             if (!entry.Shadow.activeSelf) entry.Shadow.SetActive(true);
         }
