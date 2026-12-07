@@ -37,6 +37,10 @@ namespace InFalsusChartExt
             public GameObject ShadowGameObject;
             public MeshFilter ShadowFilter;
             public MeshRenderer ShadowRenderer;
+            public Material ShadowMaterial;
+            public MaterialPropertyBlock ShadowAlphaBlock;
+            public bool SupportsGroupAlpha;
+            public float LastShadowAlpha = 1f;
             public Il2Cppifapp.Game.Scenes.Game.SkySafeArea BandArea;
             public Il2Cppifapp.Game.Scenes.Game.SkySafeArea ShadowArea;
             public Mesh Mesh;
@@ -82,6 +86,7 @@ namespace InFalsusChartExt
         private static int _generation = -1;
         private static int _errors;
         private static int _logs;
+        private static readonly int ShadowColorId = Shader.PropertyToID("_Color");
 
         private static int DurationOf(ChartExtState.ArcEntry entry)
             => entry.DurationMs > 0
@@ -334,7 +339,7 @@ namespace InFalsusChartExt
 
             ApplyNativeColor(
                 visual, frame.TypedTrack,
-                entry.GroupId, now);
+                entry.GroupId, entry.TimingGroup, now);
         }
 
         private static bool TryGetRenderPath(
@@ -731,7 +736,7 @@ namespace InFalsusChartExt
         private static void ApplyNativeColor(
             Visual visual,
             Il2Cppifapp.Game.Scenes.Game.Track track,
-            long authoredGroup,
+            long authoredGroup, int timingGroup,
             double nowMs)
         {
             try
@@ -757,10 +762,32 @@ namespace InFalsusChartExt
                         authoredGroup, nowMs,
                         out uint activeRgba, out _))
                     lineRgba = activeRgba;
-                LineVisualRuntime.ApplyRendererColor(
-                    visual.Renderer, lineRgba);
+                float alpha = visual.SupportsGroupAlpha
+                    ? ChartExtState.GroupAlphaAt(timingGroup, nowMs)
+                    : 1f;
+                ApplyShadowAlpha(visual, alpha);
+                LineVisualRuntime.ApplyRendererColor(visual.Renderer, lineRgba, alpha);
             }
             catch { }
+        }
+
+        private static void ApplyShadowAlpha(Visual visual, float alpha)
+        {
+            if (visual.LastShadowAlpha == alpha ||
+                visual.ShadowMaterial == null || visual.ShadowRenderer == null)
+                return;
+            if (alpha == 1f)
+            {
+                visual.ShadowRenderer.SetPropertyBlock(null);
+                visual.LastShadowAlpha = 1f;
+                return;
+            }
+            visual.ShadowAlphaBlock ??= new MaterialPropertyBlock();
+            Color color = visual.ShadowMaterial.GetColor(ShadowColorId);
+            color.a *= alpha;
+            visual.ShadowAlphaBlock.SetColor(ShadowColorId, color);
+            visual.ShadowRenderer.SetPropertyBlock(visual.ShadowAlphaBlock);
+            visual.LastShadowAlpha = alpha;
         }
 
         private static Visual Acquire(
@@ -842,6 +869,7 @@ namespace InFalsusChartExt
 
                 MeshFilter shadowFilter = null;
                 MeshRenderer shadowRenderer = null;
+                Material ownedShadowMaterial = null;
                 Il2Cppifapp.Game.Scenes.Game.SkySafeArea shadowArea = null;
                 if (shadowObject != null)
                 {
@@ -866,6 +894,7 @@ namespace InFalsusChartExt
                         };
                         shadowRenderer.sharedMaterial = material;
                         ownedMaterials.Add(material);
+                        ownedShadowMaterial = material;
                     }
                 }
 
@@ -884,6 +913,15 @@ namespace InFalsusChartExt
                     ShadowGameObject = shadowObject,
                     ShadowFilter = shadowFilter,
                     ShadowRenderer = shadowRenderer,
+                    ShadowMaterial = ownedShadowMaterial,
+                    SupportsGroupAlpha =
+                        LineVisualRuntime.SupportsSharedMaterialGroupAlpha(renderer.sharedMaterial) &&
+                        (shadowObject == null || ownedShadowMaterial != null &&
+                         ownedShadowMaterial.shader != null &&
+                         ownedShadowMaterial.shader.name == "Unlit/StenciledUnlitSprite" &&
+                         ownedShadowMaterial.passCount == 1 &&
+                         ownedShadowMaterial.HasProperty(ShadowColorId) &&
+                         TrackFadeShaderPolicy.TryAdmit(ownedShadowMaterial, out _, out _)),
                     BandArea = bodyArea,
                     ShadowArea = shadowArea,
                     Mesh = mesh,

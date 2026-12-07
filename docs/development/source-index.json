@@ -446,8 +446,8 @@
   {
     "source": "InFalsusChartExt/Features/Line/LineVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Line/LineVisualRuntime.md",
-    "sha256": "253EB62F1C20ACE909934CA8D3AEEAA1FF8BA3B0D5A99878129814077765EF6D",
-    "lines": 998
+    "sha256": "8AFEF4E30297B2BF5D66D3ADCF52963957E2B03D1E7F8367FF59DD63B4C0DF3E",
+    "lines": 1003
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingGroupRuntime.cs",
@@ -715,8 +715,8 @@
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/ArcVisualRuntime.cs",
-    "sha256": "82D7EF4DF9EF3CA751DAC35438E049D51C0121356C4379746FC749A17389D533",
-    "lines": 973,
+    "sha256": "A906F71874F6ADDAF9AAF6E1FCBC44A40735588AFE0AE083C059F49BA283F482",
+    "lines": 1011,
     "document": "files/InFalsusChartExt/Features/SkyArea/ArcVisualRuntime.md"
   }
 ]

@@ -806,8 +806,11 @@ namespace InFalsusChartExt
             return EnsureResources() ? _material : null;
         }
 
+        internal static bool SupportsSharedMaterialGroupAlpha(Material material) =>
+            _supportsGroupAlpha && material != null && material == _material;
+
         internal static void ApplyRendererColor(
-            MeshRenderer renderer, uint rgba)
+            MeshRenderer renderer, uint rgba, float groupAlpha)
         {
             if (!EnsureResources() ||
                 renderer == null ||
@@ -817,6 +820,8 @@ namespace InFalsusChartExt
                 _sharedColorBlock =
                     new MaterialPropertyBlock();
             float alpha = (rgba & 0xFF) / 255f;
+            if (groupAlpha != 1f)
+                alpha *= groupAlpha;
             Color color = new Color(
                 ((rgba >> 24) & 0xFF) / 255f,
                 ((rgba >> 16) & 0xFF) / 255f,
