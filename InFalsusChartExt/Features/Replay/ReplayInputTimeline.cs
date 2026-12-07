@@ -31,6 +31,10 @@ namespace InFalsusChartExt
         // chart time, and a reset can start a segment at an earlier chart time.
         internal ReadOnlySpan<ReplayInputEntry<T>> Entries => _entries;
 
+        // The file reader transfers its private array after complete validation.
+        internal static ReplayInputTimeline<T> FromValidatedEntries(ReplayInputEntry<T>[] entries)
+            => new ReplayInputTimeline<T>(entries);
+
         internal sealed class Recorder
         {
             private readonly int _maxEntries;

@@ -1,8 +1,8 @@
 # ReplayInputTimeline.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayInputTimeline.cs`
-> SHA256：`E7DFD51585B27322DCA419A992055109F7E8B002C7E1C2642BED0154BE282515`
-> 代码行数：104
+> SHA256：`26F1F7E1892319AF404BC51FF46BB634AB5D188D42B667D1540A25D029924063`
+> 代码行数：108
 
 ## 职责与入口
 
@@ -13,3 +13,5 @@
 ## 生命周期、性能与验证
 
 每局调用方独立持有单线程 Recorder 并提供上限；大小受上限约束，几何增长不会越界；同帧/密集事件追加均摊 O(1)，完成时一次 O(n) 拷贝，作废释放引用。公开读取为只读 Span。关联测试及查证在 extension_100_assessment_20261207/implementation/assist，回退 677907a。
+
+文件读取完成整个边界、尾签和阶段校验后，通过 FromValidatedEntries 移交其私有数组；原录制时序和所有权保持。
