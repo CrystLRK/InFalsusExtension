@@ -142,7 +142,7 @@ namespace InFalsusChartExt
             _owner=++_nextOwner; _label="custom chart";
             return true;
         }
-        private static CustomChartLaunchRequest Create(Component source,_nG payload)
+        private static CustomChartLaunchRequest Create(Component source,_nG payload,bool immediateRestart=false)
         {
             SongInfo info=payload._LYA;
             if(!CustomSongRuntime.TryGetSongByRuntimeId(info.Id.Value,out var song) ||
@@ -155,7 +155,10 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("该难度未通过本次启动检查；修复文件后重启，详情见启动日志");
             if(blueprint.LibraryGeneration!=CustomSongRuntime.ValidatedGeneration)
                 throw new InvalidOperationException("自制谱库代次已变化");
-            return CustomChartLaunchRequest.Instantiate(source,chart,blueprint);
+            bool anomalyEnabled = immediateRestart
+                ? CustomPreparedBindingScope.IsAnomalyEnabled(blueprint)
+                : StoryTransitionLaunchRuntime.StoryReplayMode;
+            return CustomChartLaunchRequest.Instantiate(source,chart,blueprint,anomalyEnabled);
         }
         private static void Results(IntPtr pointer,IntPtr method)
         {
@@ -201,7 +204,7 @@ namespace InFalsusChartExt
                 _nG payload=GameScene._dN;
                 owned=true; var source=new GameScene(pointer);
                 if(!BeginOwner(source)) return;
-                _pending=Create(source,payload); _expectedSource=4;
+                _pending=Create(source,payload,immediateRestart:true); _expectedSource=4;
                 OwnedCustomSceneFlow.Restart(source,_pending,CustomSongRuntime.ValidatedGeneration,error=>Report(source,error));
                 _gameSubmitted=true;
             }

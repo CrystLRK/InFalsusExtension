@@ -1,8 +1,12 @@
 # CustomChartLaunchRequest.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs`
-> SHA256：`0670BBB4B2A338AE3FD7E7F8F6409D84C7F7AF2458DB1DC7AF29C52C427FB314`
-> 代码行数：122
+> SHA256：`98F5D9C65D161DD2ED5B857F293A2D883A50D18037F153F894D563122EE6B152`
+> 代码行数：125
+
+## 1.0.0 自制谱异象
+
+自制请求创建时固化异象模式，并交独立的谱面准备副本。媒体状态与此值无关。确认、提交、失败和 native model 生命周期仍由原有 phase 管理。
 
 ## 当前职责与入口（四项修复）
 

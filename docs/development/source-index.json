@@ -1,5 +1,17 @@
 [
   {
+    "source": "InFalsusChartExt/CustomSong/Launch/ValidatedCustomChartBlueprint.cs",
+    "document": "files/InFalsusChartExt/CustomSong/Launch/ValidatedCustomChartBlueprint.md",
+    "sha256": "A39F9BC8259DB6FDC5A9B8FB97475E104F0933F4D32662F3D0DF04B4514B602C",
+    "lines": 26
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Launch/CustomPreparedBindingScope.cs",
+    "document": "files/InFalsusChartExt/CustomSong/Launch/CustomPreparedBindingScope.md",
+    "sha256": "FCFEA00DD162530B89F3FD537F8F1FE82B5ED5C79FB4F9C51D194D95B14234A9",
+    "lines": 30
+  },
+  {
     "source": "InFalsusChartExt/Patches/TrackPatches.00.TrackMoveRuntime.cs",
     "sha256": "01C84ACD6FE49BFE28E41A517C58D9D7F5273EBEA3CEA9971D8B5126A912E376",
     "lines": 338,
@@ -338,14 +350,14 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.md",
-    "sha256": "0670BBB4B2A338AE3FD7E7F8F6409D84C7F7AF2458DB1DC7AF29C52C427FB314",
-    "lines": 122
+    "sha256": "98F5D9C65D161DD2ED5B857F293A2D883A50D18037F153F894D563122EE6B152",
+    "lines": 125
   },
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.md",
-    "sha256": "9514E6D09FA2EFB9EEFC6059A4F7460BD5707207801A1383B55CC309421E8C33",
-    "lines": 298
+    "sha256": "462FFAD21E54EDF8A586A6FA4CE0EA283D2D5FAEDDEA894E1D959ED41DA4A625",
+    "lines": 301
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs",
@@ -614,7 +626,7 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/PreparedCustomChartState.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "4EAD1C0E321D6CDF21E565CD4B6B7211E7B693DAD25AB5A93DE02182E734E93E",
-    "lines": 119
+    "sha256": "AC2396C1BB4DB1053D40406BC9B85B6AB40DB5DA5810B0074940AF095BB13F6D",
+    "lines": 124
   }
 ]

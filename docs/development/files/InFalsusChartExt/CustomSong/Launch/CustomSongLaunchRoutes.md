@@ -1,8 +1,12 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`9514E6D09FA2EFB9EEFC6059A4F7460BD5707207801A1383B55CC309421E8C33`
-> 代码行数：298
+> SHA256：`462FFAD21E54EDF8A586A6FA4CE0EA283D2D5FAEDDEA894E1D959ED41DA4A625`
+> 代码行数：301
+
+## 1.0.0 自制谱异象
+
+选曲与结算再玩在创建自制请求时获取重演偏好，即时重开只继承同一已安装蓝图和当前谱代的模式。原有自制入口、交接顺序及普通歌曲路由保持。
 
 ## 职责与目标隔离
 
