@@ -446,8 +446,8 @@
   {
     "source": "InFalsusChartExt/Features/Line/LineVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Line/LineVisualRuntime.md",
-    "sha256": "BC2DDDD5B5026B5C2EFA68FCC105C7269481AE18E8500E13DA38E35312F51216",
-    "lines": 974
+    "sha256": "99623096DA691301D6ADA47364156530AF5320057DFA91DF4F50558118971BA7",
+    "lines": 989
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingGroupRuntime.cs",
@@ -637,8 +637,8 @@
   },
   {
     "source": "InFalsusChartExt/Features/VisualNotes/GroupPointFlight.cs",
-    "sha256": "04CE07648BDBDB66592E70A6242D172A7981B378690E4189DA98A0F13CF04DD0",
-    "lines": 25,
+    "sha256": "8426CF0D69FBBD562E453EA4791DD5120762CD5E92218C7DFEB39A50294D2617",
+    "lines": 44,
     "document": "files/InFalsusChartExt/Features/VisualNotes/GroupPointFlight.md"
   },
   {

@@ -51,6 +51,7 @@ namespace InFalsusChartExt
             public double PathEnd = double.NaN;
             public float ZScale = float.NaN;
             public bool Planar;
+            public Vector3 FlightAxis;
             public uint LastRgba;
             public bool HasLastRgba;
         }
@@ -389,11 +390,14 @@ namespace InFalsusChartExt
             double pathEnd = 1.0;
             double rootLead = motion.LeadMs;
             double lineScale = frame.Scale;
+            float headDepth = (float)(lineScale * rootLead);
+            bool angled = GroupPointFlight.TryGetAxis(entry.TimingGroup, out Vector3 axis);
             Vector3 root = new Vector3(
                 frame.RestPosition.x,
                 homeY,
-                frame.RestPosition.z +
-                (float)(lineScale * rootLead));
+                frame.RestPosition.z + headDepth);
+            if (angled)
+                root = GroupPointFlight.Apply(root, frame.RestPosition.z, headDepth, axis);
             bool planar = entry.DurationMs == 0;
             float meshZScale = 1f;
             Transform transform = visual.GameObject.transform;
@@ -404,13 +408,14 @@ namespace InFalsusChartExt
             if (Math.Abs(pathStart - visual.PathStart) > 1e-7 ||
                 Math.Abs(pathEnd - visual.PathEnd) > 1e-7 ||
                 visual.Planar != planar || visual.IntegratedScale != frame.Scale ||
+                !visual.FlightAxis.Equals(axis) ||
                 !float.IsFinite(visual.ZScale) ||
                 Math.Abs(meshZScale - visual.ZScale) > 1e-4f)
                 FillMesh(
                     visual, entry, frame,
                     (float)pathStart, (float)pathEnd,
                     meshZScale,
-                    planar);
+                    planar, angled, axis);
 
             uint rgba = 0x9178AA7Du;
             if (SkyColorRuntime.TryGetActiveLineColor(
@@ -516,7 +521,7 @@ namespace InFalsusChartExt
             float pathStart,
             float pathEnd,
             float zScale,
-            bool planar)
+            bool planar, bool angled, Vector3 axis)
         {
             if (visual.Vertices == null ||
                 visual.Colors == null)
@@ -582,6 +587,15 @@ namespace InFalsusChartExt
                     p2.z = 0f;
                     p3.z = 0f;
                 }
+                if (angled && !planar && center.z != 0f)
+                {
+                    // All four corners share this authored sample's travel.
+                    Vector3 delta = axis * center.z - new Vector3(0f, 0f, center.z);
+                    p0 += delta;
+                    p1 += delta;
+                    p2 += delta;
+                    p3 += delta;
+                }
                 visual.Vertices[vertex++] = p0;
                 visual.Vertices[vertex++] = p1;
                 visual.Vertices[vertex++] = p2;
@@ -604,6 +618,7 @@ namespace InFalsusChartExt
             visual.PathEnd = pathEnd;
             visual.ZScale = zScale;
             visual.Planar = planar;
+            visual.FlightAxis = axis;
         }
 
         private static Vector3 TangentAt(
