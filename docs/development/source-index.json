@@ -176,8 +176,8 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.md",
-    "sha256": "08F0DE58E7C71B90DBC143CEEEA2BC239123DDE7E28D29AAE06B8FD4395763B3",
-    "lines": 250
+    "sha256": "88D9697C463F02E76FFF86E3EC6F35003BDDEF0845FED06CFEA37EF318A024BE",
+    "lines": 254
   },
   {
     "source": "InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs",
