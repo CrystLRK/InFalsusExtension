@@ -446,8 +446,8 @@
   {
     "source": "InFalsusChartExt/Features/Line/LineVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Line/LineVisualRuntime.md",
-    "sha256": "99623096DA691301D6ADA47364156530AF5320057DFA91DF4F50558118971BA7",
-    "lines": 989
+    "sha256": "253EB62F1C20ACE909934CA8D3AEEAA1FF8BA3B0D5A99878129814077765EF6D",
+    "lines": 998
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingGroupRuntime.cs",

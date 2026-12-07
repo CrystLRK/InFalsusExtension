@@ -1,8 +1,8 @@
 # LineVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Line/LineVisualRuntime.cs`
-> SHA256：`99623096DA691301D6ADA47364156530AF5320057DFA91DF4F50558118971BA7`
-> 代码行数：989
+> SHA256：`253EB62F1C20ACE909934CA8D3AEEAA1FF8BA3B0D5A99878129814077765EF6D`
+> 代码行数：998
 
 ## 现行职责（2026-12-01）
 
@@ -71,3 +71,5 @@ F03自查：仅当无有效共享材质时在切谱清除失败负缓存，已�
 line自有丝带每谱缓存完整ContinuousVisualPath，极值准入包含折返；逐行按authored u计算全部原缓动及横纵坐标，再按W映射纵深。普通消费从原始时间边界起，noclip/既有后方保留不裁，authored结束控制noinput生命周期；零时长保持平面。保留原四边截面/宽度1/100、封口、纹理、材质/染色、透明度及所有者退役流程；不借SkyArea原生网格，不写判定。网格缓冲按路径分配并复用，frame.Scale变化失效更新。测试映射：旧恒速线形/全部缓动、跨速/净零/负速/零时长、noclip/hidegroup、切谱/暂停/重试及带角度组。
 
 第 10 项只在自有 Line 的根和逐作者采样截面提交处变换已有有符号飞行分量。保持每个截面的既有形状与方向、时间窗、分段和 SETCOLOR。平面 line 仅变换根飞行。复用缓存同时比较组飞行轴，零角回到旧网格。普通路径无每顶点旋转；只有非零角的现有网格重建额外平移四点。
+
+组 Alpha 在已证实装 StenciledUnlitSprite、Sprites/Default 的 Line 最终自有属性块提交。先求当前作者配色，再以逻辑 timinggroup 和帧作者时刻采样，乘一次原 Alpha。发布的 D3D11 程序不写深度，零因子无贡献。缓存含因子，复用前重写。旧 Shader fallback 和 Arc 的共享颜色入口各走原办法；无新增资源或 renderer owner。GPU 实机待验。
