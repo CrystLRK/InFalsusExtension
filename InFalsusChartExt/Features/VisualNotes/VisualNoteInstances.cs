@@ -67,10 +67,12 @@ namespace InFalsusChartExt
             Transform root = GameObject.transform;
             if (lane >= 1 && lane <= 4)
             {
-                root.localPosition = new Vector3(
-                    frame.LaneX(lane, width),
-                    0f,
-                    (float)distance);
+                root.localPosition = GroupPointFlight.Apply(
+                    Descriptor.TimingGroup, new Vector3(
+                        frame.LaneX(lane, width),
+                        0f,
+                        (float)distance),
+                    0f, (float)distance);
                 root.localRotation = frame.CenterRotation;
                 root.localScale = new Vector3(
                     width * frame.CenterScale.x,
@@ -79,10 +81,12 @@ namespace InFalsusChartExt
             }
             else if (lane == 0)
             {
-                root.localPosition = new Vector3(
-                    frame.SideLeftPosition.x,
-                    frame.SideLeftPosition.y,
-                    frame.SideLeftPosition.z + (float)distance);
+                root.localPosition = GroupPointFlight.Apply(
+                    Descriptor.TimingGroup, new Vector3(
+                        frame.SideLeftPosition.x,
+                        frame.SideLeftPosition.y,
+                        frame.SideLeftPosition.z + (float)distance),
+                    frame.SideLeftPosition.z, (float)distance);
                 root.localRotation = frame.SideLeftRotation;
                 root.localScale = new Vector3(
                     1.08f,
@@ -91,10 +95,12 @@ namespace InFalsusChartExt
             }
             else if (lane == 5)
             {
-                root.localPosition = new Vector3(
-                    frame.SideRightPosition.x,
-                    frame.SideRightPosition.y,
-                    frame.SideRightPosition.z + (float)distance);
+                root.localPosition = GroupPointFlight.Apply(
+                    Descriptor.TimingGroup, new Vector3(
+                        frame.SideRightPosition.x,
+                        frame.SideRightPosition.y,
+                        frame.SideRightPosition.z + (float)distance),
+                    frame.SideRightPosition.z, (float)distance);
                 root.localRotation = frame.SideRightRotation;
                 root.localScale = new Vector3(
                     1.08f,
@@ -231,6 +237,12 @@ namespace InFalsusChartExt
             float depth = (float)frame.Distance(lead);
             float angleX = Descriptor.TrajectoryAngleX / 10f;
             float angleY = Descriptor.TrajectoryAngleY / 10f;
+            if (angleX == 0f && angleY == 0f &&
+                ChartExtState.TimingGroupAngles.TryGetValue(Descriptor.TimingGroup, out var angles))
+            {
+                angleX = angles.AngleX / 10f;
+                angleY = angles.AngleY / 10f;
+            }
             Vector3 position = new Vector3(x, targetY, frame.RestPosition.z + depth);
             // Rotate the approach offset around the authored landing point.
             // Positive X lifts the far-side path; positive Y moves it left.
@@ -530,10 +542,12 @@ namespace InFalsusChartExt
             Transform root = GameObject.transform;
             if (lane >= 1 && lane <= 4)
             {
-                root.localPosition = new Vector3(
-                    frame.LaneX(lane, width),
-                    0f,
-                    (float)distance);
+                root.localPosition = GroupPointFlight.Apply(
+                    Descriptor.TimingGroup, new Vector3(
+                        frame.LaneX(lane, width),
+                        0f,
+                        (float)distance),
+                    0f, (float)distance);
                 root.localRotation = frame.CenterRotation;
                 root.localScale = new Vector3(
                     width * frame.CenterScale.x,
@@ -542,10 +556,12 @@ namespace InFalsusChartExt
             }
             else if (lane == 0)
             {
-                root.localPosition = new Vector3(
-                    frame.SideLeftPosition.x,
-                    frame.SideLeftPosition.y,
-                    frame.SideLeftPosition.z + (float)distance);
+                root.localPosition = GroupPointFlight.Apply(
+                    Descriptor.TimingGroup, new Vector3(
+                        frame.SideLeftPosition.x,
+                        frame.SideLeftPosition.y,
+                        frame.SideLeftPosition.z + (float)distance),
+                    frame.SideLeftPosition.z, (float)distance);
                 root.localRotation = frame.SideLeftRotation;
                 root.localScale = new Vector3(
                     1.08f,
@@ -554,10 +570,12 @@ namespace InFalsusChartExt
             }
             else if (lane == 5)
             {
-                root.localPosition = new Vector3(
-                    frame.SideRightPosition.x,
-                    frame.SideRightPosition.y,
-                    frame.SideRightPosition.z + (float)distance);
+                root.localPosition = GroupPointFlight.Apply(
+                    Descriptor.TimingGroup, new Vector3(
+                        frame.SideRightPosition.x,
+                        frame.SideRightPosition.y,
+                        frame.SideRightPosition.z + (float)distance),
+                    frame.SideRightPosition.z, (float)distance);
                 root.localRotation = frame.SideRightRotation;
                 root.localScale = new Vector3(
                     1.08f,
