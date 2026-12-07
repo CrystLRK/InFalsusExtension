@@ -28,7 +28,7 @@ namespace InFalsusChartExt
         private int _leftEase, _rightEase;
         private Vector4 _endpointWindows;
         private bool _signed, _signedLayout, _signedUnavailable, _eligible;
-        private bool _disposed;
+        private bool _disposed, _meshDetached, _restorePending, _restoreRetried;
 
         internal OwnedSkyContinuousMesh(GameObject target, bool shadow)
         {
@@ -54,6 +54,15 @@ namespace InFalsusChartExt
             Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors,
             bool signedSkyEligible = false)
         {
+            if (_restorePending)
+            {
+                if (_restoreRetried) return;
+                _restoreRetried = true;
+                if (!SkyColorMaterials.RestoreSigned(_material)) return;
+                _restorePending = false;
+                _signed = false;
+                _signedUnavailable = true;
+            }
             bool pathChanged = !ReferenceEquals(_path, path);
             bool eligible = signedSkyEligible && !_shadow;
             bool changed = pathChanged || _cut != authoredCut ||
@@ -65,6 +74,7 @@ namespace InFalsusChartExt
             _center = center; _startWidth = startWidth; _endCenter = endCenter; _endWidth = endWidth;
             _leftEase = leftEase; _rightEase = rightEase;
             _eligible = eligible;
+            var stage = SkyColorMaterials.SignedStage.MaterialBinding;
             try
             {
                 if (modeChanged)
@@ -73,30 +83,76 @@ namespace InFalsusChartExt
                         TryGetEndpointWindows(path, out _endpointWindows);
                     if (signed && !_signed)
                     {
+                        DetachMesh();
                         SkyColorMaterials.RestoreOwned(_material);
-                        signed = SkyColorMaterials.TryBindSigned(_material);
+                        signed = SkyColorMaterials.TryBindSigned(_material, out _restorePending);
                         _signedUnavailable = !signed;
+                        if (_restorePending) return;
                     }
                     if (!signed && _signed)
-                        SkyColorMaterials.RestoreSigned(_material);
+                    {
+                        DetachMesh();
+                        if (!SkyColorMaterials.RestoreSigned(_material))
+                        {
+                            _restorePending = true;
+                            return;
+                        }
+                    }
                     _signed = signed;
                 }
-                if (changed || _signedLayout != _signed)
+                bool submittingSigned = _signed && !_signedLayout;
+                stage = SkyColorMaterials.SignedStage.MeshLayout;
+                if (changed || _meshDetached || _signedLayout != _signed)
                     Fill(authoredCut, horizontalScale, zPerMs);
+                stage = SkyColorMaterials.SignedStage.MaterialParameters;
                 if (!_shadow)
                     UpdateMaterial(path, zPerMs, visualNow, visualStart, materialDepthScale,
                         red, head, tail, previousRange, nextRange, colors);
+                stage = SkyColorMaterials.SignedStage.MeshLayout;
+                AttachMesh();
+                if (submittingSigned)
+                    SkyColorMaterials.ReportSignedSubmitted();
             }
             catch (Exception error) when (_signed)
             {
-                _signed = false;
+                SkyColorMaterials.ReportSignedFailure(stage, error);
                 _signedUnavailable = true;
-                SkyColorMaterials.ReportSignedFailure(error.Message);
-                SkyColorMaterials.RestoreSigned(_material);
+                DetachMesh();
+                if (!SkyColorMaterials.RestoreSigned(_material))
+                {
+                    _restorePending = true;
+                    return;
+                }
+                _signed = false;
                 Fill(authoredCut, horizontalScale, zPerMs);
                 UpdateMaterial(path, zPerMs, visualNow, visualStart, materialDepthScale,
                     red, head, tail, previousRange, nextRange, colors);
+                AttachMesh();
             }
+        }
+
+        private void DetachMesh()
+        {
+            if (_meshDetached) return;
+            if (_filter.sharedMesh != _mesh)
+                throw new InvalidOperationException("Owned SkyArea mesh is no longer attached to its filter");
+            // The caller may activate its Band after this update. Publish a mesh only
+            // once the corresponding shader, layout and material parameters are ready.
+            _filter.sharedMesh = null;
+            _meshDetached = true;
+            if (_filter.sharedMesh != null)
+                throw new InvalidOperationException("Owned SkyArea mesh detachment failed");
+        }
+
+        private void AttachMesh()
+        {
+            if (!_meshDetached) return;
+            if (_filter.sharedMesh != null)
+                throw new InvalidOperationException("Owned SkyArea mesh filter acquired another mesh");
+            _filter.sharedMesh = _mesh;
+            if (_filter.sharedMesh != _mesh)
+                throw new InvalidOperationException("Owned SkyArea mesh attachment failed");
+            _meshDetached = false;
         }
 
         private void UpdateMaterial(ContinuousVisualPath path, double zPerMs,
@@ -284,7 +340,7 @@ namespace InFalsusChartExt
             if (_mesh != null) UnityEngine.Object.Destroy(_mesh);
             if (!_shadow)
             {
-                if (_signed) SkyColorMaterials.RestoreSigned(_material);
+                if (_signed || _restorePending) SkyColorMaterials.RestoreSigned(_material);
                 else SkyColorMaterials.RestoreOwned(_material);
             }
             _endpointTimes = null;

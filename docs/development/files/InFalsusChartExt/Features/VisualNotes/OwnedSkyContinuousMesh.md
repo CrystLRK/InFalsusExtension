@@ -1,8 +1,8 @@
 # OwnedSkyContinuousMesh.cs
 
 > 源码：`InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`
-> SHA256：`4E8A412F06DDC1C7354BD33530BCBDBE14AA9BB87A889816B531DB74D315FAB1`
-> 代码行数：294
+> SHA256：`AD353B9D708D8236BD00523F6072E1A3C8CF89E47C3114FD77A481D8F1FB7305`
+> 代码行数：350
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -35,3 +35,16 @@ Fill 仅在布局切换时释放旧顶点声明。新声明或材质绑定失败
 - `InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs`：`A744408C6AC5CC8EF1488E9C2C78A948722F627B97719C572142107530B9901C`，250 行。
 - `assets/Mods/InFalsusChartExt/SkyAreaSigned.shader`：`1D887C7DE50ABD11BEB859B52375DD86D75B1259A8928E8BA6D5ACCFF4F77354`，375 行。
 - `assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle`：`8FAEF24CE9BA1FC31223827DB853377FCCD8FCF9C1366A0D159C5B012B4D024F`，0 行。
+
+## 2026-12-07 signed 资源获取与回退
+
+只有已拥有独立网格且通过有符号路径、原模板、游戏版本和 D3D11 验证的本体可以加载 bundle。每谱代首次合格请求核对 Unity 的两个 ICall 原名；固定托管 byte[] 和 UTF-16 资产名，回读 ManagedSpanWrapper 的地址和长度，再调用公开的 LoadFromMemory_Internal_Injected 和 LoadAsset_Internal_Injected。对象 self 由原 Unity marshaller 提供，返回值经 UnmarshalUnityObject 解封送。只查 assets/skyareasigned.shader，并核对 Shader 身份、支持状态、Forward、DepthNormalsOnly 和端点参数。失败缓存沿谱代保存，卸载前继续持有有效 bundle 与 Shader。
+
+嵌入包字节保持 8FAEF24C…。普通 SETCOLOR 的 Prepare/ApplyNative/ApplyOwned 在查资源前统一返回 LegacyForwardUnavailable。旧资产只有空的 SubShader 且无实编 Forward。原生 ColorDetails、既有警告色、括号及判定线链继续执行。signed 支持原作者 Alpha 和 glow；失败回旧 Shader、队列、pass 与三路 UV 后，也照同一旧资产门禁决定换材质。
+
+signed 日志按谱代与阶段限次，异常包括完整堆栈。只在原 Band 私有 MeshFilter 上，切换 Shader 前先摘下自有 Mesh，匹配的布局和材质参数成功后再挂回并记录 submitted。失败时恢复整对旧输入；恢复本身失败时不交出旧 UV 与新 Shader 的组合。下一次 Update 可重试恢复一次，其后由原 Dispose/Reset 收尾。Reset 在卸载前根据绑入时保存的原生 EntityId 确认对象是否仍存活，已销毁对象即使其包装仍被持有也退役。若 Unload 抛异常且包仍有效，资源所有者保留状态并阻止重开，避免同包并行或重复卸载。常规帧无新增装包、查找、固定内存或资源遍历。
+
+局部验证覆盖两种请求顺序、旧 Shader 可支持却缺 Forward、封送与上传故障、旧 UV 已存在时的赋值校验及恢复双失败、真实销毁语义下的退役、关闭和再开，以及原默认色与作者 Alpha。真实 ICall 解析和用户引擎的资源绑定、生命周期、像素仍由实机验收。
+
+- `InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs`：`18DB376F29F13499EBF85B5A11A8D1E2625624F5B5EA0DDFE13D04D8839424D0`，404 行。
+- `InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`：`AD353B9D708D8236BD00523F6072E1A3C8CF89E47C3114FD77A481D8F1FB7305`，350 行。

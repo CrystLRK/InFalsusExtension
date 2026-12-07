@@ -530,8 +530,8 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "4E8A412F06DDC1C7354BD33530BCBDBE14AA9BB87A889816B531DB74D315FAB1",
-    "lines": 294
+    "sha256": "AD353B9D708D8236BD00523F6072E1A3C8CF89E47C3114FD77A481D8F1FB7305",
+    "lines": 350
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs",
@@ -590,8 +590,8 @@
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "A744408C6AC5CC8EF1488E9C2C78A948722F627B97719C572142107530B9901C",
-    "lines": 250
+    "sha256": "18DB376F29F13499EBF85B5A11A8D1E2625624F5B5EA0DDFE13D04D8839424D0",
+    "lines": 404
   },
   {
     "source": "assets/Mods/InFalsusChartExt/SkyAreaColor.shader",

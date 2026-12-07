@@ -4,12 +4,12 @@ using System.IO;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Rendering;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using UnityEngine.Bindings;
+using Il2CppInterop.Runtime;
 
 namespace InFalsusChartExt
 {
-    // Owns only explicitly SETCOLOR-targeted material replacements. Native
-    // geometry, uniform updates, shadow, pool membership and judgement remain native.
+    // Owns signed replacements for chart-owned SkyArea material clones.
     internal static class SkyColorMaterials
     {
         private sealed class Body
@@ -19,14 +19,26 @@ namespace InFalsusChartExt
         private sealed class SignedBinding
         {
             internal Material Material;
+            internal EntityId EntityId;
             internal Shader Original;
             internal int Queue;
             internal bool DepthNormals;
             internal bool? Styled;
+            internal bool Restoring;
         }
         private const string SignedGameAssembly =
             "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private const string DepthNormalsPass = "DepthNormalsOnly";
+        private const string SignedAsset = "assets/skyareasigned.shader";
+        private const string MemoryICall = "UnityEngine.AssetBundle::LoadFromMemory_Internal_Injected";
+        private const string NamedICall = "UnityEngine.AssetBundle::LoadAsset_Internal_Injected";
+
+        internal enum SignedStage
+        {
+            SourceMaterial, ResourceBytes, MemoryICall, MemoryDescriptor, BundleUnmarshal,
+            NamedICall, NamedArguments, NamedDescriptor, ShaderUnmarshal, ShaderType,
+            ShaderValidation, MaterialBinding, MeshLayout, MaterialParameters, Cleanup
+        }
         private static readonly Dictionary<long, Area> Areas = new Dictionary<long, Area>();
         private static readonly Dictionary<long, (Material Material, Shader Shader)> Owned = new Dictionary<long, (Material, Shader)>();
         private static readonly Dictionary<long, SignedBinding> Signed = new Dictionary<long, SignedBinding>();
@@ -34,9 +46,10 @@ namespace InFalsusChartExt
         private static AssetBundle _bundle;
         private static Shader _shader;
         private static Shader _signedShader;
-        private static bool _signedAttempted, _signedWarned;
-        private static bool _bundleAttempted;
-        private static bool _attempted, _warned;
+        private static bool _signedAttempted, _signedRejected, _closing, _unloadAttempted;
+        private static int _logGeneration = -1;
+        private static ulong _reportedFailures;
+        private static bool _reportedSuccess, _legacyWarned;
         private static int _frame;
         internal static void BeginFrame() { _frame++; }
 
@@ -44,32 +57,24 @@ namespace InFalsusChartExt
 
         private static bool Ensure()
         {
-            if (_shader != null && _shader.isSupported) return true;
-            if (_attempted) return false;
-            _attempted = true;
-            try
+            // The fixed embedded legacy asset has no Forward pass. Keep this gate
+            // ahead of resource lookup, even when signed has already loaded the bundle.
+            ResetDiagnosticsForGeneration();
+            if (!_legacyWarned)
             {
-                EnsureBundle();
-                _shader = _bundle.LoadAsset<Shader>("assets/ifceskyareacolor.shader");
-                if (_shader == null) throw new InvalidOperationException("SETCOLOR shader asset was not found in bundle");
-                if (!_shader.isSupported) throw new InvalidOperationException("SETCOLOR shader is not supported by this GPU");
-                return true;
+                _legacyWarned = true;
+                ChartExtMod.Log.Warning($"[ChartExt] SkyArea generation={_logGeneration} asset=assets/ifceskyareacolor.shader stage=LegacyForwardUnavailable");
             }
-            catch (Exception error)
-            {
-                if (!_warned) { _warned = true; ChartExtMod.Log.Error("[ChartExt] SETCOLOR glow/alpha material unavailable: " + error); }
-                return false;
-            }
+            return false;
         }
 
-        private static void EnsureBundle()
+        private static unsafe void EnsureBundle(ref SignedStage stage)
         {
-            if (_bundle != null) return;
-            if (_bundleAttempted) throw new InvalidOperationException("SkyArea shader bundle unavailable");
-            _bundleAttempted = true;
+            stage = SignedStage.ResourceBytes;
             using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("IFCE.SkyAreaColor.bundle");
-            if (stream == null) throw new FileNotFoundException("Embedded SETCOLOR shader bundle missing");
+            if (stream == null) throw new FileNotFoundException("Embedded SkyArea shader bundle missing");
             var bytes = new byte[checked((int)stream.Length)];
+            if (bytes.Length == 0) throw new InvalidDataException("Embedded SkyArea shader bundle is empty");
             int read = 0;
             while (read < bytes.Length)
             {
@@ -77,9 +82,72 @@ namespace InFalsusChartExt
                 if (count == 0) throw new EndOfStreamException();
                 read += count;
             }
-            _bundle = AssetBundle.LoadFromMemory(new Il2CppStructArray<byte>(bytes));
-            if (_bundle == null) throw new InvalidOperationException("SETCOLOR shader bundle failed to load");
+
+            fixed (byte* begin = bytes)
+            {
+                stage = SignedStage.MemoryDescriptor;
+                var binary = DescribeSpan(begin, bytes.Length);
+                stage = SignedStage.MemoryICall;
+                IntPtr handle = AssetBundle.LoadFromMemory_Internal_Injected(ref binary, 0);
+                stage = SignedStage.BundleUnmarshal;
+                if (handle == IntPtr.Zero) throw new InvalidDataException("Bundle ICall returned a zero handle");
+                var bundle = Unmarshal.UnmarshalUnityObject<AssetBundle>(handle);
+                if (bundle == null) throw new InvalidDataException("Bundle handle did not resolve to a live AssetBundle");
+                _bundle = bundle;
+            }
         }
+
+        private static unsafe void ReadSignedShader(ref SignedStage stage)
+        {
+            stage = SignedStage.MemoryICall;
+            RequireICall(MemoryICall);
+            stage = SignedStage.NamedICall;
+            RequireICall(NamedICall);
+            EnsureBundle(ref stage);
+
+            stage = SignedStage.NamedArguments;
+            IntPtr nativeBundle = UnityEngine.Object.MarshalledUnityObject.MarshalNotNull<AssetBundle>(_bundle);
+            if (nativeBundle == IntPtr.Zero) throw new InvalidDataException("Bundle marshaller returned a zero self pointer");
+            var shaderType = Il2CppSystem.Type.GetTypeFromHandle(RuntimeReflectionHelper.GetRuntimeTypeHandle<Shader>());
+            if (shaderType == null) throw new InvalidDataException("Shader IL2CPP type is unavailable");
+
+            string assetName = SignedAsset;
+            UnityEngine.Object asset;
+            fixed (char* begin = assetName)
+            {
+                stage = SignedStage.NamedDescriptor;
+                var name = DescribeSpan(begin, assetName.Length);
+                stage = SignedStage.NamedICall;
+                IntPtr handle = AssetBundle.LoadAsset_Internal_Injected(nativeBundle, ref name, shaderType);
+                stage = SignedStage.ShaderUnmarshal;
+                if (handle == IntPtr.Zero) throw new InvalidDataException("Shader ICall returned a zero handle");
+                asset = Unmarshal.UnmarshalUnityObject<UnityEngine.Object>(handle);
+                if (asset == null) throw new InvalidDataException("Shader handle did not resolve to a live object");
+            }
+
+            stage = SignedStage.ShaderType;
+            var shader = asset.TryCast<Shader>();
+            if (shader == null) throw new InvalidDataException("Named asset is not a Shader");
+            stage = SignedStage.ShaderValidation;
+            if (shader.name != "IFCE/SkyAreaSigned") throw new InvalidDataException("Unexpected signed Shader name");
+            if (!shader.isSupported) throw new InvalidOperationException("Signed Shader is unsupported");
+            _signedShader = shader;
+        }
+
+        private static void RequireICall(string name)
+        {
+            if (IL2CPP.il2cpp_resolve_icall(name) == IntPtr.Zero)
+                throw new MissingMethodException(name);
+        }
+
+        private static unsafe ManagedSpanWrapper DescribeSpan(void* begin, int length)
+        {
+            var span = new ManagedSpanWrapper(begin, length);
+            if (span.begin != (IntPtr)begin || span.length != length)
+                throw new InvalidDataException("Unity span descriptor does not match the pinned buffer");
+            return span;
+        }
+
         private static void SetStyle(Material material, uint rgba, bool glow)
         {
             material.SetFloat("_IFSetColor",1); material.SetFloat("_IFFlatColor",glow?0:1);
@@ -140,53 +208,64 @@ namespace InFalsusChartExt
             long key=material.Pointer.ToInt64(); if(!Owned.TryGetValue(key,out var entry))return;
             if(material.shader==_shader)material.shader=entry.Shader; Owned.Remove(key);
         }
-        internal static bool TryBindSigned(Material material)
+        internal static bool TryBindSigned(Material material, out bool restorePending)
         {
-            if (material == null) return false;
-            long key = material.Pointer.ToInt64();
+            restorePending = false;
+            SignedStage stage = SignedStage.SourceMaterial;
+            long key = 0;
+            SignedBinding registered = null;
             try
             {
+                if (_closing)
+                {
+                    stage = SignedStage.Cleanup;
+                    throw new InvalidOperationException("Prior SkyArea bundle has pending cleanup");
+                }
+                if (material == null) return false;
+                key = material.Pointer.ToInt64();
                 Shader original = material.shader;
                 if (!string.Equals(BuildProfile.Current.GameAssemblyHash, SignedGameAssembly, StringComparison.OrdinalIgnoreCase) ||
                     SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 ||
                     original == null || original.name != "Shader Graphs/SkyArea" ||
                     !material.HasProperty("_ArchTexture") || !material.HasProperty("_DotTexture") ||
                     !material.HasProperty("_MissingRange") || material.GetShaderPassEnabled("MotionVectors"))
-                {
-                    ReportSignedFailure("unverified game, graphics API or source material");
-                    return false;
-                }
+                    throw new InvalidOperationException("Unverified game, graphics API or source material");
+
                 if (!_signedAttempted)
                 {
                     _signedAttempted = true;
-                    EnsureBundle();
-                    _signedShader = _bundle.LoadAsset<Shader>("assets/skyareasigned.shader");
+                    ReadSignedShader(ref stage);
                 }
-                if (_signedShader == null || !_signedShader.isSupported)
-                {
-                    ReportSignedFailure("signed shader missing or unsupported");
-                    return false;
-                }
+                if (_signedRejected || _signedShader == null) return false;
 
+                stage = SignedStage.MaterialBinding;
                 var state = new SignedBinding
                 {
                     Material = material,
+                    EntityId = material.GetEntityId(),
                     Original = original,
                     Queue = material.renderQueue,
                     DepthNormals = material.GetShaderPassEnabled(DepthNormalsPass)
                 };
                 Signed.Add(key, state);
+                registered = state;
                 material.shader = _signedShader;
+                if (material.shader != _signedShader) throw new InvalidOperationException("Signed Shader assignment failed");
                 material.renderQueue = state.Queue;
+                stage = SignedStage.ShaderValidation;
                 if (material.FindPass("Universal Forward") < 0 || material.FindPass(DepthNormalsPass) < 0 ||
                     !material.HasProperty("_IFEndpointWindows"))
-                    throw new InvalidOperationException("signed shader pass or uniform missing");
+                {
+                    // No further material may bind this asset during this chart.
+                    _signedRejected = true;
+                    throw new InvalidDataException("Signed Shader pass or uniform missing");
+                }
                 return true;
             }
             catch (Exception error)
             {
-                ReportSignedFailure(error.Message);
-                RestoreSigned(material);
+                ReportSignedFailure(stage, error);
+                if (registered != null) restorePending = !TryRestoreSignedBinding(key, registered);
                 return false;
             }
         }
@@ -209,42 +288,117 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static void RestoreSigned(Material material)
+        internal static bool RestoreSigned(Material material)
         {
-            if (material == null) return;
-            long key = material.Pointer.ToInt64();
-            if (!Signed.TryGetValue(key, out var state)) return;
-            RestoreSignedBinding(state);
-            Signed.Remove(key);
+            try
+            {
+                if (material == null) return true;
+                long key = material.Pointer.ToInt64();
+                return !Signed.TryGetValue(key, out var state) || TryRestoreSignedBinding(key, state);
+            }
+            catch (Exception error)
+            {
+                ReportSignedFailure(SignedStage.Cleanup, error);
+                return false;
+            }
         }
 
-        private static void RestoreSignedBinding(SignedBinding state)
+        private static bool TryRestoreSignedBinding(long key, SignedBinding state)
         {
-            if (state.Material == null || state.Material.shader != _signedShader) return;
-            state.Material.shader = state.Original;
-            state.Material.renderQueue = state.Queue;
-            state.Material.SetShaderPassEnabled(DepthNormalsPass, state.DepthNormals);
+            try
+            {
+                // Query the native identity before touching a wrapper that may
+                // outlive its Unity object (or whose GC handle is already gone).
+                if (UnityEngine.Object.DoesObjectWithInstanceIDExist(state.EntityId))
+                {
+                    Material material = state.Material;
+                    Shader current = material.shader;
+                    if (current == _signedShader || (state.Restoring && current == state.Original))
+                    {
+                        state.Restoring = true;
+                        material.shader = state.Original;
+                        if (material.shader != state.Original) throw new InvalidOperationException("Source Shader restore failed");
+                        material.renderQueue = state.Queue;
+                        material.SetShaderPassEnabled(DepthNormalsPass, state.DepthNormals);
+                    }
+                }
+                Signed.Remove(key);
+                return true;
+            }
+            catch (Exception error)
+            {
+                ReportSignedFailure(SignedStage.Cleanup, error);
+                return false;
+            }
         }
 
-        internal static void ReportSignedFailure(string reason)
+        private static void ResetDiagnosticsForGeneration()
         {
-            if (_signedWarned) return;
-            _signedWarned = true;
-            ChartExtMod.Log.Error("[ChartExt] Signed SkyArea retained its legacy renderer: " + reason);
+            int generation = ChartExtState.ChartGeneration;
+            if (_logGeneration == generation) return;
+            _logGeneration = generation;
+            _reportedFailures = 0;
+            _reportedSuccess = false;
+            _legacyWarned = false;
+        }
+
+        internal static void ReportSignedFailure(SignedStage stage, Exception error)
+        {
+            ResetDiagnosticsForGeneration();
+            ulong flag = 1UL << (int)stage;
+            if ((_reportedFailures & flag) != 0) return;
+            _reportedFailures |= flag;
+            ChartExtMod.Log.Error($"[ChartExt] Signed SkyArea generation={_logGeneration} asset={SignedAsset} stage={stage}: {error}");
+        }
+
+        internal static void ReportSignedSubmitted()
+        {
+            ResetDiagnosticsForGeneration();
+            if (_reportedSuccess) return;
+            _reportedSuccess = true;
+            ChartExtMod.Log.Msg($"[ChartExt] Signed SkyArea generation={_logGeneration} asset={SignedAsset} submitted");
         }
 
         internal static void Reset()
         {
-            foreach(var area in Areas.Values)Release(area); Areas.Clear(); Expired.Clear();
-            foreach(var entry in Owned.Values)if(entry.Material!=null && entry.Material.shader==_shader)entry.Material.shader=entry.Shader;
-            Owned.Clear(); _shader=null;
-            foreach (var state in Signed.Values) RestoreSignedBinding(state);
-            Signed.Clear();
+            foreach(var area in Areas.Values) Release(area);
+            Areas.Clear();
+            foreach(var entry in Owned.Values)
+                if(entry.Material!=null && entry.Material.shader==_shader) entry.Material.shader=entry.Shader;
+            Owned.Clear();
+            _shader = null;
+            _frame = 0;
+
+            _closing = true;
+            Expired.Clear();
+            Expired.AddRange(Signed.Keys);
+            foreach (long key in Expired)
+                TryRestoreSignedBinding(key, Signed[key]);
+            Expired.Clear();
+            if (Signed.Count != 0) return;
+
+            try
+            {
+                if (_bundle != null)
+                {
+                    // An exception from Unload leaves ownership uncertain.
+                    if (_unloadAttempted) return;
+                    _unloadAttempted = true;
+                    _bundle.Unload(true);
+                }
+            }
+            catch (Exception error)
+            {
+                ReportSignedFailure(SignedStage.Cleanup, error);
+                return;
+            }
+
+            _bundle = null;
             _signedShader = null;
             _signedAttempted = false;
-            _signedWarned = false;
-            _bundleAttempted = false;
-            if(_bundle!=null)_bundle.Unload(true);_bundle=null;_attempted=false;_warned=false;_frame=0;
+            _signedRejected = false;
+            _unloadAttempted = false;
+            _closing = false;
         }
     }
 }
