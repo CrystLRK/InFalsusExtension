@@ -1,4 +1,4 @@
-// Code organization: runtime options overlay. Runtime behavior is unchanged.
+// Plugin-owned runtime options and preferences.
 using System;
 using System.Runtime.InteropServices;
 using InFalsusChartExt.CustomSong.Scores;
@@ -33,6 +33,7 @@ namespace InFalsusChartExt
         private static PluginConfigEntry<bool> _negativeSpeedEntry;
         private static PluginConfigEntry<bool> _hideNoInputBracketsEntry;
         private static PluginConfigEntry<bool> _storyReplayEntry;
+        private static PluginConfigEntry<bool> _projectedScoreEntry;
         private static int _errors;
 
         internal static void Init()
@@ -106,6 +107,10 @@ namespace InFalsusChartExt
                     _negativeSpeedEntry.Value;
                 TimingNoInputSkyVisualRuntime.HideBrackets =
                     _hideNoInputBracketsEntry.Value;
+                _projectedScoreEntry = _category.Bind(
+                    "ShowProjectedScore", false, "显示可达终局分",
+                    "普通自由游玩时，在原分下方显示剩余判定全为 Shiny 可达的终局分。");
+                StandardScoreHud.Enabled = _projectedScoreEntry.Value;
             }
             catch (Exception e)
             {
@@ -153,7 +158,7 @@ namespace InFalsusChartExt
             {
                 int oldDepth = GUI.depth;
                 GUI.depth = -900;
-                Rect panel = new Rect(Screen.width - 380f, 60f, 360f, 220f);
+                Rect panel = new Rect(Screen.width - 380f, 60f, 360f, 248f);
                 GUI.Box(panel, "InFalsusChartExt 选项（F8 开关）");
                 GUILayout.BeginArea(new Rect(panel.x + 12f, panel.y + 28f, panel.width - 24f, panel.height - 40f));
                 DrawContents();
@@ -175,6 +180,16 @@ namespace InFalsusChartExt
                 if (_backgroundEntry != null)
                 {
                     _backgroundEntry.Value = background;
+                    _category.Save();
+                }
+            }
+            if (_projectedScoreEntry != null)
+            {
+                bool projected = GUILayout.Toggle(StandardScoreHud.Enabled, " 显示可达终局分");
+                if (projected != StandardScoreHud.Enabled)
+                {
+                    StandardScoreHud.Enabled = projected;
+                    _projectedScoreEntry.Value = projected;
                     _category.Save();
                 }
             }

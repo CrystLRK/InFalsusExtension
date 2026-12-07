@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`71CBFE1ED891F76D745370E8CDCD83DE457ABBE8EFB865B0C00A7F901654D2E0`
-> 代码行数：428
+> SHA256：`6358A2D6DE880ACD324089559DE7BAE0B55F25CDDAA5FD7C74F922AB62B6261F`
+> 代码行数：442
 
 ## 1.0.0 自制加载谱师
 
@@ -39,3 +39,7 @@ BuildProfile初始化后安装独立版本比较模块；卸载先移除其Assem
 ## 2026-11-30 四项修复实施
 
 F03：现有初始化在BuildProfile后启动只读资产哈希后台任务，非游玩帧I/O，不等待、不改加载器与曲库；固定一次任务由淡出准入消费。
+
+## 预测分 HUD 接入（2026-12-07）
+
+Melon OnLateUpdate 与 BepInEx runtime LateUpdate 调用同一个 ChartExtMod.LateTick；只在普通自由游玩已结算相位由 StandardScoreHud 只读取样。场景卸载或插件卸载销毁自有标签，不触碰原 HUD、结果或保存。

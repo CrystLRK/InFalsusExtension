@@ -20,6 +20,8 @@ namespace InFalsusChartExt
         private static GUIStyle _warningStyle;
         private static int _errors;
 
+        internal static bool UsedAutoplayThisChart { get; private set; }
+
         internal static bool SuppressScores { get; set; } = true;
 
         internal static bool FreezeActive =>
@@ -42,6 +44,7 @@ namespace InFalsusChartExt
         /// </summary>
         internal static void BeginChartSession()
         {
+            UsedAutoplayThisChart = false;
             if (_usedThisChart || _freezeActive)
             {
                 try
@@ -109,6 +112,7 @@ namespace InFalsusChartExt
         /// </summary>
         internal static void MarkUsed()
         {
+            UsedAutoplayThisChart = true;
             if (_usedThisChart)
                 return;
             if (!SuppressScores)

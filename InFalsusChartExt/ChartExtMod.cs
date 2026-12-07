@@ -160,6 +160,8 @@ namespace InFalsusChartExt
                 "installer", () => CustomSongRuntime.Tick());
         }
 
+        internal static void LateTick() => StandardScoreHud.LateTick();
+
         internal static void OnGUI()
         {
             ShowTextRuntime.OnGUI();
@@ -195,6 +197,7 @@ namespace InFalsusChartExt
             int buildIndex,
             string sceneName)
         {
+            StandardScoreHud.Dispose();
             StoryTransitionLaunchRuntime.OnSceneUnloaded(sceneName);
             ModPackCardCapacity.Prune();
             ChartRuntimeLifecycle.OnSceneUnloaded(
@@ -214,6 +217,7 @@ namespace InFalsusChartExt
 
         internal static void Dispose()
         {
+            StandardScoreHud.Dispose();
             LinkPlayVersionCompatibility.Uninstall();
             CustomSongAudioController.PrepareForShutdown();
             ChartRuntimeLifecycle.DisposeForModUnload();
@@ -275,6 +279,11 @@ namespace InFalsusChartExt
         public override void OnUpdate()
         {
             ChartExtMod.Tick();
+        }
+
+        public override void OnLateUpdate()
+        {
+            ChartExtMod.LateTick();
         }
 
         public override void OnGUI()
@@ -407,6 +416,11 @@ namespace InFalsusChartExt
         public void Update()
         {
             ChartExtMod.Tick();
+        }
+
+        public void LateUpdate()
+        {
+            ChartExtMod.LateTick();
         }
 
         public void OnGUI()
