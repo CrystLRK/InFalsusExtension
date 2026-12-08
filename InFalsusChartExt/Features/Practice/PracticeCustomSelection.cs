@@ -157,6 +157,9 @@ namespace InFalsusChartExt
             internal CustomSnapshotRoot Instantiate() =>
                 (_blueprint ?? throw new ObjectDisposedException(nameof(ChartSource))).Instantiate();
 
+            internal PracticeAttemptChart PrepareAttempt(PracticeSession.Restart restart) =>
+                new PracticeAttemptChart(Instantiate(), restart);
+
             public void Dispose()
             {
                 _blueprint = null;
