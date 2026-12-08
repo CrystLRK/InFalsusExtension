@@ -1,8 +1,8 @@
 # InFalsusExtension 扩展谱面语句总览
 
-> 适用版本：InFalsusExtension 0.2.0-patch1
+> 适用版本：InFalsusExtension 1.0.0 开发候选
 >
-> 转换工具：SPCConverter 1.2.4-patch1
+> 转换工具：随 1.0.0 候选交付的 SPCConverter NEW
 >
 > 本文以当前 V0 解析器、ChartIngress 和运行时实现为准。
 
@@ -16,7 +16,7 @@
 | `showtext(...)`            | 支持     | 按谱面时间显示文本                        |
 | `setcolor(...)`            | 支持     | 修改指定 authored SkyArea group 的配色    |
 | `line(...)`                | 支持     | 不判定、不计分的装饰线                    |
-| `scenecontrol(...)`        | 支持     | 控制轨道透明度或隐藏 timing group 视觉    |
+| `scenecontrol(...)`        | 支持     | 控制轨道和时间组的呈现、触发 SCREEN 效果 |
 | `audiooffset(...)`         | 支持     | 调整 gameplay 音乐起播位置                |
 | `bombarea(...)`            | 支持     | 独立视觉、独立判定的地雷 SkyArea          |
 | `skynote(...)`             | 候选待验 | 天空点击／滚轮音符，计分和物量归 Tap      |
@@ -593,3 +593,19 @@ skynote(time_ms, center_num, denominator, width_num)
 - 鼠标位于音符横向范围内时，左键按下或滚轮上／下均可判定；长按左键不会重复触发。
 - 仅接受含边界的 ±100ms，命中即为大 EXACT；过早输入忽略，晚于 100ms 仍未命中才判 Miss。同一操作允许命中多个重叠 Skynote。
 - Skynote 的具体判定数量在最终结算中归属于 Tap 一栏。
+
+
+## 歌曲配置中的难度外观
+
+歌曲目录的 if 可写 difficulty_style。数组依次对应 MIN、EVO、ULT、FBD。每槽用 null 沿用原样，也可单独设置 name、short_name、color。name 与 short_name 接受单行文本或使用 sc、tc、en、ja、ko 的多语对象。颜色使用 #RRGGBB，保留原界面透明度动画。省略的字段沿用游戏原值。
+
+~~~json
+{
+  "difficulty_style": [
+    null, null, null,
+    {"name": {"en": "INSCRIBED", "sc": "铭刻"}, "short_name": "INS", "color": "#CE747F"}
+  ]
+}
+~~~
+
+选曲和曲包逐曲卡显示缩写，成绩页显示全名。显示字段不参与谱面难度索引、解锁或计分。

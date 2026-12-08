@@ -22,7 +22,7 @@ using UnityEngine.SceneManagement;
 [assembly: MelonInfo(
     typeof(InFalsusChartExt.MelonChartExtMod),
     "InFalsus Chart Ext",
-    "0.5.0",
+    "1.0.0",
     "IFCE")]
 [assembly: MelonGame("lowiro", "infalsus")]
 #endif
@@ -339,7 +339,7 @@ namespace InFalsusChartExt
     [BepInPlugin(
         "com.ifce.chartext",
         "InFalsus Chart Ext",
-        "0.5.0")]
+        "1.0.0")]
     [BepInProcess("infalsus.exe")]
     public sealed class BepInExChartExtPlugin : BasePlugin
     {

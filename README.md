@@ -2,13 +2,9 @@
 
 ------
 
-**当前 main 分支版本：0.4.0**
+**本文档适用 InFalsusExtension 1.0.0 开发候选。**
 
-**当前 dev 分支版本：0.4.0**
-
-**[SPCConverter](https://github.com/CrystLRK/SPCConverter) 当前 main 分支版本：1.3.0，推荐配套版本：1.3.0**
-
-**[SPCConverter](https://github.com/CrystLRK/SPCConverter) 当前 dev 分支版本：1.3.0，推荐配套版本：1.3.0**
+**制作和导入 1.0.0 扩展谱面请使用随候选配套的 [SPCConverter NEW](https://github.com/CrystLRK/SPCConverter)。**
 
 ------
 
@@ -79,7 +75,7 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
 ## 使用要求
 
-- 截至当前版本 **0.4.0**，模组支持 Steam 正式版 **1.0.7b**。
+- 当前开发候选 **1.0.0**，模组支持 Steam 正式版 **1.0.7b**。
 - 游戏本体需要已安装 MelonLoader 0.7.x **或** BepInEx 6 IL2CPP 模组加载器。
 - 需在 Release 内获取**符合当前加载器**的模组文件。
 

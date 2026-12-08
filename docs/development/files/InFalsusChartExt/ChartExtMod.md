@@ -1,7 +1,7 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`1B0676E0888F1E3B1A018C2C529EC787DA25F5E399DCA2D4D680827EEB4BA5E9`
+> SHA256：`D19E163A3FC44BEAFBC4D19A500499039F92645C4ACE218D27C3A739E9080361`
 > 代码行数：457
 
 ## 1.0.0 曲包与成绩难度外观
@@ -69,3 +69,7 @@ Melon OnLateUpdate 与 BepInEx runtime LateUpdate 调用同一个 ChartExtMod.La
 ## 1.0.0 独立练习
 
 从插件现有的帧更新及界面入口驱动选曲练习与独立尝试。关闭时释放自身输入、画面与音频所有权。
+
+## 1.0.0 版本元数据
+
+MelonLoader 和 BepInEx 均公开 1.0.0 的实际插件版本。

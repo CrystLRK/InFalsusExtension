@@ -78,7 +78,10 @@ namespace InFalsusChartExt
                     throw new InvalidOperationException("Unknown LinkPlay attribute read");
                 if (ownAttributes.Count(a => a.AttributeType.FullName == attributeName &&
                     a.ConstructorArguments.Count > 2 && Equals(a.ConstructorArguments[2].Value, "0.5.0")) != 1)
-                    throw new InvalidOperationException("Unsupported Extension compatibility version");
+                {
+                    ChartExtMod.Log.Msg("[LinkPlayCompat] Legacy 0.5.0 version shim is unavailable for this release.");
+                    return;
+                }
                 MethodInfo[] predicates = outer.Where(i => i.Code == OpCodes.Ldftn)
                     .Select(i => i.Operand as MethodInfo)
                     .Where(m => m != null && m.ReturnType == typeof(bool) &&

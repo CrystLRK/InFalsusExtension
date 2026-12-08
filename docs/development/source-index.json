@@ -278,13 +278,13 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "1B0676E0888F1E3B1A018C2C529EC787DA25F5E399DCA2D4D680827EEB4BA5E9",
+    "sha256": "D19E163A3FC44BEAFBC4D19A500499039F92645C4ACE218D27C3A739E9080361",
     "lines": 457
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
-    "sha256": "018C4C6DF99FBD4EC6A98A40799299FA82F79CE5E3407374EDD43E2AB5598E58",
-    "lines": 370,
+    "sha256": "4A953F3B66EA48F88DEFA315F7FAF8D8B17381757F2685BE2E17201080907C1C",
+    "lines": 373,
     "document": "files/InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.md"
   },
   {
