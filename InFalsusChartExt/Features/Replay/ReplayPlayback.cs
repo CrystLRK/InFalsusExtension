@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 
 namespace InFalsusChartExt
 {
@@ -9,6 +10,7 @@ namespace InFalsusChartExt
     {
         private ReplayInputTimeline<T> _timeline;
         private int _next;
+        private int _claimed;
 
         private ReplayPlayback(ReplayInputTimeline<T> timeline)
         {
@@ -74,6 +76,11 @@ namespace InFalsusChartExt
             entry = default;
             return false;
         }
+
+        // The private host takes ownership once, after the file passed the
+        // compatibility checks. A retired or partially read cursor cannot start.
+        internal bool TryClaim() =>
+            _timeline != null && _next == 0 && Interlocked.CompareExchange(ref _claimed, 1, 0) == 0;
 
         // The owner acknowledges a phase only after consuming it, including
         // performing the actual owned input reset for SegmentStart.

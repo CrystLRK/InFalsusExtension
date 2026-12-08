@@ -842,8 +842,14 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayPlayback.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayPlayback.md",
-    "sha256": "ACE00B12DA9EE2095AA44DD86BC07099E501AE6AA857437E3640A5E3816864F6",
-    "lines": 95
+    "sha256": "39CABBFDB89A72395E32CD8771D7C0E9FE4BBA2A1C96A2D86E67238C0691AF78",
+    "lines": 102
+  },
+  {
+    "source": "InFalsusChartExt/Features/Replay/ReplayPlaybackRun.cs",
+    "document": "files/InFalsusChartExt/Features/Replay/ReplayPlaybackRun.md",
+    "sha256": "F60D338484224DC9836A8DF28A8971427022F884C538A775AC0BFF0D5CD76746",
+    "lines": 133
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayVersions.cs",
