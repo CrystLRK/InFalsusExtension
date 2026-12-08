@@ -261,12 +261,13 @@ namespace InFalsusChartExt
                 float poseT = Mathf.Clamp01((1f - normalized) / 0.1f);
                 float tapState = (4f - 2f * poseT) * poseT * poseT;
                 var pose = new VisualPose { TapState = tapState };
+                float depth = (float)distance;
 
                 switch (kind)
                 {
                     case 1:
-                        pose.Position = new Vector3(
-                            x, 0f, (float)distance);
+                        pose.Position = GroupPointFlight.Apply(
+                            bomb.TimingGroup, new Vector3(x, 0f, depth), 0f, depth);
                         pose.Rotation = centerRotation;
                         pose.Scale = new Vector3(
                             bomb.Width * centerScaleBase.x,
@@ -275,10 +276,10 @@ namespace InFalsusChartExt
                         CenterSpanPool.Requests.Add(pose);
                         break;
                     case 2:
-                        pose.Position = new Vector3(
-                            sideLeftBase.x,
-                            sideLeftBase.y,
-                            sideLeftBase.z + (float)distance);
+                        pose.Position = GroupPointFlight.Apply(
+                            bomb.TimingGroup, new Vector3(
+                                sideLeftBase.x, sideLeftBase.y, sideLeftBase.z + depth),
+                            sideLeftBase.z, depth);
                         pose.Rotation = sideLeftRotation;
                         pose.Scale = new Vector3(
                             SideRootScaleX,
@@ -287,10 +288,10 @@ namespace InFalsusChartExt
                         SideLeftPool.Requests.Add(pose);
                         break;
                     case 3:
-                        pose.Position = new Vector3(
-                            sideRightBase.x,
-                            sideRightBase.y,
-                            sideRightBase.z + (float)distance);
+                        pose.Position = GroupPointFlight.Apply(
+                            bomb.TimingGroup, new Vector3(
+                                sideRightBase.x, sideRightBase.y, sideRightBase.z + depth),
+                            sideRightBase.z, depth);
                         pose.Rotation = sideRightRotation;
                         pose.Scale = new Vector3(
                             SideRootScaleX,
@@ -299,8 +300,8 @@ namespace InFalsusChartExt
                         SideRightPool.Requests.Add(pose);
                         break;
                     default:
-                        pose.Position = new Vector3(
-                            x, 0f, (float)distance);
+                        pose.Position = GroupPointFlight.Apply(
+                            bomb.TimingGroup, new Vector3(x, 0f, depth), 0f, depth);
                         pose.Rotation = centerRotation;
                         pose.Scale = new Vector3(
                             bomb.Width * centerScaleBase.x,
