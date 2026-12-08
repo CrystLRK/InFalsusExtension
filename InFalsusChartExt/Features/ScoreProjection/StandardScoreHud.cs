@@ -1,18 +1,22 @@
 using System;
-using System.Globalization;
 using System.Runtime.InteropServices;
+using HarmonyLib;
 using Il2CppInterop.Runtime;
 #if MELONLOADER
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.Scenes.Game.UI;
+using Il2Cppifapp.Game.Tweens;
+using Il2Cpp_m;
+using ScoreText = Il2CppFastText.FastText;
 #elif BEPINEX
 using ifapp.Game;
 using ifapp.Game.Scenes;
 using ifapp.Game.Scenes.Game.UI;
+using ifapp.Game.Tweens;
+using _m;
+using ScoreText = FastText.FastText;
 #endif
-using UnityEngine;
-using UnityEngine.UI;
 
 namespace InFalsusChartExt
 {
@@ -31,18 +35,14 @@ namespace InFalsusChartExt
         private const int EncounterOffset = 0x20;
         private const int ModeOffset = 0x24;
         private const int SpecialSceneOffset = 0x25;
-        private static readonly Vector2 LabelSize = new Vector2(600f, 52f);
 
         private static bool _checkedLayout;
         private static bool _validLayout;
         private static IntPtr _payloadField;
         private static bool _failed;
-        private static GameObject _ownedCanvas;
-        private static Text _label;
-        private static MeshRenderer _backing;
-        private static IntPtr _backingOwner;
-        private static float _backingWidth;
-        private static long _shownValue = -1;
+        private static ScoreContainer _owner;
+        private static long _shownValue;
+        private static long _actualValue;
 
         internal static bool Enabled { get; set; }
 
@@ -50,17 +50,66 @@ namespace InFalsusChartExt
         {
             try
             {
-                if (!Enabled || _failed || !SupportsCurrentLayout() ||
-                    !TryReadSnapshot(out var hud, out var snapshot) ||
-                    !StandardScoreProjection.TryProject(snapshot, out long projected) ||
-                    !TryShow(hud, projected))
-                    Hide();
+                if (!Enabled || _failed || !SupportsCurrentLayout() || !TryGetContext(out var hud))
+                {
+                    RestoreActualScore();
+                    return;
+                }
+                if (_owner != null && _owner != hud)
+                    RestoreActualScore();
+                var feedback = GameScene._xn._NN;
+                if (feedback != null && feedback.Count != 0)
+                    return;
+                if (TryReadSnapshot(hud, out var snapshot) &&
+                    StandardScoreProjection.TryProject(snapshot, out long projected) &&
+                    ShowProjection(hud, snapshot.NativeScore, projected))
+                    return;
+                RestoreActualScore();
             }
             catch (Exception e)
             {
-                _failed = true;
-                Dispose();
-                ChartExtMod.Log.Warning("[ScoreHUD] projection disabled: " + e.Message);
+                DisableProjection(e);
+            }
+        }
+
+        [HarmonyPatch(typeof(ScoreContainer), "_pCA")]
+        private static class NativeDisplay
+        {
+            [HarmonyPrepare]
+            private static bool Prepare() => BuildProfile.Supports(NativeCapability.NativeRead);
+
+            [HarmonyPrefix]
+            private static bool Prefix(ScoreContainer __instance, long __0)
+            {
+                if ((!Enabled || _failed) && _owner == null) return true;
+                try
+                {
+                    if (!Enabled || _failed || !SupportsCurrentLayout() ||
+                        !TryGetContext(out var hud) || hud != __instance)
+                    {
+                        if (_owner != null && _owner == __instance)
+                        {
+                            _actualValue = __0;
+                            RestoreActualScore();
+                        }
+                        return true;
+                    }
+                    if (_owner == hud)
+                    {
+                        // Feedback can arrive in batches. The true score remains
+                        // available while the matching snapshot settles.
+                        _actualValue = __0;
+                        return false;
+                    }
+                    return !TryReadSnapshot(hud, out var snapshot) || snapshot.NativeScore != __0 ||
+                        !StandardScoreProjection.TryProject(snapshot, out long projected) ||
+                        !ShowProjection(hud, snapshot.NativeScore, projected);
+                }
+                catch (Exception error)
+                {
+                    DisableProjection(error);
+                    return true;
+                }
             }
         }
 
@@ -110,10 +159,9 @@ namespace InFalsusChartExt
                 *(uint*)(payload + StoryOffset) == 0 && *(int*)(payload + EncounterOffset) == 0;
         }
 
-        private static bool TryReadSnapshot(out ScoreContainer hud, out StandardScoreSnapshot snapshot)
+        private static bool TryGetContext(out ScoreContainer hud)
         {
             hud = null;
-            snapshot = default;
             if (AutoplayRuntime.Enabled || AutoplayScoreGuard.UsedAutoplayThisChart ||
                 (byte)Il2Cpp_E._VD._a != 2)
                 return false;
@@ -124,22 +172,27 @@ namespace InFalsusChartExt
                 !player.isActiveAndEnabled || scene.gameObject.Pointer != player.gameObject.Pointer)
                 return false;
 
-            var pause = scene.pauseLayer;
-            var feedback = scene._NN;
-            if (pause == null || pause.gameObject.activeInHierarchy || feedback == null || feedback.Count != 0)
-                return false;
-
             var judge = GameScene._DN;
             var mode = judge?._wEA;
             if (mode == null ||
                 IL2CPP.il2cpp_object_get_class(mode.Pointer) != Il2CppClassPointerStore<Il2Cpp_E._xe>.NativeClassPtr)
                 return false;
 
-            var score = judge._Lz();
-            var compiled = player._ve;
             hud = scene.scoreContainer;
+            return hud != null && hud.isActiveAndEnabled && IsPlainFreeplay();
+        }
+
+        private static bool TryReadSnapshot(ScoreContainer hud, out StandardScoreSnapshot snapshot)
+        {
+            snapshot = default;
+            var scene = GameScene._xn;
+            var feedback = scene._NN;
+            if (scene.scoreContainer != hud || feedback == null || feedback.Count != 0)
+                return false;
+            var score = GameScene._DN?._Lz();
+            var compiled = LogicalNotePlayer._Qe?._ve;
             if (score == null || compiled == null || hud == null || !hud.isActiveAndEnabled ||
-                (byte)score._bCb != 3 || score._aCb || hud._GpA != score._DCb || !IsPlainFreeplay())
+                (byte)score._bCb != 3 || score._aCb)
                 return false;
 
             // The owners are rooted by the current native scene during this
@@ -156,105 +209,59 @@ namespace InFalsusChartExt
             return true;
         }
 
-        private static bool TryShow(ScoreContainer hud, long value)
+        private static bool ShowProjection(ScoreContainer hud, long actual, long projected)
         {
-            var backing = hud.backingFreeplay;
-            if (backing == null || !backing.isActiveAndEnabled)
-                return false;
-
-            if (_backingOwner != backing.Pointer)
+            bool continuing = _owner == hud;
+            _actualValue = actual;
+            if (continuing && _shownValue == projected) return true;
+            _owner = hud;
+            if (!WriteDigits(hud, projected, continuing && projected > _shownValue))
             {
-                _backingOwner = backing.Pointer;
-                _backing = backing.GetComponent<MeshRenderer>();
-                _backingWidth = backing.constrained2DTransform.sizeInPixels.x;
-            }
-            if (_backing == null || !_backing.enabled)
+                _owner = null;
                 return false;
-
-            Bounds bounds = _backing.bounds;
-            float scale = bounds.size.x / _backingWidth;
-            if (!float.IsFinite(scale) || scale <= 0f)
-                return false;
-
-            if (_label == null)
-                CreateLabel(hud.gameObject.layer);
-
-            var placement = _ownedCanvas.transform;
-            Vector3 bottomLeft = bounds.min;
-            var position = new Vector3(bottomLeft.x + 48f * scale, bottomLeft.y - 12f * scale, bottomLeft.z);
-            var rotation = _backing.transform.rotation;
-            if (placement.position != position || placement.rotation != rotation)
-                placement.SetPositionAndRotation(position, rotation);
-            if (placement.localScale.x != scale)
-                placement.localScale = new Vector3(scale, scale, scale);
-
-            if (value != _shownValue)
-            {
-                _label.text = "MAX  " + value.ToString("D9", CultureInfo.InvariantCulture);
-                _shownValue = value;
             }
-            if (!_ownedCanvas.activeSelf)
-                _ownedCanvas.SetActive(true);
+            _shownValue = projected;
             return true;
         }
 
-        private static void CreateLabel(int layer)
+        private static bool WriteDigits(ScoreContainer hud, long value, bool animate)
         {
-            var owner = new GameObject("IFCE Projected Score");
-            try
+            var digits = hud.scoreText;
+            if (digits == null || digits.Length == 0) return false;
+            for (int i = 0; i < digits.Length; i++)
+                if (digits[i] == null) return false;
+            for (int i = 0; i < digits.Length; i++)
             {
-                owner.SetActive(false);
-                owner.layer = layer;
-                var canvas = owner.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.WorldSpace;
-                var labelObject = new GameObject("Value");
-                labelObject.layer = layer;
-                labelObject.transform.SetParent(owner.transform, false);
-                var label = labelObject.AddComponent<Text>();
-                label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                if (label.font == null)
-                    throw new InvalidOperationException("HUD font missing");
-                label.fontSize = 34;
-                label.color = Color.white;
-                label.alignment = TextAnchor.UpperLeft;
-                label.raycastTarget = false;
-                label.rectTransform.pivot = new Vector2(0f, 1f);
-                label.rectTransform.sizeDelta = LabelSize;
-                var outline = labelObject.AddComponent<Outline>();
-                outline.effectColor = Color.black;
-                _ownedCanvas = owner;
-                _label = label;
-                _shownValue = -1;
+                var text = digits[i];
+                if (animate)
+                    _qi._TqA(_shownValue, value, text, text.gameObject, true, 0.5f, true);
+                else
+                {
+                    TweenExtension.CancelTweens(text.gameObject);
+                    _bI._MsA(text, value, ScoreText.UpdateType.Default, false, false);
+                }
             }
-            catch
-            {
-                UnityEngine.Object.Destroy(owner);
-                throw;
-            }
+            return true;
         }
 
-        private static void Hide()
+        private static void RestoreActualScore()
         {
-            if (_ownedCanvas != null && _ownedCanvas.activeSelf)
-                _ownedCanvas.SetActive(false);
-            _backing = null;
-            _backingOwner = IntPtr.Zero;
+            var hud = _owner;
+            _owner = null;
+            if (hud != null && WriteDigits(hud, _actualValue, animate: false))
+                hud._GpA = _actualValue;
+        }
+
+        private static void DisableProjection(Exception error)
+        {
+            _failed = true;
+            Dispose();
+            ChartExtMod.Log.Warning("[ScoreHUD] projection disabled: " + error.Message);
         }
 
         internal static void Dispose()
         {
-            var owned = _ownedCanvas;
-            _ownedCanvas = null;
-            _label = null;
-            _backing = null;
-            _backingOwner = IntPtr.Zero;
-            _shownValue = -1;
-            if (owned == null)
-                return;
-
-            try { owned.SetActive(false); }
-            catch { }
-            try { UnityEngine.Object.Destroy(owned); }
+            try { RestoreActualScore(); }
             catch { }
         }
     }

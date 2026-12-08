@@ -72,6 +72,21 @@ namespace InFalsusChartExt.CustomSong.Install
         }
     }
 
+    [HarmonyPatch(typeof(MainActionButton), "_Yl")]
+    internal static class SongSelectPlayDifficultyPatch
+    {
+        [HarmonyPrepare]
+        private static bool Prepare() => BuildProfile.Supports(NativeCapability.CustomSong);
+
+        [HarmonyPrefix]
+        private static void Prefix(MainActionButton __instance) =>
+            SongSelectDifficultyAppearance.BeforePlayRebind(__instance);
+
+        [HarmonyPostfix]
+        private static void Postfix(MainActionButton __instance, ChartDifficultyFlag __0) =>
+            SongSelectDifficultyAppearance.AfterPlayRebind(__instance, __0);
+    }
+
     [HarmonyPatch(typeof(SmallSongCard), "_tS")]
     internal static class SmallSongCardDifficultyPatch
     {

@@ -1,8 +1,8 @@
 # StandardScoreHud.cs
 
 > 源码：`InFalsusChartExt/Features/ScoreProjection/StandardScoreHud.cs`
-> SHA256：`DCAB035571B708E558BD56381A5DD6E321D736F8B258AE1A79AEF95372C31031`
-> 代码行数：261
+> SHA256：`A6BC81245F936F6A192698F914E6560573BDE2D27683D4A0AFCD12FE8053E991`
+> 代码行数：268
 
 ## 入口与所有权
 
@@ -11,3 +11,7 @@
 ## 输出与验证
 
 从原 backing 读世界锚点，用插件独立 WorldSpace Canvas 显示 MAX 分。单独设置默认关闭，数字变化才格式化；单实例、场景卸载和插件卸载均有释放入口；先释放引用再销毁自有根，清理故障不会阻断现有场景或插件卸载。原 HUD、分数、Feedback、Results 和持久化保持只读。局部证据、回归与可见性实机流程在 implementation/assist/hud，源码回退 8bcab20。
+
+## 0591d3d 实机反馈修订
+
+删除单独的 MAX 界面。标准自由游玩开启时从 ScoreContainer._pCA 的显示分支写原 scoreText。以判定快照及真实分数校验预计终局分，增长沿原数字补间，切换及下降走原分数格式器。禁用与退场还原原显示及显示缓存，不写计分或成绩。

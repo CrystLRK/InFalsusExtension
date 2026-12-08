@@ -1,8 +1,8 @@
 # DifficultyFrameMaterials.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs`
-> SHA256：`06DA8FEFD4A3207E081A307ED0A2085A30A9CC1DF391BB93544BC15F99485BD4`
-> 代码行数：400
+> SHA256：`5791129DFD8C14E39AA4B062CEBCED0AA3ADC80A0E06CCFA9236516FD86DB909`
+> 代码行数：431
 
 ## 1.0.0 四槽作者外观和三页显示
 
@@ -15,3 +15,7 @@
 ## 4fc930a 实机反馈修订
 
 仅对调用者明确给出的原生难度材质排队。原版模板与实际 Renderer 使用的 Shader、原贴图同时匹配后，才写该 Renderer 自有的 _MainTex 属性块。按原素材色区重制 RGB，保留其余像素与 Alpha；白底板直接跳过。解绑先清私有块，再释放带引用计数的纹理。源像素和纹理各有独立预算，闲置资源按最近使用时间淘汰。
+
+## 0591d3d 实机反馈修订
+
+选中态和悬停节点从原版实际发布的材质取源。隐藏节点继续等原版提交，发布后读回 Renderer 私有属性块确认拥有的纹理。这一读回也用于判断原版重绑后是否需要重新应用。预算与解除覆盖后的释放顺序沿用。

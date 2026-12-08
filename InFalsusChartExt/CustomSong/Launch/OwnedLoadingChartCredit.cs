@@ -44,15 +44,19 @@ namespace InFalsusChartExt
         private readonly Constrained2D _backing;
         private readonly Constrained2D _label;
         private readonly Constrained2D _value;
+        private readonly MeshFilter _labelMesh;
+        private readonly MeshFilter _valueMesh;
         private readonly Material _backingMaterial;
         private readonly Texture2D _backingTexture;
         private readonly float _backingWidth;
         private readonly float _labelPadding;
         private readonly float _valuePadding;
-        private string _caption;
-        private string _author;
+        private readonly string _caption;
+        private readonly string _author;
         private int _phase;
         private bool _labelFitted, _valueFitted;
+        private int _boundFrame;
+        private bool _retriedText;
         private bool _completed;
 
         private OwnedLoadingChartCredit(CustomChartLaunchRequest request, TransitionLayer layer,
@@ -70,6 +74,8 @@ namespace InFalsusChartExt
             _backing = backing;
             _label = label;
             _value = value;
+            _labelMesh = label.GetComponent<MeshFilter>();
+            _valueMesh = value.GetComponent<MeshFilter>();
             _backingMaterial = backingMaterial;
             _backingTexture = backingTexture;
             _caption = caption;
@@ -91,7 +97,8 @@ namespace InFalsusChartExt
                     request.Phase != CustomChartLaunchPhase.Submitted)
                     return;
 
-                var (language, caption) = GetLanguage((int)Strings.GetCurrentLocalization());
+                int language = ExtensionLocalization.CurrentLanguage;
+                string caption = ExtensionLocalization.Get(ExtensionLocalization.Key.LoadingChartDesigner, language);
                 string author = request.Chart.ChartDesigner(language);
                 if (string.IsNullOrWhiteSpace(author))
                     return;
@@ -105,16 +112,6 @@ namespace InFalsusChartExt
                 Report(error);
             }
         }
-
-        internal static (int language, string caption) GetLanguage(int localization) =>
-            localization switch
-            {
-                2 => (3, "譜面制作者"),
-                3 => (4, "채보 제작자"),
-                4 => (1, "譜師"),
-                5 => (0, "谱师"),
-                _ => (CustomSongSchema.FallbackLanguage, "Chart Designer"),
-            };
 
         private static OwnedLoadingChartCredit Create(TransitionLayer layer, CustomChartLaunchRequest request,
             string caption, string author)
@@ -178,6 +175,10 @@ namespace InFalsusChartExt
                 MirrorLayout(container, hideContainer: true);
                 MirrorLayout(label);
                 MirrorLayout(value);
+                var titleLayout = label.constrained2DTransform;
+                var mirroredNameLayout = value.constrained2DTransform;
+                titleLayout.zPosition = Math.Min(titleLayout.zPosition, mirroredNameLayout.zPosition);
+                label.constrained2DTransform = titleLayout;
 
                 // The authored backing uses its right edge as its pivot. Anchor the
                 // mirrored center to the same horizontal pivot as the author name.
@@ -323,26 +324,38 @@ namespace InFalsusChartExt
                     !string.Equals(payload._LYA.BaseName, _baseName, StringComparison.Ordinal))
                     return false;
 
-                // Both copies use the original font, style and sizing. Only the text and direction differ.
+                // Both clones are independent, even when the left credit is
+                // hidden by the native animation during startup.
+                _label.gameObject.SetActive(true);
+                _value.gameObject.SetActive(true);
                 _container.gameObject.SetActive(true);
-                BindText(_label._i, _caption);
-                BindText(_value._i, _author);
-                _caption = null;
-                _author = null;
+                PrepareText(_label._i, _caption);
+                PrepareText(_value._i, _author);
+                _boundFrame = Time.frameCount;
             }
             _phase = phase;
 
             if (!_labelFitted || !_valueFitted)
             {
+                bool titleReady = IsTextReady(_label._i, _labelMesh, _caption);
+                bool authorReady = IsTextReady(_value._i, _valueMesh, _author);
+                if (!_retriedText && Time.frameCount != _boundFrame)
+                {
+                    // FastText registers both nodes on enable. Resubmit once if
+                    // its initial mesh still belongs to the cloned placeholder.
+                    _retriedText = true;
+                    if (!titleReady) SubmitText(_label._i, _caption);
+                    if (!authorReady) SubmitText(_value._i, _author);
+                }
                 float width = Math.Abs(_backing.transform.localScale.x);
                 if (width > 0f)
                 {
-                    if (!_labelFitted && _label._i.Bounds.size.x > 0f)
+                    if (!_labelFitted && titleReady)
                     {
                         FitLine(_label, _label._i.Bounds, _labelPadding, width);
                         _labelFitted = true;
                     }
-                    if (!_valueFitted && _value._i.Bounds.size.x > 0f)
+                    if (!_valueFitted && authorReady)
                     {
                         FitLine(_value, _value._i.Bounds, _valuePadding, width);
                         _valueFitted = true;
@@ -350,11 +363,19 @@ namespace InFalsusChartExt
                 }
             }
 
-            _container._jrA(_donor._E.a);
+            _container._jrA(_labelFitted && _valueFitted ? _donor._E.a : 0f);
             return true;
         }
 
-        private static void BindText(Text text, string value)
+        private static bool IsTextReady(Text text, MeshFilter filter, string value)
+        {
+            if (text == null || !text.isActiveAndEnabled || filter == null) return false;
+            var mesh = filter.sharedMesh;
+            return mesh != null && mesh.vertexCount > 0 && text.Bounds.size.x > 0f &&
+                string.Equals(text.textParameters.Param0_String, value, StringComparison.Ordinal);
+        }
+
+        private static void PrepareText(Text text, string value)
         {
             var alignment = text.Alignment switch
             {
@@ -366,10 +387,17 @@ namespace InFalsusChartExt
                 AlignmentOptions.BottomLeft => AlignmentOptions.BottomRight,
                 _ => text.Alignment,
             };
-            text.SetAlignment(alignment);
+            text.SetAlignment(alignment, Text.UpdateType.DontUpdateMesh);
+            text.SetMaxVisibleCharacters(int.MaxValue, Text.UpdateType.DontUpdateMesh);
             var fallback = SongTitleFontFallback.SelectForText(text, value);
             if (fallback != null) text.SetFontFamilyAsset(fallback);
-            text.SetTextNonLocalized(value);
+            SubmitText(text, value);
+        }
+
+        private static void SubmitText(Text text, string value)
+        {
+            var parameters = TextParameters.CreateDirectString(value);
+            text.SetText(ref parameters);
         }
 
         private void FitLine(Constrained2D node, Bounds bounds, float padding, float backingWidth)

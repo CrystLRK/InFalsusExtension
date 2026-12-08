@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 #if MELONLOADER
+using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.Scenes.SongSelect;
 using Il2Cppifapp.Game.UI.Common;
@@ -15,6 +16,7 @@ using Il2CppStr;
 using Text = Il2CppFastText.FastText;
 using Family = Il2CppFastText.Data.FastTextFontFamily;
 #elif BEPINEX
+using ifapp.Game.Data;
 using ifapp.Game.Scenes;
 using ifapp.Game.Scenes.SongSelect;
 using ifapp.Game.UI.Common;
@@ -51,8 +53,7 @@ namespace InFalsusChartExt.CustomSong.Install
         internal static void RefreshLanguage(int language)
         {
             var active = _active;
-            if (active == null || active.Language == language ||
-                !active.OwnsLibrary(CustomSongRuntime.Installed)) return;
+            if (active == null || !active.OwnsLibrary(CustomSongRuntime.Installed)) return;
             Refresh(active.Scene, active.SongId, language);
         }
 
@@ -136,6 +137,31 @@ namespace InFalsusChartExt.CustomSong.Install
             catch (Exception error) { Warn(error); }
         }
 
+        internal static void BeforePlayRebind(MainActionButton button)
+        {
+            try
+            {
+                if (_active?.OwnsPlayButton(button) == true)
+                    _active.ClearPlayMaterials();
+            }
+            catch (Exception error) { Warn(error); }
+        }
+
+        internal static void AfterPlayRebind(MainActionButton button, ChartDifficultyFlag difficulty)
+        {
+            try
+            {
+                var active = _active;
+                var library = CustomSongRuntime.Installed;
+                if (active?.OwnsPlayButton(button) != true || !active.OwnsLibrary(library) ||
+                    active.Scene._sr.Value != active.SongId || active.Scene._Sr != difficulty ||
+                    !library.TryGetSongByRuntimeId(active.SongId, out var song))
+                    return;
+                active.RefreshPlayMaterials(active.FindChart(song), button);
+            }
+            catch (Exception error) { Warn(error); }
+        }
+
         internal static void BeforeSmallCard(SmallSongCard card)
         {
             try
@@ -203,7 +229,9 @@ namespace InFalsusChartExt.CustomSong.Install
             private readonly SlotBinding[] _slots = new SlotBinding[CustomSongSchema.DifficultyCount];
             private readonly DifficultyFrameMaterials _materials = new();
             private readonly List<DifficultyFrameMaterials.Binding> _accents = new();
-            private DifficultyTitleRgb? _accent;
+            private readonly List<DifficultyFrameMaterials.Binding> _playAccents = new();
+            private CustomChartPlan _accentChart;
+            private CustomChartPlan _playChart;
             private Constrained2D _bracket;
             private Color _bracketOriginal, _bracketPainted;
             internal SongSelectScene Scene { get; }
@@ -238,8 +266,8 @@ namespace InFalsusChartExt.CustomSong.Install
                 {
                     var button = buttons[slot];
                     var control = button == null ? null : button.difficultyButton;
-                    // SongSelectDifficultyButton._Sp sets _F to 1 on its enabled path.
-                    if (control == null || (int)control._F != 1)
+                    // _Sp enables the slot (1), then _MN promotes the selection to 2.
+                    if (control == null || (int)control._F is not (1 or 2))
                     {
                         RestoreSlot(slot);
                         continue;
@@ -261,24 +289,33 @@ namespace InFalsusChartExt.CustomSong.Install
                         break;
                     }
                 }
-                RefreshAccents(song);
+                var current = FindChart(song);
+                RefreshAccents(current);
+                RefreshPlayMaterials(current, Scene.songSelectPlayButton);
             }
 
-            private void RefreshAccents(CustomSongPlan song)
+            internal CustomChartPlan FindChart(CustomSongPlan song)
             {
-                CustomChartPlan current = null;
+                var difficulty = Scene._Sr;
                 foreach (var chart in song.Charts)
-                    if (chart.Difficulty == Scene._Sr) { current = chart; break; }
-                var color = current?.Appearance?.TitleColor;
-                if (Nullable.Equals(_accent, color) && _accents.Count != 0 &&
+                    if (chart.Difficulty == difficulty) return chart;
+                return null;
+            }
+
+            internal bool OwnsPlayButton(MainActionButton button) =>
+                button != null && Scene != null && Scene.songSelectPlayButton == button;
+
+            private void RefreshAccents(CustomChartPlan current)
+            {
+                if (ReferenceEquals(_accentChart, current) &&
                     _accents.TrueForAll(binding => binding.IsCurrent))
                     return;
                 ClearAccents();
-                if (color is not DifficultyTitleRgb rgb) return;
-                _accent = rgb;
+                _accentChart = current;
+                if (current?.Appearance?.TitleColor is not DifficultyTitleRgb rgb) return;
                 int slot = current.Slot;
                 var card = Scene.largeSongCard;
-                BindAccent(card?.frame, card?.largeSongCardAssets?._pS(current.Difficulty), slot, rgb);
+                BindAccent(_accents, card?.frame, card?.largeSongCardAssets?._pS(current.Difficulty), slot, rgb);
                 if (card?.brackets != null)
                 {
                     _bracket = card.brackets;
@@ -286,42 +323,60 @@ namespace InFalsusChartExt.CustomSong.Install
                     _bracketPainted = new Color(rgb.Red / 255f, rgb.Green / 255f, rgb.Blue / 255f);
                     _bracket._grA(_bracketPainted.r, _bracketPainted.g, _bracketPainted.b);
                 }
-                var play = Scene.songSelectPlayButton;
-                if (play != null)
-                {
-                    var images = play.baseImage;
-                    if (images != null)
-                        for (int i = 0; i < images.Length; i++)
-                            BindAccent(images[i], MaterialAt(play.difficultyToBase, slot), slot, rgb);
-                    BindAccent(play.hoverImage, MaterialAt(play.difficultyToHover, slot), slot, rgb);
-                    // This is the same cyan corner texture for all four difficulties.
-                    BindAccent(play.brackets, MaterialAt(play.difficultyToBrackets, slot), 0, rgb);
-                }
                 var bar = Scene.difficultyBarContainer;
                 var marker = bar?.targetNotchContainer;
                 if (marker == null) return;
                 var notch = MaterialAt(bar.gameResultAssets?.DifficultyToNotchBaseMaterials, slot);
                 for (int i = 0; i < marker.transform.childCount; i++)
-                    BindAccent(marker.transform.GetChild(i).GetComponent<Constrained2D>(), notch, slot, rgb, neutral: true);
+                    BindAccent(_accents, marker.transform.GetChild(i).GetComponent<Constrained2D>(),
+                        notch, slot, rgb, neutral: true);
             }
 
-            private void BindAccent(Constrained2D node, Material original, int slot, DifficultyTitleRgb rgb, bool neutral = false)
+            internal void RefreshPlayMaterials(CustomChartPlan current, MainActionButton play)
+            {
+                if (ReferenceEquals(_playChart, current) && _playAccents.TrueForAll(binding => binding.IsCurrent))
+                    return;
+                ClearPlayMaterials();
+                if (!OwnsPlayButton(play) || current?.Appearance?.TitleColor is not DifficultyTitleRgb rgb)
+                    return;
+                _playChart = current;
+                int slot = current.Slot;
+                var images = play.baseImage;
+                var baseMaterial = MaterialAt(play.difficultyToBase, slot);
+                if (images != null)
+                    for (int i = 0; i < images.Length; i++)
+                        BindAccent(_playAccents, images[i], baseMaterial, slot, rgb);
+                BindAccent(_playAccents, play.hoverImage, MaterialAt(play.difficultyToHover, slot), slot, rgb);
+                // The corners have the same cyan source on every slot.
+                BindAccent(_playAccents, play.brackets, MaterialAt(play.difficultyToBrackets, slot), 0, rgb);
+            }
+
+            private void BindAccent(List<DifficultyFrameMaterials.Binding> bindings, Constrained2D node,
+                Material original, int slot, DifficultyTitleRgb rgb, bool neutral = false)
             {
                 var binding = _materials.BindLayer(node, original, slot, rgb, neutral);
-                if (binding != null) _accents.Add(binding);
+                if (binding != null) bindings.Add(binding);
             }
 
             internal void ClearMaterials()
             {
                 ClearAccents();
+                ClearPlayMaterials();
                 foreach (var slot in _slots) slot?.ClearMaterial();
+            }
+
+            internal void ClearPlayMaterials()
+            {
+                foreach (var binding in _playAccents) binding.Dispose();
+                _playAccents.Clear();
+                _playChart = null;
             }
 
             private void ClearAccents()
             {
                 foreach (var binding in _accents) binding.Dispose();
                 _accents.Clear();
-                _accent = null;
+                _accentChart = null;
                 var bracket = _bracket;
                 _bracket = null;
                 if (bracket == null) return;
@@ -345,7 +400,6 @@ namespace InFalsusChartExt.CustomSong.Install
                 var selected = FindLabel(sideCar.selectedObjects, control.transform, key);
                 var hover = FindLabel(sideCar.activeHoverObjects, control.transform, key);
                 if (!ordinary.IsAlive || !selected.IsAlive || ordinary.Text == selected.Text) return;
-                if (rgb.HasValue && (!ordinary.SupportsColor || !selected.SupportsColor)) rgb = null;
                 if (shortName == null && !rgb.HasValue) return;
 
                 var binding = new SlotBinding(control, sideCar, key, ordinary, selected, hover, shortName, rgb, _materials, slot);
@@ -361,6 +415,7 @@ namespace InFalsusChartExt.CustomSong.Install
             internal bool Restore()
             {
                 ClearAccents();
+                ClearPlayMaterials();
                 bool restored = true;
                 for (int i = 0; i < _slots.Length; i++)
                     restored &= RestoreSlot(i);
@@ -478,7 +533,10 @@ namespace InFalsusChartExt.CustomSong.Install
                         if (changedFont || current.Key != Strings.Key.NONE ||
                             current.Layout != TextParameters.ParameterLayout.DirectString ||
                             current.Param0_String != _name)
-                            label.Text.SetTextNonLocalized(_name);
+                        {
+                            var display = TextParameters.CreateDirectString(_name);
+                            label.Text.SetText(ref display);
+                        }
                     }
                     if (_color is Color value && label.SupportsColor)
                     {

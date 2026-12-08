@@ -320,6 +320,7 @@ namespace InFalsusChartExt
             private readonly TextureKey _key;
             private Entry _entry;
             private int _wait = 8;
+            private bool _pending = true;
             private bool _disposed;
 
             internal Binding(DifficultyFrameMaterials owner, Constrained2D node, MeshRenderer renderer,
@@ -334,20 +335,38 @@ namespace InFalsusChartExt
             }
 
             internal bool Matches(Constrained2D node, Material original, DifficultyTitleRgb rgb) =>
-                !_disposed && _node != null && _node == node && _original == original && _key.Rgb == rgb;
+                _node == node && _original == original && _key.Rgb == rgb && IsCurrent;
 
-            internal bool IsCurrent => !_disposed && _node != null;
+            internal bool IsCurrent
+            {
+                get
+                {
+                    if (_disposed || _node == null || _renderer == null) return false;
+                    if (_pending) return true;
+                    try { return _entry != null && HasOriginalLayer() && HasOwnTexture(); }
+                    catch (Exception error) { Warn(error); return false; }
+                }
+            }
 
             internal bool Publish()
             {
                 if (_disposed || _node == null || _renderer == null || _original == null || _source == null)
+                {
+                    _pending = false;
                     return true;
+                }
                 try
                 {
-                    var rendered = _renderer.sharedMaterial;
-                    if (_node._H != _original || rendered == null || rendered.shader != _original.shader ||
-                        rendered.GetTexture(MainTexture) != _source)
-                        return --_wait == 0;
+                    // A hover/selected node may not publish its material until the
+                    // stock sidecar makes it visible. Keep that bounded queue entry.
+                    if (!HasOriginalLayer())
+                    {
+                        if (!_renderer.gameObject.activeInHierarchy || --_wait > 0)
+                            return false;
+                        _pending = false;
+                        return true;
+                    }
+                    _pending = false;
                     if (_renderer.HasPropertyBlock()) return true;
 
                     _entry = _owner.Acquire(_source, _key);
@@ -357,13 +376,30 @@ namespace InFalsusChartExt
                     _properties.SetTexture(MainTexture, _entry.Texture);
                     _renderer.SetPropertyBlock(_properties);
                     _properties.Clear();
+                    if (!HasOwnTexture()) Dispose();
                 }
                 catch (Exception error)
                 {
+                    _pending = false;
                     Dispose();
                     Warn(error);
                 }
                 return true;
+            }
+
+            private bool HasOriginalLayer()
+            {
+                var rendered = _renderer.sharedMaterial;
+                return _original != null && _source != null && _node._H == _original && rendered != null &&
+                    rendered.shader == _original.shader && rendered.GetTexture(MainTexture) == _source;
+            }
+
+            private bool HasOwnTexture()
+            {
+                if (!_renderer.HasPropertyBlock()) return false;
+                _renderer.GetPropertyBlock(_properties);
+                try { return _properties.GetTexture(MainTexture) == _entry.Texture; }
+                finally { _properties.Clear(); }
             }
 
             internal void Dispose()
@@ -378,13 +414,8 @@ namespace InFalsusChartExt
                 if (_entry == null) return true;
                 try
                 {
-                    if (_renderer != null && _renderer.HasPropertyBlock())
-                    {
-                        _renderer.GetPropertyBlock(_properties);
-                        if (_properties.GetTexture(MainTexture) == _entry.Texture)
-                            _renderer.SetPropertyBlock(null);
-                        _properties.Clear();
-                    }
+                    if (_renderer != null && HasOwnTexture())
+                        _renderer.SetPropertyBlock(null);
                     _owner.Release(_key);
                     _entry = null;
                     return true;
