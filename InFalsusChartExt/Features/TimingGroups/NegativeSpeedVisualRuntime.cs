@@ -51,6 +51,7 @@ namespace InFalsusChartExt
             internal Transform Root;
             internal Transform ShadowRoot;
             internal Il2Cppifapp.Game.Scenes.Game.HoldNoteV2 Hold;
+            internal OwnedHoldIntervalFlight HoldFlight;
             internal Il2Cppifapp.Game.Scenes.Game.SkySafeArea BandArea;
             internal Il2Cppifapp.Game.Scenes.Game.SkySafeArea ShadowArea;
             internal Vector3 BaseScale = Vector3.one;
@@ -1138,31 +1139,30 @@ namespace InFalsusChartExt
         {
             Transform tr = entry.Root;
             if (tr == null || entry.Hold == null) return;
+            Vector3 landing;
+            Quaternion rotation;
             if (lane >= 1 && lane <= 4)
             {
-                tr.localPosition = new Vector3(
-                    frame.LaneX(lane, width), 0f, (float)zBase);
-                tr.localRotation = frame.HoldRotation;
-                tr.localScale = entry.BaseScale;
+                landing = new Vector3(frame.LaneX(lane, width), 0f, 0f);
+                rotation = frame.HoldRotation;
             }
             else if (lane == 0)
             {
-                tr.localPosition = new Vector3(
-                    frame.SideLeftPosition.x,
-                    frame.SideLeftPosition.y,
-                    frame.SideLeftPosition.z + (float)zBase);
-                tr.localRotation = frame.SideLeftRotation;
-                tr.localScale = entry.BaseScale;
+                landing = frame.SideLeftPosition;
+                rotation = frame.SideLeftRotation;
             }
             else
             {
-                tr.localPosition = new Vector3(
-                    frame.SideRightPosition.x,
-                    frame.SideRightPosition.y,
-                    frame.SideRightPosition.z + (float)zBase);
-                tr.localRotation = frame.SideRightRotation;
-                tr.localScale = entry.BaseScale;
+                landing = frame.SideRightPosition;
+                rotation = frame.SideRightRotation;
             }
+            Vector3 position = landing;
+            position.z = lane >= 1 && lane <= 4 ? (float)zBase : landing.z + (float)zBase;
+            if (entry.HoldFlight != null)
+                position = entry.HoldFlight.PlaceRoot(position, landing.z, (float)zBase);
+            tr.localPosition = position;
+            tr.localRotation = rotation;
+            tr.localScale = entry.BaseScale;
             entry.Hold._cZ(
                 length,
                 (float)frame.DepthFactor,
@@ -1171,6 +1171,7 @@ namespace InFalsusChartExt
                 width,
                 false,
                 now);
+            entry.HoldFlight?.ApplyBody(rotation);
         }
 
         private static unsafe void UpdateSky(
@@ -1307,6 +1308,10 @@ namespace InFalsusChartExt
                     Il2Cppifapp.Game.Scenes.Game.HoldNoteV2>();
                 if (entry.Hold == null) { DestroyEntry(entry); return null; }
                 ApplyHoldGuide(entry.Go, entry.Root, entry.Hold);
+                if (slot.Type == 2 && parent != null &&
+                    entry.BaseScale.Equals(Vector3.one) &&
+                    GroupPointFlight.TryGetAxis(slot.Group, out Vector3 axis))
+                    entry.HoldFlight = OwnedHoldIntervalFlight.TryCreate(entry.Hold, entry.Root, axis);
                 SetActive(entry, false);
                 return entry;
             }
@@ -1577,6 +1582,7 @@ namespace InFalsusChartExt
             entry.Root = null;
             entry.ShadowRoot = null;
             entry.Hold = null;
+            entry.HoldFlight = null;
             entry.BandArea = null;
             entry.ShadowArea = null;
         }
