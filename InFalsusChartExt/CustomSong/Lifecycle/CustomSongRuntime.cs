@@ -354,6 +354,7 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
             CustomSongLaunchRoutes.Tick();
             SongLibraryInstaller.Tick();
             CustomLibraryReloadCoordinator.Tick();
+            DifficultyPageAppearance.TickLocalization();
             if (_installed is not null && _installed.Plan.Packs.Count>0)
             {
                 CustomScoreRuntime.Tick();

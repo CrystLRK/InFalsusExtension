@@ -331,8 +331,8 @@
   },
   {
     "source": "InFalsusChartExt/CustomSong/Lifecycle/CustomSongRuntime.cs",
-    "sha256": "90CD8A8F13253EC36572EBDCB98919DB2ABBD4EDDBBB5C7519817A46E0224FBF",
-    "lines": 417,
+    "sha256": "1E9387AE7C7C319C2FE77AD24A026317584BF529B463A1DE974138A4638EEE44",
+    "lines": 418,
     "document": "files/InFalsusChartExt/CustomSong/Lifecycle/CustomSongRuntime.md"
   },
   {
@@ -955,14 +955,14 @@
   },
   {
     "source": "InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs",
-    "sha256": "DEA76E6379ADCFC883D0613F700788E70F445D01BCF44EE9FC798E42CD32D42D",
-    "lines": 331,
+    "sha256": "D6C913BCB6592C0376EC18502953F97D63BC0E97A05F9499B5BACF98615D1BB9",
+    "lines": 346,
     "document": "files/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.md"
   },
   {
     "source": "InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.cs",
-    "sha256": "C0018106AC35C78F98634E28170E5D8801F2F5A16A6E40BD13C92F7849A74995",
-    "lines": 362,
+    "sha256": "195D1CD3ABCA925BAA404B9A3C5FAB9688046B8891AD94898AFAB8D9B2A4741F",
+    "lines": 431,
     "document": "files/InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.md"
   },
   {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Il2CppInterop.Runtime;
 using InFalsusChartExt.CustomSong.Discovery;
+using InFalsusChartExt.CustomSong.Install;
 using InFalsusChartExt.CustomSong.Lifecycle;
 using UnityEngine;
 using UnityEngine.Events;
@@ -31,11 +32,41 @@ namespace InFalsusChartExt
         private static readonly DifficultyFrameMaterials Frames = new();
         private static UnityAction<Scene> _unloaded;
         private static int _sweepAt = 64;
+        private static double _nextLanguageRead;
+        private static int _pageLanguage = -1;
         private static bool _warned;
+
+        internal static void TickLocalization()
+        {
+            if (!SongSelectDifficultyAppearance.HasBinding && Decorations.Count == 0) return;
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (now < _nextLanguageRead) return;
+            _nextLanguageRead = now + 0.25;
+            int language;
+            try { language = CustomSongSchema.LanguageIndex((int)Strings.GetCurrentLocalization()); }
+            catch (Exception error) { Warn(error); return; }
+
+            SongSelectDifficultyAppearance.RefreshLanguage(language);
+            if (_pageLanguage == language) return;
+            _pageLanguage = language;
+            var library = CustomSongRuntime.Installed;
+            foreach (var pair in Decorations)
+            {
+                var owned = pair.Value;
+                try
+                {
+                    if (owned.Rating == null) ClearDecoration(pair.Key);
+                    else if (owned.IsCurrent(library)) owned.RefreshLabel(language);
+                    else owned.DisposeLabel();
+                }
+                catch (Exception error) { Warn(error); }
+            }
+        }
 
         internal static void RefreshPack(PackSongCardMember card, DataAccess access)
         {
-            if (CustomSongRuntime.Installed == null && Painted.Count == 0 && Decorations.Count == 0) return;
+            var library = CustomSongRuntime.Installed;
+            if (library == null && Painted.Count == 0 && Decorations.Count == 0) return;
             try
             {
                 if (card == null || !IsSupported()) return;
@@ -49,7 +80,7 @@ namespace InFalsusChartExt
                 }
                 var selection = card._if;
                 if (card._zf || selection == null ||
-                    !TryGetStyle(selection._A.Value, selection._e, out var song, out var chart))
+                    !TryGetStyle(library, selection._A.Value, selection._e, out var song, out var chart))
                 {
                     ClearDecoration(id);
                     return;
@@ -79,7 +110,8 @@ namespace InFalsusChartExt
                     else
                         original = materials[chart.Slot];
                 }
-                Decorate(id, node, badge, original, chart, results: false);
+                var source = new CaptionSource(library, card, selection._A.Value, chart);
+                Decorate(id, node, badge, original, source, results: false);
             }
             catch (Exception error) { Warn(error); }
         }
@@ -93,7 +125,8 @@ namespace InFalsusChartExt
 
         internal static void RefreshResults(ResultsJacketContainer container)
         {
-            if (CustomSongRuntime.Installed == null && Painted.Count == 0 && Decorations.Count == 0) return;
+            var library = CustomSongRuntime.Installed;
+            if (library == null && Painted.Count == 0 && Decorations.Count == 0) return;
             try
             {
                 if (container == null || !IsSupported()) return;
@@ -102,7 +135,7 @@ namespace InFalsusChartExt
 
                 // The only native _wm caller supplies both fields from this result.
                 var result = ResultsScene._gq;
-                if (!TryGetStyle(result.SongId.Value, result.Difficulty, out _, out var chart))
+                if (!TryGetStyle(library, result.SongId.Value, result.Difficulty, out _, out var chart))
                 {
                     ClearDecoration(id);
                     return;
@@ -127,7 +160,8 @@ namespace InFalsusChartExt
                 if (frame != null && frame.transform.parent != container.transform) frame = null;
                 var material = chart.Appearance.TitleColor.HasValue
                     ? container.resultsSceneAssets?._SM(result.Difficulty) : null;
-                Decorate(id, node, frame, material, chart, results: true);
+                var source = new CaptionSource(library, container, result.SongId.Value, chart);
+                Decorate(id, node, frame, material, source, results: true);
             }
             catch (Exception error) { Warn(error); }
         }
@@ -144,6 +178,8 @@ namespace InFalsusChartExt
             Decorations.Clear();
             Frames.ClearSources();
             _sweepAt = 64;
+            _pageLanguage = -1;
+            _nextLanguageRead = 0;
         }
 
         private static bool IsSupported()
@@ -153,12 +189,11 @@ namespace InFalsusChartExt
                 string.Equals(build.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase);
         }
 
-        private static bool TryGetStyle(ushort id, ChartDifficultyFlag difficulty, out CustomSongPlan song,
-            out CustomChartPlan chart)
+        private static bool TryGetStyle(InstalledCustomLibrary library, ushort id,
+            ChartDifficultyFlag difficulty, out CustomSongPlan song, out CustomChartPlan chart)
         {
             song = null;
             chart = null;
-            var library = CustomSongRuntime.Installed;
             if (library == null || !library.TryGetSongByRuntimeId(id, out song)) return false;
             for (int i = 0; i < song.Charts.Count; i++)
             {
@@ -174,18 +209,19 @@ namespace InFalsusChartExt
         }
 
         private static void Decorate(int id, Constrained2D rating, Constrained2D frame, Material original,
-            CustomChartPlan chart, bool results)
+            CaptionSource source, bool results)
         {
             if (rating == null) { ClearDecoration(id); return; }
             int language = CustomSongSchema.LanguageIndex((int)Strings.GetCurrentLocalization());
-            string value = chart.Appearance.ReadName(language, abbreviated: !results);
-            var rgb = chart.Appearance.TitleColor;
+            string value = source.Chart.Appearance.ReadName(language, abbreviated: !results);
+            var rgb = source.Chart.Appearance.TitleColor;
             if (value == null && (frame == null || original == null || !rgb.HasValue))
             {
                 ClearDecoration(id);
                 return;
             }
-            if (Decorations.TryGetValue(id, out var owned) && owned.Rating != rating)
+            if (Decorations.TryGetValue(id, out var owned) &&
+                (owned.Rating != rating || owned.Source.Owner != source.Owner))
             {
                 ClearDecoration(id);
                 owned = null;
@@ -201,24 +237,17 @@ namespace InFalsusChartExt
                 Scene scene = rating.gameObject.scene;
                 if (!scene.IsValid()) return;
                 EnsureUnload();
-                Decorations[id] = owned = new Decoration(rating, scene.handle);
+                Decorations[id] = owned = new Decoration(rating, scene.handle, results);
             }
-            if (owned.Label?.Matches(rating, value) != true)
-            {
-                owned.DisposeLabel();
-                try
-                {
-                    if (value != null) owned.Label = DifficultyPageLabel.Create(rating, value, results);
-                }
-                catch (Exception error) { Warn(error); }
-            }
+            owned.Source = source;
+            owned.SetLabel(value);
 
             if (!rgb.HasValue || owned.Frame?.Matches(frame, original, rgb.Value) != true)
             {
                 owned.DisposeFrame();
                 try
                 {
-                    if (rgb.HasValue) owned.Frame = Frames.Bind(frame, original, chart.Slot, results, rgb.Value);
+                    if (rgb.HasValue) owned.Frame = Frames.Bind(frame, original, source.Chart.Slot, results, rgb.Value);
                 }
                 catch (Exception error) { Warn(error); }
             }
@@ -305,13 +334,51 @@ namespace InFalsusChartExt
         {
             internal readonly Constrained2D Rating;
             internal readonly int Scene;
+            private readonly bool _results;
+            internal CaptionSource Source;
             internal DifficultyPageLabel Label;
             internal DifficultyFrameMaterials.Binding Frame;
 
-            internal Decoration(Constrained2D rating, int scene)
+            internal Decoration(Constrained2D rating, int scene, bool results)
             {
                 Rating = rating;
                 Scene = scene;
+                _results = results;
+            }
+
+            internal bool IsCurrent(InstalledCustomLibrary library)
+            {
+                if (!ReferenceEquals(Source.Library, library) || Source.Owner == null) return false;
+                if (Source.Owner is PackSongCardMember card)
+                {
+                    var selection = card._if;
+                    return !card._zf && card.ratingText == Rating && selection != null &&
+                        selection._A.Value == Source.SongId && selection._e == Source.Chart.Difficulty;
+                }
+                if (Source.Owner is ResultsJacketContainer container)
+                {
+                    var result = ResultsScene._gq;
+                    var nodes = container.textsC2d;
+                    var text = Rating._i;
+                    return result.SongId.Value == Source.SongId && result.Difficulty == Source.Chart.Difficulty &&
+                        nodes != null && nodes.Length == 2 && nodes[0] == Rating &&
+                        text != null && text.textParameters.Key != Strings.Key.QuestionMark;
+                }
+                return false;
+            }
+
+            internal void RefreshLabel(int language) =>
+                SetLabel(Source.Chart.Appearance.ReadName(language, abbreviated: !_results));
+
+            internal void SetLabel(string value)
+            {
+                if (Label?.Matches(Rating, value) == true) return;
+                DisposeLabel();
+                try
+                {
+                    if (value != null) Label = DifficultyPageLabel.Create(Rating, value, _results);
+                }
+                catch (Exception error) { Warn(error); }
             }
 
             internal void DisposeLabel()
@@ -358,5 +425,7 @@ namespace InFalsusChartExt
         }
 
         private readonly record struct RatingColor(Constrained2D Node, int Scene, Color Original, Color Applied);
+        private readonly record struct CaptionSource(InstalledCustomLibrary Library, Component Owner, ushort SongId,
+            CustomChartPlan Chart);
     }
 }

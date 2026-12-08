@@ -1,8 +1,8 @@
 # CustomSongRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Lifecycle/CustomSongRuntime.cs`
-> SHA256：`90CD8A8F13253EC36572EBDCB98919DB2ABBD4EDDBBB5C7519817A46E0224FBF`
-> 代码行数：417
+> SHA256：`1E9387AE7C7C319C2FE77AD24A026317584BF529B463A1DE974138A4638EEE44`
+> 代码行数：418
 
 ## 类型与职责
 
@@ -29,3 +29,7 @@ Dispose取消启动任务、清除验证/安装/选择索引，按原顺序重�
 完整重载生命周期：CustomSongRuntime.Tick在Installer后推进单请求，Dispose先停协调器再释放Generation/菜单。Mod.OnGUI显示目标事务结果/重启提示。设置入口由AutoplaySettingsOverlay自有按钮提供，不改正常设置/游玩逻辑。T01/T11/T13/T16待实际测试，先不部署。
 
 MarkInstalled成功转交初始代后立即Dispose/null启动Job（已领取代不被销毁），防启动Task.Result长期强引用第一代冻结图/镜像而绕过两代预算；_scanCompleted仍保持，正常初始化不重复。
+
+## 1.0.0 已打开页面的难度名称语言刷新
+
+Tick 在既有库事务后调度难度外观的活动语言读取；由外观消费者检查是否存在页面绑定并限频，从当前游戏语言更新已有标签。与正式游玩、解锁、原设置面板及共享材质无耦合。统一验收包含打开的目标页面随生效语言刷新，以及同一曲库代次、替换代次和场景清理。

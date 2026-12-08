@@ -33,7 +33,19 @@ namespace InFalsusChartExt.CustomSong.Install
         private static UnityAction<Scene> _unloaded;
         private static bool _warned;
 
-        internal static void Refresh(SongSelectScene scene, ushort songId)
+        internal static bool HasBinding => _active != null;
+
+        internal static void RefreshLanguage(int language)
+        {
+            var active = _active;
+            if (active == null || active.Language == language ||
+                !active.OwnsLibrary(CustomSongRuntime.Installed)) return;
+            Refresh(active.Scene, active.SongId, language);
+        }
+
+        internal static void Refresh(SongSelectScene scene, ushort songId) => Refresh(scene, songId, null);
+
+        private static void Refresh(SongSelectScene scene, ushort songId, int? observedLanguage)
         {
             var library = CustomSongRuntime.Installed;
             if (_active == null && library == null) return;
@@ -43,7 +55,8 @@ namespace InFalsusChartExt.CustomSong.Install
                 library?.TryGetSongByRuntimeId(songId, out song);
                 if (_active == null && (song == null || !HasAppearance(song))) return;
                 if (scene == null || scene._sr.Value != songId) return;
-                int language = CustomSongSchema.LanguageIndex((int)Strings.GetCurrentLocalization());
+                int language = observedLanguage ??
+                    CustomSongSchema.LanguageIndex((int)Strings.GetCurrentLocalization());
                 if (_active != null && !_active.Matches(scene, library, songId, language))
                 {
                     if (!_active.Restore()) return;
@@ -116,29 +129,31 @@ namespace InFalsusChartExt.CustomSong.Install
 
         private sealed class SceneBinding
         {
-            private readonly SongSelectScene _scene;
             private readonly InstalledCustomLibrary _library;
-            private readonly ushort _song;
-            private readonly int _language;
             private readonly SlotBinding[] _slots = new SlotBinding[CustomSongSchema.DifficultyCount];
+            internal SongSelectScene Scene { get; }
+            internal ushort SongId { get; }
+            internal int Language { get; }
             internal int SceneHandle { get; }
 
             internal SceneBinding(SongSelectScene scene, int handle, InstalledCustomLibrary library, ushort song,
                 int language)
             {
-                _scene = scene;
+                Scene = scene;
                 SceneHandle = handle;
                 _library = library;
-                _song = song;
-                _language = language;
+                SongId = song;
+                Language = language;
             }
 
+            internal bool OwnsLibrary(InstalledCustomLibrary library) => ReferenceEquals(_library, library);
+
             internal bool Matches(SongSelectScene scene, InstalledCustomLibrary library, ushort song, int language) =>
-                _scene == scene && ReferenceEquals(_library, library) && _song == song && _language == language;
+                Scene == scene && OwnsLibrary(library) && SongId == song && Language == language;
 
             internal void Refresh(CustomSongPlan song)
             {
-                var buttons = _scene.difficultyButtons;
+                var buttons = Scene.difficultyButtons;
                 if (buttons == null || buttons.Length != _slots.Length)
                 {
                     Restore();
@@ -171,7 +186,7 @@ namespace InFalsusChartExt.CustomSong.Install
 
             private void Bind(int slot, UIButton control, UIButtonSimpleStatesSideCar sideCar, DifficultyAppearance style)
             {
-                string shortName = style.ReadName(_language, abbreviated: true);
+                string shortName = style.ReadName(Language, abbreviated: true);
                 var rgb = style.TitleColor;
                 if (shortName == null && !rgb.HasValue) return;
 
