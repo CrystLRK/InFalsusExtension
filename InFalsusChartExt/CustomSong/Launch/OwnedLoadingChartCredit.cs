@@ -44,6 +44,8 @@ namespace InFalsusChartExt
         private readonly Constrained2D _backing;
         private readonly Constrained2D _label;
         private readonly Constrained2D _value;
+        private readonly Material _backingMaterial;
+        private readonly Texture2D _backingTexture;
         private readonly float _backingWidth;
         private readonly float _labelPadding;
         private readonly float _valuePadding;
@@ -55,7 +57,8 @@ namespace InFalsusChartExt
 
         private OwnedLoadingChartCredit(CustomChartLaunchRequest request, TransitionLayer layer,
             Constrained2D donor, Constrained2D container, Constrained2D backing,
-            Constrained2D label, Constrained2D value, string caption, string author)
+            Constrained2D label, Constrained2D value, Material backingMaterial, Texture2D backingTexture,
+            string caption, string author)
         {
             _requestId = request.Id;
             _songId = request.Chart.Song.RuntimeSongId;
@@ -67,6 +70,8 @@ namespace InFalsusChartExt
             _backing = backing;
             _label = label;
             _value = value;
+            _backingMaterial = backingMaterial;
+            _backingTexture = backingTexture;
             _caption = caption;
             _author = author;
             _backingWidth = backing._a.x;
@@ -153,6 +158,8 @@ namespace InFalsusChartExt
             // occurs until the clone has its own geometry and every transient renderer reference is detached.
             var staging = new GameObject("IFCE Loading Credit Staging");
             GameObject clone = null;
+            Material mirroredMaterial = null;
+            Texture2D mirroredTexture = null;
             try
             {
                 staging.SetActive(false);
@@ -163,32 +170,90 @@ namespace InFalsusChartExt
                 var backing = clone.transform.GetChild(backingIndex).GetComponent<Constrained2D>();
                 var label = clone.transform.GetChild(labelIndex).GetComponent<Constrained2D>();
                 var value = clone.transform.GetChild(valueIndex).GetComponent<Constrained2D>();
-                MirrorLayout(container, flipSprite: false, hideContainer: true);
-                MirrorLayout(backing, flipSprite: true, hideContainer: false);
-                MirrorLayout(label, flipSprite: false, hideContainer: false);
-                MirrorLayout(value, flipSprite: false, hideContainer: false);
-                var donorBacking = source.GetChild(backingIndex).GetComponent<Constrained2D>();
-                if (donorBacking._H == null)
+                var nameLayout = value.constrained2DTransform;
+                var plateLayout = backing.constrained2DTransform;
+                if (nameLayout.anchor.x != 0.5f || plateLayout.anchor.x != 1f ||
+                    plateLayout.anchor.y != nameLayout.anchor.y || plateLayout.renderableScale.x <= 0f)
                     return null;
-                backing._irA(donorBacking._H, false);
+                MirrorLayout(container, hideContainer: true);
+                MirrorLayout(label);
+                MirrorLayout(value);
+
+                // The authored backing uses its right edge as its pivot. Anchor the
+                // mirrored center to the same horizontal pivot as the author name.
+                var nameAnchor = value.constrained2DTransform;
+                float halfWidth = plateLayout.sizeInPixels.x * plateLayout.renderableScale.x * 0.5f;
+                plateLayout.anchor = nameAnchor.anchor;
+                plateLayout.offset = nameAnchor.offset +
+                    new Vector2(halfWidth + nameLayout.offset.x - plateLayout.offset.x,
+                        plateLayout.offset.y - nameLayout.offset.y);
+                backing.constrained2DTransform = plateLayout;
+                var donorBacking = source.GetChild(backingIndex).GetComponent<Constrained2D>();
+                var original = donorBacking._H;
+                var texture = original?.GetTexture("_MainTex")?.TryCast<Texture2D>();
+                if (original == null || texture == null || texture.width > 2048 || texture.height > 2048)
+                    return null;
+                mirroredTexture = MirrorTexture(texture);
+                mirroredMaterial = new Material(original);
+                mirroredMaterial.SetTexture("_MainTex", mirroredTexture);
+                plateLayout.renderableTargetMaterial = mirroredMaterial;
+                backing.constrained2DTransform = plateLayout;
                 DetachTextRenderState(label);
                 DetachTextRenderState(value);
                 clone.transform.SetParent(parent, false);
 
                 var credit = new OwnedLoadingChartCredit(request, layer, donor,
-                    container, backing, label, value, caption, author);
+                    container, backing, label, value, mirroredMaterial, mirroredTexture, caption, author);
                 clone = null;
+                mirroredMaterial = null;
+                mirroredTexture = null;
                 return credit;
             }
             finally
             {
                 if (clone != null)
                     Object.Destroy(clone);
+                if (mirroredMaterial != null)
+                    Object.Destroy(mirroredMaterial);
+                if (mirroredTexture != null)
+                    Object.Destroy(mirroredTexture);
                 Object.Destroy(staging);
             }
         }
 
-        private static void MirrorLayout(Constrained2D node, bool flipSprite, bool hideContainer)
+        private static Texture2D MirrorTexture(Texture2D source)
+        {
+            var oldTarget = RenderTexture.active;
+            bool oldSrgb = GL.sRGBWrite;
+            var target = RenderTexture.GetTemporary(source.width, source.height, 0,
+                RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Texture2D mirrored = null;
+            try
+            {
+                GL.sRGBWrite = QualitySettings.activeColorSpace == ColorSpace.Linear;
+                Graphics.Blit(source, target, new Vector2(-1f, 1f), Vector2.right);
+                RenderTexture.active = target;
+                mirrored = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false, false)
+                {
+                    wrapMode = source.wrapMode,
+                    filterMode = source.filterMode,
+                };
+                mirrored.ReadPixels(new Rect(0f, 0f, source.width, source.height), 0, 0, false);
+                mirrored.Apply(false, true);
+                var result = mirrored;
+                mirrored = null;
+                return result;
+            }
+            finally
+            {
+                GL.sRGBWrite = oldSrgb;
+                RenderTexture.active = oldTarget;
+                RenderTexture.ReleaseTemporary(target);
+                if (mirrored != null) Object.Destroy(mirrored);
+            }
+        }
+
+        private static void MirrorLayout(Constrained2D node, bool hideContainer = false)
         {
             // Read back and write the clone's own serialized value. Its component references
             // were remapped by Instantiate and never copied from the live source's native state.
@@ -205,8 +270,6 @@ namespace InFalsusChartExt
                 Constrained2DAlignment.BottomRight => Constrained2DAlignment.BottomLeft,
                 _ => layout.parentAlignment,
             };
-            if (flipSprite)
-                layout.renderableScale = new Vector2(-layout.renderableScale.x, layout.renderableScale.y);
             if (hideContainer)
             {
                 var color = layout.color;
@@ -348,6 +411,11 @@ namespace InFalsusChartExt
             catch (Exception error)
             {
                 Report(error);
+            }
+            finally
+            {
+                if (previous?._backingMaterial != null) Object.Destroy(previous._backingMaterial);
+                if (previous?._backingTexture != null) Object.Destroy(previous._backingTexture);
             }
         }
 

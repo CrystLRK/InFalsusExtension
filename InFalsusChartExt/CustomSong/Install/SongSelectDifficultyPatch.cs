@@ -5,9 +5,11 @@ using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
+using Il2Cppifapp.Game.Scenes.SongSelect;
 #elif BEPINEX
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
+using ifapp.Game.Scenes.SongSelect;
 #endif
 
 namespace InFalsusChartExt.CustomSong.Install
@@ -49,9 +51,11 @@ namespace InFalsusChartExt.CustomSong.Install
 
         [HarmonyPrefix]
         private static void Prefix(
+            SongSelectScene __instance,
             SongId __0,
             ChartDifficultyFlag __1)
         {
+            SongSelectDifficultyAppearance.BeforeSelection(__instance);
             SongSelectionState.Set(__0.Value, __1);
             if (!CustomSongRuntime.IsInstalled)
                 return;
@@ -63,8 +67,23 @@ namespace InFalsusChartExt.CustomSong.Install
         [HarmonyPostfix]
         private static void Postfix(SongSelectScene __instance, SongId __0, bool __result)
         {
-            if (__result)
-                SongSelectDifficultyAppearance.Refresh(__instance, __0.Value);
+            if (__instance != null)
+                SongSelectDifficultyAppearance.Refresh(__instance, __result ? __0.Value : __instance._sr.Value);
         }
+    }
+
+    [HarmonyPatch(typeof(SmallSongCard), "_tS")]
+    internal static class SmallSongCardDifficultyPatch
+    {
+        [HarmonyPrepare]
+        private static bool Prepare() => BuildProfile.Supports(NativeCapability.CustomSong);
+
+        [HarmonyPrefix]
+        private static void Prefix(SmallSongCard __instance) =>
+            SongSelectDifficultyAppearance.BeforeSmallCard(__instance);
+
+        [HarmonyPostfix]
+        private static void Postfix(SmallSongCard __instance) =>
+            SongSelectDifficultyAppearance.AfterSmallCard(__instance);
     }
 }

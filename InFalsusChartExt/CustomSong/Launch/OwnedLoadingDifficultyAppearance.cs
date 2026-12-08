@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using InFalsusChartExt.CustomSong.Discovery;
 using InFalsusChartExt.CustomSong.Install;
 using UnityEngine;
@@ -27,7 +28,7 @@ namespace InFalsusChartExt
         private static bool _started;
         private readonly record struct LabelState(Constrained2D Node, Family Family, Family Fallback, Color Color, Color? Tint);
 
-        internal static void Apply(TransitionLayer layer, DifficultyAppearance style)
+        internal static void Apply(TransitionLayer layer, DifficultyAppearance style, int slot)
         {
             if (layer == null || style == null) return;
             _layer = layer;
@@ -64,13 +65,10 @@ namespace InFalsusChartExt
                     }
                 }
                 if (style.TitleColor is not DifficultyTitleRgb rgb) return;
-                Tint(elements.Bg, rgb);
-                Tint(elements.Screen, rgb);
-                Tint(elements.LevelBg, rgb);
-                Tint(elements.Seperator, rgb);
-                Tint(elements.Box, rgb);
-                Tint(elements.JacketBg, rgb);
-                Tint(elements.JacketFrame, rgb);
+                Tint(elements.LevelBg, elements.DifficultyToLevelBg, slot, rgb);
+                Tint(elements.Seperator, elements.DifficultyToSeperator, slot, rgb);
+                Tint(elements.Box, elements.DifficultyToBox, slot, rgb);
+                Tint(elements.JacketFrame, elements.DifficultyToJacketFrame, slot, rgb);
             }
             catch (Exception error)
             {
@@ -79,9 +77,11 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void Tint(Constrained2D node, DifficultyTitleRgb rgb)
+        private static void Tint(Constrained2D node, Il2CppReferenceArray<Material> originals,
+            int slot, DifficultyTitleRgb rgb)
         {
-            var binding = Materials.BindAccent(node, rgb);
+            if (originals == null || (uint)slot >= originals.Length) return;
+            var binding = Materials.BindLayer(node, originals[slot], slot, rgb, neutral: true);
             if (binding != null) Frames.Add(binding);
         }
 

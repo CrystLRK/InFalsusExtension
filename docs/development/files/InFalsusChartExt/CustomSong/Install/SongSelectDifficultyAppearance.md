@@ -1,8 +1,8 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`B0464101FAF174F2DFDCDE30C01832150ECE12A90DA7BB0B6EFB5F2A9AB8C706`
-> 代码行数：458
+> SHA256：`C8EA52F3298035692237692B4CFD1C37E731B8445912A2FF56B3024B688A3261`
+> 代码行数：565
 
 ## 1.0.0 四槽作者外观和三页显示
 
@@ -19,3 +19,7 @@
 ## 2026-12-08 实机反馈修订
 
 原选曲成功刷新后检查当前普通、悬停与选中标签是否被原流程写回，使用相应档短名和字库。选中方块、卡片括角和外框、开始按钮和难度条的 C2D 实例按当前档着色。同一曲绑定内复用，切档原写入和切曲后归还材质。
+
+## 4fc930a 实机反馈修订
+
+大卡整块底板不参与换色。按当前曲目和档位绑定实际原外框、箍角、选中态方块、开始按钮难度图层及难度条三角。选曲小卡按回池后该卡的当前选择记录给左上梯形配色，离场和重绑回收。

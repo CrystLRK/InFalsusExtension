@@ -1,8 +1,8 @@
 # OwnedLoadingChartCredit.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.cs`
-> SHA256：`A87395C1C867449E273F39D2C9C620D288724323F85C5DB39A50EF0775D762CE`
-> 代码行数：363
+> SHA256：`1D2A5EACBD1D672B02E180B19A101E4A6E4BFA856BB28C9CAEC18D4EFFBA599B`
+> 代码行数：431
 
 ## 1.0.0 自制加载谱师
 
@@ -11,3 +11,7 @@
 ## 2026-12-08 实机反馈修订
 
 右侧复制左边画师背板、标签、姓名，按原素材与约束布局镜像。文本各自测量和缩放，显示透明度直接跟随原画师动画；缺字时给对应文字独立备用字体。请求取消、完局和退场沿既有释放。
+
+## 4fc930a 实机反馈修订
+
+右侧署名底板与姓名共用实际定位基准，背景材质和水平反向纹理为本次加载的独立对象。正向布局和三层淡入淡出沿用，结束后先关闭自有容器再回收素材。

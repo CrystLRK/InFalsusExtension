@@ -82,7 +82,8 @@ namespace InFalsusChartExt
                         if (target==null || !Matches(request,GameScene._dN)) throw new InvalidOperationException("Custom loaded scene target changed");
                         CustomSongRuntime.Select(request.Chart);
                         request.Install(installedGeneration);
-                        target._qk(key,request.Model);
+                        using (SongTitleFontFallback.PrepareGameplayTitle(target, GameScene._dN._LYA.Id))
+                            target._qk(key,request.Model);
                         SkynoteRuntime.RequireReady();
                         ReplayPlayerCapture.OnCustomChartInstalled(target, request);
                     }
@@ -134,7 +135,7 @@ namespace InFalsusChartExt
                     layer._hA(ref hand,ref song,difficulty,ref best,ref encounter,ref previous,flags);
                 }
             }
-            OwnedLoadingDifficultyAppearance.Apply(layer, request.Chart.Appearance);
+            OwnedLoadingDifficultyAppearance.Apply(layer, request.Chart.Appearance, request.Chart.Slot);
             OwnedLoadingChartCredit.Begin(layer, request);
             try
             {
@@ -165,7 +166,9 @@ namespace InFalsusChartExt
                     {
                         if (target==null || !Matches(request,GameScene._dN)) throw new InvalidOperationException("Custom restart loaded target changed");
                         CustomSongRuntime.Select(request.Chart);
-                        request.Install(installedGeneration); target._qk(key,request.Model);
+                        request.Install(installedGeneration);
+                        using (SongTitleFontFallback.PrepareGameplayTitle(target, snapshot._LYA.Id))
+                            target._qk(key,request.Model);
                         SkynoteRuntime.RequireReady();
                         ReplayPlayerCapture.OnCustomChartInstalled(target, request);
                     }

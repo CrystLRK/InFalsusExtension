@@ -17,9 +17,16 @@ namespace InFalsusChartExt
         private const string MainTexture = "_MainTex";
         private const int TextureBudget = 8 * 1024 * 1024;
         private readonly Dictionary<int, SourceImage> _sources = new();
-        private readonly Dictionary<(int Source, DifficultyTitleRgb Rgb), Entry> _textures = new();
+        private readonly Dictionary<TextureKey, Entry> _textures = new();
+        private static readonly List<Binding> Pending = new();
+        private static readonly List<Binding> Retiring = new();
+        private static MaterialPropertyBlock _properties;
+        private static bool _warned;
         private int _pixels;
         private int _bytes;
+        private ulong _textureUse;
+
+        internal readonly record struct TextureKey(int Source, int Slot, bool Neutral, DifficultyTitleRgb Rgb);
 
         private static readonly string[] PackFrames =
         {
@@ -36,74 +43,103 @@ namespace InFalsusChartExt
         {
             if (node == null || original == null || slot < 0 || slot >= PackFrames.Length ||
                 node._d != (results ? Constrained2DType.Sprite : Constrained2DType.Sprite9Slice) ||
-                node._H != original || original.shader == null || original.shader.name != Shader ||
+                original.shader == null || original.shader.name != Shader ||
                 original.name != (results ? ResultsFrames : PackFrames)[slot]) return null;
             var source = original.GetTexture(MainTexture)?.TryCast<Texture2D>();
             if (source == null || source.width != (results ? 1024 : 256) ||
                 source.height != (results ? 1024 : 64) || source.mipmapCount != 1)
                 return null;
 
-            return BindTexture(node, original, source, rgb);
+            return Queue(node, original, source, slot, rgb, neutral: false);
         }
 
-        internal Binding BindAccent(Constrained2D node, DifficultyTitleRgb rgb)
+        internal Binding BindSmallCard(Constrained2D node, Material original, int slot, DifficultyTitleRgb rgb)
         {
-            if (node == null || node._d is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice))
+            if (node == null || node._d != Constrained2DType.Sprite || (uint)slot >= PackFrames.Length ||
+                original == null || original.name != PackFrames[slot])
                 return null;
-            var original = node._H;
-            if (original == null || original.shader == null || original.shader.name != Shader)
+            return BindLayer(node, original, slot, rgb);
+        }
+
+        internal Binding BindLayer(Constrained2D node, Material original, int paletteSlot, DifficultyTitleRgb rgb,
+            bool neutral = false)
+        {
+            if (node == null || (uint)paletteSlot >= PackFrames.Length ||
+                node._d is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice) ||
+                original == null || original.shader == null || original.shader.name != Shader)
                 return null;
             var source = original.GetTexture(MainTexture)?.TryCast<Texture2D>();
-            if (source == null || source.width < 1 || source.height < 1 ||
+            if (original.name == "WhiteMat" || source == null || source.width < 1 || source.height < 1 ||
+                source.mipmapCount != 1 ||
                 (long)source.width * source.height * 4 > TextureBudget)
                 return null;
-            return BindTexture(node, original, source, rgb);
+            return Queue(node, original, source, paletteSlot, rgb, neutral);
         }
 
-        private Binding BindTexture(Constrained2D node, Material original, Texture2D source, DifficultyTitleRgb rgb)
+        private Binding Queue(Constrained2D node, Material original, Texture2D source, int slot,
+            DifficultyTitleRgb rgb, bool neutral)
         {
-            var key = (source.GetInstanceID(), rgb);
+            if (Retiring.Count >= 128) return null;
+            if (Pending.Count >= 256)
+            {
+                Pending.RemoveAll(binding => !binding.IsCurrent);
+                if (Pending.Count >= 256) return null;
+            }
+            var renderer = node.GetComponent<MeshRenderer>();
+            if (renderer == null) return null;
+            var binding = new Binding(this, node, renderer, original, source,
+                new TextureKey(source.GetInstanceID(), slot, neutral, rgb));
+            Pending.Add(binding);
+            return binding;
+        }
+
+        internal static void Flush()
+        {
+            for (int i = Retiring.Count - 1; i >= 0; i--)
+                if (Retiring[i].Detach()) Retiring.RemoveAt(i);
+            for (int i = Pending.Count - 1; i >= 0; i--)
+                if (Pending[i].Publish()) Pending.RemoveAt(i);
+        }
+
+        private static void Warn(Exception error)
+        {
+            if (_warned) return;
+            _warned = true;
+            ChartExtMod.Log.Warning("[CustomSong] difficulty layer: " + error.Message);
+        }
+
+        private Entry Acquire(Texture2D source, TextureKey key)
+        {
             if (!_textures.TryGetValue(key, out var entry))
             {
                 int bytes = checked(source.width * source.height * 4);
-                if (_bytes + bytes > TextureBudget) return null;
-                if (_sources.TryGetValue(key.Item1, out var input) && input.Texture != source)
+                while (_bytes + bytes > TextureBudget)
                 {
-                    _sources.Remove(key.Item1);
+                    if (!RetireOldestUnused()) return null;
+                }
+                if (_sources.TryGetValue(key.Source, out var input) && input.Texture != source)
+                {
+                    _sources.Remove(key.Source);
                     _pixels -= input.Bytes.Length;
                     input = null;
                 }
                 if (input == null)
                 {
-                    if (_pixels + bytes > TextureBudget) return null;
+                    while (_pixels + bytes > TextureBudget) RetireOldestSource();
                     input = new SourceImage(source, ReadOriginal(source));
-                    _sources.Add(key.Item1, input);
+                    _sources.Add(key.Source, input);
                     _pixels += bytes;
                 }
-                entry = new Entry(CreateTexture(source, input.Bytes, rgb), bytes);
+                input.LastUse = ++_textureUse;
+                var texture = CreateTexture(source, input.Bytes, key);
+                if (texture == null) return null;
+                entry = new Entry(texture, bytes);
                 _textures.Add(key, entry);
                 _bytes += bytes;
             }
             entry.Users++;
-            Material material = null;
-            try
-            {
-                material = new Material(original) { name = "IFCE Difficulty Frame" };
-                material.SetTexture(MainTexture, entry.Texture);
-                var binding = new Binding(this, node, original, source, material, key);
-                node._irA(material, false);
-                return binding;
-            }
-            catch
-            {
-                if (material != null)
-                {
-                    if (node != null && node._H == material) node._irA(original, false);
-                    Object.Destroy(material);
-                }
-                Release(key);
-                throw;
-            }
+            entry.LastUse = ++_textureUse;
+            return entry;
         }
 
         private static byte[] ReadOriginal(Texture2D source)
@@ -135,8 +171,41 @@ namespace InFalsusChartExt
             }
         }
 
-        private static unsafe Texture2D CreateTexture(Texture2D source, byte[] pixels, DifficultyTitleRgb rgb)
+        private static unsafe Texture2D CreateTexture(Texture2D source, byte[] pixels, TextureKey key)
         {
+            // MIN and EVO use blue/cyan, ULT uses violet and FBD uses red.
+            bool neutralLayer = key.Neutral;
+            for (int i = 0; neutralLayer && i < pixels.Length; i += 4)
+            {
+                if (pixels[i + 3] == 0) continue;
+                int chroma = Math.Max(pixels[i], Math.Max(pixels[i + 1], pixels[i + 2])) -
+                    Math.Min(pixels[i], Math.Min(pixels[i + 1], pixels[i + 2]));
+                if (chroma > 5) neutralLayer = false;
+            }
+            var painted = (byte[])pixels.Clone();
+            bool changed = false;
+            for (int i = 0; i < painted.Length; i += 4)
+            {
+                if (pixels[i + 3] == 0) continue;
+                byte red = pixels[i], green = pixels[i + 1], blue = pixels[i + 2];
+                byte value = Math.Max(red, Math.Max(green, blue));
+                byte low = Math.Min(red, Math.Min(green, blue));
+                int chroma = value - low;
+                if (chroma <= 5)
+                {
+                    if (!neutralLayer) continue;
+                    low = 0;
+                }
+                else if (!MatchesPalette(key.Slot, red, green, blue))
+                    continue;
+
+                painted[i] = Shade(key.Rgb.Red, value, low);
+                painted[i + 1] = Shade(key.Rgb.Green, value, low);
+                painted[i + 2] = Shade(key.Rgb.Blue, value, low);
+                changed |= painted[i] != red || painted[i + 1] != green || painted[i + 2] != blue;
+            }
+            if (!changed) return null;
+
             var texture = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false, false)
             {
                 filterMode = source.filterMode,
@@ -146,15 +215,6 @@ namespace InFalsusChartExt
             };
             try
             {
-                var painted = new byte[pixels.Length];
-                for (int i = 0; i < painted.Length; i += 4)
-                {
-                    byte value = Math.Max(pixels[i], Math.Max(pixels[i + 1], pixels[i + 2]));
-                    painted[i] = Shade(rgb.Red, value);
-                    painted[i + 1] = Shade(rgb.Green, value);
-                    painted[i + 2] = Shade(rgb.Blue, value);
-                    painted[i + 3] = pixels[i + 3];
-                }
                 fixed (byte* start = painted) texture.LoadRawTextureData((IntPtr)start, painted.Length);
                 texture.Apply(false, true);
                 return texture;
@@ -166,12 +226,50 @@ namespace InFalsusChartExt
             }
         }
 
-        private static byte Shade(byte channel, byte value) => (byte)((channel * value + 127) / 255);
+        private static bool MatchesPalette(int slot, byte r, byte g, byte b) => slot switch
+        {
+            0 or 1 => g > r && b > r,
+            2 => r > g && b > g,
+            3 => r > g && r > b,
+            _ => false,
+        };
 
-        private void Release((int Source, DifficultyTitleRgb Rgb) key)
+        private static byte Shade(byte channel, byte value, byte low) =>
+            (byte)(low + (channel * (value - low) + 127) / 255);
+
+        private void Release(TextureKey key)
         {
             var entry = _textures[key];
             if (--entry.Users != 0) return;
+            if (!_sources.ContainsKey(key.Source)) RemoveTexture(key, entry);
+        }
+
+        private bool RetireOldestUnused()
+        {
+            KeyValuePair<TextureKey, Entry>? oldest = null;
+            foreach (var pair in _textures)
+            {
+                if (pair.Value.Users != 0) continue;
+                if (!oldest.HasValue || pair.Value.LastUse < oldest.Value.Value.LastUse)
+                    oldest = pair;
+            }
+            if (!oldest.HasValue) return false;
+            RemoveTexture(oldest.Value.Key, oldest.Value.Value);
+            return true;
+        }
+
+        private void RetireOldestSource()
+        {
+            KeyValuePair<int, SourceImage>? oldest = null;
+            foreach (var pair in _sources)
+                if (!oldest.HasValue || pair.Value.LastUse < oldest.Value.Value.LastUse) oldest = pair;
+            var source = oldest.Value;
+            _sources.Remove(source.Key);
+            _pixels -= source.Value.Bytes.Length;
+        }
+
+        private void RemoveTexture(TextureKey key, Entry entry)
+        {
             _textures.Remove(key);
             _bytes -= entry.Bytes;
             Object.Destroy(entry.Texture);
@@ -181,12 +279,15 @@ namespace InFalsusChartExt
         {
             _sources.Clear();
             _pixels = 0;
+            foreach (var pair in _textures)
+                if (pair.Value.Users == 0) RemoveTexture(pair.Key, pair.Value);
         }
 
         private sealed class Entry
         {
             internal readonly Texture2D Texture;
             internal readonly int Bytes;
+            internal ulong LastUse;
             internal int Users;
 
             internal Entry(Texture2D texture, int bytes)
@@ -200,6 +301,7 @@ namespace InFalsusChartExt
         {
             internal readonly Texture2D Texture;
             internal readonly byte[] Bytes;
+            internal ulong LastUse;
 
             internal SourceImage(Texture2D texture, byte[] bytes)
             {
@@ -212,42 +314,85 @@ namespace InFalsusChartExt
         {
             private readonly DifficultyFrameMaterials _owner;
             private readonly Constrained2D _node;
-            private readonly Material _original, _material;
-            private readonly Texture _source;
-            private readonly (int Source, DifficultyTitleRgb Rgb) _key;
+            private readonly MeshRenderer _renderer;
+            private readonly Material _original;
+            private readonly Texture2D _source;
+            private readonly TextureKey _key;
+            private Entry _entry;
+            private int _wait = 8;
+            private bool _disposed;
 
-            internal Binding(DifficultyFrameMaterials owner, Constrained2D node, Material original, Texture source,
-                Material material, (int Source, DifficultyTitleRgb Rgb) key)
+            internal Binding(DifficultyFrameMaterials owner, Constrained2D node, MeshRenderer renderer,
+                Material original, Texture2D source, TextureKey key)
             {
                 _owner = owner;
                 _node = node;
+                _renderer = renderer;
                 _original = original;
                 _source = source;
-                _material = material;
                 _key = key;
             }
 
-            internal bool Matches(Constrained2D node, Material original, DifficultyTitleRgb rgb)
-            {
-                if (_node == null || _node != node || _original != original || _key.Rgb != rgb) return false;
-                if (node._H == original) node._irA(_material, false);
-                return node._H == _material;
-            }
+            internal bool Matches(Constrained2D node, Material original, DifficultyTitleRgb rgb) =>
+                !_disposed && _node != null && _node == node && _original == original && _key.Rgb == rgb;
 
-            internal bool IsCurrent => _node != null && _node._H == _material;
+            internal bool IsCurrent => !_disposed && _node != null;
+
+            internal bool Publish()
+            {
+                if (_disposed || _node == null || _renderer == null || _original == null || _source == null)
+                    return true;
+                try
+                {
+                    var rendered = _renderer.sharedMaterial;
+                    if (_node._H != _original || rendered == null || rendered.shader != _original.shader ||
+                        rendered.GetTexture(MainTexture) != _source)
+                        return --_wait == 0;
+                    if (_renderer.HasPropertyBlock()) return true;
+
+                    _entry = _owner.Acquire(_source, _key);
+                    if (_entry == null) return true;
+                    _properties ??= new MaterialPropertyBlock();
+                    _properties.Clear();
+                    _properties.SetTexture(MainTexture, _entry.Texture);
+                    _renderer.SetPropertyBlock(_properties);
+                    _properties.Clear();
+                }
+                catch (Exception error)
+                {
+                    Dispose();
+                    Warn(error);
+                }
+                return true;
+            }
 
             internal void Dispose()
             {
+                if (_disposed) return;
+                _disposed = true;
+                if (_entry != null && !Detach()) Retiring.Add(this);
+            }
+
+            internal bool Detach()
+            {
+                if (_entry == null) return true;
                 try
                 {
-                    if (_material != null) _material.SetTexture(MainTexture, _source);
-                    if (_node != null && _original != null && _node._H == _material)
-                        _node._irA(_original, false);
-                }
-                finally
-                {
-                    if (_material != null) Object.Destroy(_material);
+                    if (_renderer != null && _renderer.HasPropertyBlock())
+                    {
+                        _renderer.GetPropertyBlock(_properties);
+                        if (_properties.GetTexture(MainTexture) == _entry.Texture)
+                            _renderer.SetPropertyBlock(null);
+                        _properties.Clear();
+                    }
                     _owner.Release(_key);
+                    _entry = null;
+                    return true;
+                }
+                catch (Exception error)
+                {
+                    Warn(error);
+                    return false;
                 }
             }
         }

@@ -123,6 +123,17 @@ namespace InFalsusChartExt
             catch (Exception error) { Warn(error); }
         }
 
+        internal static void BeforeFrameBinding(Component owner)
+        {
+            if (Decorations.Count == 0 || owner == null) return;
+            try
+            {
+                if (Decorations.TryGetValue(owner.GetInstanceID(), out var decoration))
+                    decoration.DisposeFrame();
+            }
+            catch (Exception error) { Warn(error); }
+        }
+
         internal static void RefreshResults(ResultsJacketContainer container)
         {
             var library = CustomSongRuntime.Installed;

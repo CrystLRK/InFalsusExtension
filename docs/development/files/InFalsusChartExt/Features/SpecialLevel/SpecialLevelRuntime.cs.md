@@ -1,8 +1,8 @@
 # SpecialLevelRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`85408A8FF8CB13B21CD2A39BD3EB6C371440803556B77E595972808363CD42A9`
-> 代码行数：1183
+> SHA256：`C5DD8BE40192028A714CDE0A87CF005BA18810AD8042653344715FFC5340CA22`
+> 代码行数：1199
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -15,3 +15,7 @@
 ## 所有权、边界和验证
 
 仅本轮明确自制目标使用新路径；普通对象维持原入口。数据、输入输出、状态及生命周期见上述职责。源码绑定检查、双加载器构建、原生完整复制体重定位与字体恢复专项记录在output/candidates/20261201_disk_font_availability。用户中文流程见internal-docs/测试_大曲包字体恢复与自制可用性_2026-12-01.md。无需重导，原if/base_bpm/正式谱面和成绩不改。回退dev6eaed1be及backups/disk_font_availability_20261201/before，不以离线通过替代实机验收。
+
+## 4fc930a 实机反馈修订
+
+现有成绩夹克和曲包卡的原重绑入口，在执行游戏流程前只解开扩展拥有的难度材质覆盖。原难度显示数值与等级横幅保持原入口。

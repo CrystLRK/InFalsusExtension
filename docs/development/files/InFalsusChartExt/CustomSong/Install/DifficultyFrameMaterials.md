@@ -1,8 +1,8 @@
 # DifficultyFrameMaterials.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs`
-> SHA256：`CB76D2245FCE3E2B8302405DAF45E31CE8B74CB29554C40467BB0198FCA833C4`
-> 代码行数：255
+> SHA256：`06DA8FEFD4A3207E081A307ED0A2085A30A9CC1DF391BB93544BC15F99485BD4`
+> 代码行数：400
 
 ## 1.0.0 四槽作者外观和三页显示
 
@@ -11,3 +11,7 @@
 ## 2026-12-08 实机反馈修订
 
 选曲和加载页可对已确认用途的 Sprite/Sprite9Slice 材质应用现有受限纹理换色。保留纹理明暗、原 Alpha 和原材质到实例的关系；按源贴图和配置 RGB 复用私有纹理，释放后恢复原材质，原曲包及成绩框保留原有准入。
+
+## 4fc930a 实机反馈修订
+
+仅对调用者明确给出的原生难度材质排队。原版模板与实际 Renderer 使用的 Shader、原贴图同时匹配后，才写该 Renderer 自有的 _MainTex 属性块。按原素材色区重制 RGB，保留其余像素与 Alpha；白底板直接跳过。解绑先清私有块，再释放带引用计数的纹理。源像素和纹理各有独立预算，闲置资源按最近使用时间淘汰。

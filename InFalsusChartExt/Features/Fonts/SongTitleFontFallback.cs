@@ -257,24 +257,17 @@ namespace InFalsusChartExt
             TitleFamilies.Begin(song, layer.songTitle, layer.defaultSongFontFamily, layer.tokonagiFontFamily,
                 family => layer.defaultSongFontFamily = family, family => layer.tokonagiFontFamily = family);
 
-        [HarmonyPatch(typeof(SongInfoContainer), "_qCA")]
-        private static class GameplayTitle
+        internal static TitleFamilies PrepareGameplayTitle(GameScene scene, SongId song)
         {
-            [HarmonyPrepare]
-            private static bool Prepare() => Enabled();
-
-            [HarmonyPrefix]
-            private static void Prefix(SongInfoContainer __instance, ref SongInfo __0, out TitleFamilies __state)
+            try
             {
-                __state = null;
-                if (__instance == null || !CustomSongRuntime.TryGetSongByRuntimeId(__0.Id.Value, out _)) return;
-                __state = TitleFamilies.Begin(__0.Id, __instance.songTitle, __instance.defaultSongFontFamily,
-                    __instance.tokonagiFontFamily, family => __instance.defaultSongFontFamily = family,
-                    family => __instance.tokonagiFontFamily = family);
+                var hud = scene?.songInfoContainer;
+                if (hud == null || !Enabled()) return null;
+                return TitleFamilies.Begin(song, hud.songTitle, hud.defaultSongFontFamily,
+                    hud.tokonagiFontFamily, family => hud.defaultSongFontFamily = family,
+                    family => hud.tokonagiFontFamily = family);
             }
-
-            [HarmonyFinalizer]
-            private static void Restore(TitleFamilies __state) => __state?.Dispose();
+            catch (Exception error) { Report(error); return null; }
         }
 
         [HarmonyPatch(typeof(ResultsScene), "Start")]

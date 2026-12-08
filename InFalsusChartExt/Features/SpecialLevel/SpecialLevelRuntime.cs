@@ -995,6 +995,10 @@ namespace InFalsusChartExt
         [HarmonyPatch(typeof(ResultsJacketContainer), "_Wm")]
         private static class ResultsPatch
         {
+            [HarmonyPrefix]
+            private static void Prefix(ResultsJacketContainer __instance) =>
+                DifficultyPageAppearance.BeforeFrameBinding(__instance);
+
             [HarmonyPostfix]
             private static void Postfix(ResultsJacketContainer __instance)
             {
@@ -1051,6 +1055,10 @@ namespace InFalsusChartExt
         [HarmonyPatch(typeof(PackSongCardMember), "_pc")]
         private static class PackSongCardPatch
         {
+            [HarmonyPrefix]
+            private static void Prefix(PackSongCardMember __instance) =>
+                DifficultyPageAppearance.BeforeFrameBinding(__instance);
+
             [HarmonyPostfix]
             private static void Postfix(
                 PackSongCardMember __instance,
@@ -1071,6 +1079,10 @@ namespace InFalsusChartExt
         [HarmonyPatch(typeof(PackSongCardMember), "_ef")]
         private static class PackSongCardAltPatch
         {
+            [HarmonyPrefix]
+            private static void Prefix(PackSongCardMember __instance) =>
+                DifficultyPageAppearance.BeforeFrameBinding(__instance);
+
             [HarmonyPostfix]
             private static void Postfix(
                 PackSongCardMember __instance,
@@ -1092,6 +1104,10 @@ namespace InFalsusChartExt
         [HarmonyPatch(typeof(PackSongCardMember), "_qc")]
         private static class PackSongCardDifficultyPatch
         {
+            [HarmonyPrefix]
+            private static void Prefix(PackSongCardMember __instance) =>
+                DifficultyPageAppearance.BeforeFrameBinding(__instance);
+
             [HarmonyPostfix]
             private static void Postfix(PackSongCardMember __instance, DataAccess __0)
             {

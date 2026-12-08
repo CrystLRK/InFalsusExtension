@@ -1,8 +1,8 @@
 # CustomSongRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Lifecycle/CustomSongRuntime.cs`
-> SHA256：`1E9387AE7C7C319C2FE77AD24A026317584BF529B463A1DE974138A4638EEE44`
-> 代码行数：418
+> SHA256：`D44553D2408A9AEF001DE534FF5C56E1DB6D49C1CCAA54AB51E30563A1378DF8`
+> 代码行数：419
 
 ## 类型与职责
 
@@ -33,3 +33,7 @@ MarkInstalled成功转交初始代后立即Dispose/null启动Job（已领取代�
 ## 1.0.0 已打开页面的难度名称语言刷新
 
 Tick 在既有库事务后调度难度外观的活动语言读取；由外观消费者检查是否存在页面绑定并限频，从当前游戏语言更新已有标签。与正式游玩、解锁、原设置面板及共享材质无耦合。统一验收包含打开的目标页面随生效语言刷新，以及同一曲库代次、替换代次和场景清理。
+
+## 4fc930a 实机反馈修订
+
+在现有主线程 Tick 提交已等到原版实际材质的局部覆盖，以及重试还未解绑的扩展纹理。无待办时不搜索场景。
