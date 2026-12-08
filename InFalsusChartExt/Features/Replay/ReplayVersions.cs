@@ -9,6 +9,11 @@ namespace InFalsusChartExt
 {
     internal static class ReplayVersions
     {
+        // Use the identity of the compiled rule assembly on both sides. Changing
+        // the build or switching loader variants may intentionally reject a file.
+        internal static string LocalRulesSha256 { get; } = Convert.ToHexString(
+            SHA256.HashData(typeof(ReplayVersions).Module.ModuleVersionId.ToByteArray()));
+
         // Resolve the selected difficulty from the caller's frozen generation.
         // Startup fallback without a frozen audio identity cannot certify a match.
         internal static bool TryForCustom(CustomLibraryGeneration generation, CustomChartPlan chart,

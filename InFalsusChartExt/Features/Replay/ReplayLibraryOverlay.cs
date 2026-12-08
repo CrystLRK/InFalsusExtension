@@ -22,16 +22,20 @@ namespace InFalsusChartExt
     {
         private readonly byte[] _parameters;
 
-        internal ReplayWatchTarget(ReplayFileIdentity identity, ReadOnlySpan<byte> gameplayParameters, object selection)
+        internal ReplayWatchTarget(ReplayFileIdentity identity, ReadOnlySpan<byte> gameplayParameters, object selection,
+            Func<ReplayPlayback<ReplayConsumedInput>, string> getUnsupportedReason = null)
         {
             Identity = identity;
             _parameters = gameplayParameters.ToArray();
             Selection = selection ?? throw new ArgumentNullException(nameof(selection));
+            GetUnsupportedReason = getUnsupportedReason;
         }
 
         internal ReplayFileIdentity Identity { get; }
         internal ReadOnlySpan<byte> GameplayParameters => _parameters;
         internal object Selection { get; }
+        // Value-only inspection runs alongside playback decoding on the file worker.
+        internal Func<ReplayPlayback<ReplayConsumedInput>, string> GetUnsupportedReason { get; }
     }
 
     internal static class ReplayLibraryOverlay
@@ -178,7 +182,23 @@ namespace InFalsusChartExt
             {
                 var status = ReplayPlayback<ReplayConsumedInput>.Open(path, target.Identity, target.GameplayParameters,
                     ReplayConsumedInputCodec.Instance, out var playback);
-                return new WorkResult(null, ReplayLibrary.Explain(status), playback);
+                if (status != ReplayReadStatus.Success)
+                    return new WorkResult(null, ReplayLibrary.Explain(status));
+                try
+                {
+                    string reason = target.GetUnsupportedReason?.Invoke(playback);
+                    if (reason != null)
+                    {
+                        playback.Dispose();
+                        return new WorkResult(null, reason);
+                    }
+                    return new WorkResult(null, string.Empty, playback);
+                }
+                catch
+                {
+                    playback.Dispose();
+                    throw;
+                }
             });
         }
 

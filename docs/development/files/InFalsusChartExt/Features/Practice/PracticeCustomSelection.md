@@ -1,8 +1,8 @@
 # PracticeCustomSelection.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeCustomSelection.cs`
-> SHA256：`E714F96C3B8E02181951C59D933C6DC1202FB0C0629B45D6E8CF6423D4A895B2`
-> 代码行数：176
+> SHA256：`BC62621256EA43EABE903CE6F18C48362A76D89AE409CFB4BA38D6B7BE6A85A1`
+> 代码行数：184
 
 ## 职责与入口
 
@@ -15,3 +15,5 @@ ChartSource 保存该难度的正式 BGM 路径。在可恢复库中保留既有
 只读可见条件为实际选曲输入栈与自制曲身份；正式点击仍复查选择和蓝图租约。
 
 捕获令牌提供原选择宿主给访问工厂；仍以实际难度和输入所有权对入场作重验。
+
+回放版本从同一仍在栈顶的冻结自制曲／难度读取，准备实际私有尝试时再次确认来源。

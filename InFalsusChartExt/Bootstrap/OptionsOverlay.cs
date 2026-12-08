@@ -112,6 +112,7 @@ namespace InFalsusChartExt
                     "普通自由游玩时，在原分下方显示剩余判定全为 Shiny 可达的终局分。");
                 StandardScoreHud.Enabled = _projectedScoreEntry.Value;
                 ReplayRecordingPreference.Bind(_category);
+                ReplayLibraryOverlay.BindLauncher(ReplayPrivateChartWatch.Instance);
             }
             catch (Exception e)
             {

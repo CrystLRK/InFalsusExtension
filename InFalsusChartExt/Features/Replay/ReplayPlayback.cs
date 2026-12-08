@@ -63,6 +63,9 @@ namespace InFalsusChartExt
             return ReplayReadStatus.Success;
         }
 
+        internal ReadOnlySpan<ReplayInputEntry<T>> UnreadEntries =>
+            _timeline == null ? default : _timeline.Entries[_next..];
+
         internal bool TryPeek(out int position, out ReplayInputEntry<T> entry)
         {
             var timeline = _timeline;

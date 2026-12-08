@@ -61,6 +61,14 @@ namespace InFalsusChartExt
 
         internal SongSelectScene SourceScene => _source;
 
+        internal bool TryGetReplayVersion(string gameAssemblySha256, string metadataSha256,
+            string rulesSha256, out ReplayFileIdentity identity)
+        {
+            identity = default;
+            return IsCurrent() && ReplayVersions.TryForCustom(_generation, _chart,
+                gameAssemblySha256, metadataSha256, rulesSha256, out identity);
+        }
+
         internal bool TryPrepare(out ChartSource chartSource)
         {
             chartSource = null;
