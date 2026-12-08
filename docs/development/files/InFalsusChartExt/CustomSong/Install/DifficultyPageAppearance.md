@@ -1,8 +1,12 @@
 # DifficultyPageAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.cs`
-> SHA256：`4202732CE95415A7FD71E15973B1D1F01F856E77D5729B035A127B7FBF33A00A`
-> 代码行数：212
+> SHA256：`C0018106AC35C78F98634E28170E5D8801F2F5A16A6E40BD13C92F7849A74995`
+> 代码行数：362
+
+## 1.0.0 四槽作者外观和三页显示
+
+从现有曲包 _qc/_ef 和成绩 _Wm 入口绑定当前 published 槽及原可用态，分别显示短名和长名；原框仅挂自己的材质与 RGB 值。场景退场、池回用及插件退出按同一实例清理。原等级、原动画透明度及全局解锁内容走原版。
 
 ## 1.0.0 曲包与成绩难度外观
 

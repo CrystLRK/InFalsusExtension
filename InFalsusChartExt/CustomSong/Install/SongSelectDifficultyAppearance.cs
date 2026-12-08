@@ -43,7 +43,8 @@ namespace InFalsusChartExt.CustomSong.Install
                 library?.TryGetSongByRuntimeId(songId, out song);
                 if (_active == null && (song == null || !HasAppearance(song))) return;
                 if (scene == null || scene._sr.Value != songId) return;
-                if (_active != null && !_active.Matches(scene, library, songId))
+                int language = CustomSongSchema.LanguageIndex((int)Strings.GetCurrentLocalization());
+                if (_active != null && !_active.Matches(scene, library, songId, language))
                 {
                     if (!_active.Restore()) return;
                     _active = null;
@@ -61,7 +62,7 @@ namespace InFalsusChartExt.CustomSong.Install
                         SceneManager.add_sceneUnloaded(handler);
                         _unloaded = handler;
                     }
-                    _active = new SceneBinding(scene, owner.handle, library, songId);
+                    _active = new SceneBinding(scene, owner.handle, library, songId, language);
                 }
                 _active.Refresh(song);
             }
@@ -100,7 +101,7 @@ namespace InFalsusChartExt.CustomSong.Install
             for (int i = 0; i < song.Charts.Count; i++)
             {
                 var style = song.Charts[i].Appearance;
-                if (style != null && (style.TitleColor.HasValue || SingleLine(style.ShortName) != null))
+                if (style != null && (style.TitleColor.HasValue || style.HasShortName))
                     return true;
             }
             return false;
@@ -118,19 +119,22 @@ namespace InFalsusChartExt.CustomSong.Install
             private readonly SongSelectScene _scene;
             private readonly InstalledCustomLibrary _library;
             private readonly ushort _song;
+            private readonly int _language;
             private readonly SlotBinding[] _slots = new SlotBinding[CustomSongSchema.DifficultyCount];
             internal int SceneHandle { get; }
 
-            internal SceneBinding(SongSelectScene scene, int handle, InstalledCustomLibrary library, ushort song)
+            internal SceneBinding(SongSelectScene scene, int handle, InstalledCustomLibrary library, ushort song,
+                int language)
             {
                 _scene = scene;
                 SceneHandle = handle;
                 _library = library;
                 _song = song;
+                _language = language;
             }
 
-            internal bool Matches(SongSelectScene scene, InstalledCustomLibrary library, ushort song) =>
-                _scene == scene && ReferenceEquals(_library, library) && _song == song;
+            internal bool Matches(SongSelectScene scene, InstalledCustomLibrary library, ushort song, int language) =>
+                _scene == scene && ReferenceEquals(_library, library) && _song == song && _language == language;
 
             internal void Refresh(CustomSongPlan song)
             {
@@ -167,7 +171,7 @@ namespace InFalsusChartExt.CustomSong.Install
 
             private void Bind(int slot, UIButton control, UIButtonSimpleStatesSideCar sideCar, DifficultyAppearance style)
             {
-                string shortName = SingleLine(style.ShortName);
+                string shortName = style.ReadName(_language, abbreviated: true);
                 var rgb = style.TitleColor;
                 if (shortName == null && !rgb.HasValue) return;
 
@@ -204,14 +208,6 @@ namespace InFalsusChartExt.CustomSong.Install
                 _slots[slot] = null;
                 return true;
             }
-        }
-
-        private static string SingleLine(string value)
-        {
-            if (string.IsNullOrWhiteSpace(value)) return null;
-            foreach (char character in value)
-                if (char.IsControl(character) || character is '\u2028' or '\u2029') return null;
-            return value;
         }
 
         private static Label FindLabel(Il2CppReferenceArray<GameObject> objects, Transform parent, Strings.Key key)

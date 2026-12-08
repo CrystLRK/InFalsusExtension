@@ -300,6 +300,7 @@ namespace InFalsusChartExt.CustomSong.Config
                     throw new InvalidDataException(
                         "song contains no available difficulty");
 
+                built.DifficultyStyles = DifficultyStyleReader.Read(root, built.Id, ChartExtMod.Log.Warning);
                 document = built;
                 return true;
             }

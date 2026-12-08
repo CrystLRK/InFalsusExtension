@@ -1,8 +1,12 @@
 # IfConfigReader.00.IfSongDocument.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Config/IfConfigReader.00.IfSongDocument.cs`
-> SHA256：`24AE72438FDC234BCBF43048A5CF2C38A0859DCD8C573ACE9112841D3F052740`
-> 代码行数：30
+> SHA256：`EDDAD931C25709DE65C8F0F4F4B6676F20ADDC7A8A8A6C5E5ED6572808012765`
+> 代码行数：31
+
+## 1.0.0 四槽作者外观和三页显示
+
+歌曲发现中携带可选四槽外观，按实际可用槽并入自有待发布计划。
 
 ## 职责与拆分性质
 

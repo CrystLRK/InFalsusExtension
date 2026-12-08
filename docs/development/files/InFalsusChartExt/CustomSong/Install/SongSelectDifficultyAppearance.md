@@ -1,8 +1,12 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`D0CD8CCFDA3071F30E47549C83B6796B2E6AA290C5ECC6BB8A36CAC1329F692D`
-> 代码行数：335
+> SHA256：`DEA76E6379ADCFC883D0613F700788E70F445D01BCF44EE9FC798E42CD32D42D`
+> 代码行数：331
+
+## 1.0.0 四槽作者外观和三页显示
+
+选曲刷新从当前发布曲目及实际语言取已解析短名，活动语言变化触发重新绑定，继续用两原 C2D 的 RGB-only 和本地化回退。
 
 ## 1.0.0 普通选曲难度外观
 

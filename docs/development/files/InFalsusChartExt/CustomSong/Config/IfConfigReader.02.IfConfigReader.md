@@ -1,8 +1,12 @@
 # IfConfigReader.02.IfConfigReader.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Config/IfConfigReader.02.IfConfigReader.cs`
-> SHA256：`2299BD2E75E3E50742AABB9BF0B02A1D58D109EE0E06ABDF4E27159FE2D55C3D`
-> 代码行数：1187
+> SHA256：`C7C5E6C5BD0C4D690482495CDFC4069A603689CBFA5549BAEC96187907C2383A`
+> 代码行数：1188
+
+## 1.0.0 四槽作者外观和三页显示
+
+在原歌曲校验完成后共用 difficulty_style 可选读取器，外观字段错误只记录表现回落。
 
 ## 职责与拆分性质
 
