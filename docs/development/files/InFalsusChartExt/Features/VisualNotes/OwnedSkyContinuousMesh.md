@@ -1,8 +1,8 @@
 # OwnedSkyContinuousMesh.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`
-> SHA256：`24595C5EDA6E938D0CC9B5FA8E6C7BDC2CE360796C61170B48F2609A025BB2C6`
-> 代码行数：392
+> SHA256：`C9826AA798BDB83937E6112CAEAFBD85178B7F00BD373711D10A05DF1577AA19`
+> 代码行数：413
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -71,3 +71,7 @@ Track 的自有 SkyBlock 在同一作者时刻求值时间组透明度。本体�
 - `InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs`，SHA256 `5380A2B7799221834B50925A1A03B3FCCDE54CFBE6159687C73E6BE163E08A2D`，406 行。
 - `assets/Mods/InFalsusChartExt/SkyAreaSigned.shader`，SHA256 `4B53FA4D0B0483E605C39FDE5A1C93C2CEF3D1DD70E5438ED30A3FFB3A344E55`，379 行。
 - `assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle`，SHA256 `B74688D838BE9CB3FFF6A91D6C301C82AF8BAC271E5320FA6D6F2624723C246A`，0 行。
+
+## 2026-12-08 分组透明度
+
+自有本体按实际绘制程序选择已有 signed 末端 Alpha 或同代原样式副本，原速度积分、UV 和颜色先正常更新，随后在最终输出乘组值。几何与材质仍随当前实例和已有池生命周期。

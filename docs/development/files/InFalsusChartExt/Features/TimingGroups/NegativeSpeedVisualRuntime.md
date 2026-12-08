@@ -1,8 +1,8 @@
 # NegativeSpeedVisualRuntime
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs`
-> SHA256：`0A28B94A06FAF0D89A6875021F946BF2F1568EF1DCC9E86B446D424FA8E52783`
-> 代码行数：1617
+> SHA256：`C084787E039968CA4CBDC774E29C0691DDCFE6784722E182F0C6B3C132037436`
+> 代码行数：1623
 
 ## 所有权与生命周期
 
@@ -17,3 +17,7 @@
 ## 核对
 
 源码调用链、Steam 1.0.7 对应 IDA、实装三套 Hold 模板、抽取的实际 ABC 顶点及独立 Unity 测试见 Extension 1.0.0 第10项续作回执。全曲实机、实际 Hold 着色及两加载器场景验收仍由用户执行。
+
+## 2026-12-08 分组透明度
+
+显式 Alpha 目标组的已有区间 Hold 完成姿态和按住外观更新后，统一提交组值给 OwnedHoldOpacity。入口和速度逻辑保持，独立材质随显示对象回收。

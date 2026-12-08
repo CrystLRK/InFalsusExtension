@@ -1018,7 +1018,8 @@ namespace InFalsusChartExt
                 UpdateOwnedMesh(entry.BandMesh, entry.BandArea, entry, rawNowMs,
                     visualNowMs, meshProgress, bandScale, zPerMs, bandZScale, redFactor, flags, previousRange, nextRange,
                     signedSkyEligible: member.Mode == SkyBlockMode.Normal,
-                    flightAxis: angled ? axis : null, groupAlpha: materialAlpha);
+                    flightAxis: angled ? axis : null, groupAlpha: materialAlpha,
+                    useGroupOpacity: entry.AlphaRoot != null);
                 Vector3 zero = ReadVector3(
                     track.Pointer +
                     NativeLayoutCatalog.Track.RestPosition);
@@ -1058,8 +1059,7 @@ namespace InFalsusChartExt
 
             if (entry.AlphaRoot != null)
             {
-                bool signed = entry.BandMesh.HasSignedOutput;
-                float layerAlpha = signed ? materialAlpha : 1f;
+                float layerAlpha = entry.BandMesh.HasOpacityOutput ? materialAlpha : 1f;
                 if (!ApplyLayerAlpha(entry, bracketsVisible, layerAlpha) && layerAlpha != 1f)
                 {
                     ApplyLayerAlpha(entry, bracketsVisible, 1f);
@@ -1088,7 +1088,7 @@ namespace InFalsusChartExt
             Il2Cppifapp.Game.Scenes.Game.SkySafeArea area, Entry entry, double now, double visualNow,
             double progress, float width, double zPerMs, double materialScale, float red,
             uint flags, Vector2 previous, Vector2 next, bool signedSkyEligible = false,
-            Vector3? flightAxis = null, float groupAlpha = 1f)
+            Vector3? flightAxis = null, float groupAlpha = 1f, bool useGroupOpacity = false)
         {
             SkyBlockMember member = entry.Member;
             ContinuousVisualPath path = _paths[member.VisualIndex];
@@ -1097,7 +1097,7 @@ namespace InFalsusChartExt
             mesh.Update(path, cut, member.StartCenter, member.StartWidth, member.EndCenter,
                 member.EndWidth, member.LeftEase, member.RightEase, width, zPerMs, visualNow,
                 anchor, materialScale, red, (flags & HeadFlag) != 0, (flags & TailFlag) != 0,
-                previous, next, area.colorDetails, signedSkyEligible, flightAxis, groupAlpha);
+                previous, next, area.colorDetails, signedSkyEligible, flightAxis, groupAlpha, useGroupOpacity);
         }
 
         private static Vector2 GetRenderRange(

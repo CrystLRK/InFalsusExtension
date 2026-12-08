@@ -100,7 +100,7 @@ namespace InFalsusChartExt
                 }
 
                 if (currentTrack == IntPtr.Zero || !TimingGroupRuntime.Active ||
-                    ChartExtState.TimingGroupAngles.Count == 0 ||
+                    (ChartExtState.TimingGroupAngles.Count == 0 && !ChartExtState.HasGroupAlphaTargets) ||
                     !BuildProfile.Supports(NativeCapability.TimingGroup) ||
                     !string.Equals(BuildProfile.Current?.GameAssemblyHash, SupportedAssembly,
                         StringComparison.OrdinalIgnoreCase))
@@ -166,7 +166,7 @@ namespace InFalsusChartExt
             // ReadLeases checks the entire queue before replacing any output.
             for (int i = 0; i < pool.Targets.Count; i++)
             {
-                if (!TryGetAxis(pool.Targets[i], out Vector3 axis))
+                if (!TryGetPresentation(pool.Targets[i], out Vector3 axis, out int alphaGroup))
                     continue;
                 var hold = pool.Leases[i];
                 if (hold.transform.parent != parent || !hold.gameObject.activeInHierarchy)
@@ -183,7 +183,9 @@ namespace InFalsusChartExt
                     if (item.Bound == null || !item.Bound.CanPresent())
                         continue;
                     item.Output ??= Output.TryCreate(prefab, parent, side);
-                    if (item.Output == null || !item.Output.CopyFrom(item.Bound, axis, landingZ))
+                    float opacity = alphaGroup > 0
+                        ? ChartExtState.GroupAlphaAt(alphaGroup, TimingGroupRuntime.CurrentMs()) : 1f;
+                    if (item.Output == null || !item.Output.CopyFrom(item.Bound, axis, landingZ, alphaGroup > 0, opacity))
                         continue;
 
                     item.Muted = item.Bound;
@@ -312,14 +314,19 @@ namespace InFalsusChartExt
             return true;
         }
 
-        private static bool TryGetAxis(Target target, out Vector3 axis)
+        private static bool TryGetPresentation(Target target, out Vector3 axis, out int alphaGroup)
         {
-            axis = default;
+            axis = Vector3.forward;
+            alphaGroup = 0;
             if (target.End <= target.Start || SceneControlRuntime.IsNoteHidden(target.Id))
                 return false;
             int group = ChartExtState.TimingGroupOf(target.Id);
-            return group > 0 && !TimingGroupRuntime.HasNegativeSegment(group, target.Start, target.End) &&
-                GroupPointFlight.TryGetAxis(group, out axis);
+            if (group <= 0 || TimingGroupRuntime.HasNegativeSegment(group, target.Start, target.End))
+                return false;
+            bool angled = GroupPointFlight.TryGetAxis(group, out Vector3 flightAxis);
+            if (angled) axis = flightAxis;
+            if (ChartExtState.HasGroupAlphaTarget(group)) alphaGroup = group;
+            return angled || alphaGroup > 0;
         }
 
         private sealed class Source
@@ -436,6 +443,8 @@ namespace InFalsusChartExt
             private readonly Transform _outer, _inner, _nativeRoot, _body, _segments;
             private readonly Transform _guideRoot, _guideBody, _guideSegments;
             private readonly Part[] _parts;
+            private readonly Material[] _bodySources = new Material[Source.BodyPartCount];
+            private readonly Material[] _bodyCopies = new Material[Source.BodyPartCount];
             private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
             private Vector3 _axis;
 
@@ -485,7 +494,7 @@ namespace InFalsusChartExt
                 }
             }
 
-            internal bool CopyFrom(Source source, Vector3 axis, float landingZ)
+            internal bool CopyFrom(Source source, Vector3 axis, float landingZ, bool useOpacity, float opacity)
             {
                 if (!_axis.Equals(axis))
                     SetFlightBasis(axis);
@@ -506,10 +515,11 @@ namespace InFalsusChartExt
                 {
                     Part from = source.Parts[i];
                     Part to = _parts[i];
+                    var material = from.Renderer.sharedMaterial;
                     bool visible = from.Renderer.enabled && from.Renderer.gameObject.activeInHierarchy;
-                    if (visible && (from.Filter.sharedMesh == null || from.Renderer.sharedMaterial == null))
+                    if (visible && (from.Filter.sharedMesh == null || material == null))
                         return false;
-                    to.Renderer.enabled = visible;
+                    to.Renderer.enabled = visible && opacity != 0f;
                     if (!visible)
                         continue;
 
@@ -518,9 +528,32 @@ namespace InFalsusChartExt
                     to.Renderer.sortingLayerID = from.Renderer.sortingLayerID;
                     to.Renderer.sortingOrder = from.Renderer.sortingOrder;
                     to.Filter.sharedMesh = from.Filter.sharedMesh;
-                    to.Renderer.sharedMaterial = from.Renderer.sharedMaterial;
                     _properties.Clear();
                     from.Renderer.GetPropertyBlock(_properties);
+                    Material output = material;
+                    if (useOpacity)
+                    {
+                        if (i < Source.BodyPartCount)
+                        {
+                            if (_bodySources[i] != material || _bodyCopies[i] == null)
+                            {
+                                var copy = OwnedHoldOpacity.TryCopyBody(material);
+                                if (copy == null) return false;
+                                if (_bodyCopies[i] != null) UnityEngine.Object.Destroy(_bodyCopies[i]);
+                                _bodyCopies[i] = copy;
+                                _bodySources[i] = material;
+                            }
+                            output = _bodyCopies[i];
+                            OwnedHoldOpacity.CopyBodyInputs(material, output);
+                            _properties.SetFloat(OwnedHoldOpacity.OpacityProperty, opacity);
+                        }
+                        else
+                        {
+                            if (!OwnedHoldOpacity.Matches(material, false)) return false;
+                            OwnedHoldOpacity.SetGuideOpacity(_properties, material, opacity);
+                        }
+                    }
+                    to.Renderer.sharedMaterial = output;
                     to.Renderer.SetPropertyBlock(_properties);
                 }
                 return true;
@@ -561,6 +594,8 @@ namespace InFalsusChartExt
             {
                 SetActive(false);
                 VisualNoteObjectUtil.Destroy(_root);
+                foreach (Material material in _bodyCopies)
+                    if (material != null) UnityEngine.Object.Destroy(material);
             }
 
             private static Transform Child(Transform parent, string name)

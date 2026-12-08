@@ -1,8 +1,8 @@
 # InFalsusChartExt.csproj
 
 > 源码：`InFalsusExtension/InFalsusChartExt/InFalsusChartExt.csproj`
-> SHA256：`8D5053B381E37B5C37F6FC4F6606FD00844610615EDF8C57D4DBB3724CB587FA`
-> 代码行数：167
+> SHA256：`D2D09C90922932838915FC0FE7E7E441F9AA2E5E0D9A74C1DF76DE55629510A1`
+> 代码行数：171
 
 ## 当前职责与入口
 
@@ -20,3 +20,7 @@ SETCOLOR使用glow-fill-alpha-v2：作者Alpha覆写基础填充；glow关闭移
 
 - `InFalsusChartExt/InFalsusChartExt.csproj`：`8D5053B381E37B5C37F6FC4F6606FD00844610615EDF8C57D4DBB3724CB587FA`，167行。
 <!-- glow-v2-current-end -->
+
+## 2026-12-08 分组透明度
+
+两种加载器嵌入相同的 Hold 与 SkyArea 透明度 Shader 包，原颜色 Shader 包保留。两个资源只由已命中当前 Steam 版本、D3D11 和目标绘制合同的独立输出加载。

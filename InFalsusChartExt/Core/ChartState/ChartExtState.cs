@@ -147,6 +147,8 @@ namespace InFalsusChartExt
         private static GroupAlphaTimeline _groupAlpha;
         private static int _groupAlphaGeneration = -1;
 
+        internal static bool HasGroupAlphaTargets => CurrentGroupAlpha() != null;
+
         // Explicit target identity is separate from the sampled factor, which can be
         // 1 before the first event or during a return to full opacity.
         internal static bool HasGroupAlphaTarget(int groupId) =>

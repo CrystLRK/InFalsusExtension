@@ -363,12 +363,13 @@ namespace InFalsusChartExt
     {
         private IFCEFlickNoteV3 _flick;
         private MeshRenderer _backingRenderer;
+        private readonly OwnedFlickOpacity _groupOpacity;
         private Quaternion _rootRotation;
         private Vector3 _rootScale;
 
         internal VisualFlickNoteInstance(
             VisualNoteDescriptor descriptor,
-            in VisualTrackFrame frame)
+            in VisualTrackFrame frame, bool applyGroupOpacity = true)
         {
             Descriptor = descriptor;
             try
@@ -398,6 +399,8 @@ namespace InFalsusChartExt
                     throw new InvalidOperationException(
                         "native flick component is unavailable");
                 _backingRenderer = _flick.backingMeshRenderer;
+                if (applyGroupOpacity && ChartExtState.HasGroupAlphaTarget(descriptor.TimingGroup))
+                    _groupOpacity = OwnedFlickOpacity.Bind(GameObject);
                 GameObject.SetActive(false);
             }
             catch
@@ -463,12 +466,15 @@ namespace InFalsusChartExt
             root.localRotation = _rootRotation;
             root.localScale = _rootScale;
             float widthFactor = (float)Descriptor.StartWidth;
-            _flick._N(
-                widthFactor,
-                frame.Alpha(
-                    lead,
-                    Descriptor.Lifetime ==
-                    VisualNoteLifetime.NoClip));
+            float opacity = _groupOpacity == null ? 1f : ChartExtState.GroupAlphaAt(Descriptor.TimingGroup, frame.NowMs);
+            if (opacity == 0f)
+            {
+                GameObject.SetActive(false);
+                return;
+            }
+            float fade = frame.Alpha(lead, Descriptor.Lifetime == VisualNoteLifetime.NoClip);
+            _flick._N(widthFactor, fade);
+            _groupOpacity?.Apply(fade, opacity, hasShadow: false);
             if (!GameObject.activeSelf)
                 GameObject.SetActive(true);
             if (!float.IsNaN(Descriptor.VisualY) &&
@@ -492,6 +498,7 @@ namespace InFalsusChartExt
         private readonly SignedHoldVisualPath _path;
         private OwnedHoldContinuousMesh _front, _middle, _back;
         private CopiedHoldLayout _layout;
+        private readonly OwnedHoldOpacity _opacity;
         private static readonly int NonHeldMapProperty =
             Shader.PropertyToID("_NonHeldMap");
         private static readonly int HeldMapProperty =
@@ -545,6 +552,9 @@ namespace InFalsusChartExt
                 _middle = new OwnedHoldContinuousMesh(_hold.meshMiddleFilter, _middleRenderer, false, null, slabs);
                 _back = new OwnedHoldContinuousMesh(_hold.meshBackFilter, _backRenderer, false, _hold.originalBackMesh, slabs);
                 _layout = new CopiedHoldLayout(_front.Length, _middle.Length, _back.Length, _hold.repeatMultiplier);
+                if (ChartExtState.HasGroupAlphaTarget(descriptor.TimingGroup))
+                    _opacity = OwnedHoldOpacity.TryBindOwned(GameObject, _frontRenderer,
+                        _middleRenderer, _backRenderer, OwnedMaterials);
                 GameObject.SetActive(false);
             }
             catch
@@ -619,6 +629,7 @@ namespace InFalsusChartExt
             _front.Update(_layout.Front, _path, frame.Scale, false, 0, 0, trackParent, flightAxis);
             _middle.Update(_layout.Middle, _path, frame.Scale, false, 0, 0, trackParent, flightAxis);
             _back.Update(_layout.Back, _path, frame.Scale, true, _layout.Repeat, _layout.ConsumedRepeat, trackParent, flightAxis);
+            _opacity?.Apply(ChartExtState.GroupAlphaAt(Descriptor.TimingGroup, frame.NowMs));
             if (!GameObject.activeSelf)
                 GameObject.SetActive(true);
         }

@@ -52,6 +52,7 @@ namespace InFalsusChartExt
             internal Transform ShadowRoot;
             internal Il2Cppifapp.Game.Scenes.Game.HoldNoteV2 Hold;
             internal OwnedHoldIntervalFlight HoldFlight;
+            internal OwnedHoldOpacity HoldOpacity;
             internal Il2Cppifapp.Game.Scenes.Game.SkySafeArea BandArea;
             internal Il2Cppifapp.Game.Scenes.Game.SkySafeArea ShadowArea;
             internal Vector3 BaseScale = Vector3.one;
@@ -1065,6 +1066,7 @@ namespace InFalsusChartExt
                 UpdateHold(
                     entry, frame, lane, width, length,
                     zLow, now, active);
+                entry.HoldOpacity?.Apply(ChartExtState.GroupAlphaAt(group, now));
             }
         }
 
@@ -1308,6 +1310,10 @@ namespace InFalsusChartExt
                     Il2Cppifapp.Game.Scenes.Game.HoldNoteV2>();
                 if (entry.Hold == null) { DestroyEntry(entry); return null; }
                 ApplyHoldGuide(entry.Go, entry.Root, entry.Hold);
+                if (ChartExtState.HasGroupAlphaTarget(slot.Group))
+                    entry.HoldOpacity = OwnedHoldOpacity.TryBindOwned(entry.Go,
+                        entry.Hold.frontMeshRenderer, entry.Hold.middleMeshRenderer,
+                        entry.Hold.backMeshRenderer, entry.OwnedMaterials);
                 if (slot.Type == 2 && parent != null &&
                     entry.BaseScale.Equals(Vector3.one) &&
                     GroupPointFlight.TryGetAxis(slot.Group, out Vector3 axis))

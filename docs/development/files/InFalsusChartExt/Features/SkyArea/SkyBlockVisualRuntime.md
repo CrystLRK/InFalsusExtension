@@ -1,7 +1,7 @@
 # SkyBlockVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs`
-> SHA256：`2D90D39A7E13CED4F5177A651C6B8D1004C9E0450429FD93BFD38FC7B2972426`
+> SHA256：`D3D1F8D50CA84636A87C97731E6898618C420C2C9944262663058EA5BDB27FA4`
 > 代码行数：1550
 
 
@@ -22,3 +22,7 @@ UpdateEntry/UpdateOwnedMesh 仅给 SkyBlockMode.Normal 的 BandMesh 传入有符
 无 signed 输出或未知附层合同的分数值沿中性材质，已发生的附层应用失败同帧尝试恢复到 1。持续写入或恢复失败仍待覆盖。沿基线的完全透明输出根处理零值，包括 fallback 和独占深度，实际分数值由材质混合。复用 Entry 会重新采样，归一恢复各基础色。出窗和换代沿现有池及销毁条件回收。范围限已具备签名路径资格的自有普通非尾段，尾段、原生判定和主组没有新增入口。
 
 发光/无光 SETCOLOR、无 SETCOLOR、按原条件显示的地影和两个括号，共用同一当前组因子。运行期开销为一次时间线采样和固定三个附层槽，稳定值减少写入，无新绘制或整谱扫描。已有同代证据支持 RGB。含 Alpha 附件的目标 A、真实第 400 事件附件以及持久材质异常仍需交接。本轮未运行校验、构建或测试。
+
+## 2026-12-08 分组透明度
+
+已由扩展绘制的普通目标组成员，默认或有符号本体准备好后，使用同次作者谱时的 Alpha 更新本体、地影和当时可见括号。原连接、裁切、退役和判定沿既有入口。全透明只关闭该自有对象的提交。

@@ -33,8 +33,10 @@ namespace InFalsusChartExt
         private float _groupOpacity = float.NaN;
         private bool _signed, _signedLayout, _signedUnavailable, _eligible;
         private bool _disposed, _meshDetached, _restorePending, _restoreRetried;
+        private SkyAreaOpacity.NativeBody _nativeOpacity;
+        private bool _nativeOpacityAttempted;
 
-        internal bool HasSignedOutput => _signed && !_meshDetached && !_restorePending;
+        internal bool HasOpacityOutput => (_signed || _nativeOpacity != null) && !_meshDetached && !_restorePending;
 
         internal OwnedSkyContinuousMesh(GameObject target, bool shadow)
         {
@@ -59,7 +61,8 @@ namespace InFalsusChartExt
             double materialDepthScale, float red, bool head, bool tail,
             Vector2 previousRange, Vector2 nextRange,
             Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors,
-            bool signedSkyEligible = false, Vector3? flightAxis = null, float groupAlpha = 1f)
+            bool signedSkyEligible = false, Vector3? flightAxis = null, float groupAlpha = 1f,
+            bool useGroupOpacity = false)
         {
             if (_restorePending)
             {
@@ -106,6 +109,7 @@ namespace InFalsusChartExt
                     if (signed && !_signed)
                     {
                         DetachMesh();
+                        RestoreNativeOpacity();
                         SkyColorMaterials.RestoreOwned(_material);
                         signed = SkyColorMaterials.TryBindSigned(_material, out _restorePending);
                         _groupOpacity = float.NaN;
@@ -123,6 +127,14 @@ namespace InFalsusChartExt
                     }
                     _signed = signed;
                 }
+                if (useGroupOpacity && !_signed && !_shadow && !_nativeOpacityAttempted)
+                {
+                    _nativeOpacity = SkyAreaOpacity.TryBindNativeBody(_material);
+                    _nativeOpacityAttempted = true;
+                    _groupOpacity = float.NaN;
+                }
+                else if (!useGroupOpacity)
+                    RestoreNativeOpacity();
                 bool submittingSigned = _signed && !_signedLayout;
                 stage = SkyColorMaterials.SignedStage.MeshLayout;
                 if (changed || _meshDetached || _signedLayout != _signed)
@@ -131,7 +143,7 @@ namespace InFalsusChartExt
                 if (!_shadow)
                     UpdateMaterial(path, zPerMs, visualNow, visualStart, materialDepthScale,
                         red, head, tail, previousRange, nextRange, colors);
-                if (_signed)
+                if (_signed || _nativeOpacity != null)
                     ApplyGroupOpacity(groupAlpha);
                 stage = SkyColorMaterials.SignedStage.MeshLayout;
                 AttachMesh();
@@ -214,8 +226,16 @@ namespace InFalsusChartExt
 
         internal void RestoreGroupOpacity()
         {
-            if (HasSignedOutput)
+            if (HasOpacityOutput)
                 ApplyGroupOpacity(1f);
+        }
+
+        private void RestoreNativeOpacity()
+        {
+            if (_nativeOpacity == null) return;
+            _nativeOpacity.Restore();
+            _nativeOpacity = null;
+            _nativeOpacityAttempted = false;
         }
 
         private void ApplyGroupOpacity(float opacity)
@@ -382,6 +402,7 @@ namespace InFalsusChartExt
             if (_mesh != null) UnityEngine.Object.Destroy(_mesh);
             if (!_shadow)
             {
+                RestoreNativeOpacity();
                 if (_signed || _restorePending) SkyColorMaterials.RestoreSigned(_material);
                 else SkyColorMaterials.RestoreOwned(_material);
             }

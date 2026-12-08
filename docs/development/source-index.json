@@ -1,9 +1,39 @@
 [
   {
+    "source": "assets/Mods/InFalsusChartExt/ifce-sky-opacity.bundle",
+    "document": "files/InFalsusChartExt/Features/SkyArea/SkyAreaOpacity.md",
+    "sha256": "0B3214461B79BA590C3F23587CFFBC6F44DBEB8D858D523192AC567A72A2FAB1",
+    "lines": 0
+  },
+  {
+    "source": "assets/Mods/InFalsusChartExt/ifce-hold-opacity.bundle",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedHoldOpacity.md",
+    "sha256": "05D6A26CEF5ACC77D2BB31694C13FE6E84E97F06D02ADBD0446164F24D37F869",
+    "lines": 0
+  },
+  {
+    "source": "InFalsusChartExt/Features/VisualNotes/OwnedHoldOpacity.cs",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedHoldOpacity.md",
+    "sha256": "CB586787DF0B903FB3BE8F389867432E6FC31E3A8B40871E6D5CF1AD1759BFDC",
+    "lines": 210
+  },
+  {
+    "source": "InFalsusChartExt/Features/VisualNotes/OwnedFlickOpacity.cs",
+    "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedFlickOpacity.md",
+    "sha256": "CC0E82076E3D8050D9D422002F5A701534F178B171CE3591DAE52D698109C8F1",
+    "lines": 118
+  },
+  {
+    "source": "InFalsusChartExt/Core/Native/EmbeddedShaderBundle.cs",
+    "document": "files/InFalsusChartExt/Core/Native/EmbeddedShaderBundle.md",
+    "sha256": "E79CC38E8DBD13D492BBC32F3291084960B3CD1391C4C4F05FA28AFFB8A05AA8",
+    "lines": 64
+  },
+  {
     "source": "InFalsusChartExt/Features/SkyArea/SkyAreaOpacity.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/SkyAreaOpacity.md",
-    "sha256": "027637776FC0F2ACF99CDD5D624F367AC5D84B99A6946D357EF01481C8152AE7",
-    "lines": 115
+    "sha256": "F16546F0304F6B72A84F66BCC6CBEE427E49A565852315DE42DD6A428DC1314C",
+    "lines": 225
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayOrdinaryGroundRecording.cs",
@@ -271,8 +301,8 @@
   },
   {
     "source": "InFalsusChartExt/InFalsusChartExt.csproj",
-    "sha256": "8D5053B381E37B5C37F6FC4F6606FD00844610615EDF8C57D4DBB3724CB587FA",
-    "lines": 167,
+    "sha256": "D2D09C90922932838915FC0FE7E7E441F9AA2E5E0D9A74C1DF76DE55629510A1",
+    "lines": 171,
     "document": "files/InFalsusChartExt/InFalsusChartExt.csproj.md"
   },
   {
@@ -602,8 +632,8 @@
   {
     "source": "InFalsusChartExt/Features/TimingGroups/NegativeFlickVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/NegativeFlickVisualRuntime.md",
-    "sha256": "925DE3A72629DCC0DDFD801242CC0B47B2C23A329C3AD1FE97AE4F2B2BB8987C",
-    "lines": 572
+    "sha256": "BEB03CA6BE73E1BBFEADB1582BAA6A920845EF7BC6559594C9E608EB9CCB2F0E",
+    "lines": 459
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.cs",
@@ -734,20 +764,20 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "24595C5EDA6E938D0CC9B5FA8E6C7BDC2CE360796C61170B48F2609A025BB2C6",
-    "lines": 392
+    "sha256": "C9826AA798BDB83937E6112CAEAFBD85178B7F00BD373711D10A05DF1577AA19",
+    "lines": 413
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.md",
-    "sha256": "2D90D39A7E13CED4F5177A651C6B8D1004C9E0450429FD93BFD38FC7B2972426",
+    "sha256": "D3D1F8D50CA84636A87C97731E6898618C420C2C9944262663058EA5BDB27FA4",
     "lines": 1550
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.md",
-    "sha256": "B747F2A65E8E71D1ACADC03EC3BCE5F3E3CE4BDCA2046D24F346B1AB16357C2A",
-    "lines": 1039
+    "sha256": "778396AD3FF75C0BB8A8850108350FF1D66B8FFC66A9AB013C7771631A627D65",
+    "lines": 1077
   },
   {
     "source": "InFalsusChartExt/Features/VisualNotes/CopiedHoldLayout.cs",
@@ -776,8 +806,8 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.md",
-    "sha256": "1A3F8DDC03EA3C68FF403CF41EB0F21686F2BAF29F379908C49E290B3C25946A",
-    "lines": 806
+    "sha256": "61A5B13BB3EF2540F7918BF551F41E39CB9E98A793082D4310E4F70A5AA02F89",
+    "lines": 817
   },
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.cs",
@@ -860,8 +890,8 @@
   {
     "source": "InFalsusChartExt/Core/ChartState/ChartExtState.cs",
     "document": "files/InFalsusChartExt/Core/ChartState/ChartExtState.md",
-    "sha256": "0A9E44CF5640165E738F81130BE1F0DD73E1AA6FE85A3393CCA574B6AFD237C7",
-    "lines": 924
+    "sha256": "F621932A21378AE4541251402CD89E271109CEDF5BD2B10125BFD82270250305",
+    "lines": 926
   },
   {
     "source": "InFalsusChartExt/Features/Autoplay/AutoplayRuntime.cs",
@@ -1027,15 +1057,15 @@
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs",
-    "sha256": "0A28B94A06FAF0D89A6875021F946BF2F1568EF1DCC9E86B446D424FA8E52783",
-    "lines": 1617,
+    "sha256": "C084787E039968CA4CBDC774E29C0691DDCFE6784722E182F0C6B3C132037436",
+    "lines": 1623,
     "document": "files/InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.md"
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.md",
-    "sha256": "2C7D1D3A4817F209294F9D148D410F9E2981719E6F5AD9833792FCC539B6C37D",
-    "lines": 587
+    "sha256": "6C6BF455CA257957404B2B95B22D24B15CE8BDCE039B38118B8E7DD22989A87B",
+    "lines": 622
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/OwnedHoldIntervalFlight.cs",

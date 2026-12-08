@@ -1,8 +1,8 @@
 # VisualNoteInstances.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
-> SHA256：`1A3F8DDC03EA3C68FF403CF41EB0F21686F2BAF29F379908C49E290B3C25946A`
-> 代码行数：806
+> SHA256：`61A5B13BB3EF2540F7918BF551F41E39CB9E98A793082D4310E4F70A5AA02F89`
+> 代码行数：817
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -18,3 +18,7 @@
 - 中央单宽和跨宽 Tap 只有本体。左右侧轨各有两片引导。目标组的独立 Tap 创建后记录自有材质，各层沿同一时间组数值淡出。本体保留原本的出场淡入，两片引导分别保留自己的基础透明度及原启用条件。只接受当前 Steam D3D11 所用的透明 Unlit 材质组合。
 
 纯视觉 Bomb 使用自己的 Bomb 贴图材质。目标组内的左右 Bomb 另持有两片引导材质，与同组本体一起淡出；中央 Bomb 只处理本体。仍沿原位置、持有和退场流程。
+
+## 2026-12-08 分组透明度
+
+纯视觉与 3D Flick 已接共用输出函数。纯视觉 Hold 保留同一三片布局、原 UV 及既有角度，在三片网格准备完后只调用一次透明度输出。普通 Flick 的嵌套实例关闭重复写入，由其外层所有者统一处理地影。
