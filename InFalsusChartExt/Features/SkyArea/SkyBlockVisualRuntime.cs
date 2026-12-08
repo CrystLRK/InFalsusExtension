@@ -26,7 +26,7 @@ namespace InFalsusChartExt
             internal GameObject Band;
             internal GameObject Shadow;
             internal OwnedSkyContinuousMesh BandMesh, ShadowMesh;
-            internal SkyColorMaterials.OwnedGroupAlphaLayer ShadowAlpha, LeftBracketAlpha, RightBracketAlpha;
+            internal SkyAreaOpacity.Layer ShadowAlpha, LeftBracketAlpha, RightBracketAlpha;
             internal GameObject LeftBracket;
             internal GameObject RightBracket;
             internal Il2Cppifapp.Game.Scenes.Game.SkySafeArea
@@ -771,7 +771,7 @@ namespace InFalsusChartExt
                 entry.BandMesh = new OwnedSkyContinuousMesh(entry.Band, false);
                 entry.ShadowMesh = new OwnedSkyContinuousMesh(entry.Shadow, true);
                 if (entry.AlphaRoot != null)
-                    entry.ShadowAlpha = SkyColorMaterials.TryBindOwnedGroupAlphaLayer(
+                    entry.ShadowAlpha = SkyAreaOpacity.TryBindLayer(
                         entry.ShadowRenderers, entry.OwnedMaterials, shadow: true);
                 entry.BandActive = true;
                 entry.ShadowActive = true;
@@ -1063,7 +1063,7 @@ namespace InFalsusChartExt
                 if (!ApplyLayerAlpha(entry, bracketsVisible, layerAlpha) && layerAlpha != 1f)
                 {
                     ApplyLayerAlpha(entry, bracketsVisible, 1f);
-                    entry.BandMesh.RestoreSignedGroupAlpha();
+                    entry.BandMesh.RestoreGroupOpacity();
                 }
             }
             UpdateBrackets(track, entry, ref note, bracketsVisible);
@@ -1280,10 +1280,10 @@ namespace InFalsusChartExt
                     bracketMaterials);
                 if (entry.AlphaRoot != null)
                 {
-                    entry.LeftBracketAlpha = SkyColorMaterials.TryBindOwnedGroupAlphaLayer(
+                    entry.LeftBracketAlpha = SkyAreaOpacity.TryBindLayer(
                         entry.LeftBracket.GetComponentsInChildren<MeshRenderer>(true),
                         bracketMaterials, shadow: false);
-                    entry.RightBracketAlpha = SkyColorMaterials.TryBindOwnedGroupAlphaLayer(
+                    entry.RightBracketAlpha = SkyAreaOpacity.TryBindLayer(
                         entry.RightBracket.GetComponentsInChildren<MeshRenderer>(true),
                         bracketMaterials, shadow: false);
                 }
