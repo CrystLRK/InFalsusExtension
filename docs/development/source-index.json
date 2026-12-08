@@ -151,8 +151,8 @@
   },
   {
     "source": "InFalsusChartExt/Patches/TrackPatches.03.HbJudgeListPatch.cs",
-    "sha256": "023A8C2C91DCB7E88A94DDB3F6BA18DF6A3A91CEE6AA85B7A401F2171A8226A9",
-    "lines": 187,
+    "sha256": "30C44EE00B0A60116C54813C3A91A56A0D04D834D332FD2E3F4FE12718208A44",
+    "lines": 188,
     "document": "files/InFalsusChartExt/Patches/TrackPatches.03.HbJudgeListPatch.md"
   },
   {
@@ -542,8 +542,8 @@
   {
     "source": "InFalsusChartExt/Features/TimingGroups/NegativeFlickVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/NegativeFlickVisualRuntime.md",
-    "sha256": "925DE3A72629DCC0DDFD801242CC0B47B2C23A329C3AD1FE97AE4F2B2BB8987C",
-    "lines": 572
+    "sha256": "C2C15F1F8E04856641554DCC7F67CF18CCF46866C1D680799B7421CA7A814A1E",
+    "lines": 623
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.cs",
