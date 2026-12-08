@@ -1,7 +1,7 @@
 # ReplayVersions.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayVersions.cs`
-> SHA256：`4FAED42F8C289DF6FB80D8F53684A57CD1B24130774AA7BBA8BBD1BD3D928F5E`
+> SHA256：`25A523E831E2A7C3731CB1325DAA787C43911F1DAAC6E14CAC0E2FFCDBFA0560`
 > 代码行数：98
 
 从选中难度的已验证库快照生成回放身份。谱指纹含难度槽、实际源谱、if、该槽 BGM、所选文本与 SCREEN sidecar、scene 及异象媒体的冻结内容摘要，以及解析键。可选输入有显式缺省标记；可恢复库缺失或冻结源和编译凭据不一致时返回失败。参与者互不利用文件路径、库代次、原生地址或运行时 ID 作为版本字段。

@@ -1,7 +1,7 @@
 # ReplayConsumedInput.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayConsumedInput.cs`
-> SHA256：`4D9E23B4FB83EECB16806616783D893F4D8AF8EFA723A0385B23832EB76D5448`
+> SHA256：`DAEA9F2E497D53D7716D8FB4BC365DD6150F25810DC36C51F5D5CD25AB4A4744`
 > 代码行数：75
 
 回放载荷为小端 16 字节，依次为原消费时间 double、已映射按键槽或 Skynote 动作 int，以及指针横向输入或 Skynote 光标 float。逻辑谱时和同刻先后由外层轨迹保持。上下沿保留原消费时间，周期及由输入触发的判定推进也可保留该时间。指针事件按真实顺序先记其原判定推进及期间的 Skynote，再记实际进入横向累计的输入分量。`SegmentStart` 仍由载体处理，未用字段固定为零。

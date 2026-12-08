@@ -1,7 +1,7 @@
 # ReplayAutoRecording.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayAutoRecording.cs`
-> SHA256：`EBBE5C883B868F89E80111ED8EDBB3618DCEA26F07413A7F6AC98876175E3416`
+> SHA256：`A24984DEEB1A45EA339252EEC7AB5FDB168272F0A1FB02ED90D914A03211823B`
 > 代码行数：151
 
 由人工局的宿主按尝试所有权调用。开始新尝试会废弃未结束的旧录制。关闭设置立即作废活动录制，恢复后新局才重新开始。暂停后只接受明确的输入重置和继续。录制 API 接收已经由消费者处理的值。
