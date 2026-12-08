@@ -21,6 +21,9 @@ namespace InFalsusChartExt
             }
 
             internal PracticeSelection Selection { get; }
+
+            internal bool IncludesHoldStart(double startTimeMs)
+                => startTimeMs >= Selection.SeekTimeMs && startTimeMs < Selection.RangeEndMs;
         }
 
         internal sealed class SeekDrag { }
@@ -31,6 +34,7 @@ namespace InFalsusChartExt
         private SeekDrag _drag;
         private double _dragTimeMs;
         private PracticeAudioClock _audioClock;
+        private bool _rangeFinished;
         private bool _closed;
 
         internal PracticeSession(double firstChartTimeMs, double lastChartTimeMs)
@@ -112,6 +116,7 @@ namespace InFalsusChartExt
             Active = restart;
             _pending = null;
             _audioClock = default;
+            _rangeFinished = false;
             return true;
         }
 
@@ -129,7 +134,7 @@ namespace InFalsusChartExt
         internal bool TryAnchorAudio(Restart restart, double chartTimeMs, long sourceFrame,
             int measuredDelayFrames, int sampleRate)
         {
-            if (restart == null || !ReferenceEquals(restart, Active))
+            if (restart == null || !ReferenceEquals(restart, Active) || _rangeFinished)
                 return false;
             _audioClock = default;
             return IsChartTime(chartTimeMs) &&
@@ -145,6 +150,19 @@ namespace InFalsusChartExt
                 return false;
 
             chartTimeMs = Math.Min(current, restart.Selection.RangeEndMs);
+            return true;
+        }
+
+        // The owner stops this attempt and opens the range menu on the one successful call.
+        internal bool TryFinishRange(Restart restart, long outputFrame)
+        {
+            if (_rangeFinished || _pending != null ||
+                !TryReadAudioTime(restart, outputFrame, out double chartTimeMs) ||
+                chartTimeMs < restart.Selection.RangeEndMs)
+                return false;
+
+            _rangeFinished = true;
+            _audioClock = PracticeAudioClock.Frozen(chartTimeMs, outputFrame);
             return true;
         }
 
