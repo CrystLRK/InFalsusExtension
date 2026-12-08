@@ -189,6 +189,15 @@ namespace InFalsusChartExt.CustomSong.Discovery
         }
     }
 
+    internal readonly record struct DifficultyTitleRgb(byte Red, byte Green, byte Blue);
+
+    internal sealed class DifficultyAppearance
+    {
+        internal string LongName { get; init; }
+        internal string ShortName { get; init; }
+        internal DifficultyTitleRgb? TitleColor { get; init; }
+    }
+
     internal sealed class CustomChartPlan
     {
         internal CustomSongPlan Song { get; set; }
@@ -206,6 +215,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
         internal string[] JacketDesigners { get; }
         internal string JacketLargePath { get; }
         internal string JacketSmallPath { get; }
+        internal DifficultyAppearance Appearance { get; init; }
 
         internal CustomChartPlan(
             string logicalChartKey,

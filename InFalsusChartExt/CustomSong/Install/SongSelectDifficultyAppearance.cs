@@ -1,0 +1,324 @@
+using System;
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using InFalsusChartExt.CustomSong.Discovery;
+using InFalsusChartExt.CustomSong.Lifecycle;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.SceneManagement;
+#if MELONLOADER
+using Il2Cppifapp.Game.Scenes;
+using Il2Cppifapp.Game.UI.Common;
+using Il2CppStr;
+using Text = Il2CppFastText.FastText;
+#elif BEPINEX
+using ifapp.Game.Scenes;
+using ifapp.Game.UI.Common;
+using Str;
+using Text = FastText.FastText;
+#endif
+
+namespace InFalsusChartExt.CustomSong.Install
+{
+    internal static class SongSelectDifficultyAppearance
+    {
+        private const string GameHash = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
+        private const string MetadataHash = "6232B6F50ED7FA3962BB2F69203F05E4AC919AED1441A0C5C412B69A3749BBB0";
+        private static readonly Strings.Key[] Abbreviations =
+        {
+            Strings.Key.MIN, Strings.Key.EVO, Strings.Key.ULT, Strings.Key.FBD,
+        };
+
+        private static SceneBinding _active;
+        private static UnityAction<Scene> _unloaded;
+        private static bool _warned;
+
+        internal static void Refresh(SongSelectScene scene, ushort songId)
+        {
+            var library = CustomSongRuntime.Installed;
+            if (_active == null && library == null) return;
+            try
+            {
+                CustomSongPlan song = null;
+                library?.TryGetSongByRuntimeId(songId, out song);
+                if (_active == null && (song == null || !HasAppearance(song))) return;
+                if (scene == null || scene._sr.Value != songId) return;
+                if (_active != null && !_active.Matches(scene, library, songId))
+                {
+                    if (!_active.Restore()) return;
+                    _active = null;
+                }
+                if (song == null) return;
+                if (_active == null)
+                {
+                    if (!HasAppearance(song) || !IsSupportedBuild()) return;
+                    Scene owner = scene.gameObject.scene;
+                    if (!owner.IsValid()) return;
+                    if (_unloaded == null)
+                    {
+                        var handler = DelegateSupport.ConvertDelegate<UnityAction<Scene>>(
+                            new Action<Scene>(OnSceneUnloaded));
+                        SceneManager.add_sceneUnloaded(handler);
+                        _unloaded = handler;
+                    }
+                    _active = new SceneBinding(scene, owner.handle, library, songId);
+                }
+                _active.Refresh(song);
+            }
+            catch (Exception error) { Warn(error); }
+        }
+
+        internal static void Dispose()
+        {
+            var handler = _unloaded;
+            _unloaded = null;
+            try
+            {
+                if (handler != null) SceneManager.remove_sceneUnloaded(handler);
+            }
+            catch (Exception error) { Warn(error); }
+            _active?.Restore();
+            _active = null;
+        }
+
+        private static void OnSceneUnloaded(Scene scene)
+        {
+            if (_active?.SceneHandle != scene.handle) return;
+            _active.Restore();
+            _active = null;
+        }
+
+        private static bool IsSupportedBuild()
+        {
+            var build = BuildProfile.Current;
+            return string.Equals(build.GameAssemblyHash, GameHash, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(build.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool HasAppearance(CustomSongPlan song)
+        {
+            for (int i = 0; i < song.Charts.Count; i++)
+            {
+                var style = song.Charts[i].Appearance;
+                if (style != null && (style.TitleColor.HasValue || SingleLine(style.ShortName) != null))
+                    return true;
+            }
+            return false;
+        }
+
+        private static void Warn(Exception error)
+        {
+            if (_warned) return;
+            _warned = true;
+            ChartExtMod.Log.Warning("[CustomSong] difficulty appearance: " + error.Message);
+        }
+
+        private sealed class SceneBinding
+        {
+            private readonly SongSelectScene _scene;
+            private readonly InstalledCustomLibrary _library;
+            private readonly ushort _song;
+            private readonly SlotBinding[] _slots = new SlotBinding[CustomSongSchema.DifficultyCount];
+            internal int SceneHandle { get; }
+
+            internal SceneBinding(SongSelectScene scene, int handle, InstalledCustomLibrary library, ushort song)
+            {
+                _scene = scene;
+                SceneHandle = handle;
+                _library = library;
+                _song = song;
+            }
+
+            internal bool Matches(SongSelectScene scene, InstalledCustomLibrary library, ushort song) =>
+                _scene == scene && ReferenceEquals(_library, library) && _song == song;
+
+            internal void Refresh(CustomSongPlan song)
+            {
+                var buttons = _scene.difficultyButtons;
+                if (buttons == null || buttons.Length != _slots.Length)
+                {
+                    Restore();
+                    return;
+                }
+                for (int slot = 0; slot < _slots.Length; slot++)
+                {
+                    var button = buttons[slot];
+                    var control = button == null ? null : button.difficultyButton;
+                    // SongSelectDifficultyButton._Sp sets _F to 1 on its enabled path.
+                    if (control == null || (int)control._F != 1)
+                    {
+                        RestoreSlot(slot);
+                        continue;
+                    }
+                    var sideCar = control.sideCar?.TryCast<UIButtonSimpleStatesSideCar>();
+                    if (_slots[slot]?.Matches(control, sideCar) == true) continue;
+                    if (!RestoreSlot(slot) || sideCar == null || sideCar.gameObject != control.gameObject)
+                        continue;
+                    for (int i = 0; i < song.Charts.Count; i++)
+                    {
+                        var chart = song.Charts[i];
+                        if (chart.Slot != slot || chart.Difficulty != button.difficulty || chart.Appearance == null)
+                            continue;
+                        Bind(slot, control, sideCar, chart.Appearance);
+                        break;
+                    }
+                }
+            }
+
+            private void Bind(int slot, UIButton control, UIButtonSimpleStatesSideCar sideCar, DifficultyAppearance style)
+            {
+                string shortName = SingleLine(style.ShortName);
+                var rgb = style.TitleColor;
+                if (shortName == null && !rgb.HasValue) return;
+
+                var key = Abbreviations[slot];
+                Text ordinary = FindLabel(sideCar.activeObjects, control.transform, key);
+                Text selected = FindLabel(sideCar.selectedObjects, control.transform, key);
+                if (ordinary == null || selected == null || ordinary == selected) return;
+                if (ordinary.HasSplitColors || selected.HasSplitColors) rgb = null;
+                if (shortName == null && !rgb.HasValue) return;
+
+                var binding = new SlotBinding(control, sideCar, key, ordinary, selected, shortName, rgb);
+                _slots[slot] = binding;
+                try { binding.Apply(); }
+                catch (Exception error)
+                {
+                    RestoreSlot(slot);
+                    Warn(error);
+                }
+            }
+
+            internal bool Restore()
+            {
+                bool restored = true;
+                for (int i = 0; i < _slots.Length; i++)
+                    restored &= RestoreSlot(i);
+                return restored;
+            }
+
+            private bool RestoreSlot(int slot)
+            {
+                var binding = _slots[slot];
+                // Retry a transient setter failure while the original nodes are still live.
+                if (binding != null && !binding.Restore() && !binding.Restore()) return false;
+                _slots[slot] = null;
+                return true;
+            }
+        }
+
+        private static string SingleLine(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return null;
+            foreach (char character in value)
+                if (char.IsControl(character) || character is '\u2028' or '\u2029') return null;
+            return value;
+        }
+
+        private static Text FindLabel(Il2CppReferenceArray<GameObject> objects, Transform parent, Strings.Key key)
+        {
+            if (objects == null) return null;
+            Text found = null;
+            for (int i = 0; i < objects.Length; i++)
+            {
+                var node = objects[i];
+                if (node == null || node.transform.parent != parent) continue;
+                var constrained = node.GetComponent(Il2CppType.Of<Constrained2D>())?.TryCast<Constrained2D>();
+                if (constrained == null) continue;
+                Text text = constrained.constrained2DTransform.fastText;
+                if (text == null || text.gameObject != node) continue;
+                var parameters = text.textParameters;
+                if (parameters.Key != key || parameters.Layout != TextParameters.ParameterLayout.NoParameters)
+                    continue;
+                if (found != null) return null;
+                found = text;
+            }
+            return found;
+        }
+
+        private sealed class SlotBinding
+        {
+            private readonly UIButton _control;
+            private readonly UIButtonSimpleStatesSideCar _sideCar;
+            private readonly Strings.Key _key;
+            private readonly Label _ordinary, _selected;
+            private readonly string _name;
+            private readonly DifficultyTitleRgb? _rgb;
+            private bool _applied;
+
+            internal SlotBinding(UIButton control, UIButtonSimpleStatesSideCar sideCar, Strings.Key key,
+                Text ordinary, Text selected, string name, DifficultyTitleRgb? rgb)
+            {
+                _control = control;
+                _sideCar = sideCar;
+                _key = key;
+                _ordinary = new Label(ordinary, ordinary.topColor);
+                _selected = new Label(selected, selected.topColor);
+                _name = name;
+                _rgb = rgb;
+            }
+
+            internal bool Matches(UIButton control, UIButtonSimpleStatesSideCar sideCar) =>
+                _applied && _control == control && _sideCar == sideCar &&
+                _ordinary.Text != null && _selected.Text != null;
+
+            internal void Apply()
+            {
+                var parameters = _name == null ? null : TextParameters.CreateDirectString(_name);
+                Apply(_ordinary.Text, parameters);
+                Apply(_selected.Text, parameters);
+                _applied = true;
+            }
+
+            private void Apply(Text text, TextParameters parameters)
+            {
+                if (parameters != null) text.SetText(ref parameters);
+                if (_rgb is DifficultyTitleRgb rgb) text.SetTextColor(ToColor(rgb, text.topColor.a));
+            }
+
+            internal bool Restore()
+            {
+                _applied = false;
+                return Restore(_ordinary) & Restore(_selected);
+            }
+
+            private bool Restore(Label label)
+            {
+                if (label.Text == null) return true;
+                bool restored = true;
+                try
+                {
+                    if (_name != null)
+                    {
+                        var current = label.Text.textParameters;
+                        if (current.Key == Strings.Key.NONE &&
+                            current.Layout == TextParameters.ParameterLayout.DirectString &&
+                            current.Param0_String == _name)
+                            label.Text.SetText(_key);
+                    }
+                }
+                catch (Exception error) { Warn(error); restored = false; }
+                try
+                {
+                    if (_rgb is DifficultyTitleRgb rgb && !label.Text.HasSplitColors)
+                    {
+                        Color current = label.Text.topColor;
+                        Color applied = ToColor(rgb, current.a);
+                        if (current.r == applied.r && current.g == applied.g && current.b == applied.b)
+                        {
+                            Color original = label.OriginalColor;
+                            original.a = current.a;
+                            label.Text.SetTextColor(original);
+                        }
+                    }
+                }
+                catch (Exception error) { Warn(error); restored = false; }
+                return restored;
+            }
+
+            private static Color ToColor(DifficultyTitleRgb rgb, float alpha) =>
+                new Color(rgb.Red / 255f, rgb.Green / 255f, rgb.Blue / 255f, alpha);
+
+            private readonly record struct Label(Text Text, Color OriginalColor);
+        }
+    }
+}

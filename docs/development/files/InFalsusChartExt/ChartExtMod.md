@@ -1,8 +1,12 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`7C4C55C8F698AFD065D6DBE1D29F1D5ED8E8995860999C0B303327321B1EA680`
-> 代码行数：431
+> SHA256：`D902F0251C519C6B5BE99FDA14F5393694FFC50F35E0923F87384BA93ABF7F56`
+> 代码行数：434
+
+## 1.0.0 普通选曲难度外观
+
+应用退出及插件卸载均退役第 5 项选曲实例上的局部文字覆盖，并解除场景退役回调。其它退出流程保持。
 
 ## 1.0.0 本机静态人物立绘
 

@@ -13,9 +13,8 @@ using ifapp.Game.Scenes;
 namespace InFalsusChartExt.CustomSong.Install
 {
     /// <summary>
-    /// Tracks the song-select difficulty and rewrites the preview window just
-    /// before the native preview recorder reads it. Both entry points are
-    /// normal managed methods; no UI clone or native detour is involved.
+    /// Updates selection and preview before native work, then gives the
+    /// installed chart's display data to the successfully bound song view.
     /// </summary>
     [HarmonyPatch]
     internal static class SongSelectDifficultyPatch
@@ -61,5 +60,11 @@ namespace InFalsusChartExt.CustomSong.Install
                 SongSelectionState.DifficultySlot);
         }
 
+        [HarmonyPostfix]
+        private static void Postfix(SongSelectScene __instance, SongId __0, bool __result)
+        {
+            if (__result)
+                SongSelectDifficultyAppearance.Refresh(__instance, __0.Value);
+        }
     }
 }

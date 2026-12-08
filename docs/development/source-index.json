@@ -176,8 +176,8 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "7C4C55C8F698AFD065D6DBE1D29F1D5ED8E8995860999C0B303327321B1EA680",
-    "lines": 431
+    "sha256": "D902F0251C519C6B5BE99FDA14F5393694FFC50F35E0923F87384BA93ABF7F56",
+    "lines": 434
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
@@ -628,5 +628,23 @@
     "sha256": "8B80335D040A0992B2589E19235C1C1B510778A01517A46068977182D6D4B9AD",
     "lines": 356,
     "document": "files/InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.md"
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Discovery/CustomLibraryPlan.cs",
+    "sha256": "D3213B2BE22EF15263DB9D8B02B923208E2597E3F3CD64300B14EC2D64C1F01C",
+    "lines": 256,
+    "document": "files/InFalsusChartExt/CustomSong/Discovery/CustomLibraryPlan.md"
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Install/SongSelectDifficultyPatch.cs",
+    "sha256": "2058EE607C0F6AB7C594839353257F1A7A50DD54932F226A02A5A8A4E584D4DF",
+    "lines": 70,
+    "document": "files/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyPatch.md"
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs",
+    "sha256": "3C0D4C37AD18E1B811826CAB34A07C4B7FEFD34F31A8D4E6D36E45AF9C059B48",
+    "lines": 324,
+    "document": "files/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.md"
   }
 ]
