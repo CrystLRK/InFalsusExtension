@@ -21,12 +21,12 @@ namespace InFalsusChartExt
             return new PracticeDeviceInput(keys);
         }
 
-        internal (uint Pressed, uint Held) ReadLanes()
+        internal (uint Pressed, uint Held, uint Released) ReadLanes()
         {
             var keyboard = Keyboard.current;
-            uint pressed = 0, held = 0;
+            uint pressed = 0, held = 0, released = 0;
             if (keyboard == null)
-                return (pressed, held);
+                return (pressed, held, released);
             for (int i = 0; i < _lanes.Length; i++)
             {
                 Key key = _lanes[i];
@@ -37,8 +37,10 @@ namespace InFalsusChartExt
                     pressed |= 1u << i;
                 if (button.isPressed)
                     held |= 1u << i;
+                if (button.wasReleasedThisFrame)
+                    released |= 1u << i;
             }
-            return (pressed, held);
+            return (pressed, held, released);
         }
 
         internal static bool PausePressed => Application.isFocused &&

@@ -17,7 +17,7 @@ namespace InFalsusChartExt
         private readonly PracticeChartRun _run;
         private readonly PracticeDeviceInput _input;
         private readonly IntPtr _system;
-        private readonly List<PracticeGroundInput.TapResult> _results = new();
+        private readonly List<PracticeGroundInput.GroundResult> _results = new();
         private Attempt _attempt;
         private Mode _mode;
         private double _start;
@@ -56,16 +56,19 @@ namespace InFalsusChartExt
                 return true;
 
             bool focused = Application.isFocused;
-            var (pressed, held) = focused ? _input.ReadLanes() : default;
+            var (pressed, held, released) = focused ? _input.ReadLanes() : default;
+            uint previousHeld = _held;
             _held = held;
             if (_run.Session.TryTickPlayback(out double now, out bool finished))
             {
                 UpdateClock(now);
                 _results.Clear();
-                _attempt.Ground.TryAdvance(now, finished ? 0u : pressed, _results);
+                _attempt.Ground.TryAdvance(now, finished ? 0u : pressed,
+                    finished ? previousHeld : held, finished ? 0u : released, _results);
                 foreach (var result in _results)
                 {
-                    _attempt.Field.Settle(result.Id);
+                    if (result.RetireVisual)
+                        _attempt.Field.Settle(result.Id);
                     _feedback = Feedback(result.Judgment);
                     _lastFeedback = now;
                 }
@@ -146,7 +149,7 @@ namespace InFalsusChartExt
             if (Event.current.type == EventType.Repaint)
             {
                 PracticeField.DrawRect(screen, new Color(.018f, .030f, .049f));
-                _attempt?.Field.Draw(field, _time, _held);
+                _attempt?.Field.Draw(field, _time, _held, _attempt.Ground);
             }
             GUI.Label(new Rect(22, 18, 230, 28), "PRACTICE  /  " + _clock);
             if (GUI.Button(new Rect(screen.width - 128, 16, 106, 34), "Exit practice"))
@@ -214,7 +217,7 @@ namespace InFalsusChartExt
                 GUI.Button(new Rect(panel.x + 266, y, 104, 34), "Resume"))
                 Resume();
             GUI.Label(new Rect(panel.x + 18, panel.y + 287, panel.width - 36, 45),
-                _error ?? "Uses your game key bindings. Esc pauses. Live judgment: ground Tap.");
+                _error ?? "Uses your game key bindings. Esc pauses. Live judgment: ground Tap and Hold.");
         }
 
         private void DrawRow(Rect panel, float y, string label, ref double value, double min, double max, double step = 0)

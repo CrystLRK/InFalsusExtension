@@ -1,8 +1,8 @@
 # PracticeAttemptChart.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeAttemptChart.cs`
-> SHA256：`54A984E6AEC5F80BB1998B74E03809219A94A0862CABE99D5BBD1C364C0D614E`
-> 代码行数：253
+> SHA256：`4BCFF33BAB44190BEF77AA201C14FFD808EDB7283A40C0A21F3B9EB6FA5BFC93`
+> 代码行数：268
 
 ## 职责与入口
 
@@ -24,3 +24,5 @@ TryGetTap 只从本次快照取普通 Tap 的时间和轨道范围，跳过 Bomb
 可选时段同时覆盖实际音频和谱面作者时间；精确压在音频边界上的音符头仍可进入半开区间。
 
 练习呈现从同一已准入私有谱面读取目标类别、组和几何端点。普通地面使用已解码键槽跨度，天空和自绘载体保留源几何数据。
+
+普通 Hold 使用本次定位准入的同一原生音符读出槽范围、头和身体节拍，不从原正式记录池借对象。

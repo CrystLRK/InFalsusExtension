@@ -139,12 +139,27 @@ namespace InFalsusChartExt
             if (_chart.State.BombIds.Contains(id) || _chart.Ingress.Skynotes?.NativeIds.Contains(id) == true)
                 return false;
 
+            return TryReadGroundHead(note, out tap);
+        }
+
+        internal bool TryGetGroundHold(int sourceIndex, out PracticeGroundTap head, out HoldTiming timing)
+        {
+            head = default;
+            timing = default;
+            return TryGetHoldTiming(sourceIndex, out timing) &&
+                TryGetNativeNote(sourceIndex, out var value) && TryReadGroundHead(value.Span, out head);
+        }
+
+        private static bool TryReadGroundHead(ReadOnlySpan<byte> note, out PracticeGroundTap tap)
+        {
+            tap = default;
             int first = BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneFirstOffset..]);
             int last = BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneLastOffset..]);
-            if (first < 0 || last < first || last >= PracticeGroundTap.LaneCount)
-                return false;
             int side = BinaryPrimitives.ReadInt32LittleEndian(note[NoteSideOffset..]);
-            tap = new PracticeGroundTap(id, BinaryPrimitives.ReadInt32LittleEndian(note[NoteStartOffset..]), first, last)
+            if (side is < 1 or > 3 || first < 0 || last < first || last >= PracticeGroundTap.LaneCount)
+                return false;
+            tap = new PracticeGroundTap(BinaryPrimitives.ReadInt64LittleEndian(note),
+                BinaryPrimitives.ReadInt32LittleEndian(note[NoteStartOffset..]), first, last)
             {
                 Side = side,
             };

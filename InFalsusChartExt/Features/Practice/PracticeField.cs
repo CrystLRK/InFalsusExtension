@@ -84,7 +84,7 @@ namespace InFalsusChartExt
                 IndexTails(group, node * 2 + 1, middle, end));
         }
 
-        internal void Draw(Rect viewport, double time, uint held)
+        internal void Draw(Rect viewport, double time, uint held, PracticeGroundInput input)
         {
             float center = viewport.center.x;
             float lane = viewport.width / 6f;
@@ -99,26 +99,28 @@ namespace InFalsusChartExt
             }
             foreach (var (groupId, group) in _groups)
                 DrawVisible(group, 1, 0, group.Notes.Count, viewport, time,
-                    _timeline.PositionMs(groupId, time));
+                    _timeline.PositionMs(groupId, time), input);
             DrawRect(new Rect(center - viewport.width * .5f, line - 1, viewport.width, 2),
                 new Color(.86f, .95f, 1f));
         }
 
-        private void DrawVisible(Group group, int node, int first, int end, Rect viewport, double time, double origin)
+        private void DrawVisible(Group group, int node, int first, int end, Rect viewport, double time, double origin,
+            PracticeGroundInput input)
         {
             if (group.Notes[first].Min > origin + FarMs || group.MaxTail[node] < origin - NearMs)
                 return;
             if (end - first == 1)
             {
-                DrawNoteAt(group.Notes[first], viewport, time, origin);
+                DrawNoteAt(group.Notes[first], viewport, time, origin, input);
                 return;
             }
             int mid = first + (end - first) / 2;
-            DrawVisible(group, node * 2, first, mid, viewport, time, origin);
-            DrawVisible(group, node * 2 + 1, mid, end, viewport, time, origin);
+            DrawVisible(group, node * 2, first, mid, viewport, time, origin, input);
+            DrawVisible(group, node * 2 + 1, mid, end, viewport, time, origin, input);
         }
 
-        private void DrawNoteAt(ProjectedNote projected, Rect viewport, double time, double origin)
+        private void DrawNoteAt(ProjectedNote projected, Rect viewport, double time, double origin,
+            PracticeGroundInput input)
         {
             var note = projected.Note;
             if (!note.RetainAfterLine && time > note.Tail + (note.VisualOnly ? 0 : 100) ||
@@ -133,6 +135,15 @@ namespace InFalsusChartExt
             float tailWidth = ViewWidth(viewport, note.TailWidth, projected.Tail - origin);
             Color color = note.Kind == VisualNoteKind.Bomb ? Bomb : aerial ? Sky :
                 note.Kind == VisualNoteKind.Hold ? Hold : Ground;
+            bool holding = !note.VisualOnly && note.Kind == VisualNoteKind.Hold &&
+                time >= note.Head && time <= note.Tail && input.IsHoldActive(note.Id);
+            if (holding)
+            {
+                headY = ViewLine(viewport);
+                headX = ViewX(viewport, note.HeadCenter, 0);
+                headWidth = ViewWidth(viewport, note.HeadWidth, 0);
+                color = Color.Lerp(color, Color.white, .4f);
+            }
             if (note.VisualOnly)
                 color.a = .55f;
             if (note.Tail > note.Head && note.Kind is VisualNoteKind.Hold or VisualNoteKind.SkyArea)
@@ -140,7 +151,7 @@ namespace InFalsusChartExt
                 color.a *= .6f;
                 DrawBody(viewport, headX, headY, headWidth, tailX, tailY, tailWidth, color);
             }
-            if (projected.Head - origin is >= -NearMs and <= FarMs)
+            if (holding || projected.Head - origin is >= -NearMs and <= FarMs)
                 DrawClipped(viewport, new Rect(headX - headWidth * .5f, headY - 5, headWidth, 10), color);
         }
 
