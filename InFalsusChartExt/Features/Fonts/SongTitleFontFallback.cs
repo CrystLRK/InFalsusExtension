@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using HarmonyLib;
@@ -116,8 +117,15 @@ namespace InFalsusChartExt
         private static bool CoversTitle(string title, HashSet<uint> coverage)
         {
             foreach (Rune rune in title.EnumerateRunes())
-                if (!Rune.IsWhiteSpace(rune) && !coverage.Contains((uint)rune.Value))
+            {
+                if (Rune.IsWhiteSpace(rune) ||
+                    Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format ||
+                    rune.Value is (>= 0xFE00 and <= 0xFE0F) or (>= 0xE0100 and <= 0xE01EF))
+                    continue;
+
+                if (!coverage.Contains((uint)rune.Value))
                     return false;
+            }
             return true;
         }
 
