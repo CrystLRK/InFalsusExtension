@@ -204,7 +204,7 @@ namespace InFalsusChartExt
 
         internal float Apply(Il2Cppifapp.Game.Scenes.Game.TapNote note, int group, double authoredMs, float alpha)
         {
-            if (_material == null)
+            if (_material == null || !ChartExtState.IsSceneControlGroupTarget(group))
                 return alpha;
             try
             {
