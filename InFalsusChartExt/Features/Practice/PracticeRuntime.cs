@@ -11,7 +11,7 @@ namespace InFalsusChartExt
     /// <summary>Exposes practice from the actual active song selector.</summary>
     internal static class PracticeRuntime
     {
-        private static PracticeVisit _visit;
+        private static IIndependentChartVisit _visit;
         private static SongSelectScene _offered;
         private static float _nextOfferRefresh;
         private static string _notice;
@@ -80,37 +80,71 @@ namespace InFalsusChartExt
         {
             if (_visit != null || !PracticeCustomSelection.TryCapture(selection, out var capture))
                 return;
+            var input = PracticeDeviceInput.TryCreate();
+            if (input == null)
+            {
+                Notice("The lane key configuration is unavailable.");
+                return;
+            }
+            if (!TryOpenSelectedChart(capture, (lease, run, system) => new PracticeVisit(lease, run, input, system),
+                    out string error))
+                Notice(error);
+        }
+
+        // A replay launcher may use this after matching its target in TryPrepare.
+        // The visit factory is only called with a fresh source, chart and private
+        // input lease. Its return value owns them; a null result leaves them here.
+        internal static bool TryOpenSelectedChart(PracticeCustomSelection capture,
+            Func<PracticeSelectionLease, PracticeChartRun, IntPtr, IIndependentChartVisit> create,
+            out string error)
+        {
+            ArgumentNullException.ThrowIfNull(create);
+            error = null;
+            if (_visit != null)
+            {
+                error = "An independent chart is already open.";
+                return false;
+            }
             IntPtr system = Il2Cpp_J._IF._ZSA.handle;
             if (system == IntPtr.Zero)
             {
-                Notice("The audio system is still loading.");
-                return;
+                error = "The audio system is still loading.";
+                return false;
             }
-            var input = PracticeDeviceInput.TryCreate();
-            if (input == null || !capture.TryPrepare(out var source))
+            if (capture == null || !capture.TryPrepare(out var source))
             {
-                Notice("Practice data for this difficulty is unavailable.");
-                return;
+                error = "The selected chart is no longer available.";
+                return false;
             }
 
             PracticeChartRun run = null;
             PracticeSelectionLease lease = null;
             try
             {
-                if (!PracticeChartRun.TryOpen(source, system, out run, out string error))
+                if (!PracticeChartRun.TryOpen(source, system, out run, out error))
                 {
-                    Notice(error ?? "Could not open practice audio.");
-                    return;
+                    error ??= "Could not open chart audio.";
+                    return false;
                 }
                 source = null;
-                lease = PracticeSelectionLease.Take(selection);
+                lease = PracticeSelectionLease.Take(capture.SourceScene);
                 if (lease == null)
-                    return;
-                _visit = new PracticeVisit(lease, run, input, system);
+                {
+                    error = "The song selector lost input ownership.";
+                    return false;
+                }
+                var visit = create(lease, run, system);
+                if (visit == null)
+                {
+                    error = "The independent chart could not start.";
+                    return false;
+                }
+                _visit = visit;
                 run = null;
                 lease = null;
                 _offered = null;
                 _notice = null;
+                return true;
             }
             finally
             {

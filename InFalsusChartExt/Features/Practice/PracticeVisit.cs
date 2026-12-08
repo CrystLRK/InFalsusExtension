@@ -5,7 +5,7 @@ using UnityEngine;
 namespace InFalsusChartExt
 {
     /// <summary>One practice window and its private chart, input, and playback.</summary>
-    internal sealed class PracticeVisit : IDisposable
+    internal sealed class PracticeVisit : IIndependentChartVisit
     {
         private enum Mode { Setup, Playing, Paused, Finished }
         // Same private-stream DSP path used to measure 640 frames with the installed mixer.
@@ -47,7 +47,7 @@ namespace InFalsusChartExt
             _end = run.EndMs;
         }
 
-        internal bool Tick()
+        public bool Tick()
         {
             if (!_lease.IsCurrent)
                 return false;
@@ -88,7 +88,7 @@ namespace InFalsusChartExt
             return true;
         }
 
-        internal void OnFocusLost()
+        public void OnFocusLost()
         {
             CancelPointer();
             if (_mode == Mode.Playing)
@@ -137,7 +137,7 @@ namespace InFalsusChartExt
             _feedback = null;
         }
 
-        internal bool Draw()
+        public bool Draw()
         {
             if (_cancelledControl != 0 && GUIUtility.hotControl == _cancelledControl)
                 GUIUtility.hotControl = 0;
@@ -292,7 +292,7 @@ namespace InFalsusChartExt
             _ => "MISS",
         };
 
-        internal int CancelPointer()
+        public int CancelPointer()
         {
             if (_pointerControl != 0)
                 _cancelledControl = _pointerControl;
