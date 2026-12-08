@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Text;
 using HarmonyLib;
@@ -78,13 +77,14 @@ namespace InFalsusChartExt
                 OriginalCoverage.Add(id, coverage);
             }
 
-            // A FastText family presents a single shaping face. Use this path only
-            // where the native face would supply no visible characters.
-            if (coverage == null || !ContainsOnlyMissingGlyphs(title, coverage))
+            // FastText shapes this title with one face. As in CustomSong, try the
+            // fallback when the native face cannot cover the title. Require full
+            // coverage before letting the target card use the alternate face.
+            if (coverage == null || CoversTitle(title, coverage))
                 return null;
 
             ReadFallback();
-            if (_fallbackCoverage == null || !HasCoverage(title, _fallbackCoverage))
+            if (_fallbackCoverage == null || !CoversTitle(title, _fallbackCoverage))
                 return null;
 
             var settings = original.settings;
@@ -113,24 +113,7 @@ namespace InFalsusChartExt
             return result;
         }
 
-        private static bool ContainsOnlyMissingGlyphs(string title, HashSet<uint> coverage)
-        {
-            bool missing = false;
-            foreach (Rune rune in title.EnumerateRunes())
-            {
-                if (Rune.IsWhiteSpace(rune)) continue;
-                UnicodeCategory category = Rune.GetUnicodeCategory(rune);
-                if (category is UnicodeCategory.OtherNotAssigned or UnicodeCategory.Control or
-                    UnicodeCategory.Format or UnicodeCategory.NonSpacingMark or
-                    UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark ||
-                    rune.Value == Rune.ReplacementChar.Value || coverage.Contains((uint)rune.Value))
-                    return false;
-                missing = true;
-            }
-            return missing;
-        }
-
-        private static bool HasCoverage(string title, HashSet<uint> coverage)
+        private static bool CoversTitle(string title, HashSet<uint> coverage)
         {
             foreach (Rune rune in title.EnumerateRunes())
                 if (!Rune.IsWhiteSpace(rune) && !coverage.Contains((uint)rune.Value))
