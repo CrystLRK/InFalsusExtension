@@ -12,6 +12,8 @@ namespace InFalsusChartExt
         private const int NoteTypeOffset = 20;
         private const int NoteStartOffset = 24;
         private const int NoteEndOffset = 28;
+        private const int NoteLaneFirstOffset = 120;
+        private const int NoteLaneLastOffset = 124;
         private const int EventStride = 32;
 
         internal readonly record struct HoldTiming(int HeadMs, int TailMs, double IntervalMs)
@@ -100,6 +102,26 @@ namespace InFalsusChartExt
                 return false;
 
             timing = new HoldTiming(head, tail, interval);
+            return true;
+        }
+
+        internal bool TryGetTap(int sourceIndex, out PracticeGroundTap tap)
+        {
+            tap = default;
+            if (!TryGetNativeNote(sourceIndex, out var value))
+                return false;
+            var note = value.Span;
+            if (BinaryPrimitives.ReadUInt32LittleEndian(note[NoteTypeOffset..]) != (uint)VisualNoteKind.Tap)
+                return false;
+            long id = BinaryPrimitives.ReadInt64LittleEndian(note);
+            if (_chart.State.BombIds.Contains(id) || _chart.Ingress.Skynotes?.NativeIds.Contains(id) == true)
+                return false;
+
+            int first = BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneFirstOffset..]);
+            int last = BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneLastOffset..]);
+            if (first < 0 || last < first || last >= PracticeGroundTap.LaneCount)
+                return false;
+            tap = new PracticeGroundTap(id, BinaryPrimitives.ReadInt32LittleEndian(note[NoteStartOffset..]), first, last);
             return true;
         }
 
