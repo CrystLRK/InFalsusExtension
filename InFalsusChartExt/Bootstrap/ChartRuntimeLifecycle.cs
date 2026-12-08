@@ -72,6 +72,7 @@ namespace InFalsusChartExt
         private static void Dispose(bool disposeChartContext)
         {
             _sceneCleanupPending = false;
+            Run("native-sky-group-visual", NativeSkyGroupVisualRuntime.Reset);
             Run("sky-block-judge", SkyBlockJudgeRuntime.ResetForChartSwitch);
             Run("sky-block-visual", SkyBlockVisualRuntime.ResetForChartSwitch);
             Run("sky-block-line-glow", SkyBlockLineGlowRuntime.ResetForChartSwitch);

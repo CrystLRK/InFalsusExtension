@@ -25,6 +25,7 @@ namespace InFalsusChartExt
         private static void Prefix(
             Il2Cppifapp.Game.Scenes.Game.Track __instance)
         {
+            NativeSkyGroupVisualRuntime.BeginFrame(__instance);
             OrdinaryHoldVisualRuntime.BeginFrame(__instance);
             // Track.Update renders the native notes. Hide grouped taps for
             // this render pass; the judge list prefix restores type 1 before
@@ -43,6 +44,7 @@ namespace InFalsusChartExt
         [HarmonyPostfix]
         private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance)
         {
+            NativeSkyGroupVisualRuntime.Capture(__instance);
             TrackMoveRuntime.Tick(__instance);
             SceneControlRuntime.Tick(__instance);
             SkyColorRuntime.Tick(__instance);
@@ -71,6 +73,7 @@ namespace InFalsusChartExt
             NormalSkyInternalEdgeRuntime.Tick(__instance);
             SkyBlockVisualRuntime.Tick(__instance);
             SkyBlockLineGlowRuntime.Tick(__instance);
+            NativeSkyGroupVisualRuntime.Present(__instance);
             IndependentVisualTypeFlip.Apply(false);
         }
     }

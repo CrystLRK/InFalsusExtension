@@ -1,8 +1,8 @@
 # TrackPatches.01.TrackTickPatch.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs`
-> SHA256：`1A4DA529F366FBD490EF2DC45589DCD60F13DBFF674E67DA2C960ADB0039BA90`
-> 代码行数：78
+> SHA256：`D443BD431459E948B5A27D0DFA592D626FBA2441A821B91AAA0D7D154065C6B1`
+> 代码行数：81
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -14,6 +14,8 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 - 第14行：`private static bool Prepare() =>`
 - 第18行：`private static System.Reflection.MethodBase TargetMethod()`
 - 第25行：`private static void Prefix(`
-- 第43行：`private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance)`
+- 第45行：`private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance)`
 
 Track.Update 前释放上一Hold 租约，原反馈与条体准备结束后接自有目标画面。
+
+现有前置释放上一帧的原生天空画面租约。后置第一步在还原 RuntimeLead 之前读取本帧原生天空及括号租约，接近末尾时使用当前颜色与材质提交目标组的独立输出。运行时未增加原生 Hook。

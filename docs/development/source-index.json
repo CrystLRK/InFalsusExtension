@@ -1,5 +1,11 @@
 [
   {
+    "source": "InFalsusChartExt/Features/SkyArea/NativeSkyGroupVisualRuntime.cs",
+    "document": "files/InFalsusChartExt/Features/SkyArea/NativeSkyGroupVisualRuntime.md",
+    "sha256": "CC9E08A8589CE09BC5C96D6627958A2F6C55E638009D6717E277FDEAA6A889E8",
+    "lines": 498
+  },
+  {
     "source": "assets/Mods/InFalsusChartExt/ifce-sky-opacity.bundle",
     "document": "files/InFalsusChartExt/Features/SkyArea/SkyAreaOpacity.md",
     "sha256": "0B3214461B79BA590C3F23587CFFBC6F44DBEB8D858D523192AC567A72A2FAB1",
@@ -229,8 +235,8 @@
   },
   {
     "source": "InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs",
-    "sha256": "1A4DA529F366FBD490EF2DC45589DCD60F13DBFF674E67DA2C960ADB0039BA90",
-    "lines": 78,
+    "sha256": "D443BD431459E948B5A27D0DFA592D626FBA2441A821B91AAA0D7D154065C6B1",
+    "lines": 81,
     "document": "files/InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.md"
   },
   {
@@ -392,8 +398,8 @@
   {
     "source": "InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs",
     "document": "files/InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.md",
-    "sha256": "467B2B327E5C7DA934F163050D8594C5AF849BB80DF31EFB80CA16C4F6CD1902",
-    "lines": 150
+    "sha256": "F1213381CF344088E72E86B1BF935983C8AAF962FDF3B030909A01BC029E21B0",
+    "lines": 151
   },
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
