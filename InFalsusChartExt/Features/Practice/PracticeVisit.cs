@@ -17,6 +17,7 @@ namespace InFalsusChartExt
         private readonly PracticeChartRun _run;
         private readonly PracticeDeviceInput _input;
         private readonly IntPtr _system;
+        private readonly PracticeSkyPalette _skyPalette;
         private readonly List<PracticeGroundInput.GroundResult> _results = new();
         private readonly List<PracticeSkyInput.SkyResult> _skyResults = new();
         private Attempt _attempt;
@@ -47,6 +48,7 @@ namespace InFalsusChartExt
             _system = system;
             _time = _seek = _start = run.StartMs;
             _end = run.EndMs;
+            _skyPalette = new PracticeSkyPalette();
         }
 
         public bool Tick()
@@ -54,6 +56,7 @@ namespace InFalsusChartExt
             if (!_lease.IsCurrent)
                 return false;
             _lease.MaintainPreviewPause();
+            _skyPalette.Poll();
             if (_mode != Mode.Playing)
                 return true;
 
@@ -143,7 +146,7 @@ namespace InFalsusChartExt
             if (!_run.TryCommitPrepared(restart, _system, PitchLatencyFrames, chart =>
                 prepared = new Attempt(new PracticeGroundInput(chart, restart.Selection),
                     new PracticeSkyInput(chart, restart.Selection),
-                    new PracticeField(chart, restart.Selection)), out _error))
+                    new PracticeField(chart, restart.Selection, _skyPalette)), out _error))
             {
                 _run.Session.TryCancel(restart);
                 return;
@@ -339,8 +342,15 @@ namespace InFalsusChartExt
             }
             finally
             {
-                _lease.Dispose();
-                _attempt = null;
+                try
+                {
+                    _skyPalette.Dispose();
+                }
+                finally
+                {
+                    _lease.Dispose();
+                    _attempt = null;
+                }
             }
         }
     }

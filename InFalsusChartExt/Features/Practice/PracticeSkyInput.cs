@@ -36,6 +36,7 @@ namespace InFalsusChartExt
             private double _blockedUntil = double.NegativeInfinity;
             private bool _initialized;
             private bool _latched;
+            private bool _bombFailed;
 
             internal Area(HoldTiming timing, double start, double stop)
             {
@@ -57,6 +58,11 @@ namespace InFalsusChartExt
             internal void Advance(in DrawNote note, double time, Pointer previous, Pointer current,
                 List<SkyResult> results)
             {
+                if (note.IsBombArea)
+                {
+                    AdvanceBomb(note, time, previous, current, results);
+                    return;
+                }
                 var band = PracticeSkyShape.At(note, time);
                 var startingBand = PracticeSkyShape.At(note, Entry);
                 bool within = time <= _stop && current.Present && band.Covers(current.Position);
@@ -99,6 +105,24 @@ namespace InFalsusChartExt
                 }
             }
 
+            private void AdvanceBomb(in DrawNote note, double time, Pointer previous, Pointer current,
+                List<SkyResult> results)
+            {
+                while (_next <= _stop && _next <= time)
+                {
+                    var band = PracticeSkyShape.At(note, _next);
+                    bool covered = current.Present && (band.Covers(current.Position) ||
+                        previous.Present && band.Intersects(previous.Position, current.Position));
+                    bool firstFailure = !_bombFailed && !covered;
+                    _bombFailed |= !covered;
+                    results.Add(new SkyResult(note.Id, _bombFailed ? Judgment.ExactEarly : Judgment.Miss,
+                        firstFailure));
+                    NextPoint();
+                }
+                Touching = !_bombFailed && current.Present &&
+                    time <= _stop && PracticeSkyShape.At(note, time).Covers(current.Position);
+            }
+
             private void NextPoint()
             {
                 _next = _timing.TryNextBodyPoint(ref _elapsed, out double point)
@@ -122,14 +146,15 @@ namespace InFalsusChartExt
             var latestByGroup = new Dictionary<uint, Candidate>();
             for (int i = 0; i < chart.NativeNoteCount; i++)
             {
-                if (!chart.TryGetOrdinarySky(i, out var note, out var timing) ||
+                if (!(chart.TryGetOrdinarySky(i, out var note, out var timing) ||
+                      chart.TryGetBombArea(i, out note, out timing)) ||
                     note.Head >= selection.RangeEndMs || note.Tail < selection.SeekTimeMs)
                     continue;
 
                 var area = note.Kind == VisualNoteKind.SkyArea
                     ? new Area(timing, selection.SeekTimeMs, selection.RangeEndMs) : null;
                 var candidate = new Candidate(note, area);
-                if (area != null)
+                if (area != null && !note.IsBombArea)
                 {
                     if (latestByGroup.TryGetValue(note.AuthoredGroup, out var previous) &&
                         previous.Note.Tail == note.Head && previous.Note.Head < note.Head)

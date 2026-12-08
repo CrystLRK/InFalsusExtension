@@ -29,11 +29,13 @@ namespace InFalsusChartExt
 
         private readonly Dictionary<int, Group> _groups = new();
         private readonly PracticeVisualTimeline _timeline;
+        private readonly PracticeSkyPalette _skyPalette;
         private readonly HashSet<long> _settled = new();
 
-        internal PracticeField(PracticeAttemptChart chart, PracticeSelection selection)
+        internal PracticeField(PracticeAttemptChart chart, PracticeSelection selection, PracticeSkyPalette skyPalette = null)
         {
             _timeline = chart.VisualTimeline;
+            _skyPalette = skyPalette;
             for (int i = 0; i < chart.NativeNoteCount; i++)
                 if (chart.TryDescribeNative(i, out var note))
                     Add(note, selection);
@@ -94,6 +96,9 @@ namespace InFalsusChartExt
                 IndexTails(group, node * 2 + 1, middle, end));
         }
 
+        internal void Draw(Rect viewport, double time, uint held, PracticeGroundInput ground)
+            => Draw(viewport, time, held, default, ground, null);
+
         internal void Draw(Rect viewport, double time, uint held, PracticeDeviceInput.Pointer pointer,
             PracticeGroundInput ground, PracticeSkyInput sky)
         {
@@ -146,7 +151,7 @@ namespace InFalsusChartExt
             bool aerial = note.Side is 0 or 4 || note.Kind is VisualNoteKind.SkyArea or VisualNoteKind.Flick;
             if (note.Kind == VisualNoteKind.SkyArea)
             {
-                DrawSkyArea(projected, viewport, time, origin, !note.VisualOnly && sky.IsTouching(note.Id));
+                DrawSkyArea(projected, viewport, time, origin, !note.VisualOnly && sky?.IsTouching(note.Id) == true);
                 return;
             }
             float headY = ViewY(viewport, projected.Head - origin, aerial);
@@ -203,7 +208,8 @@ namespace InFalsusChartExt
             double start = note.RetainAfterLine ? note.Head : Math.Max(note.Head, Math.Min(note.Tail, time));
             if (start >= note.Tail)
                 return;
-            Color color = touching ? Color.Lerp(Sky, Color.white, .48f) : Sky;
+            Color baseColor = note.IsBombArea ? _skyPalette?.Warning ?? Bomb : _skyPalette?.Body ?? Sky;
+            Color color = touching ? Color.Lerp(baseColor, Color.white, .48f) : baseColor;
             color.a = note.VisualOnly ? .42f : .65f;
 
             const int strips = 16;
@@ -221,8 +227,16 @@ namespace InFalsusChartExt
                     float max = ViewX(viewport, band.Right, depth);
                     float a = ViewY(viewport, previous, true);
                     float b = ViewY(viewport, next, true);
-                    DrawClipped(viewport, new Rect(min, Mathf.Min(a, b), Mathf.Max(1, max - min),
-                        Mathf.Max(1, Mathf.Abs(a - b) + .25f)), color);
+                    float height = Mathf.Max(1, Mathf.Abs(a - b) + .25f);
+                    float top = Mathf.Min(a, b);
+                    DrawClipped(viewport, new Rect(min, top, Mathf.Max(1, max - min), height), color);
+                    if (!note.IsBombArea && max > min)
+                    {
+                        Color edge = _skyPalette?.Edge ?? Sky;
+                        edge.a = color.a;
+                        DrawClipped(viewport, new Rect(min, top, 1, height), edge);
+                        DrawClipped(viewport, new Rect(max - 1, top, 1, height), edge);
+                    }
                 }
                 previous = next;
             }

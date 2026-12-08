@@ -32,11 +32,13 @@ namespace InFalsusChartExt
         private readonly double[] _releasedAt = new double[PracticeGroundTap.LaneCount];
         private uint _previousHeld;
         private double _lastTick = double.NegativeInfinity;
+        private readonly PracticeGroundBombs _bombs;
 
         internal PracticeGroundInput(PracticeAttemptChart chart, PracticeSelection selection)
         {
             _start = selection.SeekTimeMs;
             _end = selection.RangeEndMs;
+            _bombs = new PracticeGroundBombs(chart, selection);
             Array.Fill(_releasedAt, double.NegativeInfinity);
             for (int i = 0; i < chart.NativeNoteCount; i++)
             {
@@ -68,6 +70,7 @@ namespace InFalsusChartExt
             double time = Math.Min(chartTimeMs, _end);
             _lastTick = time;
             uint edges = time >= _end ? 0u : pressEdges;
+            _bombs.Advance(time, edges, _previousHeld, results);
             released |= _previousHeld & ~held;
             _previousHeld = held;
             for (int lane = 0; lane < _releasedAt.Length; lane++)

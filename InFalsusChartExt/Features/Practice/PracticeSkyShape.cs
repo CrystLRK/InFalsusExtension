@@ -6,8 +6,8 @@ namespace InFalsusChartExt
     /// <summary>Normalized authored sky boundaries shared by the private draw and input paths.</summary>
     internal static class PracticeSkyShape
     {
-        internal const uint FlickLeft = 0x400;
-        internal const uint FlickRight = 0x1000;
+        internal const uint FlickLeft = 0x1000;
+        internal const uint FlickRight = 0x400;
         private const float ContactPadding = .02f;
 
         internal readonly record struct Band(float Left, float Right)

@@ -1,5 +1,17 @@
 [
   {
+    "source": "InFalsusChartExt/Features/Practice/PracticeSkyPalette.cs",
+    "document": "files/InFalsusChartExt/Features/Practice/PracticeSkyPalette.md",
+    "sha256": "6378374D2E33885054E9B8AC596CC854B58391A3D138FD9868DD08A0A306F564",
+    "lines": 65
+  },
+  {
+    "source": "InFalsusChartExt/Features/Practice/PracticeGroundBombs.cs",
+    "document": "files/InFalsusChartExt/Features/Practice/PracticeGroundBombs.md",
+    "sha256": "F18C0B536AFCE80DA26763D95A3D90E1F8DACFAA398119707D718FD580DA45C4",
+    "lines": 49
+  },
+  {
     "source": "InFalsusChartExt/Features/Practice/PracticeOfficialSelection.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeOfficialSelection.md",
     "sha256": "3A3325AE9A3EF0863C02E4255C8C66C60A0CB5C7EFFE92687AA4CED7098BFBA6",
@@ -20,14 +32,14 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeSkyShape.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeSkyShape.md",
-    "sha256": "D035F042622F28F5926BDB8D9F9998AECB260977B6D0829977578A0AB8A1DBCB",
+    "sha256": "34EB672655FBE11E16ED0F32045D86DF2EA2F4B569C80FC73C85267489C15AAA",
     "lines": 45
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeSkyInput.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeSkyInput.md",
-    "sha256": "465C9C69B98075847967E8A6736DAC7FC90444EB521A31C67001244DFE8886F0",
-    "lines": 277
+    "sha256": "F419C8943996A64B149D1533000F146F7E218E6440D71157F0D5E81BCAE50DFE",
+    "lines": 302
   },
   {
     "source": "InFalsusChartExt/Patches/AutoplayOutcomePatch.cs",
@@ -92,14 +104,14 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeVisit.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeVisit.md",
-    "sha256": "53B77C370965EF2ED6D103FEF6963CF0C46C73756E26AAEF566EF46ED88D8D94",
-    "lines": 347
+    "sha256": "A279B677D5F3900A3B3142C83C54F8787172B29EDA9C7DE971286F76F41EEDF8",
+    "lines": 357
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeField.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeField.md",
-    "sha256": "7363A9E9BDC2F9C44078DE58580C502EDF502BA56789715832C08C44C6D3CDD2",
-    "lines": 290
+    "sha256": "115697C4BAD0F7D5162AC8218AC7A89BBF0E3B3C7C1164A1FC900013E21B4BDC",
+    "lines": 304
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeDeviceInput.cs",
@@ -116,8 +128,8 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeGroundInput.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeGroundInput.md",
-    "sha256": "29F96DD34B51D16123065925256F96079F61FEA451A51DEF8E9734492823F901",
-    "lines": 117
+    "sha256": "9829F3AD0793B6E11C58A3E3E6783A39CF24CC6280371C1964A1A93C225CAF48",
+    "lines": 120
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeGroundTap.cs",
@@ -140,8 +152,8 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeAttemptChart.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeAttemptChart.md",
-    "sha256": "A5901EF99FD8FCEEA47476525E3965C80EAE8333ED073D2F83F819518767BE24",
-    "lines": 294
+    "sha256": "61EEBA0EFCDDDC392DAB297AFA5C2F487B0061EFC69058F90901EA217A747B5C",
+    "lines": 313
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeCustomSelection.cs",

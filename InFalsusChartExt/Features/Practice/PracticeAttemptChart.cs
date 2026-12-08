@@ -46,6 +46,7 @@ namespace InFalsusChartExt
         {
             internal uint Flags { get; init; }
             internal uint AuthoredGroup { get; init; }
+            internal bool IsBombArea { get; init; }
         }
 
         private readonly CustomSnapshotRoot _chart;
@@ -147,6 +148,23 @@ namespace InFalsusChartExt
             if (note.Kind == VisualNoteKind.Flick)
                 return (note.Flags & (PracticeSkyShape.FlickLeft | PracticeSkyShape.FlickRight)) != 0;
             return TryGetNativeNote(sourceIndex, out var value) && TryBuildBodyTiming(value.Span, out timing);
+        }
+
+        internal bool TryGetGroundBomb(int sourceIndex, out PracticeGroundTap marker)
+        {
+            marker = default;
+            if (!TryGetNativeNote(sourceIndex, out var value))
+                return false;
+            var note = value.Span;
+            long id = BinaryPrimitives.ReadInt64LittleEndian(note);
+            return _chart.State.BombIds.Contains(id) && TryReadGroundHead(note, out marker);
+        }
+
+        internal bool TryGetBombArea(int sourceIndex, out DrawNote note, out HoldTiming timing)
+        {
+            timing = default;
+            return TryDescribeNative(sourceIndex, out note) && note.IsBombArea &&
+                TryGetNativeNote(sourceIndex, out var value) && TryBuildBodyTiming(value.Span, out timing);
         }
 
         internal bool TryGetTap(int sourceIndex, out PracticeGroundTap tap)
@@ -284,6 +302,7 @@ namespace InFalsusChartExt
             {
                 Flags = BinaryPrimitives.ReadUInt32LittleEndian(note[116..]),
                 AuthoredGroup = BinaryPrimitives.ReadUInt32LittleEndian(note[8..]),
+                IsBombArea = _chart.State.BombAreaIds.Contains(id),
             };
             return true;
         }
