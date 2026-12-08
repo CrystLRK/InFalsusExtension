@@ -116,7 +116,7 @@ namespace InFalsusChartExt
             return true;
         }
 
-        private static bool IncludesEveryJudgment(in ReplayCompletionSample sample)
+        internal static bool IncludesEveryJudgment(in ReplayCompletionSample sample)
         {
             var score = sample.Score;
             int total = score.CompiledRecordCount;
