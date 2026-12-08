@@ -43,6 +43,25 @@ namespace InFalsusChartExt
                 source.height != (results ? 1024 : 64) || source.mipmapCount != 1)
                 return null;
 
+            return BindTexture(node, original, source, rgb);
+        }
+
+        internal Binding BindAccent(Constrained2D node, DifficultyTitleRgb rgb)
+        {
+            if (node == null || node._d is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice))
+                return null;
+            var original = node._H;
+            if (original == null || original.shader == null || original.shader.name != Shader)
+                return null;
+            var source = original.GetTexture(MainTexture)?.TryCast<Texture2D>();
+            if (source == null || source.width < 1 || source.height < 1 ||
+                (long)source.width * source.height * 4 > TextureBudget)
+                return null;
+            return BindTexture(node, original, source, rgb);
+        }
+
+        private Binding BindTexture(Constrained2D node, Material original, Texture2D source, DifficultyTitleRgb rgb)
+        {
             var key = (source.GetInstanceID(), rgb);
             if (!_textures.TryGetValue(key, out var entry))
             {
@@ -214,6 +233,8 @@ namespace InFalsusChartExt
                 if (node._H == original) node._irA(_material, false);
                 return node._H == _material;
             }
+
+            internal bool IsCurrent => _node != null && _node._H == _material;
 
             internal void Dispose()
             {

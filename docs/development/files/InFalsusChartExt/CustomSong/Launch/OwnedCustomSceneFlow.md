@@ -1,8 +1,8 @@
 # OwnedCustomSceneFlow.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs`
-> SHA256：`7805364ADF325E3D2E5A6B334F965B6BEDC9CC3DB1FE07EC4968661CBE1D827D`
-> 代码行数：194
+> SHA256：`DA52E47AF75BD32263EB1325C3C29FEA7F5425BC17B560ADC87CDF365FE18D9C`
+> 代码行数：200
 
 ## 1.0.0 自制加载谱师
 
@@ -31,3 +31,7 @@ F02/T04、T06；双构建，实际原生加载待用户。本轮只引用已核�
 ## 2026-11-30 四项修复实施
 
 F02：仅自有开始/重开在原_qk返回后确认所需Skynote完整绑定就绪；真实失败沿既有request.Fail/Notify边界，不把半绑定局继续标完成；原版正常加载不改。
+
+## 2026-12-08 实机反馈修订
+
+在该自制请求的原加载层准备时，用临时备用标题字体覆盖当前场景字段并归还。正式长难度名、素材颜色和对称谱师栏由各自有限生命周期拥有者安装。

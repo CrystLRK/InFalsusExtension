@@ -121,15 +121,20 @@ namespace InFalsusChartExt
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_visual_flags_raw",((byte)flags).ToString());
             settings._vNA().TryGetResult(ref song,difficulty,out GameResultV4 best);
             var layer = TransitionLayer._zB;
-            if (snapshot._HYA.Value<=0 || ((byte)flags & 2)!=0)
-                layer._GA(ref song,difficulty,ref best,flags);
-            else
+            OwnedLoadingDifficultyAppearance.Clear();
+            using (SongTitleFontFallback.PrepareLoadingTitle(layer, song.Id))
             {
-                EncounterDetail encounter=access.EncounterDetails._amA(snapshot._HYA);
-                settings._xNA().TryGetResult(snapshot._HYA,out EncounterResult previous);
-                var hand=snapshot._NYA;
-                layer._hA(ref hand,ref song,difficulty,ref best,ref encounter,ref previous,flags);
+                if (snapshot._HYA.Value<=0 || ((byte)flags & 2)!=0)
+                    layer._GA(ref song,difficulty,ref best,flags);
+                else
+                {
+                    EncounterDetail encounter=access.EncounterDetails._amA(snapshot._HYA);
+                    settings._xNA().TryGetResult(snapshot._HYA,out EncounterResult previous);
+                    var hand=snapshot._NYA;
+                    layer._hA(ref hand,ref song,difficulty,ref best,ref encounter,ref previous,flags);
+                }
             }
+            OwnedLoadingDifficultyAppearance.Apply(layer, request.Chart.Appearance);
             OwnedLoadingChartCredit.Begin(layer, request);
             try
             {
@@ -138,6 +143,7 @@ namespace InFalsusChartExt
             }
             catch
             {
+                OwnedLoadingDifficultyAppearance.Clear();
                 OwnedLoadingChartCredit.Abort(request.Id);
                 throw;
             }

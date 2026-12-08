@@ -7,6 +7,7 @@ using InFalsusChartExt.CustomSong.Audio;
 using InFalsusChartExt.CustomSong.Lifecycle;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using UnityEngine.Video;
 #if MELONLOADER
 using Il2Cpp_J;
@@ -31,9 +32,14 @@ namespace InFalsusChartExt
         private readonly Func<bool> _targetMatches;
         private readonly bool _results;
         internal readonly CustomChartLaunchRequest Request;
-        internal readonly Action Resume;
+        internal readonly Action<bool> Resume;
         private GameObject _object;
         private VideoPlayer _player;
+        private GameObject _display;
+        private RawImage _surface;
+        private AspectRatioFitter _aspect;
+        private GameObject _banner;
+        private RuntimeCanvasUi.CanvasButton _skip, _cancel;
         private VideoPlayer.EventHandler _finished;
         private VideoPlayer.ErrorEventHandler _error;
         private IDisposable _lease;
@@ -42,12 +48,14 @@ namespace InFalsusChartExt
         private bool _inputOwned, _playing, _audioPaused;
         private long _lastFrame = -1;
         private double _deadline;
+        private double _bannerEnd;
         private int _signal;
         internal string Problem { get; private set; }
         internal bool OwnsInput => _inputOwned;
+        internal bool HasPreparedVideo => _playing || _bannerEnd != 0;
 
         internal OwnedCustomAnomalyVideo(InputReceiver source, CustomChartLaunchRequest request, string path,
-            Func<bool> targetMatches, Action resume, CustomLibraryGeneration generation, bool results)
+            Func<bool> targetMatches, Action<bool> resume, CustomLibraryGeneration generation, bool results)
         {
             _source = source; Request = request; _path = path; _targetMatches = targetMatches;
             Resume = resume; _results = results;
@@ -85,6 +93,14 @@ namespace InFalsusChartExt
                 }
                 else if (!_playing && _player.isPrepared)
                 {
+                    if (_bannerEnd == 0 && !_results)
+                    {
+                        _banner.SetActive(true);
+                        _bannerEnd = now + OwnedCustomRehearsalSelection.BannerSeconds;
+                        return End.Pending;
+                    }
+                    if (now < _bannerEnd) return End.Pending;
+                    _banner.SetActive(false);
                     PauseSourceAudio();
                     _player.Play();
                     _playing = true;
@@ -95,6 +111,12 @@ namespace InFalsusChartExt
                 else if (_playing && _player.frame > _lastFrame)
                 {
                     _lastFrame = _player.frame;
+                    if (_surface.texture == null && _player.texture is Texture frame && frame != null)
+                    {
+                        _surface.texture = frame;
+                        _aspect.aspectRatio = (float)frame.width / Math.Max(1, frame.height);
+                        _surface.enabled = true;
+                    }
                     _deadline = now + ProgressSeconds;
                 }
                 else if (now >= _deadline)
@@ -124,7 +146,45 @@ namespace InFalsusChartExt
                 new Action<VideoPlayer, string>((player, message) => { if (SamePlayer(player)) Signal(End.Failed); }));
             _player.add_loopPointReached(_finished);
             _player.add_errorReceived(_error);
+            PrepareDisplay();
             _player.Prepare();
+        }
+
+        private void PrepareDisplay()
+        {
+            var canvas = RuntimeCanvasUi.CreateCanvas("IFCE Custom Anomaly Intro", short.MaxValue);
+            _display = canvas.gameObject;
+            var panel = RuntimeCanvasUi.CreateFullScreenPanel(canvas.transform, Color.black);
+            var output = new GameObject("Video");
+            _surface = output.AddComponent<RawImage>();
+            var rect = _surface.rectTransform;
+            rect.SetParent(panel, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            _aspect = output.AddComponent<AspectRatioFitter>();
+            _aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            _surface.enabled = false;
+            _surface.raycastTarget = false;
+            var banner = RuntimeCanvasUi.CreatePanel(panel, new Vector2(680f, 76f), new Vector2(0f, -36f),
+                new Color(0.73f, 0.06f, 0.15f, 0.98f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
+            string title = InFalsusChartExt.CustomSong.Discovery.CustomSongSchema.Language(
+                Request.Chart.Song.Titles, InFalsusChartExt.CustomSong.Discovery.CustomSongSchema.LanguageIndex(
+                    (int)Il2CppStr.Strings.GetCurrentLocalization())) ?? Request.Chart.Song.Config.Id;
+            RuntimeCanvasUi.CreateText(banner, title, 19, new Vector2(644f, 64f),
+                new Vector2(18f, -6f), TextAnchor.MiddleCenter);
+            _banner = banner.gameObject;
+            _banner.SetActive(false);
+            _skip = VideoButton(panel, "Skip", -238f, () => Signal(End.Continue));
+            _cancel = VideoButton(panel, "Cancel", -119f, () => Signal(End.Cancel));
+        }
+
+        private static RuntimeCanvasUi.CanvasButton VideoButton(Transform panel, string title, float x, Action click)
+        {
+            var button = RuntimeCanvasUi.CreateButton(panel, title, new Vector2(108f, 39f), Vector2.zero, click);
+            button.Rect.anchorMin = button.Rect.anchorMax = new Vector2(1f, 0f);
+            button.Rect.anchoredPosition = new Vector2(x, 55f);
+            return button;
         }
 
         private bool SamePlayer(VideoPlayer player) => player is not null && _player is not null && player.Pointer == _player.Pointer;
@@ -133,25 +193,15 @@ namespace InFalsusChartExt
 
         internal void OnGUI()
         {
-            if (!_inputOwned || _player == null || Volatile.Read(ref _signal) != 0) return;
-            int depth = GUI.depth;
-            try
-            {
-                GUI.depth = -100;
-                var area = new Rect(0, 0, Screen.width, Screen.height);
-                GUI.DrawTexture(area, Texture2D.blackTexture);
-                Texture frame = _playing ? _player.texture : null;
-                if (frame != null && _lastFrame >= 0)
-                    GUI.DrawTexture(area, frame, ScaleMode.ScaleToFit, false);
-                if (GUI.Button(new Rect(Screen.width - 230, Screen.height - 52, 100, 36), "Skip")) Signal(End.Continue);
-                if (GUI.Button(new Rect(Screen.width - 118, Screen.height - 52, 100, 36), "Cancel")) Signal(End.Cancel);
-            }
-            catch (Exception error)
-            {
-                Problem = error.Message;
-                Signal(End.Failed);
-            }
-            finally { GUI.depth = depth; }
+            var current = Event.current;
+            if (!_inputOwned || _display == null || Volatile.Read(ref _signal) != 0 ||
+                current == null || current.type != EventType.MouseDown || current.button != 0) return;
+            var point = new Vector2(current.mousePosition.x, Screen.height - current.mousePosition.y);
+            if (HasPreparedVideo && RectTransformUtility.RectangleContainsScreenPoint(_skip.Rect, point))
+                _skip.OnClick();
+            else if (RectTransformUtility.RectangleContainsScreenPoint(_cancel.Rect, point))
+                _cancel.OnClick();
+            current.Use();
         }
 
         private _Cg SourceAudio() => _source is SongSelectScene select ? select._vr : ((ResultsScene)_source)._oq;
@@ -204,6 +254,9 @@ namespace InFalsusChartExt
                 Cleanup(player.Stop);
             }
             _finished = null; _error = null;
+            if (_display != null) Cleanup(() => UnityEngine.Object.Destroy(_display));
+            _display = null; _surface = null; _aspect = null; _skip = null; _cancel = null;
+            _banner = null;
             if (root != null) Cleanup(() => UnityEngine.Object.Destroy(root));
             Cleanup(() =>
             {

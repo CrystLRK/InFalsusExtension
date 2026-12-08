@@ -129,12 +129,6 @@ namespace InFalsusChartExt
         { if (_request.Phase==CustomChartLaunchPhase.Instantiated) _request.Confirm(); }
         private void Play()
         {
-            if (CustomSongLaunchRoutes.TryPlayAnomaly(_source, _request, SourceCurrent, ContinuePlay))
-                return;
-            ContinuePlay();
-        }
-        private void ContinuePlay()
-        {
             PlayAudio();
             _s._wA<SongSelectScene>(_source.dataAccess,_settings,ref _payload,(SceneFlags)0);
         }

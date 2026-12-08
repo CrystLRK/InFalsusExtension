@@ -50,7 +50,7 @@ namespace InFalsusChartExt
         private string _caption;
         private string _author;
         private int _phase;
-        private bool _fitted;
+        private bool _labelFitted, _valueFitted;
         private bool _completed;
 
         private OwnedLoadingChartCredit(CustomChartLaunchRequest request, TransitionLayer layer,
@@ -167,7 +167,10 @@ namespace InFalsusChartExt
                 MirrorLayout(backing, flipSprite: true, hideContainer: false);
                 MirrorLayout(label, flipSprite: false, hideContainer: false);
                 MirrorLayout(value, flipSprite: false, hideContainer: false);
-                backing.GetComponent<MeshRenderer>().sharedMaterial = null;
+                var donorBacking = source.GetChild(backingIndex).GetComponent<Constrained2D>();
+                if (donorBacking._H == null)
+                    return null;
+                backing._irA(donorBacking._H, false);
                 DetachTextRenderState(label);
                 DetachTextRenderState(value);
                 clone.transform.SetParent(parent, false);
@@ -266,20 +269,22 @@ namespace InFalsusChartExt
             }
             _phase = phase;
 
-            if (!_fitted)
+            if (!_labelFitted || !_valueFitted)
             {
-                // Constrained2D publishes the mirrored scale and FastText publishes bounds on
-                // its own update. Keep the clone transparent until both match this instance.
-                float scale = _backing.transform.localScale.x;
-                var titleBounds = _label._i.Bounds;
-                var valueBounds = _value._i.Bounds;
-                if (scale >= 0f || titleBounds.size.x <= 0f || valueBounds.size.x <= 0f)
-                    return true;
-
-                FitLine(_label, titleBounds, _labelPadding, -scale);
-                FitLine(_value, valueBounds, _valuePadding, -scale);
-                _fitted = true;
-                return true;
+                float width = Math.Abs(_backing.transform.localScale.x);
+                if (width > 0f)
+                {
+                    if (!_labelFitted && _label._i.Bounds.size.x > 0f)
+                    {
+                        FitLine(_label, _label._i.Bounds, _labelPadding, width);
+                        _labelFitted = true;
+                    }
+                    if (!_valueFitted && _value._i.Bounds.size.x > 0f)
+                    {
+                        FitLine(_value, _value._i.Bounds, _valuePadding, width);
+                        _valueFitted = true;
+                    }
+                }
             }
 
             _container._jrA(_donor._E.a);
@@ -299,6 +304,8 @@ namespace InFalsusChartExt
                 _ => text.Alignment,
             };
             text.SetAlignment(alignment);
+            var fallback = SongTitleFontFallback.SelectForText(text, value);
+            if (fallback != null) text.SetFontFamilyAsset(fallback);
             text.SetTextNonLocalized(value);
         }
 

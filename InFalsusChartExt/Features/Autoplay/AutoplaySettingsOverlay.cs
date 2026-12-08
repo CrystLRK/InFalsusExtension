@@ -25,6 +25,8 @@ namespace InFalsusChartExt
         private static RuntimeCanvasUi.CanvasButton _storyReplay;
         private static RuntimeCanvasUi.CanvasButton _reload;
         private static Text _reloadStatus;
+        private static Text _rangeStatus;
+        private static RuntimeCanvasUi.CanvasButton _background, _score, _record, _replays, _reloadBackground;
         private static PluginConfigEntry<bool> _storyReplayEntry;
         private static PluginConfigCategory _storyReplayCategory;
         private static bool _failed;
@@ -41,6 +43,8 @@ namespace InFalsusChartExt
         private static bool _lastStoryReplay;
         private static Il2CppStr.Strings.Localization _lastLanguage =
             (Il2CppStr.Strings.Localization)(-1);
+
+        internal static bool Visible => _visible;
 
         internal static void Attach(
             Il2Cppifapp.Game.UI.Settings
@@ -101,6 +105,7 @@ namespace InFalsusChartExt
                 return;
             HandleClicks();
             RefreshReload();
+            RefreshOptions();
             Refresh();
         }
 
@@ -148,7 +153,7 @@ namespace InFalsusChartExt
                 _root = canvas.gameObject;
                 RectTransform panel = RuntimeCanvasUi.CreatePanel(
                     canvas.transform,
-                    new Vector2(370f, 500f),
+                    new Vector2(370f, 742f),
                     new Vector2(-24f, 0f),
                     new Color(0f, 0f, 0f, 0.84f),
                     new Vector2(1f, 0.5f),
@@ -195,23 +200,36 @@ namespace InFalsusChartExt
                     new Vector2(161f, 38f),
                     new Vector2(191f, -216f),
                     ToggleSky);
+                _rangeStatus = RuntimeCanvasUi.CreateText(panel, "", 13,
+                    new Vector2(330f, 19f), new Vector2(18f, -253f));
                 RuntimeCanvasUi.CreateText(
                     panel,
                     "STORY TRANSITION",
                     18,
                     new Vector2(330f, 30f),
-                    new Vector2(18f, -260f));
+                    new Vector2(18f, -274f));
                 _storyReplay = RuntimeCanvasUi.CreateButton(
                     panel,
                     string.Empty,
                     new Vector2(334f, 38f),
-                    new Vector2(18f, -288f),
+                    new Vector2(18f, -304f),
                     ToggleStoryReplay);
                 _reload = RuntimeCanvasUi.CreateButton(panel,
-                    "重载自制谱", new Vector2(334f, 38f), new Vector2(18f, -344f), Reload);
+                    "重载自制谱", new Vector2(334f, 38f), new Vector2(18f, -348f), Reload);
                 _reloadStatus = RuntimeCanvasUi.CreateText(panel, "", 15,
-                    new Vector2(330f, 100f), new Vector2(18f, -390f));
+                    new Vector2(330f, 64f), new Vector2(18f, -389f));
+                _background = RuntimeCanvasUi.CreateButton(panel, "", new Vector2(334f, 38f),
+                    new Vector2(18f, -459f), OptionsOverlay.ToggleBackground);
+                _score = RuntimeCanvasUi.CreateButton(panel, "", new Vector2(334f, 38f),
+                    new Vector2(18f, -503f), OptionsOverlay.ToggleProjectedScore);
+                _record = RuntimeCanvasUi.CreateButton(panel, "", new Vector2(334f, 38f),
+                    new Vector2(18f, -547f), OptionsOverlay.ToggleReplayRecording);
+                _replays = RuntimeCanvasUi.CreateButton(panel, "本地回放", new Vector2(334f, 38f),
+                    new Vector2(18f, -591f), ReplayLibraryOverlay.Open);
+                _reloadBackground = RuntimeCanvasUi.CreateButton(panel, "重新载入背景贴图", new Vector2(334f, 38f),
+                    new Vector2(18f, -635f), BackgroundSkin.Reload);
                 RefreshReload();
+                RefreshOptions();
                 Refresh();
                 if (_logs++ < 2)
                 {
@@ -252,10 +270,30 @@ namespace InFalsusChartExt
                 CustomLibraryReloadCoordinator.CanStart(out string reason) ? CustomLibraryReloadCoordinator.Status : reason;
         }
 
+        private static void RefreshOptions()
+        {
+            if (_background == null || _reloadBackground == null) return;
+            SetOption(_background, BackgroundSkin.Enabled ? "自定义谱面背景贴图：开启" : "自定义谱面背景贴图：关闭");
+            SetOption(_score, StandardScoreHud.Enabled ? "显示可达终局分：开启" : "显示可达终局分：关闭");
+            SetOption(_record, ReplayRecordingPreference.Current?.Enabled == true
+                ? "自动保存本地回放：开启" : "自动保存本地回放：关闭",
+                OptionsOverlay.CanRecordReplay);
+            if (_replays.Label != null)
+                SetOption(_replays, "本地回放", ReplayLibraryOverlay.CanOpen);
+        }
+
+        private static void SetOption(RuntimeCanvasUi.CanvasButton button, string text, bool available = true)
+        {
+            if (button.Label.text != text)
+                button.Label.text = text;
+            Color color = available ? Color.white : Color.gray;
+            if (button.Label.color != color)
+                button.Label.color = color;
+        }
+
         private static void ToggleGround()
         {
-            AutoplayRuntime.TryToggleRange(AutoplayRange.Ground);
-            _skySwitchBlocked = false;
+            _skySwitchBlocked = !AutoplayRuntime.TryToggleRange(AutoplayRange.Ground);
             Refresh();
         }
 
@@ -317,7 +355,10 @@ namespace InFalsusChartExt
             _ground.Label.text = GroundLabel(
                 language,
                 AutoplayRuntime.GroundOnly);
-            _sky.Label.text = SkyLabel(language, _lastSky, _skySwitchBlocked);
+            _sky.Label.text = RangeLabel(language, _lastSky, sky: true);
+            _ground.Label.color = _skySwitchBlocked ? Color.gray : Color.white;
+            _sky.Label.color = _skySwitchBlocked ? Color.gray : Color.white;
+            _rangeStatus.text = _skySwitchBlocked ? RangeBlockedLabel(language) : "";
             _storyReplay.Label.text = StoryReplayLabel(
                 language,
                 StoryTransitionLaunchRuntime.StoryReplayMode);
@@ -367,7 +408,7 @@ namespace InFalsusChartExt
 
         private static bool TryClick(Vector2 position)
         {
-            if (_clickFrame == Time.frameCount)
+            if (_clickFrame == Time.frameCount || ReplayLibraryOverlay.IsOpen)
                 return false;
             if (Contains(_none, position))
             {
@@ -411,7 +452,22 @@ namespace InFalsusChartExt
                 Reload();
                 return true;
             }
+            if (ClickOption(_background, position) || ClickOption(_score, position) ||
+                ClickOption(_record, position) || ClickOption(_replays, position) ||
+                ClickOption(_reloadBackground, position))
+            {
+                RefreshOptions();
+                return true;
+            }
             return false;
+        }
+
+        private static bool ClickOption(RuntimeCanvasUi.CanvasButton button, Vector2 position)
+        {
+            if (!Contains(button, position)) return false;
+            _clickFrame = Time.frameCount;
+            button.OnClick();
+            return true;
         }
 
         private static bool PageAlive()
@@ -468,38 +524,32 @@ namespace InFalsusChartExt
 
         private static string GroundLabel(
             Il2CppStr.Strings.Localization localization,
-            bool enabled)
-        {
-            switch (localization)
-            {
-                case Il2CppStr.Strings.Localization.ChineseSC:
-                    return enabled ? "仅地面：开启" : "仅地面：关闭";
-                case Il2CppStr.Strings.Localization.ChineseTC:
-                    return enabled ? "僅地面：開啟" : "僅地面：關閉";
-                case Il2CppStr.Strings.Localization.Japanese:
-                    return enabled ? "地上のみ：オン" : "地上のみ：オフ";
-                default:
-                    return enabled
-                        ? "GROUND ONLY: ON"
-                        : "GROUND ONLY: OFF";
-            }
-        }
+            bool enabled) => RangeLabel(localization, enabled, sky: false);
 
-        private static string SkyLabel(
-            Il2CppStr.Strings.Localization language, bool enabled, bool blocked)
+        private static string RangeLabel(
+            Il2CppStr.Strings.Localization localization,
+            bool enabled, bool sky)
         {
-            string label = language switch
+            return localization switch
             {
                 Il2CppStr.Strings.Localization.ChineseSC =>
-                    blocked ? "地面键结束后重试" : "仅天空",
+                    (sky ? "仅天空：" : "仅地面：") + (enabled ? "开启" : "关闭"),
                 Il2CppStr.Strings.Localization.ChineseTC =>
-                    blocked ? "地面鍵結束後重試" : "僅天空",
+                    (sky ? "僅天空：" : "僅地面：") + (enabled ? "開啟" : "關閉"),
                 Il2CppStr.Strings.Localization.Japanese =>
-                    blocked ? "地上入力終了後に再試行" : "空中のみ",
-                _ => blocked ? "RETRY AFTER HOLD" : "SKY ONLY",
+                    (sky ? "空中のみ：" : "地上のみ：") + (enabled ? "オン" : "オフ"),
+                _ => (sky ? "SKY ONLY: " : "GROUND ONLY: ") + (enabled ? "ON" : "OFF"),
             };
-            return enabled ? "> " + label : label;
         }
+
+        private static string RangeBlockedLabel(Il2CppStr.Strings.Localization language) =>
+            language switch
+            {
+                Il2CppStr.Strings.Localization.ChineseSC => "地面长按结束后重试",
+                Il2CppStr.Strings.Localization.ChineseTC => "地面長按結束後重試",
+                Il2CppStr.Strings.Localization.Japanese => "地上入力終了後に再試行",
+                _ => "Retry after the ground hold ends",
+            };
 
         private static string StoryReplayLabel(
             Il2CppStr.Strings.Localization localization,

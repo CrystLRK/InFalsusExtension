@@ -14,6 +14,7 @@ using Il2Cpp_d;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
+using Il2CppStr;
 using SceneFlags=Il2Cpp._K;
 #elif BEPINEX
 using _b;
@@ -21,6 +22,7 @@ using _d;
 using ifapp.Game.Data;
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
+using Str;
 using SceneFlags=GameCore::_K;
 #endif
 
@@ -39,6 +41,7 @@ namespace InFalsusChartExt
         private static long _owner,_nextOwner,_reportedOwner=-1;
         private static CustomChartLaunchRequest _pending;
         private static OwnedCustomAnomalyVideo _video;
+        private static OwnedCustomRehearsalSelection _rehearsalSelection;
         private static OwnedCustomSongSelectFlow _songSelect;
         private static OwnedCustomSceneFlow.PreparedLoadDelegate _preparedLoad;
         private static int _expectedSource;
@@ -105,9 +108,12 @@ namespace InFalsusChartExt
                 var source=new SongSelectScene(pointer);
                 if(source._rr==null || source._Rr<0 || source._Rr>=source._rr.Count) return false;
                 SongInfo song=source._rr[source._Rr]._WEb;
-                if(!CustomSongRuntime.TryGetSongByRuntimeId(song.Id.Value,out _)) return false;
+                if(!CustomSongRuntime.TryGetSongByRuntimeId(song.Id.Value,out var custom)) return false;
                 owned=true;
                 if(!IsReady) throw new InvalidOperationException("自制谱加载能力未就绪");
+                bool choosingDifficulty = _rehearsalSelection?.IsCurrent(source, song.Id.Value) == true;
+                if (choosingDifficulty && !_rehearsalSelection.Ready) return true;
+                if (!choosingDifficulty) CloseRehearsalSelection();
                 if(!BeginOwner(source)) return true;
                 long owner=_owner;
                 if(!source._sN())
@@ -116,7 +122,29 @@ namespace InFalsusChartExt
                     _songSelect.ShowUnavailable(); return true;
                 }
                 _nG payload=OwnedCustomSongSelectFlow.PreparePayload(source);
+                if (choosingDifficulty || StoryTransitionLaunchRuntime.StoryReplayMode)
+                    payload._mYA = source._Sr;
                 _pending=Create(source,payload); _expectedSource=1;
+                if (_pending.AnomalyEnabled && !choosingDifficulty)
+                {
+                    var intro = _pending;
+                    ushort songId = song.Id.Value;
+                    var difficulty = source._Sr;
+                    string title = CustomSongSchema.Language(custom.Titles, CustomSongSchema.LanguageIndex(
+                        (int)Strings.GetCurrentLocalization())) ?? custom.Config.Id;
+                    void FinishIntro(bool played)
+                    {
+                        intro.Cancel();
+                        if (_owner == owner && source._sr.Value == songId)
+                            _rehearsalSelection = new OwnedCustomRehearsalSelection(source, songId,
+                                intro.LibraryGeneration, title, showNormalBanner: !played);
+                    }
+                    if (!TryPlayAnomaly(source, intro,
+                        () => source._sr.Value == songId && source._Sr == difficulty, FinishIntro))
+                        FinishIntro(false);
+                    return true;
+                }
+                CloseRehearsalSelection();
                 _songSelect=new OwnedCustomSongSelectFlow(source,payload,_pending,()=>_owner==owner,error=>Report(source,error));
                 _preparedLoad=_songSelect.PreparedLoad;
                 _songSelect.Begin(); return true;
@@ -185,7 +213,7 @@ namespace InFalsusChartExt
                     : OwnedCustomSceneFlow.PrepareLoad<ResultsScene>(source.dataAccess,Il2Cpp_K._NH._CEb,payload,_pending,error=>Report(source,error));
                 var request = _pending;
                 if (!TryPlayAnomaly(source, request, () => OwnedCustomSceneFlow.Matches(request, ResultsScene._Mq),
-                    () => ContinueResults(source, payload, story)))
+                    _ => ContinueResults(source, payload, story)))
                     ContinueResults(source, payload, story);
             }
             catch(Exception error) { if(owned) Report(pointer==IntPtr.Zero ? null : new ResultsScene(pointer),error); else SafeLog(error); }
@@ -286,17 +314,20 @@ namespace InFalsusChartExt
         }
         internal static void Tick()
         {
+            if (_rehearsalSelection != null && !_rehearsalSelection.Tick())
+                CloseRehearsalSelection();
             if (_video != null)
             {
                 var result = _video.Tick();
                 if (result != OwnedCustomAnomalyVideo.End.Pending) EndVideo(result);
             }
             OwnedLoadingChartCredit.Tick();
+            OwnedLoadingDifficultyAppearance.Tick();
             if(_pending?.IsTerminal==true) { _pending.Dispose(); _pending=null; _songSelect=null; _preparedLoad=null; _storyScene=null; }
         }
 
-        internal static bool TryPlayAnomaly(InputReceiver source, CustomChartLaunchRequest request,
-            Func<bool> targetMatches, Action resume)
+        private static bool TryPlayAnomaly(InputReceiver source, CustomChartLaunchRequest request,
+            Func<bool> targetMatches, Action<bool> resume)
         {
             if (!ReferenceEquals(_pending, request) || !request.AnomalyEnabled ||
                 !OwnedCustomAnomalyVideo.IsBeforeSubmit(request.Phase)) return false;
@@ -316,7 +347,18 @@ namespace InFalsusChartExt
         }
 
         internal static void DrawAnomaly() => _video?.OnGUI();
-        internal static void CancelAnomaly() => EndVideo(OwnedCustomAnomalyVideo.End.Cancel);
+        internal static void CancelAnomaly()
+        {
+            EndVideo(OwnedCustomAnomalyVideo.End.Cancel);
+            CloseRehearsalSelection();
+        }
+
+        private static void CloseRehearsalSelection()
+        {
+            var selection = _rehearsalSelection;
+            _rehearsalSelection = null;
+            selection?.Dispose();
+        }
 
         private static bool VideoSourceIsCurrent(OwnedCustomAnomalyVideo video)
         {
@@ -332,6 +374,7 @@ namespace InFalsusChartExt
             bool continuing = OwnedCustomAnomalyVideo.CanResume(end, VideoSourceIsCurrent(video), video.OwnsInput);
             bool nativeHandoff = video.Request.Phase == CustomChartLaunchPhase.Submitted ||
                 video.Request.Phase == CustomChartLaunchPhase.Installed;
+            bool showedIntro = end == OwnedCustomAnomalyVideo.End.Continue && video.HasPreparedVideo;
             video.Release(continuing || nativeHandoff);
             if (!continuing)
             {
@@ -339,7 +382,7 @@ namespace InFalsusChartExt
                 return;
             }
             ReportAnomaly(video.Problem ?? (end == OwnedCustomAnomalyVideo.End.Failed ? "anomaly video failed to decode" : null));
-            try { video.Resume(); }
+            try { video.Resume(showedIntro); }
             catch (Exception error)
             {
                 video.Release(false);
@@ -367,6 +410,7 @@ namespace InFalsusChartExt
         {
             CancelAnomaly();
             OwnedLoadingChartCredit.Clear();
+            OwnedLoadingDifficultyAppearance.Clear();
             ++_owner;
             _pending?.Dispose(); _pending=null; _songSelect=null; _preparedLoad=null; _storyScene=null;
             try { _loadHook?.Detach(); } catch { } try { _restartHook?.Detach(); } catch { } try { _resultsHook?.Detach(); } catch { }

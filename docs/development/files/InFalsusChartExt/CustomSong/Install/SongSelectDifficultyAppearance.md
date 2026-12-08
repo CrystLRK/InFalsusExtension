@@ -1,8 +1,8 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`D6C913BCB6592C0376EC18502953F97D63BC0E97A05F9499B5BACF98615D1BB9`
-> 代码行数：346
+> SHA256：`B0464101FAF174F2DFDCDE30C01832150ECE12A90DA7BB0B6EFB5F2A9AB8C706`
+> 代码行数：458
 
 ## 1.0.0 四槽作者外观和三页显示
 
@@ -15,3 +15,7 @@
 ## 1.0.0 已打开页面的难度名称语言刷新
 
 现有 _MN 成功回调仍建立真实选曲、发布库和语言绑定。自制曲主线程 Tick 读到活动语言改变后，仅在绑定仍属于已发布库时将观察到的语言送给同一刷新入口，沿原 _sr 曲目门禁恢复并重绑四槽两个状态。原 C2D RGB-only 通道及键回退规则继续由同一绑定负责。统一验收包含普通与选中状态、切语言后切回及换曲。
+
+## 2026-12-08 实机反馈修订
+
+原选曲成功刷新后检查当前普通、悬停与选中标签是否被原流程写回，使用相应档短名和字库。选中方块、卡片括角和外框、开始按钮和难度条的 C2D 实例按当前档着色。同一曲绑定内复用，切档原写入和切曲后归还材质。

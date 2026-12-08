@@ -12,6 +12,11 @@ using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 #if MELONLOADER
 using Il2CppStr;
+using Il2Cppifapp.Game.Data;
+using Il2Cppifapp.Game.Scenes;
+using Il2Cppifapp.Game.Scenes.Game.UI;
+using Il2Cppifapp.Game.UI.Common;
+using TransitionLayer = Il2Cpp.SongTransitionLayer;
 using Asset = Il2CppFastText.Data.FastTextAsset;
 using Family = Il2CppFastText.Data.FastTextFontFamily;
 using Selection = Il2Cpp_K._SH;
@@ -20,6 +25,11 @@ using TitleText = Il2CppFastText.FastText;
 using Il2Cppifapp.Game.Scenes.SongSelect;
 #elif BEPINEX
 using Str;
+using ifapp.Game.Data;
+using ifapp.Game.Scenes;
+using ifapp.Game.Scenes.Game.UI;
+using ifapp.Game.UI.Common;
+using TransitionLayer = global::SongTransitionLayer;
 using Asset = FastText.Data.FastTextAsset;
 using Family = FastText.Data.FastTextFontFamily;
 using Selection = GameData::_K._SH;
@@ -56,16 +66,27 @@ namespace InFalsusChartExt
 
         private static bool TryResolveTitle(Selection selection, out string title, out Strings.Localization locale)
         {
+            if (selection != null) return TryResolveTitle(selection._A, out title, out locale);
             title = null;
             locale = default;
-            if (selection == null || !CustomSongRuntime.TryGetSongByRuntimeId(selection._A.Value, out _))
-                return false;
+            return false;
+        }
 
-            // Both native cards pass this DynamicString to FastText. TextParameters uses
-            // key zero for that overload, also when the dynamic provider supplies the title.
-            title = Strings.GetDynamic(DynamicStringTypeFlags.SongTitle, selection._A).CreateString();
+        private static bool TryResolveTitle(SongId song, out string title, out Strings.Localization locale)
+        {
+            title = null;
+            locale = default;
+            if (!CustomSongRuntime.TryGetSongByRuntimeId(song.Value, out _)) return false;
+            title = Strings.GetDynamic(DynamicStringTypeFlags.SongTitle, song).CreateString();
             Strings.Get(default(Strings.Key), out locale);
             return !string.IsNullOrEmpty(title);
+        }
+
+        internal static Family SelectForText(TitleText text, string content)
+        {
+            if (text == null || string.IsNullOrEmpty(content) || !Enabled()) return null;
+            Strings.Get(default(Strings.Key), out var locale);
+            return SelectFamily(text.FontFamilyAsset, text.Style, content, locale);
         }
 
         private static Family SelectFamily(Family original, Style style, string title, Strings.Localization locale)
@@ -170,6 +191,117 @@ namespace InFalsusChartExt
             if (_reportedError) return;
             _reportedError = true;
             ChartExtMod.Log.Warning("[ChartExt] song title fallback: " + error.GetType().Name);
+        }
+
+        internal sealed class TitleFamilies : IDisposable
+        {
+            private readonly Family _normal, _alternate, _normalFallback, _alternateFallback;
+            private readonly Action<Family> _setNormal, _setAlternate;
+
+            private TitleFamilies(Family normal, Family alternate, Family normalFallback,
+                Family alternateFallback, Action<Family> setNormal, Action<Family> setAlternate)
+            {
+                _normal = normal;
+                _alternate = alternate;
+                _normalFallback = normalFallback;
+                _alternateFallback = alternateFallback;
+                _setNormal = setNormal;
+                _setAlternate = setAlternate;
+            }
+
+            internal static TitleFamilies Begin(SongId song, Il2CppReferenceArray<Constrained2D> titles,
+                Family normal, Family alternate, Action<Family> setNormal, Action<Family> setAlternate)
+            {
+                if (titles == null || titles.Length == 0 || titles[0]?._i == null) return null;
+                var style = titles[0]._i.Style;
+                for (int i = 1; i < titles.Length; i++)
+                    if (titles[i]?._i == null || titles[i]._i.Style != style) return null;
+                return Begin(song, style, normal, alternate, setNormal, setAlternate);
+            }
+
+            internal static TitleFamilies Begin(SongId song, Style style, Family normal, Family alternate,
+                Action<Family> setNormal, Action<Family> setAlternate)
+            {
+                TitleFamilies binding = null;
+                try
+                {
+                    if (!TryResolveTitle(song, out string content, out var locale)) return null;
+                    var normalFallback = SelectFamily(normal, style, content, locale);
+                    var alternateFallback = SelectFamily(alternate, style, content, locale);
+                    if (normalFallback == null && alternateFallback == null) return null;
+                    binding = new TitleFamilies(normal, alternate, normalFallback, alternateFallback, setNormal, setAlternate);
+                    if (normalFallback != null) setNormal(normalFallback);
+                    if (alternateFallback != null) setAlternate(alternateFallback);
+                    return binding;
+                }
+                catch (Exception error)
+                {
+                    binding?.Dispose();
+                    Report(error);
+                    return null;
+                }
+            }
+
+            public void Dispose()
+            {
+                try
+                {
+                    if (_normalFallback != null) _setNormal(_normal);
+                    if (_alternateFallback != null) _setAlternate(_alternate);
+                }
+                catch (Exception error) { Report(error); }
+            }
+        }
+
+        internal static TitleFamilies PrepareLoadingTitle(TransitionLayer layer, SongId song) =>
+            TitleFamilies.Begin(song, layer.songTitle, layer.defaultSongFontFamily, layer.tokonagiFontFamily,
+                family => layer.defaultSongFontFamily = family, family => layer.tokonagiFontFamily = family);
+
+        [HarmonyPatch(typeof(SongInfoContainer), "_qCA")]
+        private static class GameplayTitle
+        {
+            [HarmonyPrepare]
+            private static bool Prepare() => Enabled();
+
+            [HarmonyPrefix]
+            private static void Prefix(SongInfoContainer __instance, ref SongInfo __0, out TitleFamilies __state)
+            {
+                __state = null;
+                if (__instance == null || !CustomSongRuntime.TryGetSongByRuntimeId(__0.Id.Value, out _)) return;
+                __state = TitleFamilies.Begin(__0.Id, __instance.songTitle, __instance.defaultSongFontFamily,
+                    __instance.tokonagiFontFamily, family => __instance.defaultSongFontFamily = family,
+                    family => __instance.tokonagiFontFamily = family);
+            }
+
+            [HarmonyFinalizer]
+            private static void Restore(TitleFamilies __state) => __state?.Dispose();
+        }
+
+        [HarmonyPatch(typeof(ResultsScene), "Start")]
+        private static class ResultsTitle
+        {
+            [HarmonyPrepare]
+            private static bool Prepare() => Enabled();
+
+            [HarmonyPrefix]
+            private static void Prefix(ResultsScene __instance, out TitleFamilies __state)
+            {
+                __state = null;
+                if (__instance == null) return;
+                var payload = ResultsScene._Mq;
+                if (payload == null || !CustomSongRuntime.TryGetSongByRuntimeId(payload._LYA.Id.Value, out _)) return;
+                var titles = __instance.textMapping?.SongTitle;
+                if (titles == null || titles.Length == 0 || titles[0] == null) return;
+                var style = titles[0].Style;
+                for (int i = 1; i < titles.Length; i++)
+                    if (titles[i] == null || titles[i].Style != style) return;
+                __state = TitleFamilies.Begin(payload._LYA.Id, style, __instance.defaultSongFontFamily,
+                    __instance.tokonagiFontFamily, family => __instance.defaultSongFontFamily = family,
+                    family => __instance.tokonagiFontFamily = family);
+            }
+
+            [HarmonyFinalizer]
+            private static void Restore(TitleFamilies __state) => __state?.Dispose();
         }
 
         [HarmonyPatch(typeof(LargeSongCard), "_OS")]

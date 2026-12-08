@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using InFalsusChartExt.CustomSong.Discovery;
@@ -11,11 +12,13 @@ using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.UI.Common;
 using Il2CppStr;
 using Text = Il2CppFastText.FastText;
+using Family = Il2CppFastText.Data.FastTextFontFamily;
 #elif BEPINEX
 using ifapp.Game.Scenes;
 using ifapp.Game.UI.Common;
 using Str;
 using Text = FastText.FastText;
+using Family = FastText.Data.FastTextFontFamily;
 #endif
 
 namespace InFalsusChartExt.CustomSong.Install
@@ -131,6 +134,9 @@ namespace InFalsusChartExt.CustomSong.Install
         {
             private readonly InstalledCustomLibrary _library;
             private readonly SlotBinding[] _slots = new SlotBinding[CustomSongSchema.DifficultyCount];
+            private readonly DifficultyFrameMaterials _materials = new();
+            private readonly List<DifficultyFrameMaterials.Binding> _accents = new();
+            private DifficultyTitleRgb? _accent;
             internal SongSelectScene Scene { get; }
             internal ushort SongId { get; }
             internal int Language { get; }
@@ -170,7 +176,11 @@ namespace InFalsusChartExt.CustomSong.Install
                         continue;
                     }
                     var sideCar = control.sideCar?.TryCast<UIButtonSimpleStatesSideCar>();
-                    if (_slots[slot]?.Matches(control, sideCar) == true) continue;
+                    if (_slots[slot]?.Matches(control, sideCar) == true)
+                    {
+                        _slots[slot].Apply();
+                        continue;
+                    }
                     if (!RestoreSlot(slot) || sideCar == null || sideCar.gameObject != control.gameObject)
                         continue;
                     for (int i = 0; i < song.Charts.Count; i++)
@@ -182,6 +192,50 @@ namespace InFalsusChartExt.CustomSong.Install
                         break;
                     }
                 }
+                RefreshAccents(song);
+            }
+
+            private void RefreshAccents(CustomSongPlan song)
+            {
+                DifficultyTitleRgb? color = null;
+                foreach (var chart in song.Charts)
+                    if (chart.Difficulty == Scene._Sr) { color = chart.Appearance?.TitleColor; break; }
+                if (Nullable.Equals(_accent, color) && _accents.Count != 0 &&
+                    _accents.TrueForAll(binding => binding.IsCurrent))
+                    return;
+                ClearAccents();
+                if (color is not DifficultyTitleRgb rgb) return;
+                _accent = rgb;
+                var card = Scene.largeSongCard;
+                BindAccent(card?.brackets, rgb);
+                BindAccent(card?.frame, rgb);
+                BindAccent(card?.backing, rgb);
+                var play = Scene.songSelectPlayButton;
+                if (play != null)
+                {
+                    var images = play.baseImage;
+                    if (images != null)
+                        for (int i = 0; i < images.Length; i++) BindAccent(images[i], rgb);
+                    BindAccent(play.hoverImage, rgb);
+                    BindAccent(play.brackets, rgb);
+                }
+                var marker = Scene.difficultyBarContainer?.targetNotchContainer;
+                if (marker == null) return;
+                for (int i = 0; i < marker.transform.childCount; i++)
+                    BindAccent(marker.transform.GetChild(i).GetComponent<Constrained2D>(), rgb);
+            }
+
+            private void BindAccent(Constrained2D node, DifficultyTitleRgb rgb)
+            {
+                var binding = _materials.BindAccent(node, rgb);
+                if (binding != null) _accents.Add(binding);
+            }
+
+            private void ClearAccents()
+            {
+                foreach (var binding in _accents) binding.Dispose();
+                _accents.Clear();
+                _accent = null;
             }
 
             private void Bind(int slot, UIButton control, UIButtonSimpleStatesSideCar sideCar, DifficultyAppearance style)
@@ -193,11 +247,12 @@ namespace InFalsusChartExt.CustomSong.Install
                 var key = Abbreviations[slot];
                 var ordinary = FindLabel(sideCar.activeObjects, control.transform, key);
                 var selected = FindLabel(sideCar.selectedObjects, control.transform, key);
+                var hover = FindLabel(sideCar.activeHoverObjects, control.transform, key);
                 if (!ordinary.IsAlive || !selected.IsAlive || ordinary.Text == selected.Text) return;
                 if (rgb.HasValue && (!ordinary.SupportsColor || !selected.SupportsColor)) rgb = null;
                 if (shortName == null && !rgb.HasValue) return;
 
-                var binding = new SlotBinding(control, sideCar, key, ordinary, selected, shortName, rgb);
+                var binding = new SlotBinding(control, sideCar, key, ordinary, selected, hover, shortName, rgb, _materials);
                 _slots[slot] = binding;
                 try { binding.Apply(); }
                 catch (Exception error)
@@ -209,9 +264,11 @@ namespace InFalsusChartExt.CustomSong.Install
 
             internal bool Restore()
             {
+                ClearAccents();
                 bool restored = true;
                 for (int i = 0; i < _slots.Length; i++)
                     restored &= RestoreSlot(i);
+                _materials.ClearSources();
                 return restored;
             }
 
@@ -266,60 +323,115 @@ namespace InFalsusChartExt.CustomSong.Install
             private readonly UIButton _control;
             private readonly UIButtonSimpleStatesSideCar _sideCar;
             private readonly Strings.Key _key;
-            private readonly Label _ordinary, _selected;
-            private readonly Color _ordinaryOriginal, _selectedOriginal;
+            private readonly Label[] _labels;
+            private readonly Color[] _originalColors;
+            private readonly Family[] _originalFamilies, _fallbackFamilies;
+            private readonly DifficultyFrameMaterials _materials;
+            private readonly List<DifficultyFrameMaterials.Binding> _accents = new();
             private readonly string _name;
             private readonly Color? _color;
             private bool _applied;
 
             internal SlotBinding(UIButton control, UIButtonSimpleStatesSideCar sideCar, Strings.Key key,
-                Label ordinary, Label selected, string name, DifficultyTitleRgb? rgb)
+                Label ordinary, Label selected, Label hover, string name, DifficultyTitleRgb? rgb,
+                DifficultyFrameMaterials materials)
             {
                 _control = control;
                 _sideCar = sideCar;
                 _key = key;
-                _ordinary = ordinary;
-                _selected = selected;
+                _materials = materials;
+                _labels = hover.IsAlive && hover.Text != selected.Text && hover.Text != ordinary.Text
+                    ? new[] { ordinary, selected, hover } : new[] { ordinary, selected };
+                _originalColors = new Color[_labels.Length];
+                _originalFamilies = new Family[_labels.Length];
+                _fallbackFamilies = new Family[_labels.Length];
+                for (int i = 0; i < _labels.Length; i++)
+                {
+                    _originalColors[i] = _labels[i].Node._E;
+                    if (name == null) continue;
+                    _originalFamilies[i] = _labels[i].Text.FontFamilyAsset;
+                    _fallbackFamilies[i] = SongTitleFontFallback.SelectForText(_labels[i].Text, name);
+                }
                 _name = name;
                 if (rgb is DifficultyTitleRgb value)
                 {
                     _color = new Color(value.Red / 255f, value.Green / 255f, value.Blue / 255f);
-                    _ordinaryOriginal = ordinary.Node._E;
-                    _selectedOriginal = selected.Node._E;
                 }
             }
 
             internal bool Matches(UIButton control, UIButtonSimpleStatesSideCar sideCar) =>
                 _applied && _control == control && _sideCar == sideCar &&
-                _ordinary.IsAlive && _selected.IsAlive;
+                Array.TrueForAll(_labels, label => label.IsAlive);
 
             internal void Apply()
             {
-                var parameters = _name == null ? null : TextParameters.CreateDirectString(_name);
-                Apply(_ordinary, parameters);
-                Apply(_selected, parameters);
+                for (int i = 0; i < _labels.Length; i++)
+                {
+                    Label label = _labels[i];
+                    if (_name != null)
+                    {
+                        var current = label.Text.textParameters;
+                        var fallback = _fallbackFamilies[i];
+                        bool changedFont = fallback != null && label.Text.FontFamilyAsset != fallback;
+                        if (changedFont) label.Text.SetFontFamilyAsset(fallback);
+                        if (changedFont || current.Key != Strings.Key.NONE ||
+                            current.Layout != TextParameters.ParameterLayout.DirectString ||
+                            current.Param0_String != _name)
+                            label.Text.SetTextNonLocalized(_name);
+                    }
+                    if (_color is Color value && label.SupportsColor)
+                    {
+                        Color current = label.Node._E;
+                        if (current.r != value.r || current.g != value.g || current.b != value.b)
+                            label.Node._grA(value.r, value.g, value.b);
+                    }
+                }
+                if (_color is Color color && (!_applied || !_accents.TrueForAll(binding => binding.IsCurrent)))
+                {
+                    foreach (var binding in _accents) binding.Dispose();
+                    _accents.Clear();
+                    var rgb = new DifficultyTitleRgb((byte)Mathf.RoundToInt(color.r * 255f),
+                        (byte)Mathf.RoundToInt(color.g * 255f), (byte)Mathf.RoundToInt(color.b * 255f));
+                    var seen = new HashSet<int>();
+                    BindBackings(_sideCar.activeObjects, rgb, seen);
+                    BindBackings(_sideCar.activeHoverObjects, rgb, seen);
+                    BindBackings(_sideCar.selectedObjects, rgb, seen);
+                }
                 _applied = true;
             }
 
-            private void Apply(Label label, TextParameters parameters)
+            private void BindBackings(Il2CppReferenceArray<GameObject> objects, DifficultyTitleRgb rgb, HashSet<int> seen)
             {
-                if (parameters != null) label.Text.SetText(ref parameters);
-                if (_color is Color value) label.Node._grA(value.r, value.g, value.b);
+                if (objects == null) return;
+                for (int i = 0; i < objects.Length; i++)
+                {
+                    var go = objects[i];
+                    if (go == null || go.transform.parent != _control.transform || !seen.Add(go.GetInstanceID())) continue;
+                    var binding = _materials.BindAccent(go.GetComponent<Constrained2D>(), rgb);
+                    if (binding != null) _accents.Add(binding);
+                }
             }
 
             internal bool Restore()
             {
                 _applied = false;
-                return Restore(_ordinary, _ordinaryOriginal) & Restore(_selected, _selectedOriginal);
+                foreach (var binding in _accents) binding.Dispose();
+                _accents.Clear();
+                bool restored = true;
+                for (int i = 0; i < _labels.Length; i++)
+                    restored &= Restore(_labels[i], _originalColors[i], _originalFamilies[i], _fallbackFamilies[i]);
+                return restored;
             }
 
-            private bool Restore(Label label, Color original)
+            private bool Restore(Label label, Color original, Family originalFamily, Family fallback)
             {
                 bool restored = true;
                 try
                 {
                     if (_name != null && label.Text != null)
                     {
+                        if (fallback != null && label.Text.FontFamilyAsset == fallback)
+                            label.Text.SetFontFamilyAsset(originalFamily);
                         var current = label.Text.textParameters;
                         if (current.Key == Strings.Key.NONE &&
                             current.Layout == TextParameters.ParameterLayout.DirectString &&

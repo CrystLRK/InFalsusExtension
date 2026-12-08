@@ -132,7 +132,6 @@ namespace InFalsusChartExt
 
                 playback = null;
                 Close();
-                OptionsOverlay.Close();
             }
             catch (Exception error)
             {
