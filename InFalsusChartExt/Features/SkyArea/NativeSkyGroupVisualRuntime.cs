@@ -1,8 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+#if MELONLOADER
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Scenes.Game;
+#elif BEPINEX
+using ifapp.Game;
+using ifapp.Game.Scenes.Game;
+#endif
 using UnityEngine;
 using LayerKind = InFalsusChartExt.SkyAreaOpacity.NativeLayer;
 
@@ -464,7 +469,8 @@ namespace InFalsusChartExt
             public void Dispose()
             {
                 Release();
-                VisualNoteObjectUtil.Destroy(_ownedBody);
+                if (_ownedBody != null)
+                    UnityEngine.Object.Destroy(_ownedBody);
                 VisualNoteObjectUtil.Destroy(_outer != null ? _outer.gameObject : null);
             }
 
