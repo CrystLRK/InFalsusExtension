@@ -1,8 +1,8 @@
 # ReplayFile.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayFile.cs`
-> SHA256：`1DE97357BFFB7153A5C654B960424563FC5249796718895449AE04967E09EABA`
-> 代码行数：264
+> SHA256：`A69F8A0F0600D6CCCF81AED00AE379D3615B4D9DACEFBA8D9DD4C78165994BC7`
+> 代码行数：266
 
 ReplayFile 为已完成的局内轨迹提供独立二进制包络。前缀 IFREPLAY，16 位版本、16 位定长输入宽、32 位有符号条数及参数字节数，随后两组 32 字节的 SHA-256 身份，84 字节头。谱和判定/输入 schema 的哈希分别校验。接续最多 4096 字节玩法参数；每条用小端逻辑谱时 double、阶段 byte、固定宽值化 payload，分段 payload 必须全 0；索引即消费顺序。尾部 SHA-256 检查文件完整性。
 
@@ -11,3 +11,7 @@ ReplayFile 为已完成的局内轨迹提供独立二进制包络。前缀 IFREP
 写入者须传入正常完成的轨迹和本地文件路径。写入临时同目录文件、flush 后无覆盖原子发布；竞争与异常不会部分发布，尝试清理自有临时文件。无文件列表、自动保存注册、成绩/进度、原生或 Unity 入口。IO/摘要是单次 O(n)，由调用方安排离开游戏热帧。测试和回退见 implementation/assist/replay-practice。
 
 RecordingCapacity 由同一文件、解码、条数上限派生，使新局录制容量与文件格式一致。
+
+## 播放请求的拒绝原因
+
+文件解码的语义保持。回放入口进一步区分玩法参数不符和输入文件不可读，两种结果不改变载体版本或序列化字节。

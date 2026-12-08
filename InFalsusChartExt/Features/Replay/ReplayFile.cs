@@ -34,7 +34,9 @@ namespace InFalsusChartExt
         Malformed,
         UnsupportedVersion,
         WrongChart,
-        IncompatibleJudgment
+        IncompatibleJudgment,
+        IncompatibleGameplayParameters,
+        Unreadable
     }
 
     internal static class ReplayFile

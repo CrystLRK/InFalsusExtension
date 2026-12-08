@@ -655,8 +655,8 @@
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeSession.cs",
-    "sha256": "D6B488A442057AD4CDF58FF621BCB3616490DA0F96CC2C46BB8346CCDCB1B2BB",
-    "lines": 88,
+    "sha256": "7FE4E6AA4FF4FA10B998A1114757CB2DBB3E3DB25E74D85C2C889FAC10FEB1E1",
+    "lines": 172,
     "document": "files/InFalsusChartExt/Features/Practice/PracticeSession.md"
   },
   {
@@ -770,13 +770,25 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayFile.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayFile.md",
-    "sha256": "1DE97357BFFB7153A5C654B960424563FC5249796718895449AE04967E09EABA",
-    "lines": 264
+    "sha256": "A69F8A0F0600D6CCCF81AED00AE379D3615B4D9DACEFBA8D9DD4C78165994BC7",
+    "lines": 266
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayRecordingSession.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayRecordingSession.md",
     "sha256": "448FDADCF80207B11DE039CB21ECCFACE4C8FC78839855BBAF1C9497D9DFA77F",
     "lines": 113
+  },
+  {
+    "source": "InFalsusChartExt/Features/Practice/PracticeAudioClock.cs",
+    "document": "files/InFalsusChartExt/Features/Practice/PracticeAudioClock.md",
+    "sha256": "CF08123D04D1BD4A0ABE80C94656BAB2821BAAD957C6235F2920D3466CF4B69E",
+    "lines": 64
+  },
+  {
+    "source": "InFalsusChartExt/Features/Replay/ReplayPlayback.cs",
+    "document": "files/InFalsusChartExt/Features/Replay/ReplayPlayback.md",
+    "sha256": "ACE00B12DA9EE2095AA44DD86BC07099E501AE6AA857437E3640A5E3816864F6",
+    "lines": 95
   }
 ]
