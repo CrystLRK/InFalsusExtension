@@ -1,8 +1,8 @@
 # PracticeAttemptChart.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeAttemptChart.cs`
-> SHA256：`06A3659A5019E18E93D51B1C0533639695EFE90E6819D196C29EF4608EC8E21C`
-> 代码行数：193
+> SHA256：`4BCFF33BAB44190BEF77AA201C14FFD808EDB7283A40C0A21F3B9EB6FA5BFC93`
+> 代码行数：268
 
 ## 职责与入口
 
@@ -18,3 +18,11 @@ TryGetHoldTiming 只对已经准入的原生 Hold 输出作者头尾与身体间
 VisualTimeline 延迟创建该次尝试的独立滚动曲线。相同尝试每帧复用，同一判定钟可以给画面计算有符号偏移，不读取正式已发布的曲线。
 
 TryGetTap 只从本次快照取普通 Tap 的时间和轨道范围，跳过 Bomb 与 Skynote 的载体或没有地面判定轨的记录。
+
+练习输入同一私有快照读取原侧轨编号，按本次区间构造判定入口。
+
+可选时段同时覆盖实际音频和谱面作者时间；精确压在音频边界上的音符头仍可进入半开区间。
+
+练习呈现从同一已准入私有谱面读取目标类别、组和几何端点。普通地面使用已解码键槽跨度，天空和自绘载体保留源几何数据。
+
+普通 Hold 使用本次定位准入的同一原生音符读出槽范围、头和身体节拍，不从原正式记录池借对象。

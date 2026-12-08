@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using static InFalsusChartExt.PracticeAttemptChart;
+
+namespace InFalsusChartExt
+{
+    /// <summary>Renders an attempt's chart in its own viewport and scroll coordinates.</summary>
+    internal sealed class PracticeField
+    {
+        private const double FarMs = 1800;
+        private const double NearMs = 430;
+        private static readonly Color Ground = new(0.24f, 0.79f, 0.95f);
+        private static readonly Color Sky = new(0.76f, 0.48f, 1f);
+        private static readonly Color Hold = new(0.43f, 0.86f, 0.69f);
+        private static readonly Color Bomb = new(1f, 0.39f, 0.39f);
+
+        private readonly record struct ProjectedNote(DrawNote Note, double Head, double Tail)
+        {
+            internal double Min => Math.Min(Head, Tail);
+            internal double Max => Math.Max(Head, Tail);
+        }
+
+        private sealed class Group
+        {
+            internal readonly List<ProjectedNote> Notes = new();
+            internal double[] MaxTail;
+        }
+
+        private readonly Dictionary<int, Group> _groups = new();
+        private readonly PracticeVisualTimeline _timeline;
+        private readonly HashSet<long> _settled = new();
+
+        internal PracticeField(PracticeAttemptChart chart, PracticeSelection selection)
+        {
+            _timeline = chart.VisualTimeline;
+            for (int i = 0; i < chart.NativeNoteCount; i++)
+                if (chart.TryDescribeNative(i, out var note))
+                    Add(note, selection);
+            for (int i = 0; i < chart.VisualNoteCount; i++)
+            {
+                if (!chart.TryGetVisualNote(i, out var note))
+                    continue;
+                bool ground = note.Side is >= 1 and <= 3 &&
+                    note.Kind is VisualNoteKind.Tap or VisualNoteKind.Hold or VisualNoteKind.Bomb;
+                float center = ground ? (float)(note.StartCenter + note.StartWidth * .5) / 6f : (float)note.StartCenter;
+                float width = ground ? (float)note.StartWidth / 6f : (float)note.StartWidth;
+                Add(new DrawNote(note.SourceId, note.TimingGroup, note.Kind, (int)note.Side,
+                    unchecked((int)note.StartMs), unchecked((int)note.EndMs), center,
+                    ground ? center : (float)note.EndCenter, width,
+                    ground ? width : (float)note.EndWidth, true, note.Lifetime == VisualNoteLifetime.NoClip), selection);
+            }
+            foreach (var group in _groups.Values)
+            {
+                group.Notes.Sort((left, right) => left.Min.CompareTo(right.Min));
+                group.MaxTail = new double[checked(group.Notes.Count * 4)];
+                IndexTails(group, 1, 0, group.Notes.Count);
+            }
+        }
+
+        internal void Settle(long id) => _settled.Add(id);
+
+        private void Add(DrawNote note, PracticeSelection selection)
+        {
+            if (note.Head >= selection.RangeEndMs || note.Head < selection.SeekTimeMs &&
+                (note.Kind == VisualNoteKind.Hold || note.Tail < selection.SeekTimeMs && !note.RetainAfterLine))
+                return;
+            double head = _timeline.PositionMs(note.Group, note.Head);
+            double tail = _timeline.PositionMs(note.Group, Math.Max(note.Head, note.Tail));
+            if (!double.IsFinite(head) || !double.IsFinite(tail))
+                return;
+            if (!_groups.TryGetValue(note.Group, out var group))
+                _groups.Add(note.Group, group = new Group());
+            group.Notes.Add(new ProjectedNote(note, head, tail));
+        }
+
+        private static double IndexTails(Group group, int node, int first, int end)
+        {
+            int count = end - first;
+            if (count == 1)
+                return group.MaxTail[node] = group.Notes[first].Max;
+            int middle = first + count / 2;
+            return group.MaxTail[node] = Math.Max(IndexTails(group, node * 2, first, middle),
+                IndexTails(group, node * 2 + 1, middle, end));
+        }
+
+        internal void Draw(Rect viewport, double time, uint held, PracticeGroundInput input)
+        {
+            float center = viewport.center.x;
+            float lane = viewport.width / 6f;
+            float line = ViewLine(viewport);
+            DrawRect(viewport, new Color(.028f, .046f, .075f));
+            for (int i = 0; i < 6; i++)
+            {
+                Color laneColor = (held & (1u << i)) != 0
+                    ? new Color(.10f, .22f, .33f)
+                    : i % 2 == 0 ? new Color(.07f, .105f, .16f) : new Color(.055f, .088f, .14f);
+                DrawRect(new Rect(viewport.x + lane * i + 1, viewport.y, lane - 2, viewport.height), laneColor);
+            }
+            foreach (var (groupId, group) in _groups)
+                DrawVisible(group, 1, 0, group.Notes.Count, viewport, time,
+                    _timeline.PositionMs(groupId, time), input);
+            DrawRect(new Rect(center - viewport.width * .5f, line - 1, viewport.width, 2),
+                new Color(.86f, .95f, 1f));
+        }
+
+        private void DrawVisible(Group group, int node, int first, int end, Rect viewport, double time, double origin,
+            PracticeGroundInput input)
+        {
+            if (group.Notes[first].Min > origin + FarMs || group.MaxTail[node] < origin - NearMs)
+                return;
+            if (end - first == 1)
+            {
+                DrawNoteAt(group.Notes[first], viewport, time, origin, input);
+                return;
+            }
+            int mid = first + (end - first) / 2;
+            DrawVisible(group, node * 2, first, mid, viewport, time, origin, input);
+            DrawVisible(group, node * 2 + 1, mid, end, viewport, time, origin, input);
+        }
+
+        private void DrawNoteAt(ProjectedNote projected, Rect viewport, double time, double origin,
+            PracticeGroundInput input)
+        {
+            var note = projected.Note;
+            if (!note.RetainAfterLine && time > note.Tail + (note.VisualOnly ? 0 : 100) ||
+                !note.VisualOnly && _settled.Contains(note.Id))
+                return;
+            bool aerial = note.Side is 0 or 4 || note.Kind is VisualNoteKind.SkyArea or VisualNoteKind.Flick;
+            float headY = ViewY(viewport, projected.Head - origin, aerial);
+            float tailY = ViewY(viewport, projected.Tail - origin, aerial);
+            float headX = ViewX(viewport, note.HeadCenter, projected.Head - origin);
+            float tailX = ViewX(viewport, note.TailCenter, projected.Tail - origin);
+            float headWidth = ViewWidth(viewport, note.HeadWidth, projected.Head - origin);
+            float tailWidth = ViewWidth(viewport, note.TailWidth, projected.Tail - origin);
+            Color color = note.Kind == VisualNoteKind.Bomb ? Bomb : aerial ? Sky :
+                note.Kind == VisualNoteKind.Hold ? Hold : Ground;
+            bool holding = !note.VisualOnly && note.Kind == VisualNoteKind.Hold &&
+                time >= note.Head && time <= note.Tail && input.IsHoldActive(note.Id);
+            if (holding)
+            {
+                headY = ViewLine(viewport);
+                headX = ViewX(viewport, note.HeadCenter, 0);
+                headWidth = ViewWidth(viewport, note.HeadWidth, 0);
+                color = Color.Lerp(color, Color.white, .4f);
+            }
+            if (note.VisualOnly)
+                color.a = .55f;
+            if (note.Tail > note.Head && note.Kind is VisualNoteKind.Hold or VisualNoteKind.SkyArea)
+            {
+                color.a *= .6f;
+                DrawBody(viewport, headX, headY, headWidth, tailX, tailY, tailWidth, color);
+            }
+            if (holding || projected.Head - origin is >= -NearMs and <= FarMs)
+                DrawClipped(viewport, new Rect(headX - headWidth * .5f, headY - 5, headWidth, 10), color);
+        }
+
+        private static void DrawBody(Rect viewport, float ax, float ay, float aw, float bx, float by, float bw, Color color)
+        {
+            // Screen-space slices use both endpoint centers and widths in the independent field.
+            if (ay > by)
+            {
+                (ax, bx) = (bx, ax);
+                (ay, by) = (by, ay);
+                (aw, bw) = (bw, aw);
+            }
+            float top = Mathf.Max(viewport.yMin, ay);
+            float end = Mathf.Min(viewport.yMax, by);
+            if (end <= top)
+                return;
+            if (ax == bx && aw == bw)
+            {
+                DrawClipped(viewport, new Rect(ax - aw * .5f, top, aw, end - top), color);
+                return;
+            }
+            const int strips = 12;
+            float step = (end - top) / strips;
+            for (int i = 0; i < strips; i++)
+            {
+                float y = top + step * i;
+                float part = (y + step * .5f - ay) / (by - ay);
+                float x = Mathf.Lerp(ax, bx, part);
+                float width = Mathf.Lerp(aw, bw, part);
+                DrawClipped(viewport, new Rect(x - width * .5f, y, width, step + .25f), color);
+            }
+        }
+
+        private static float ViewLine(Rect view) => view.y + view.height * .76f;
+
+        private static float ViewY(Rect view, double z, bool aerial) =>
+            ViewLine(view) - (float)(z / FarMs) * view.height * .73f - (aerial ? .13f * view.height : 0);
+
+        private static float Scale(double z) => 1f - .35f * Mathf.Clamp01((float)(z / FarMs));
+
+        private static float ViewX(Rect view, float position, double z) =>
+            view.center.x + (Mathf.Clamp01(position) - .5f) * view.width * Scale(z);
+
+        private static float ViewWidth(Rect view, float width, double z) =>
+            Mathf.Clamp(width * view.width * Scale(z), 7f, view.width);
+
+        private static void DrawClipped(Rect view, Rect rect, Color color)
+        {
+            float left = Mathf.Max(view.xMin, rect.xMin), right = Mathf.Min(view.xMax, rect.xMax);
+            float top = Mathf.Max(view.yMin, rect.yMin), bottom = Mathf.Min(view.yMax, rect.yMax);
+            if (right > left && bottom > top)
+                DrawRect(new Rect(left, top, right - left, bottom - top), color);
+        }
+
+        internal static void DrawRect(Rect rect, Color color)
+        {
+            var previous = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = previous;
+        }
+    }
+}

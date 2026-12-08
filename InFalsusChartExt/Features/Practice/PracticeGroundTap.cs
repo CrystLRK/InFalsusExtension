@@ -6,6 +6,7 @@ namespace InFalsusChartExt
     internal readonly record struct PracticeGroundTap(long Id, int TimeMs, int FirstLane, int LastLane)
     {
         internal const int LaneCount = 6;
+        internal int Side { get; init; }
 
         internal enum Judgment : byte
         {
@@ -18,7 +19,7 @@ namespace InFalsusChartExt
             Shiny,
         }
 
-        // The resolver receives the attempt's currently held and not yet consumed lanes.
+        // The resolver receives the attempt's current press edges that have not been consumed.
         // The caller records a returned judgment once and removes any consumed lane.
         internal Judgment Resolve(double chartTimeMs, uint availableLanes, out int consumedLane)
         {

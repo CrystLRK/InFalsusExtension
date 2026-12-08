@@ -63,6 +63,8 @@ namespace InFalsusChartExt
         }
 
         internal Restart Active { get; private set; }
+        internal double FirstChartTimeMs => _firstChartTimeMs;
+        internal double LastChartTimeMs => _lastChartTimeMs;
 
         internal bool IsPending(Restart restart) => restart != null && ReferenceEquals(restart, _pending);
 

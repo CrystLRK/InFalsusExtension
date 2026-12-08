@@ -1,8 +1,8 @@
 # PracticeSession.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeSession.cs`
-> SHA256：`C043D34B800CFBF85E4A7812844E8FD543B2B5794E3E994E602E4120D580C71F`
-> 代码行数：294
+> SHA256：`5A0882AE6ED221825121826A68618F68C780B08875C892B002359DE9A1DE5903`
+> 代码行数：296
 
 ## 职责与入口
 
@@ -27,3 +27,5 @@
 ## 独立音频提交
 
 TryCommitWithAudio 先用最新的暂存请求准备流式 Sound、私有 ChannelGroup 和时钟，成功才交给当前尝试。失败时不动原活跃尝试。TryTickPlayback 读私有组设备钟，并在当前区间终点通过 TryFinishRange 只发一次菜单通知，同时收束本次音频。正式游戏的出入局、原谱逻辑和原音频通道都不走此调用。TrySuspendPlayback 和 TryResumePlayback 在同一尝试中冻结、重启私有音频，恢复失败仍停在原谱时。原有纯时钟入口依旧可供离线状态验证。
+
+宿主可读取选段边界，仍通过原自有请求与尝试身份发布。
