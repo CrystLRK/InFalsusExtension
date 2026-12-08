@@ -1,8 +1,8 @@
 # PracticeAttemptChart.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeAttemptChart.cs`
-> SHA256：`06594982DE2B71A0890F0C409AE96C5E1F27E01817F0CE2135C77199AFD5A40D`
-> 代码行数：293
+> SHA256：`A5901EF99FD8FCEEA47476525E3965C80EAE8333ED073D2F83F819518767BE24`
+> 代码行数：294
 
 ## 职责与入口
 
@@ -30,3 +30,5 @@ TryGetTap 只从本次快照取普通 Tap 的时间和轨道范围，跳过 Bomb
 私有天空判定直接领取实际侧轨 4 的普通 SkyArea 和有左右旗标的 Flick，排除 BombArea，SkyArea 身体使用与原编译器一致的点时来源。
 
 自有描述携源 authored group，作为连续天空分片同组接续的依据。
+
+Skynote 的实际渲染及判定从私有作者描述读坐标，地面 Tap 载体从本视口分流。

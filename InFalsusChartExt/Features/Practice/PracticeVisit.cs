@@ -73,8 +73,10 @@ namespace InFalsusChartExt
                         _attempt.Field.Settle(result.Id);
                     ShowFeedback(result.Judgment, now);
                 }
-                if (!finished)
-                    _pointer = focused ? PracticeDeviceInput.ReadPointer(FieldBounds()) : default;
+                _pointer = finished ? _pointer with { Action = false } :
+                    focused ? PracticeDeviceInput.ReadPointer(FieldBounds()) : default;
+                if (_seekDrag != null)
+                    _pointer = _pointer with { Action = false };
                 _skyResults.Clear();
                 _attempt.Sky.Advance(now, Time.unscaledTimeAsDouble * 1000, _pointer, _skyResults);
                 foreach (var result in _skyResults)

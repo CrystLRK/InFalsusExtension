@@ -108,10 +108,13 @@ namespace InFalsusChartExt
 
         private readonly List<Candidate> _source = new();
         private readonly List<Candidate> _active = new();
+        private readonly List<SkynoteDescriptor> _skynotes = new();
+        private readonly List<SkynoteDescriptor> _activeSkynotes = new();
         private readonly HashSet<long> _touching = new();
         private readonly Queue<Motion> _motion = new();
         private Pointer _previous;
         private int _next;
+        private int _nextSkynote;
         private float _direction;
 
         internal PracticeSkyInput(PracticeAttemptChart chart, PracticeSelection selection)
@@ -140,6 +143,11 @@ namespace InFalsusChartExt
                 int time = left.Activation.CompareTo(right.Activation);
                 return time != 0 ? time : left.Note.Id.CompareTo(right.Note.Id);
             });
+            if (chart.Skynotes != null)
+                foreach (var note in chart.Skynotes)
+                    if (!note.NoInput && note.NativeId >= 0 &&
+                        note.TimeMs >= selection.SeekTimeMs && note.TimeMs < selection.RangeEndMs)
+                        _skynotes.Add(note);
         }
 
         internal bool IsTouching(long id) => _touching.Contains(id);
@@ -174,6 +182,30 @@ namespace InFalsusChartExt
                     _active[keep++] = candidate;
             }
             _active.RemoveRange(keep, _active.Count - keep);
+            AdvanceSkynotes(time, pointer, results);
+        }
+
+        private void AdvanceSkynotes(double time, Pointer pointer, List<SkyResult> results)
+        {
+            while (_nextSkynote < _skynotes.Count &&
+                _skynotes[_nextSkynote].TimeMs - time <= SkynoteJudgment.WindowMs)
+                _activeSkynotes.Add(_skynotes[_nextSkynote++]);
+
+            int write = 0;
+            for (int i = 0; i < _activeSkynotes.Count; i++)
+            {
+                var note = _activeSkynotes[i];
+                bool hit = pointer.Present && pointer.Action &&
+                    SkynoteJudgment.Covers(note.Center, note.Width, pointer.Position);
+                byte grade = 0;
+                bool final = false;
+                SkynoteJudgment.Step(time - note.TimeMs, hit, ref grade, ref final);
+                if (final)
+                    results.Add(new SkyResult(note.NativeId, (Judgment)grade, true));
+                else
+                    _activeSkynotes[write++] = note;
+            }
+            _activeSkynotes.RemoveRange(write, _activeSkynotes.Count - write);
         }
 
         internal void ResetPointer()

@@ -8,8 +8,8 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeSkyInput.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeSkyInput.md",
-    "sha256": "25A7D69C04237F164FAB45E0CB7CE1EF3DC3EC66FCC4B5E51066FC2288C7FB2D",
-    "lines": 245
+    "sha256": "465C9C69B98075847967E8A6736DAC7FC90444EB521A31C67001244DFE8886F0",
+    "lines": 277
   },
   {
     "source": "InFalsusChartExt/Patches/AutoplayOutcomePatch.cs",
@@ -74,20 +74,20 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeVisit.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeVisit.md",
-    "sha256": "21E342E025588DB2F24CF28D5E53A46011F657B535684B1D31A04349ACB67BEA",
-    "lines": 345
+    "sha256": "53B77C370965EF2ED6D103FEF6963CF0C46C73756E26AAEF566EF46ED88D8D94",
+    "lines": 347
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeField.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeField.md",
-    "sha256": "94EB4AA4F6524A19EC8B80E6DB61B6847F3CEADEB1CE5692C8B4BFCD642E06E9",
-    "lines": 274
+    "sha256": "7363A9E9BDC2F9C44078DE58580C502EDF502BA56789715832C08C44C6D3CDD2",
+    "lines": 290
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeDeviceInput.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeDeviceInput.md",
-    "sha256": "3D3BED95DADD7846DB4153AACEE2C42D3A1212DF17148445B44211FDE5820DBC",
-    "lines": 71
+    "sha256": "4680D1468AA1FD09A798554C04303D12779CC125E97D67D21AE584F501CC7276",
+    "lines": 73
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeSelectionLease.cs",
@@ -122,8 +122,8 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeAttemptChart.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeAttemptChart.md",
-    "sha256": "06594982DE2B71A0890F0C409AE96C5E1F27E01817F0CE2135C77199AFD5A40D",
-    "lines": 293
+    "sha256": "A5901EF99FD8FCEEA47476525E3965C80EAE8333ED073D2F83F819518767BE24",
+    "lines": 294
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeCustomSelection.cs",

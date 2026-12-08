@@ -62,6 +62,7 @@ namespace InFalsusChartExt
 
         internal int NativeNoteCount => _chart.Native.NoteCount;
         internal int VisualNoteCount => _chart.Ingress.VisualChart.Count;
+        internal IReadOnlyList<SkynoteDescriptor> Skynotes => _chart.Ingress.Skynotes?.Notes;
         internal int AudioOffsetMs => _chart.State.HasAudioOffset ? _chart.State.AudioOffsetMs : 0;
         internal PracticeVisualTimeline VisualTimeline => _visualTimeline ??= new PracticeVisualTimeline(_chart);
 
@@ -264,7 +265,7 @@ namespace InFalsusChartExt
             if (_chart.State.BombIds.Contains(id))
                 type = VisualNoteKind.Bomb;
             else if (_chart.Ingress.Skynotes?.NativeIds.Contains(id) == true)
-                side = 4;
+                return false; // The private view reads SkynotePlan instead of the native Tap carrier.
 
             int head = BinaryPrimitives.ReadInt32LittleEndian(note[NoteStartOffset..]);
             int tail = BinaryPrimitives.ReadInt32LittleEndian(note[NoteEndOffset..]);

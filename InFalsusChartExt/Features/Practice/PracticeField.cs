@@ -41,6 +41,8 @@ namespace InFalsusChartExt
             {
                 if (!chart.TryGetVisualNote(i, out var note))
                     continue;
+                if (note.Kind == VisualNoteKind.Tap && (note.Flags & SkynotePlan.Flag) != 0)
+                    continue;
                 bool ground = note.Side is >= 1 and <= 3 &&
                     note.Kind is VisualNoteKind.Tap or VisualNoteKind.Hold or VisualNoteKind.Bomb;
                 float center = ground ? (float)(note.StartCenter + note.StartWidth * .5) / 6f : (float)note.StartCenter;
@@ -53,6 +55,11 @@ namespace InFalsusChartExt
                     Flags = note.Flags,
                 }, selection);
             }
+            if (chart.Skynotes != null)
+                foreach (var note in chart.Skynotes)
+                    Add(new DrawNote(note.NoInput ? note.SourceId : note.NativeId, note.TimingGroup, VisualNoteKind.Tap,
+                        4, note.TimeMs, note.TimeMs, (float)note.Center, (float)note.Center, (float)note.Width,
+                        (float)note.Width, note.NoInput, note.NoClip) { Flags = SkynotePlan.Flag }, selection);
             foreach (var group in _groups.Values)
             {
                 group.Notes.Sort((left, right) => left.Min.CompareTo(right.Min));
@@ -148,7 +155,8 @@ namespace InFalsusChartExt
             float tailX = ViewX(viewport, note.TailCenter, projected.Tail - origin);
             float headWidth = ViewWidth(viewport, note.HeadWidth, projected.Head - origin);
             float tailWidth = ViewWidth(viewport, note.TailWidth, projected.Tail - origin);
-            Color color = note.Kind == VisualNoteKind.Bomb ? Bomb : aerial ? Sky :
+            bool skynote = (note.Flags & SkynotePlan.Flag) != 0;
+            Color color = skynote ? Ground : note.Kind == VisualNoteKind.Bomb ? Bomb : aerial ? Sky :
                 note.Kind == VisualNoteKind.Hold ? Hold : Ground;
             bool holding = !note.VisualOnly && note.Kind == VisualNoteKind.Hold &&
                 time >= note.Head && time <= note.Tail && ground.IsHoldActive(note.Id);
@@ -172,6 +180,14 @@ namespace InFalsusChartExt
             if (holding || clippedHold || projected.Head - origin is >= -NearMs and <= FarMs)
             {
                 DrawClipped(viewport, new Rect(headX - headWidth * .5f, headY - 5, headWidth, 10), color);
+                if (skynote)
+                {
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float cap = headWidth * (i + 1) / 5f;
+                        DrawClipped(viewport, new Rect(headX - cap * .5f, headY - 15 + i * 2, cap, 2), color);
+                    }
+                }
                 if (note.Kind == VisualNoteKind.Flick)
                 {
                     bool right = (note.Flags & PracticeSkyShape.FlickRight) != 0;
