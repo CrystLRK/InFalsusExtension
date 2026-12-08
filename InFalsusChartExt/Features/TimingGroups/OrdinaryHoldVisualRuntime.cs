@@ -33,21 +33,43 @@ namespace InFalsusChartExt
         private const int LeaseTransform = 0x10;
         private const int LeaseHold = 0x18;
 
-        private static readonly List<double> Breakpoints = new List<double>(8);
         private static readonly Pool[] Pools = { new Pool(0x270), new Pool(0x278), new Pool(0x280) };
         private static IntPtr _track;
         private static int _generation, _compileGeneration, _errors;
 
+        private readonly record struct Target(long Id, int Start, int End);
+
         private sealed class Pool
         {
             internal readonly int Offset;
+            internal readonly List<Target> Targets = new();
+            internal readonly List<HoldNoteV2> Leases = new();
+            internal readonly HashSet<IntPtr> Seen = new();
+            internal readonly List<Presentation> Presentations = new();
+            internal readonly List<Presentation> Active = new();
             internal IntPtr Queue;
-            internal int Version, Count, Start, End;
-            internal long Id;
-            internal Output Output;
-            internal Source Bound, Muted;
+            internal int Version;
 
             internal Pool(int offset) { Offset = offset; }
+
+            internal void EndPresentation()
+            {
+                foreach (var item in Active)
+                {
+                    try { item.EndPresentation(); }
+                    catch (Exception error) { Report(error); }
+                }
+                Active.Clear();
+                Targets.Clear();
+                Leases.Clear();
+                Seen.Clear();
+            }
+        }
+
+        private sealed class Presentation
+        {
+            internal Output Output;
+            internal Source Bound, Muted;
 
             internal void EndPresentation()
             {
@@ -65,7 +87,6 @@ namespace InFalsusChartExt
                 foreach (Pool pool in Pools)
                 {
                     pool.Queue = IntPtr.Zero;
-                    pool.Count = 0;
                     pool.EndPresentation();
                 }
                 IntPtr currentTrack = track?.Pointer ?? IntPtr.Zero;
@@ -130,39 +151,52 @@ namespace InFalsusChartExt
 
         private static void PresentPool(Track track, Pool pool, GameObject prefab, float landingZ, bool side)
         {
-            if (pool.Count != 1 || pool.Queue == IntPtr.Zero)
+            if (pool.Targets.Count == 0 || pool.Queue == IntPtr.Zero ||
+                ReadActiveQueue(_track, pool.Offset) != pool.Queue ||
+                Marshal.ReadInt32(pool.Queue + QueueVersion) == pool.Version ||
+                !ReadLeases(pool))
                 return;
-            try
+
+            var parent = track.notesContainer;
+            if (parent == null)
+                return;
+
+            // Track iterates this side's spawn span from first to last and
+            // adds exactly one lease per Hold dispatch to this side's FIFO.
+            // ReadLeases checks the entire queue before replacing any output.
+            for (int i = 0; i < pool.Targets.Count; i++)
             {
-                // A stale active queue after an early Track return cannot grant a lease.
-                if (ReadActiveQueue(_track, pool.Offset) != pool.Queue ||
-                    Marshal.ReadInt32(pool.Queue + QueueVersion) == pool.Version ||
-                    !TryGetLease(pool.Queue, out var hold) || !TryGetAxis(pool, out Vector3 axis))
-                    return;
-                var parent = track.notesContainer;
-                if (parent == null || hold.transform.parent != parent ||
-                    !hold.gameObject.activeInHierarchy)
-                    return;
+                if (!TryGetAxis(pool.Targets[i], out Vector3 axis))
+                    continue;
+                var hold = pool.Leases[i];
+                if (hold.transform.parent != parent || !hold.gameObject.activeInHierarchy)
+                    continue;
 
-                if (pool.Bound == null || pool.Bound.Hold != hold)
-                    pool.Bound = Source.TryBind(hold, side);
-                if (pool.Bound == null || !pool.Bound.CanPresent())
-                    return;
+                int index = pool.Active.Count;
+                if (index == pool.Presentations.Count)
+                    pool.Presentations.Add(new Presentation());
+                var item = pool.Presentations[index];
+                try
+                {
+                    if (item.Bound == null || item.Bound.Hold.Pointer != hold.Pointer)
+                        item.Bound = Source.TryBind(hold, side);
+                    if (item.Bound == null || !item.Bound.CanPresent())
+                        continue;
+                    item.Output ??= Output.TryCreate(prefab, parent, side);
+                    if (item.Output == null || !item.Output.CopyFrom(item.Bound, axis, landingZ))
+                        continue;
 
-                pool.Output ??= Output.TryCreate(prefab, parent, side);
-                if (pool.Output == null || !pool.Output.CopyFrom(pool.Bound, axis, landingZ))
-                    return;
-
-                // Both trees are prepared before changing which renderer submits.
-                // Keep the original live for the rest of Track and for its next lease.
-                pool.Muted = pool.Bound;
-                pool.Muted.SetMuted(true);
-                pool.Output.SetActive(true);
-            }
-            catch (Exception error)
-            {
-                pool.EndPresentation();
-                Report(error);
+                    item.Muted = item.Bound;
+                    item.Muted.SetMuted(true);
+                    item.Output.SetActive(true);
+                    pool.Active.Add(item);
+                }
+                catch (Exception error)
+                {
+                    try { item.EndPresentation(); }
+                    catch (Exception cleanupError) { Report(cleanupError); }
+                    Report(error);
+                }
             }
         }
 
@@ -172,15 +206,18 @@ namespace InFalsusChartExt
             foreach (Pool pool in Pools)
             {
                 pool.Queue = IntPtr.Zero;
-                pool.Count = 0;
                 try { pool.EndPresentation(); }
                 catch (Exception error) { Report(error); }
-                finally
+                foreach (var item in pool.Presentations)
                 {
-                    pool.Bound = null;
-                    pool.Output?.Dispose();
-                    pool.Output = null;
+                    try
+                    {
+                        item.EndPresentation();
+                        item.Output?.Dispose();
+                    }
+                    catch (Exception error) { Report(error); }
                 }
+                pool.Presentations.Clear();
             }
         }
 
@@ -193,26 +230,33 @@ namespace InFalsusChartExt
             return pool == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(pool + ActiveQueue);
         }
 
-        private static bool TryGetLease(IntPtr queue, out HoldNoteV2 hold)
+        private static bool ReadLeases(Pool pool)
         {
-            hold = null;
-            if (Marshal.ReadInt32(queue + QueueCount) != 1)
-                return false;
+            IntPtr queue = pool.Queue;
+            int count = Marshal.ReadInt32(queue + QueueCount);
             IntPtr array = Marshal.ReadIntPtr(queue + QueueItems);
-            int head = Marshal.ReadInt32(queue + QueueHead);
-            if (array == IntPtr.Zero || head < 0 ||
-                head >= Marshal.ReadInt32(array + NativeLayoutCatalog.ArrayLengthOffset))
+            if (count != pool.Targets.Count || array == IntPtr.Zero)
                 return false;
-            IntPtr item = array + NativeLayoutCatalog.ArrayDataOffset + head * LeaseStride;
-            IntPtr component = Marshal.ReadIntPtr(item + LeaseHold);
-            if (component == IntPtr.Zero)
+
+            int capacity = Marshal.ReadInt32(array + NativeLayoutCatalog.ArrayLengthOffset);
+            int index = Marshal.ReadInt32(queue + QueueHead);
+            if (capacity < count || (uint)index >= (uint)capacity)
                 return false;
-            var candidate = new HoldNoteV2(component);
-            if (candidate.gameObject == null || candidate.transform == null ||
-                candidate.gameObject.Pointer != Marshal.ReadIntPtr(item + LeaseGameObject) ||
-                candidate.transform.Pointer != Marshal.ReadIntPtr(item + LeaseTransform))
-                return false;
-            hold = candidate;
+
+            for (int i = 0; i < count; i++)
+            {
+                IntPtr item = array + NativeLayoutCatalog.ArrayDataOffset + index * LeaseStride;
+                IntPtr component = Marshal.ReadIntPtr(item + LeaseHold);
+                if (component == IntPtr.Zero || !pool.Seen.Add(component))
+                    return false;
+                var hold = new HoldNoteV2(component);
+                if (hold.gameObject == null || hold.transform == null ||
+                    hold.gameObject.Pointer != Marshal.ReadIntPtr(item + LeaseGameObject) ||
+                    hold.transform.Pointer != Marshal.ReadIntPtr(item + LeaseTransform))
+                    return false;
+                pool.Leases.Add(hold);
+                if (++index == capacity) index = 0;
+            }
             return true;
         }
 
@@ -223,10 +267,11 @@ namespace InFalsusChartExt
             if (spawn == null || sides == null)
                 return false;
 
-            // A second Hold in a pool prevents matching that pool. The other
-            // two pools are independent; their single leases can still match.
-            for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
+            // Native Track dispatches center/left/right separately. Only
+            // cases 1/3/5 lease from these three Hold pools.
+            for (int side = 1; side <= Pools.Length; side++)
             {
+                var pool = Pools[side - 1];
                 var key = (Il2Cpp_b._CA)side;
                 if (!spawn.ContainsKey(key))
                     continue;
@@ -261,34 +306,20 @@ namespace InFalsusChartExt
                     IntPtr native = sideBase + position * NativeLayoutCatalog.NoteStride;
                     if (Marshal.ReadInt64(native + NativeLayoutCatalog.Note.Id) != note._ZD)
                         return false;
-                    int lane = Marshal.ReadInt32(native + NativeLayoutCatalog.Note.Lane);
-                    if (lane < 0 || lane > 5)
-                        return false;
-                    Pool pool = Pools[lane == 0 ? 1 : lane == 5 ? 2 : 0];
-                    pool.Count++;
-                    pool.Id = note._ZD;
-                    pool.Start = note._Be;
-                    pool.End = note._ce;
+                    pool.Targets.Add(new Target(note._ZD, note._Be, note._ce));
                 }
             }
             return true;
         }
 
-        private static bool TryGetAxis(Pool pool, out Vector3 axis)
+        private static bool TryGetAxis(Target target, out Vector3 axis)
         {
             axis = default;
-            if (pool.End <= pool.Start || SceneControlRuntime.IsNoteHidden(pool.Id))
+            if (target.End <= target.Start || SceneControlRuntime.IsNoteHidden(target.Id))
                 return false;
-            int group = ChartExtState.TimingGroupOf(pool.Id);
-            if (group <= 0 || !GroupPointFlight.TryGetAxis(group, out axis) ||
-                !(TimingGroupRuntime.SpeedAt(group, pool.Start) > 0.0))
-                return false;
-            Breakpoints.Clear();
-            TimingGroupRuntime.AppendVisualBreakpoints(group, pool.Start, pool.End, Breakpoints);
-            for (int i = 0; i < Breakpoints.Count; i++)
-                if (!(TimingGroupRuntime.SpeedAt(group, Breakpoints[i]) > 0.0))
-                    return false;
-            return true;
+            int group = ChartExtState.TimingGroupOf(target.Id);
+            return group > 0 && !TimingGroupRuntime.HasNegativeSegment(group, target.Start, target.End) &&
+                GroupPointFlight.TryGetAxis(group, out axis);
         }
 
         private sealed class Source

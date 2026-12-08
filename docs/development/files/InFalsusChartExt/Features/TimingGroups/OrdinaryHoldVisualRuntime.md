@@ -1,9 +1,9 @@
-# 普通正速 Hold 自有出力
+# OrdinaryHoldVisualRuntime.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.cs`
-> SHA256：`F7D1E4F17D3645E1813E408C3D46991241DB46F73F21A4410B93520467E93376`
-> 代码行数：556
+> 源码：`InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.cs`
+> SHA256：`2C7D1D3A4817F209294F9D148D410F9E2981719E6F5AD9833792FCC539B6C37D`
+> 代码行数：587
 
-沿真实 Track.Update 已有回调，在原 _OnA 汇总及 _cZ 提交后使用实际Hold 活跃租约。限定 Steam 同代布局、当前编译和谱代、同池唯一原生 spawn Hold、同池唯一活动租约、非主组非零角及完整区间全段正向。只将租约产出的原 ABC 网格、材质、原淡化和裁切从原轨道基变换到组飞行轴，原判定和按住反馈使用原流程。
+Steam 1.0.7 的 Track.Update 保留原判定、每轨按住反馈、原模板三片网格生成及回池行为。当前层只在现有 Track 后置读取由原 Track 已提交的三个地面 Hold 队列，每条与同轨实际出场列表中的 Hold 一一对应。入池机器码将该租约写入 FIFO 的尾部，列表分轨正序下发。借用前要求同一世代、队列确有更新、条数相等、每个租约组件唯一且对象和 Transform 身份一致。
 
-三个副本先准备，再切换同一目标渲染出力。下次 Track.Update 和换谱时恢复实际租约，切轨或谱代销毁自有输出。资源不可用时保留原呈现。原 native mesh、材质和池均只借用；中央、左、右每池至多一个呈现根。两侧各两份原引导副本保持其本地姿态，只跟随落点基准偏移。同池重叠和 Hold Alpha 仍待接入。
+仅非主组有角度的原正向 Hold 替换显示，复制原几何、材质和属性，并保留实际落点。队列中未配置角度的普通 Hold 不换显示，但仍参与顺序定位。正负及区间内停速沿已存在的有符号曲线路径。仅当副本整组已准备好才停交原 renderer，下一帧在原池复用前复原。逐池副本上限为该 Track 实际同时匹配峰值，退场释放，不增加全局 Hook 或改判定。未获得完整一一对应的池保留当帧原画面。实机像素、反馈及峰值帧耗尚待确认。
