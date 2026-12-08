@@ -512,8 +512,8 @@
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.md",
-    "sha256": "F687779572E564A620A4AF54D2E27026176C4002DE11DA7210A7FCBA3785D1D5",
-    "lines": 885
+    "sha256": "987F4DA4DF7D0F074ED55CA1A3D541BF79EA250C26B628BA219BDCCDF3E30CA3",
+    "lines": 892
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteBindingSource.cs",
@@ -680,8 +680,8 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.md",
-    "sha256": "6687D103CA5941AE59FF1F23FE34F200860423F2D0718FBB011973A34A3F2CCB",
-    "lines": 666
+    "sha256": "6B412842119F290CDF03266F6A24D3677221BBDBADE632F895B7AD0522EAD253",
+    "lines": 693
   },
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.cs",

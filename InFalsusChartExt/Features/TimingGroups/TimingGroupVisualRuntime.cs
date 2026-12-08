@@ -71,6 +71,7 @@ namespace InFalsusChartExt
             public GameObject Go;
             public Il2Cppifapp.Game.Scenes.Game.TapNote Note;
             public MeshRenderer Renderer;
+            public OwnedCentralTapAlpha GroupAlpha;
             public float RootY;
             public Quaternion RootRot;
             public Vector3 RootScale;
@@ -480,7 +481,7 @@ namespace InFalsusChartExt
 
                     float alpha = frame.Alpha(lead, false);
                     if (e.Note != null && e.Note.Pointer != IntPtr.Zero)
-                        e.Note._ybA(alpha);
+                        e.Note._ybA(e.GroupAlpha.Apply(e.Note, slot.Group, nowMs, alpha));
                     if (!e.Visible)
                     {
                         e.Go.SetActive(true);
@@ -571,15 +572,21 @@ namespace InFalsusChartExt
                         note.Pointer +
                         NativeLayoutCatalog.TapNote.MeshRenderer))
                     : go.GetComponent<MeshRenderer>();
+                Material material = null;
                 if (mr2 != null)
+                {
+                    material = mr2.material;
                     Marshal.WriteIntPtr(
                         note.Pointer +
                         NativeLayoutCatalog.TapNote.RuntimeMaterial,
-                        mr2.material.Pointer);
+                        material.Pointer);
+                }
                 ApplyTapGuideSetting(go, tr, note);
                 var result = new VisualEntry
                 {
                     Go = go, Note = note, Renderer = mr2,
+                    GroupAlpha = lane >= 1 && lane <= 4
+                        ? OwnedCentralTapAlpha.Bind(go, mr2, material, materials) : default,
                     TemplateKind = TemplateKind(lane, width),
                     RootY = tr.localPosition.y,
                     RootRot = tr.localRotation,

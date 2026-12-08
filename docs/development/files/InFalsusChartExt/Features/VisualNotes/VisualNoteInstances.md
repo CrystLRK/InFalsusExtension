@@ -1,8 +1,8 @@
 # VisualNoteInstances.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
-> SHA256：`6687D103CA5941AE59FF1F23FE34F200860423F2D0718FBB011973A34A3F2CCB`
-> 代码行数：666
+> SHA256：`6B412842119F290CDF03266F6A24D3677221BBDBADE632F895B7AD0522EAD253`
+> 代码行数：693
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -16,3 +16,5 @@
 ## Extension 1.0.0 自绘中央 Tap 分组透明度
 
 仅从现有 VisualChart 的 Tap 实例接入。当前实装中央单宽与跨宽为一个自有表面，透明队列 3001、每实例原色、独立最终 Alpha、Forward 不写深度。匹配当前 Steam 与 D3D11 透明 Unlit 材质及其原 pass 合同后，用逻辑组和作者时钟取因子，与原有出场淡入相乘后一次交现有 Tap 颜色写入。原材质、引导设置、定位、寿命和判定继续由各自入口持有。侧轨含两个引导，不进入本条；未知材质和渲染配置沿原。
+
+中央 Tap 的单材质准入与作者时钟乘法由 OwnedCentralTapAlpha 持有，普通时间组副本和纯视觉 Tap 共用。两路都保留各自的原材质缓存与每帧一次颜色提交。

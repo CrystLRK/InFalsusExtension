@@ -10,12 +10,9 @@ namespace InFalsusChartExt
         private static Il2Cppifapp.Game.Scenes.Game.Track.__c
             _tapPoolCallback;
 
-        private const string VerifiedTapGameAssembly =
-            "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private Il2Cppifapp.Game.Scenes.Game.TapNote _note;
         private MeshRenderer _main;
-        private Material _groupAlphaMaterial;
-        private Shader _groupAlphaShader;
+        private OwnedCentralTapAlpha _groupAlpha;
 
         internal VisualTapNoteInstance(
             VisualNoteDescriptor descriptor,
@@ -48,16 +45,11 @@ namespace InFalsusChartExt
                     _main.Pointer == IntPtr.Zero)
                     throw new InvalidOperationException(
                         "native tap component is unavailable");
-                // Keep the tap's cached material on the clone already owned by
-                // this instance. An unfamiliar prefab keeps its original setup.
-                Material clone = _main.sharedMaterial;
-                _note._bMA = clone != null && OwnedMaterials.Contains(clone) ? clone : _main.material;
+                Material material = _main.material;
+                _note._bMA = material;
                 ApplyTapGuideSetting(GameObject, root, _note);
-                if (lane >= 1 && lane <= 4 && CanBindGroupAlpha(clone))
-                {
-                    _groupAlphaMaterial = clone;
-                    _groupAlphaShader = clone.shader;
-                }
+                if (lane >= 1 && lane <= 4)
+                    _groupAlpha = OwnedCentralTapAlpha.Bind(GameObject, _main, material, OwnedMaterials);
                 GameObject.SetActive(false);
             }
             catch
@@ -126,55 +118,9 @@ namespace InFalsusChartExt
             }
             float alpha = frame.Alpha(
                 lead, Descriptor.Lifetime == VisualNoteLifetime.NoClip);
-            if (_groupAlphaMaterial != null)
-            {
-                float factor = ChartExtState.GroupAlphaAt(Descriptor.TimingGroup, frame.NowMs);
-                if (factor < 1f && CanWriteGroupAlpha())
-                    alpha *= factor;
-            }
-            _note._ybA(alpha);
+            _note._ybA(_groupAlpha.Apply(_note, Descriptor.TimingGroup, frame.NowMs, alpha));
             if (!GameObject.activeSelf)
                 GameObject.SetActive(true);
-        }
-
-        private bool CanBindGroupAlpha(Material material)
-        {
-            if (!string.Equals(BuildProfile.Current?.GameAssemblyHash, VerifiedTapGameAssembly,
-                    StringComparison.OrdinalIgnoreCase) ||
-                SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 ||
-                material == null || !OwnedMaterials.Contains(material) || _main.gameObject.layer != 7)
-                return false;
-            var renderers = GameObject.GetComponentsInChildren<Renderer>(true);
-            var slots = _main.sharedMaterials;
-            Shader shader = material.shader;
-            // The installed central single/span prefabs have one color layer.
-            // Their queue is outside the native opaque depth/normal prepasses.
-            return renderers != null && renderers.Length == 1 && renderers[0] == _main &&
-                slots != null && slots.Length == 1 && slots[0] == material &&
-                shader != null && shader.name == "Universal Render Pipeline/Unlit" &&
-                material.passCount == 4 && material.FindPass("Unlit") >= 0 &&
-                material.renderQueue == 3001 &&
-                material.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") &&
-                !material.IsKeywordEnabled("_ALPHATEST_ON") &&
-                !material.IsKeywordEnabled("_ALPHAMODULATE_ON") &&
-                material.HasProperty("_BaseColor") && material.GetFloat("_Surface") == 1f &&
-                material.GetFloat("_ZWrite") == 0f && material.GetFloat("_AlphaClip") == 0f &&
-                material.GetFloat("_SrcBlend") == (float)BlendMode.SrcAlpha &&
-                material.GetFloat("_DstBlend") == (float)BlendMode.OneMinusSrcAlpha &&
-                material.GetFloat("_SrcBlendAlpha") == (float)BlendMode.One &&
-                material.GetFloat("_DstBlendAlpha") == (float)BlendMode.OneMinusSrcAlpha &&
-                !material.GetShaderPassEnabled("DepthOnly") &&
-                !material.GetShaderPassEnabled("ShadowCaster") &&
-                !material.GetShaderPassEnabled("MotionVectors");
-        }
-
-        private bool CanWriteGroupAlpha()
-        {
-            var pipeline = GraphicsSettings.currentRenderPipeline;
-            return pipeline != null && pipeline.name == "URP-Performant" &&
-                _main != null && _main.sharedMaterial == _groupAlphaMaterial &&
-                _note._bMA == _groupAlphaMaterial && !_main.HasPropertyBlock() &&
-                _groupAlphaMaterial.shader == _groupAlphaShader && _groupAlphaMaterial.renderQueue == 3001;
         }
 
         internal static GameObject TapPrefab(
@@ -225,6 +171,87 @@ namespace InFalsusChartExt
                 _tapPoolCallback._LBA(tuple);
             }
             catch { }
+        }
+    }
+
+    /// <summary>One final alpha write on a verified central Tap clone.</summary>
+    internal readonly struct OwnedCentralTapAlpha
+    {
+        private const string VerifiedTapGameAssembly =
+            "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
+        private readonly MeshRenderer _renderer;
+        private readonly Material _material;
+        private readonly Shader _shader;
+
+        private OwnedCentralTapAlpha(MeshRenderer renderer, Material material)
+        {
+            _renderer = renderer;
+            _material = material;
+            _shader = material.shader;
+        }
+
+        internal static OwnedCentralTapAlpha Bind(GameObject root, MeshRenderer renderer,
+            Material material, System.Collections.Generic.List<Material> owned)
+        {
+            try
+            {
+                return renderer != null && MatchesTemplate(root, renderer, material, owned)
+                    ? new OwnedCentralTapAlpha(renderer, material)
+                    : default;
+            }
+            catch { return default; }
+        }
+
+        internal float Apply(Il2Cppifapp.Game.Scenes.Game.TapNote note, int group, double authoredMs, float alpha)
+        {
+            if (_material == null)
+                return alpha;
+            try
+            {
+                float factor = ChartExtState.GroupAlphaAt(group, authoredMs);
+                if (factor >= 1f)
+                    return alpha;
+                var pipeline = GraphicsSettings.currentRenderPipeline;
+                if (pipeline != null && pipeline.name == "URP-Performant" &&
+                    _renderer != null && _renderer.sharedMaterial == _material &&
+                    note._bMA == _material && !_renderer.HasPropertyBlock() &&
+                    _material.shader == _shader && _material.renderQueue == 3001)
+                    return alpha * factor;
+            }
+            catch { }
+            return alpha;
+        }
+
+        private static bool MatchesTemplate(GameObject root, MeshRenderer renderer,
+            Material material, System.Collections.Generic.List<Material> owned)
+        {
+            if (!string.Equals(BuildProfile.Current?.GameAssemblyHash, VerifiedTapGameAssembly,
+                    StringComparison.OrdinalIgnoreCase) ||
+                SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 ||
+                material == null || !owned.Contains(material) || renderer.gameObject.layer != 7)
+                return false;
+            var renderers = root.GetComponentsInChildren<Renderer>(true);
+            var slots = renderer.sharedMaterials;
+            Shader shader = material.shader;
+            // The installed central single/span prefabs have one color layer.
+            // Their queue is outside the native opaque depth/normal prepasses.
+            return renderers != null && renderers.Length == 1 && renderers[0] == renderer &&
+                slots != null && slots.Length == 1 && slots[0] == material &&
+                shader != null && shader.name == "Universal Render Pipeline/Unlit" &&
+                material.passCount == 4 && material.FindPass("Unlit") >= 0 &&
+                material.renderQueue == 3001 &&
+                material.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") &&
+                !material.IsKeywordEnabled("_ALPHATEST_ON") &&
+                !material.IsKeywordEnabled("_ALPHAMODULATE_ON") &&
+                material.HasProperty("_BaseColor") && material.GetFloat("_Surface") == 1f &&
+                material.GetFloat("_ZWrite") == 0f && material.GetFloat("_AlphaClip") == 0f &&
+                material.GetFloat("_SrcBlend") == (float)BlendMode.SrcAlpha &&
+                material.GetFloat("_DstBlend") == (float)BlendMode.OneMinusSrcAlpha &&
+                material.GetFloat("_SrcBlendAlpha") == (float)BlendMode.One &&
+                material.GetFloat("_DstBlendAlpha") == (float)BlendMode.OneMinusSrcAlpha &&
+                !material.GetShaderPassEnabled("DepthOnly") &&
+                !material.GetShaderPassEnabled("ShadowCaster") &&
+                !material.GetShaderPassEnabled("MotionVectors");
         }
     }
 
