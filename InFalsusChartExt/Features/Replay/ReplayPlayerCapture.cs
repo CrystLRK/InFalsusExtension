@@ -115,12 +115,12 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static bool TryGetGroundReceiptSink(IntPtr judge, out ReplayPlayerCapture capture,
-            out IReplayGroundReceiptSink sink)
+        internal static bool TryGetNativeInputReceiptSink(IntPtr judge, out ReplayPlayerCapture capture,
+            out IReplayNativeInputReceiptSink sink)
         {
             capture = _current;
             sink = null;
-            if (capture?._subscription is not IReplayGroundReceiptSink observer ||
+            if (capture?._subscription is not IReplayNativeInputReceiptSink observer ||
                 judge == IntPtr.Zero || capture._judge != judge || capture._attempt == null ||
                 capture._ownerThread != Environment.CurrentManagedThreadId || !capture.OwnsSession() ||
                 (byte)Il2Cpp_E._VD._a != 2 || TimingGroupRuntime.IsPauseLayerActive())
