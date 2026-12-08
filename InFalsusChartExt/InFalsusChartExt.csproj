@@ -132,6 +132,8 @@
   <ItemGroup>
     <EmbeddedResource Include="..\assets\Mods\InFalsusChartExt\ifce-skyarea-color.bundle" LogicalName="IFCE.SkyAreaColor.bundle" />
     <EmbeddedResource Include="..\assets\Mods\InFalsusChartExt\skynote.png" LogicalName="IFCE.Skynote.png" />
+    <EmbeddedResource Include="..\assets\fonts\song-title\SourceHanSansSC-Medium.otf" LogicalName="IFCE.SongTitle.SourceHanSansSC.otf" />
+    <EmbeddedResource Include="..\assets\fonts\song-title\SourceHanSans-LICENSE.txt" LogicalName="IFCE.SongTitle.OFL.txt" />
     <None Include="..\assets\Mods\InFalsusChartExt\bomb.png"
           Link="InFalsusChartExt\bomb.png"
           CopyToOutputDirectory="PreserveNewest" />

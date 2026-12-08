@@ -1,5 +1,17 @@
 [
   {
+    "source": "InFalsusChartExt/Features/Fonts/SongTitleFontCoverage.cs",
+    "document": "files/InFalsusChartExt/Features/Fonts/SongTitleFontCoverage.md",
+    "sha256": "7EA71CF30781EB413F465182CE437287BE821C9CCC889B3077685A460E60F01C",
+    "lines": 66
+  },
+  {
+    "source": "InFalsusChartExt/Features/Fonts/SongTitleFontFallback.cs",
+    "document": "files/InFalsusChartExt/Features/Fonts/SongTitleFontFallback.md",
+    "sha256": "97AC4973F3F2B877B70F584D02DA07C252BCDE7CB429C2BF770092270ED5950F",
+    "lines": 255
+  },
+  {
     "source": "InFalsusChartExt/Features/Practice/PracticeGroundTap.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeGroundTap.md",
     "sha256": "91AC00218B589C60527E647D2607ABA70B3762DCF47D75F831CC783400DA315E",
