@@ -211,6 +211,7 @@ namespace InFalsusChartExt
         internal static void OnApplicationQuit()
         {
             SongSelectDifficultyAppearance.Dispose();
+            DifficultyPageAppearance.Dispose();
             StaticPortraitRuntime.Dispose();
             OwnedLoadingChartCredit.Clear();
             CustomSongAudioController.PrepareForShutdown();
@@ -219,6 +220,7 @@ namespace InFalsusChartExt
         internal static void Dispose()
         {
             SongSelectDifficultyAppearance.Dispose();
+            DifficultyPageAppearance.Dispose();
             StaticPortraitRuntime.Dispose();
             LinkPlayVersionCompatibility.Uninstall();
             CustomSongAudioController.PrepareForShutdown();

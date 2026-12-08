@@ -1,8 +1,12 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`D902F0251C519C6B5BE99FDA14F5393694FFC50F35E0923F87384BA93ABF7F56`
-> 代码行数：434
+> SHA256：`8BE94D616F374117DD5A73B69D8A083A57A2A07ED524D73B9FB41EC7DF5C54FD`
+> 代码行数：436
+
+## 1.0.0 曲包与成绩难度外观
+
+应用退出和插件卸载均撤回曲包与成绩页持有的原等级前景 RGB，解除对应场景退役回调。
 
 ## 1.0.0 普通选曲难度外观
 

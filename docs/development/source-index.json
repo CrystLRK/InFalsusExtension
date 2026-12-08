@@ -176,8 +176,8 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "D902F0251C519C6B5BE99FDA14F5393694FFC50F35E0923F87384BA93ABF7F56",
-    "lines": 434
+    "sha256": "8BE94D616F374117DD5A73B69D8A083A57A2A07ED524D73B9FB41EC7DF5C54FD",
+    "lines": 436
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
@@ -494,8 +494,8 @@
   {
     "source": "InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs.md",
-    "sha256": "B07A9EC6C2AA77E090FBC726FEE4EC0AA6A2B2F64B4FC054E2861994AAD2C0FF",
-    "lines": 1180
+    "sha256": "85408A8FF8CB13B21CD2A39BD3EB6C371440803556B77E595972808363CD42A9",
+    "lines": 1183
   },
   {
     "source": "InFalsusChartExt/Patches/CustomDifficultyUnlockPatch.cs",
@@ -646,5 +646,11 @@
     "sha256": "3C0D4C37AD18E1B811826CAB34A07C4B7FEFD34F31A8D4E6D36E45AF9C059B48",
     "lines": 324,
     "document": "files/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.md"
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.cs",
+    "sha256": "4202732CE95415A7FD71E15973B1D1F01F856E77D5729B035A127B7FBF33A00A",
+    "lines": 212,
+    "document": "files/InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.md"
   }
 ]
