@@ -1,8 +1,8 @@
 # VisualNoteInstances.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
-> SHA256：`404CAFB5BF8D2CEF97C265F1C2C8CB5AD74551DD95F9A42DCD9D53966A6FA652`
-> 代码行数：797
+> SHA256：`1A3F8DDC03EA3C68FF403CF41EB0F21686F2BAF29F379908C49E290B3C25946A`
+> 代码行数：806
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -16,3 +16,5 @@
 ## Extension 1.0.0 独立 Tap 的分组透明度
 
 - 中央单宽和跨宽 Tap 只有本体。左右侧轨各有两片引导。目标组的独立 Tap 创建后记录自有材质，各层沿同一时间组数值淡出。本体保留原本的出场淡入，两片引导分别保留自己的基础透明度及原启用条件。只接受当前 Steam D3D11 所用的透明 Unlit 材质组合。
+
+纯视觉 Bomb 使用自己的 Bomb 贴图材质。目标组内的左右 Bomb 另持有两片引导材质，与同组本体一起淡出；中央 Bomb 只处理本体。仍沿原位置、持有和退场流程。

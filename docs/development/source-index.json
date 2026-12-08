@@ -596,8 +596,8 @@
   {
     "source": "InFalsusChartExt/Features/Bomb/BombSkin.cs",
     "document": "files/InFalsusChartExt/Features/Bomb/BombSkin.md",
-    "sha256": "1266DA259872297F46B46B8439E55312291DAAE8666BEBBD9B2F8F3FC88482C9",
-    "lines": 892
+    "sha256": "A1BB64EE52E35B2A156EADC98972A52B900CA699093CD6FD9B4F7F8F2F33A742",
+    "lines": 909
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/NegativeFlickVisualRuntime.cs",
@@ -776,14 +776,14 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.md",
-    "sha256": "404CAFB5BF8D2CEF97C265F1C2C8CB5AD74551DD95F9A42DCD9D53966A6FA652",
-    "lines": 797
+    "sha256": "1A3F8DDC03EA3C68FF403CF41EB0F21686F2BAF29F379908C49E290B3C25946A",
+    "lines": 806
   },
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.md",
-    "sha256": "1D51A02CA252D1679BFB44E1EF71DA776B2B7BE92C1427E529C0062E282C84CE",
-    "lines": 518
+    "sha256": "BD49213197383D938ECEB205B0D0CEDF99A23960052E2ED955CB7BC46E0AC936",
+    "lines": 519
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyColorRuntime.cs",

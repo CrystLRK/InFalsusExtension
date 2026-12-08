@@ -37,6 +37,8 @@ namespace InFalsusChartExt
             public MeshRenderer MainRenderer;
             public Material Material;
             public OwnedTapAlpha GroupAlpha;
+            public bool GroupAlphaPrepared;
+            public List<Material> OwnedGuideMaterials;
         }
 
         private struct VisualPose
@@ -382,7 +384,7 @@ namespace InFalsusChartExt
 
             while (pool.Slots.Count < pool.Requests.Count)
             {
-                VisualSlot slot = CreateVisualSlot(pool.Prefab, central);
+                VisualSlot slot = CreateVisualSlot(pool.Prefab);
                 if (slot == null) break;
                 pool.Slots.Add(slot);
             }
@@ -406,11 +408,12 @@ namespace InFalsusChartExt
                             slot.Root.localScale = pose.Scale;
                         }
                         if (!slot.Go.activeSelf) slot.Go.SetActive(true);
-                        if (slot.Note != null &&
-                            slot.Note.Pointer != IntPtr.Zero)
-                            slot.Note._ybA(pose.TimingGroup > 0
-                                ? slot.GroupAlpha.Apply(slot.Note, pose.TimingGroup, _sharedNow, pose.TapState)
-                                : pose.TapState);
+                        if (slot.Note != null && slot.Note.Pointer != IntPtr.Zero)
+                        {
+                            if (!slot.GroupAlphaPrepared && ChartExtState.HasGroupAlphaTarget(pose.TimingGroup))
+                                PrepareGroupAlpha(slot, side: !central);
+                            slot.Note._ybA(slot.GroupAlpha.Apply(slot.Note, pose.TimingGroup, _sharedNow, pose.TapState));
+                        }
                     }
                     else if (slot.Go.activeSelf)
                     {
@@ -482,7 +485,21 @@ namespace InFalsusChartExt
             }
         }
 
-        private static VisualSlot CreateVisualSlot(GameObject prefab, bool central)
+        private static void PrepareGroupAlpha(VisualSlot slot, bool side)
+        {
+            var owned = new List<Material>(side ? 3 : 1) { slot.Material };
+            if (side)
+            {
+                slot.OwnedGuideMaterials = owned;
+                VisualNoteObjectUtil.CloneMaterials(slot.Go, owned, slot.MainRenderer);
+            }
+            slot.GroupAlpha = OwnedTapAlpha.Bind(slot.Go, slot.MainRenderer, slot.Material, owned, side);
+            if (side)
+                owned.RemoveAt(0); // Keep the main material under the existing pool owner.
+            slot.GroupAlphaPrepared = true;
+        }
+
+        private static VisualSlot CreateVisualSlot(GameObject prefab)
         {
             GameObject go = null;
             Material material = null;
@@ -537,9 +554,6 @@ namespace InFalsusChartExt
                     Note = note,
                     MainRenderer = main,
                     Material = material,
-                    GroupAlpha = central
-                        ? OwnedTapAlpha.Bind(go, main, material, new List<Material>(1) { material })
-                        : default,
                 };
             }
             catch (Exception e)
@@ -654,6 +668,9 @@ namespace InFalsusChartExt
                         UnityEngine.Object.Destroy(slot.Material);
                 }
                 catch { }
+                if (slot.OwnedGuideMaterials != null)
+                    foreach (Material guide in slot.OwnedGuideMaterials)
+                        DestroyBombVisualResources(null, guide);
             }
             pool.Slots.Clear();
             pool.Requests.Clear();

@@ -466,7 +466,8 @@ namespace InFalsusChartExt
     {
         internal static void CloneMaterials(
             GameObject root,
-            List<Material> owned)
+            List<Material> owned,
+            MeshRenderer except = null)
         {
             if (root == null || root.Pointer == IntPtr.Zero)
                 return;
@@ -479,7 +480,7 @@ namespace InFalsusChartExt
                      i++)
                 {
                     MeshRenderer renderer = renderers[i];
-                    if (renderer == null ||
+                    if (renderer == null || renderer == except ||
                         renderer.sharedMaterial == null)
                         continue;
                     Material clone =

@@ -238,7 +238,7 @@ namespace InFalsusChartExt
 
         internal float Apply(Il2Cppifapp.Game.Scenes.Game.TapNote note, int group, double authoredMs, float alpha)
         {
-            if (_material == null || !ChartExtState.IsSceneControlGroupTarget(group))
+            if (_material == null)
                 return alpha;
             try
             {
@@ -683,6 +683,7 @@ namespace InFalsusChartExt
     {
         private Il2Cppifapp.Game.Scenes.Game.TapNote _note;
         private Material _ownedMaterial;
+        private OwnedTapAlpha _groupAlpha;
 
         internal VisualBombNoteInstance(
             VisualNoteDescriptor descriptor,
@@ -716,6 +717,14 @@ namespace InFalsusChartExt
                     throw new InvalidOperationException(
                         "native bomb visual material is unavailable");
                 OwnedMaterials.Add(_ownedMaterial);
+                if (ChartExtState.HasGroupAlphaTarget(descriptor.TimingGroup))
+                {
+                    bool side = lane == 0 || lane == 5;
+                    MeshRenderer main = _note.meshRenderer;
+                    if (side)
+                        VisualNoteObjectUtil.CloneMaterials(GameObject, OwnedMaterials, main);
+                    _groupAlpha = OwnedTapAlpha.Bind(GameObject, main, _ownedMaterial, OwnedMaterials, side);
+                }
                 GameObject.SetActive(false);
             }
             catch
@@ -788,7 +797,7 @@ namespace InFalsusChartExt
             {
                 return;
             }
-            _note._ybA(state);
+            _note._ybA(_groupAlpha.Apply(_note, Descriptor.TimingGroup, frame.NowMs, state));
             if (!GameObject.activeSelf)
                 GameObject.SetActive(true);
         }
