@@ -26,11 +26,17 @@ namespace InFalsusChartExt
         internal static bool TryStart(IntPtr system, string path, PracticeSelection selection,
             int audioOffsetMs, int pitchLatencyFrames, out PracticeAudioPlayback playback,
             out PracticeAudioClock clock, out string error)
+            => TryStartSource(system, PracticeAudioAsset.LocalFile(path), selection, audioOffsetMs,
+                pitchLatencyFrames, out playback, out clock, out error);
+
+        internal static bool TryStartSource(IntPtr system, PracticeAudioAsset asset, PracticeSelection selection,
+            int audioOffsetMs, int pitchLatencyFrames, out PracticeAudioPlayback playback,
+            out PracticeAudioClock clock, out string error)
         {
             playback = null;
             clock = default;
             error = null;
-            if (system == IntPtr.Zero || string.IsNullOrWhiteSpace(path) || pitchLatencyFrames < 0)
+            if (system == IntPtr.Zero || !asset.IsAvailable || pitchLatencyFrames < 0)
             {
                 error = "Practice audio inputs are unavailable.";
                 return false;
@@ -40,7 +46,7 @@ namespace InFalsusChartExt
             try
             {
                 FmodExports.PrepareSoundLifecycle();
-                clock = candidate.Start(system, path, selection, audioOffsetMs, pitchLatencyFrames);
+                clock = candidate.Start(system, asset, selection, audioOffsetMs, pitchLatencyFrames);
                 playback = candidate;
                 return true;
             }
@@ -57,10 +63,14 @@ namespace InFalsusChartExt
         }
 
         internal static bool TryGetDurationMs(IntPtr system, string path, out double durationMs, out string error)
+            => TryGetSourceDurationMs(system, PracticeAudioAsset.LocalFile(path), out durationMs, out error);
+
+        internal static bool TryGetSourceDurationMs(IntPtr system, PracticeAudioAsset asset,
+            out double durationMs, out string error)
         {
             durationMs = 0;
             error = null;
-            if (system == IntPtr.Zero || string.IsNullOrWhiteSpace(path))
+            if (system == IntPtr.Zero || !asset.IsAvailable)
             {
                 error = "Practice audio inputs are unavailable.";
                 return false;
@@ -70,7 +80,7 @@ namespace InFalsusChartExt
             try
             {
                 FmodExports.PrepareSoundLifecycle();
-                OpenStream(system, path, out sound);
+                OpenStream(system, asset, out sound);
                 var (frames, sampleRate) = ReadSourceFormat(sound);
                 durationMs = frames * 1000.0 / sampleRate;
                 return true;
@@ -87,7 +97,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private PracticeAudioClock Start(IntPtr system, string path, PracticeSelection selection,
+        private PracticeAudioClock Start(IntPtr system, PracticeAudioAsset asset, PracticeSelection selection,
             int audioOffsetMs, int pitchLatencyFrames)
         {
             Require(Native.FMOD_System_GetSoftwareFormat(system, out int sampleRate, out _, out _),
@@ -104,7 +114,7 @@ namespace InFalsusChartExt
             Require(Native.FMOD_ChannelGroup_AddGroup(master, _group, 1, IntPtr.Zero),
                 "connect the practice channel group");
 
-            OpenStream(system, path, out _sound);
+            OpenStream(system, asset, out _sound);
             var (clipFrames, sourceRate) = ReadSourceFormat(_sound);
 
             double rate = selection.PlaybackRate;
@@ -144,11 +154,27 @@ namespace InFalsusChartExt
             return chartClock;
         }
 
-        private static void OpenStream(IntPtr system, string path, out IntPtr sound)
+        private static unsafe void OpenStream(IntPtr system, PracticeAudioAsset asset, out IntPtr sound)
         {
-            // Without an index, FMOD otherwise estimates duration from the first bitrate.
-            Require(Native.FMOD_System_CreateStream(system, path, LoopOff2D | AccurateTime, IntPtr.Zero, out sound),
+            var info = new StreamInfo
+            {
+                Size = sizeof(StreamInfo),
+                FileUserData = (IntPtr)unchecked((long)asset.FileContext),
+                IgnoreSystemFilesystem = asset.IsOfficial ? 0 : 1,
+            };
+            const uint ignoreTagsAndSaveMemory = 0x0A000000;
+            uint mode = LoopOff2D | AccurateTime | (asset.IsOfficial ? ignoreTagsAndSaveMemory : 0u);
+            Require(Native.FMOD_System_CreateStream(system, asset.Path ?? string.Empty,
+                mode, (IntPtr)(&info), out sound),
                 "open the practice audio stream");
+        }
+
+        [StructLayout(LayoutKind.Explicit, Size = 224)]
+        private struct StreamInfo
+        {
+            [FieldOffset(0)] internal int Size;
+            [FieldOffset(0xA8)] internal IntPtr FileUserData;
+            [FieldOffset(0xC8)] internal int IgnoreSystemFilesystem;
         }
 
         private static (uint Frames, float SampleRate) ReadSourceFormat(IntPtr sound)

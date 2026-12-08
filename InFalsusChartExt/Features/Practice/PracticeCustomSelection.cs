@@ -101,6 +101,19 @@ namespace InFalsusChartExt
             out ChartDifficultyFlag difficulty)
         {
             song = null;
+            if (!TryReadSelectedSlot(source, out ushort songId, out string baseName, out difficulty) ||
+                !CustomSongRuntime.TryGetSongByRuntimeId(songId, out var candidate) ||
+                !string.Equals(candidate.BaseName, baseName, StringComparison.Ordinal))
+                return false;
+            song = candidate;
+            return true;
+        }
+
+        internal static bool TryReadSelectedSlot(SongSelectScene source, out ushort songId,
+            out string baseName, out ChartDifficultyFlag difficulty)
+        {
+            songId = default;
+            baseName = null;
             difficulty = default;
             if (source == null || !source.gameObject.activeInHierarchy || source.DisableInputEvents ||
                 !source.gameObject.scene.isLoaded || !OwnedCustomLibraryMenuFlow.InputHeadIs(source))
@@ -114,22 +127,22 @@ namespace InFalsusChartExt
             if (row == null)
                 return false;
             var selected = row._WEb;
-            ushort songId = selected.Id.Value;
-            if (songId != source._sr.Value || !CustomSongRuntime.TryGetSongByRuntimeId(songId, out var candidate) ||
-                !string.Equals(candidate.BaseName, selected.BaseName, StringComparison.Ordinal))
+            if (selected.Id.Value != source._sr.Value)
                 return false;
 
-            song = candidate;
+            songId = selected.Id.Value;
+            baseName = selected.BaseName;
             difficulty = source._Sr;
             return true;
         }
 
         /// <summary>Practice owns this lease until its last chart and audio consumer has stopped.</summary>
-        internal sealed class ChartSource : IDisposable
+        internal sealed class ChartSource : PracticeChartSource
         {
             private ValidatedCustomChartBlueprint _blueprint;
             private IDisposable _audioLease;
             internal string AudioPath { get; }
+            internal override PracticeAudioAsset Audio => PracticeAudioAsset.LocalFile(AudioPath);
 
             private ChartSource(ValidatedCustomChartBlueprint blueprint, string audioPath, IDisposable audioLease)
             {
@@ -167,13 +180,10 @@ namespace InFalsusChartExt
                 }
             }
 
-            internal CustomSnapshotRoot Instantiate() =>
+            internal override CustomSnapshotRoot Instantiate() =>
                 (_blueprint ?? throw new ObjectDisposedException(nameof(ChartSource))).Instantiate();
 
-            internal PracticeAttemptChart PrepareAttempt(PracticeSession.Restart restart) =>
-                new PracticeAttemptChart(Instantiate(), restart);
-
-            public void Dispose()
+            public override void Dispose()
             {
                 _blueprint = null;
                 _audioLease?.Dispose();

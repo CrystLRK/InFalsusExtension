@@ -34,7 +34,9 @@ namespace InFalsusChartExt
                     return;
                 _nextOfferRefresh = now + .15f;
                 var selection = PracticeSelectionLease.CurrentSelection();
-                _offered = PracticeCustomSelection.CanOffer(selection) ? selection : null;
+                _offered = PracticeCustomSelection.CanOffer(selection) || PracticeOfficialSelection.CanOffer(selection)
+                    ? selection
+                    : null;
             }
             catch (Exception failure)
             {
@@ -78,7 +80,11 @@ namespace InFalsusChartExt
 
         private static void Open(SongSelectScene selection)
         {
-            if (_visit != null || !PracticeCustomSelection.TryCapture(selection, out var capture))
+            if (_visit != null)
+                return;
+            PracticeOfficialSelection official = null;
+            if (!PracticeCustomSelection.TryCapture(selection, out var custom) &&
+                !PracticeOfficialSelection.TryCapture(selection, out official))
                 return;
             var input = PracticeDeviceInput.TryCreate();
             if (input == null)
@@ -86,8 +92,20 @@ namespace InFalsusChartExt
                 Notice("The lane key configuration is unavailable.");
                 return;
             }
-            if (!TryOpenSelectedChart(capture, (lease, run, system) => new PracticeVisit(lease, run, input, system),
-                    out string error))
+            IIndependentChartVisit Create(PracticeSelectionLease lease, PracticeChartRun run, IntPtr system) =>
+                new PracticeVisit(lease, run, input, system);
+
+            string error;
+            if (custom != null)
+            {
+                if (!TryOpenSelectedChart(custom, Create, out error))
+                    Notice(error);
+            }
+            else if (!official.TryPrepare(out var source))
+            {
+                Notice("The selected game chart or its song audio is unavailable.");
+            }
+            else if (!TryOpenPreparedChart(official.SourceScene, source, Create, out error))
                 Notice(error);
         }
 
@@ -98,17 +116,9 @@ namespace InFalsusChartExt
             Func<PracticeSelectionLease, PracticeChartRun, IntPtr, IIndependentChartVisit> create,
             out string error)
         {
-            ArgumentNullException.ThrowIfNull(create);
-            error = null;
             if (_visit != null)
             {
                 error = "An independent chart is already open.";
-                return false;
-            }
-            IntPtr system = Il2Cpp_J._IF._ZSA.handle;
-            if (system == IntPtr.Zero)
-            {
-                error = "The audio system is still loading.";
                 return false;
             }
             if (capture == null || !capture.TryPrepare(out var source))
@@ -116,18 +126,31 @@ namespace InFalsusChartExt
                 error = "The selected chart is no longer available.";
                 return false;
             }
+            return TryOpenPreparedChart(capture.SourceScene, source, create, out error);
+        }
 
+        private static bool TryOpenPreparedChart(SongSelectScene selection, PracticeChartSource source,
+            Func<PracticeSelectionLease, PracticeChartRun, IntPtr, IIndependentChartVisit> create,
+            out string error)
+        {
             PracticeChartRun run = null;
             PracticeSelectionLease lease = null;
             try
             {
+                ArgumentNullException.ThrowIfNull(create);
+                IntPtr system = Il2Cpp_J._IF._ZSA.handle;
+                if (system == IntPtr.Zero)
+                {
+                    error = "The audio system is still loading.";
+                    return false;
+                }
                 if (!PracticeChartRun.TryOpen(source, system, out run, out error))
                 {
                     error ??= "Could not open chart audio.";
                     return false;
                 }
                 source = null;
-                lease = PracticeSelectionLease.Take(capture.SourceScene);
+                lease = PracticeSelectionLease.Take(selection);
                 if (lease == null)
                 {
                     error = "The song selector lost input ownership.";

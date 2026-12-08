@@ -28,13 +28,13 @@ namespace InFalsusChartExt
 
         internal sealed class SeekDrag { }
 
-        private readonly record struct AudioSource(IntPtr System, string Path,
+        private readonly record struct AudioSource(IntPtr System, PracticeAudioAsset Asset,
             int OffsetMs, int PitchLatencyFrames)
         {
             internal bool TryStart(PracticeSelection selection, out PracticeAudioPlayback playback,
                 out PracticeAudioClock clock, out string error)
             {
-                return PracticeAudioPlayback.TryStart(System, Path, selection, OffsetMs,
+                return PracticeAudioPlayback.TryStartSource(System, Asset, selection, OffsetMs,
                     PitchLatencyFrames, out playback, out clock, out error);
             }
         }
@@ -143,11 +143,16 @@ namespace InFalsusChartExt
 
         internal bool TryCommitWithAudio(Restart restart, IntPtr system, string sourcePath,
             int audioOffsetMs, int pitchLatencyFrames, out string error)
+            => TryCommitWithAsset(restart, system, PracticeAudioAsset.LocalFile(sourcePath), audioOffsetMs,
+                pitchLatencyFrames, out error);
+
+        internal bool TryCommitWithAsset(Restart restart, IntPtr system, PracticeAudioAsset asset,
+            int audioOffsetMs, int pitchLatencyFrames, out string error)
         {
             error = null;
             if (!IsPending(restart))
                 return false;
-            var source = new AudioSource(system, sourcePath, audioOffsetMs, pitchLatencyFrames);
+            var source = new AudioSource(system, asset, audioOffsetMs, pitchLatencyFrames);
             if (!source.TryStart(restart.Selection, out var playback, out var clock, out error))
                 return false;
 
