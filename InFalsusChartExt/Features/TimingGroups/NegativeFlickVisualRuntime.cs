@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace InFalsusChartExt
 {
@@ -26,9 +27,124 @@ namespace InFalsusChartExt
             internal double Center;
             internal double Width;
             internal Vector3 Axis;
+            internal bool HasAlphaTarget;
+            internal FlickOpacity Opacity;
             internal GameObject Shadow;
             internal Transform ShadowRoot;
             internal bool ShadowUnavailable;
+        }
+
+        private sealed class FlickOpacity
+        {
+            private static readonly int Opacity = Shader.PropertyToID("_Opacity");
+            private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+            private static readonly int Color = Shader.PropertyToID("_Color");
+            private static MaterialPropertyBlock _block;
+
+            private readonly MeshRenderer _plate;
+            private readonly MeshRenderer _head;
+            private readonly Color _headColor;
+            private MeshRenderer _shadow;
+            private Color _shadowColor;
+            private float _bodyAlpha = float.NaN;
+            private float _shadowFactor = 1f;
+
+            private FlickOpacity(MeshRenderer plate, MeshRenderer head)
+            {
+                _plate = plate;
+                _head = head;
+                _headColor = head.sharedMaterial.GetColor(BaseColor);
+            }
+
+            internal static FlickOpacity Bind(GameObject root)
+            {
+                if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11)
+                    return null;
+
+                var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
+                if (renderers == null || renderers.Length != 2)
+                    return null;
+
+                MeshRenderer head = null;
+                MeshRenderer plate = null;
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    var renderer = renderers[i];
+                    if (Matches(renderer, "Shader Graphs/FlickV5", 3012, Opacity))
+                        plate = renderer;
+                    else if (Matches(renderer, "Universal Render Pipeline/Unlit", 3012, BaseColor) &&
+                             renderer.sharedMaterial.GetFloat("_Surface") == 1f &&
+                             renderer.sharedMaterial.GetFloat("_ZWrite") == 0f &&
+                             renderer.sharedMaterial.GetFloat("_AlphaClip") == 0f)
+                        head = renderer;
+                }
+
+                return plate != null && head != null ? new FlickOpacity(plate, head) : null;
+            }
+
+            internal void BindShadow(GameObject root)
+            {
+                var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
+                if (renderers == null || renderers.Length != 1 ||
+                    !Matches(renderers[0], "Unlit/StenciledUnlitSprite", 3006, Color))
+                    return;
+
+                _shadow = renderers[0];
+                _shadowColor = _shadow.sharedMaterial.GetColor(Color);
+            }
+
+            internal void Apply(float fade, float factor, bool hasShadow)
+            {
+                if (hasShadow && _shadow == null)
+                    factor = 1f;
+
+                // _N has already submitted the normal body fade. FlickV5 uses
+                // _Opacity after compositing Base and Core. Its separate head
+                // uses the same native fade in the standard Unlit base color.
+                float alpha = factor == 1f ? float.NaN : fade * factor;
+                if (!_bodyAlpha.Equals(alpha))
+                {
+                    if (factor == 1f)
+                    {
+                        _plate.SetPropertyBlock(null);
+                        _head.SetPropertyBlock(null);
+                    }
+                    else
+                    {
+                        var block = _block ??= new MaterialPropertyBlock();
+                        block.Clear();
+                        block.SetFloat(Opacity, alpha);
+                        _plate.SetPropertyBlock(block);
+                        SetColor(_head, BaseColor, _headColor, alpha);
+                    }
+                    _bodyAlpha = alpha;
+                }
+
+                if (_shadow == null || _shadowFactor == factor)
+                    return;
+                if (factor == 1f)
+                    _shadow.SetPropertyBlock(null);
+                else
+                    SetColor(_shadow, Color, _shadowColor, _shadowColor.a * factor);
+                _shadowFactor = factor;
+            }
+
+            private static bool Matches(MeshRenderer renderer, string shaderName, int queue, int property)
+            {
+                Material material = renderer == null ? null : renderer.sharedMaterial;
+                return material != null && material.shader != null &&
+                       material.shader.name == shaderName && material.renderQueue == queue &&
+                       material.HasProperty(property) && !renderer.HasPropertyBlock();
+            }
+
+            private static void SetColor(MeshRenderer renderer, int property, Color color, float alpha)
+            {
+                var block = _block ??= new MaterialPropertyBlock();
+                block.Clear();
+                color.a = alpha;
+                block.SetColor(property, color);
+                renderer.SetPropertyBlock(block);
+            }
         }
 
         private static readonly List<Slot> Slots =
@@ -90,6 +206,7 @@ namespace InFalsusChartExt
                     Width = ReadFloat(
                         note, NativeLayoutCatalog.Note.StartWidth),
                     Axis = angled ? axis : Vector3.forward,
+                    HasAlphaTarget = ChartExtState.HasGroupAlphaTarget(slot.Group),
                 };
                 Slots.Add(item);
                 Ids.Add(item.Id);
@@ -209,8 +326,18 @@ namespace InFalsusChartExt
                         if (instance == null) continue;
                         Instances[slot.Id] = instance;
                     }
+                    float factor = slot.Opacity == null
+                        ? 1f : ChartExtState.GroupAlphaAt(slot.Group, now);
+                    if (factor == 0f)
+                    {
+                        instance.SetHidden(true);
+                        SetShadowActive(slot, false);
+                        continue;
+                    }
+
                     instance.Update(frame);
                     UpdateShadow(slot, in frame, lead, ref shadowHome);
+                    slot.Opacity?.Apply(frame.Alpha(lead, false), factor, slot.Shadow != null);
                 }
                 else if (Instances.TryGetValue(
                              slot.Id, out VisualFlickNoteInstance hiddenInstance) &&
@@ -223,6 +350,7 @@ namespace InFalsusChartExt
                         hiddenInstance.Dispose();
                         Instances.Remove(slot.Id);
                         DestroyShadow(slot);
+                        slot.Opacity = null;
                     }
                 }
             }
@@ -299,8 +427,17 @@ namespace InFalsusChartExt
                     EndCenter = slot.Center,
                     EndWidth = slot.Width,
                 };
-                return new VisualFlickNoteInstance(
-                    descriptor, frame);
+                var instance = new VisualFlickNoteInstance(descriptor, frame);
+                if (slot.HasAlphaTarget)
+                {
+                    try { slot.Opacity = FlickOpacity.Bind(instance.GameObject); }
+                    catch (Exception e)
+                    {
+                        if (_errors++ < 20)
+                            ChartExtMod.Log.Warning("[ChartExt] owned flick alpha unavailable: " + e.Message);
+                    }
+                }
+                return instance;
             }
             catch (Exception e)
             {
@@ -399,6 +536,7 @@ namespace InFalsusChartExt
             scale.x = (float)slot.Width * 4f;
             root.localScale = scale;
             slot.ShadowRoot = root;
+            slot.Opacity?.BindShadow(slot.Shadow);
         }
 
         private static void SetShadowActive(Slot slot, bool active)
