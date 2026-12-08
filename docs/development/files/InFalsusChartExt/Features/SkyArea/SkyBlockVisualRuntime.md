@@ -1,7 +1,7 @@
 # SkyBlockVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs`
-> SHA256：`27A3192F50474C20BC35F81E3A0DD7A6BE49930C063B919E02E718B3306AAA95`
+> SHA256：`E3C427ED7C6B9C77DDBA98C91DD28F9418812C0F5504F46683BA539D66277B61`
 > 代码行数：1550
 
 
@@ -17,7 +17,7 @@ UpdateEntry/UpdateOwnedMesh 仅给 SkyBlockMode.Normal 的 BandMesh 传入有符
 
 ## 2026-12-08 非主组普通非尾段连续透明度
 
-`TrackTickPatch` 驱动的 `Tick` 消费 `SkyBlockPlan.VisualMembers`，`UpdateEntry` 在普通非主组且有显式 Alpha 目标的自有 Entry 上按 `rawNowMs` 采样一次 `GroupAlphaAt(member.TimingGroup, rawNowMs)`。SETCOLOR 仍按 `AuthoredGroup` 取作者样式。已成功绑定 signed 的本体详见网格文档。地影的 `Unlit/StenciledUnlitSprite` 队列 3006 消费 `_Color.a`，括号的透明 `Universal Render Pipeline/Unlit` 队列 3012 消费 `_BaseColor.a`。两类都在原自有材料的基准 A 上乘一次，不累乘上帧值。附层只写已登记的独占单材质槽。原括号可见条件保持，目标只为当前应出现的括号在本体提交前做惰性准备，无括号时不要求两个槽。
+`TrackTickPatch` 驱动的 `Tick` 消费 `SkyBlockPlan.VisualMembers`，`UpdateEntry` 在普通非主组且有显式 Alpha 目标的自有 Entry 上按 `rawNowMs` 采样一次 `GroupAlphaAt(member.TimingGroup, rawNowMs)`。本体透明度从该时间组单独取得，在已着色的片元输出处生效。已成功绑定 signed 的本体详见网格文档。地影的 `Unlit/StenciledUnlitSprite` 队列 3006 消费 `_Color.a`，括号的透明 `Universal Render Pipeline/Unlit` 队列 3012 消费 `_BaseColor.a`。两类都在原自有材料的基准 A 上乘一次，不累乘上帧值。附层只写已登记的独占单材质槽。原括号可见条件保持，目标只为当前应出现的括号在本体提交前做惰性准备，无括号时不要求两个槽。
 
 无 signed 输出或未知附层合同的分数值沿中性材质，已发生的附层应用失败同帧尝试恢复到 1。持续写入或恢复失败仍待覆盖。沿基线的完全透明输出根处理零值，包括 fallback 和独占深度，实际分数值由材质混合。复用 Entry 会重新采样，归一恢复各基础色。出窗和换代沿现有池及销毁条件回收。范围限已具备签名路径资格的自有普通非尾段，尾段、原生判定和主组没有新增入口。
 

@@ -1063,7 +1063,7 @@ namespace InFalsusChartExt
                 if (!ApplyLayerAlpha(entry, bracketsVisible, layerAlpha) && layerAlpha != 1f)
                 {
                     ApplyLayerAlpha(entry, bracketsVisible, 1f);
-                    entry.BandMesh.RestoreSignedGroupAlpha(entry.BandArea.colorDetails);
+                    entry.BandMesh.RestoreSignedGroupAlpha();
                 }
             }
             UpdateBrackets(track, entry, ref note, bracketsVisible);

@@ -244,11 +244,11 @@ namespace InFalsusChartExt
             return span;
         }
 
-        private static void SetStyle(Material material, uint rgba, bool glow, float groupAlpha = 1f)
+        private static void SetStyle(Material material, uint rgba, bool glow)
         {
             material.SetFloat("_IFSetColor",1); material.SetFloat("_IFFlatColor",glow?0:1);
             var color = material.GetColor("_Color");
-            color.a = ((rgba & 255) / 255f) * groupAlpha;
+            color.a = (rgba & 255) / 255f;
             material.SetColor("_Color", color);
         }
         internal static void ApplyNative(long note, Il2Cppifapp.Game.Scenes.Game.SkySafeArea native, uint rgba, bool glow)
@@ -368,7 +368,7 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static void ApplySignedStyle(Material material, bool styled, uint rgba, bool glow, float groupAlpha)
+        internal static void ApplySignedStyle(Material material, bool styled, uint rgba, bool glow)
         {
             var state = Signed[material.Pointer.ToInt64()];
             if (state.Styled != styled)
@@ -377,21 +377,25 @@ namespace InFalsusChartExt
                 material.SetShaderPassEnabled(DepthNormalsPass, !styled && state.DepthNormals);
                 state.Styled = styled;
             }
-            // SETCOLOR owns the final _Color.a write. Default coloring needs
-            // the Forward alpha after the original edge and fill are composited.
-            float compositeFactor = styled ? 1f : groupAlpha;
-            if (state.GroupAlpha != compositeFactor)
-            {
-                material.SetFloat(GroupAlphaProperty, compositeFactor);
-                state.GroupAlpha = compositeFactor;
-            }
             if (styled)
-                SetStyle(material, rgba, glow, groupAlpha);
+                SetStyle(material, rgba, glow);
             else
             {
                 material.SetFloat("_IFSetColor", 0);
                 material.SetFloat("_IFFlatColor", 0);
             }
+        }
+
+        internal static void ApplySignedGroupAlpha(Material material, float opacity)
+        {
+            var state = Signed[material.Pointer.ToInt64()];
+            if (state.GroupAlpha == opacity)
+                return;
+
+            // _Color.a also participates in the fill and edge color. Fade the
+            // final fragment instead so the current style keeps its own inputs.
+            material.SetFloat(GroupAlphaProperty, opacity);
+            state.GroupAlpha = opacity;
         }
 
         internal static bool RestoreSigned(Material material)

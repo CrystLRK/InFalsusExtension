@@ -1,8 +1,8 @@
 # OwnedSkyContinuousMesh.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`
-> SHA256：`A27BB2C829777CC2C548C04059F5CEC9F166DC7FD6CC4F13AED84E32206438E5`
-> 代码行数：383
+> SHA256：`EF457B31B3C7AAC9865CE8547A6DB49173E7A9782ED4AEA30B7A60D18DFFFC68`
+> 代码行数：381
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -61,13 +61,13 @@ WriteRow 的 TEXCOORD0.x 沿原版 _b._lA._aB 写逐顶点绝对横坐标。左�
 
 ## 2026-12-08 SETCOLOR 与组透明度
 
-当前生产调用从 Track 的自有 SkyBlock 更新进入本体网格。网格照原顺序写 `_Color`、边缘和首尾颜色，随后 `ApplySignedStyle` 按作者样式选择 Alpha 的来源。有 SETCOLOR 时，`SetStyle` 将 RGBA 末字节除以 255 后乘本组因子，再写最终 `_Color.a`。末端额外乘数保持 1。有光和无光共用原 SETCOLOR 流程，例如 A=128、因子 0.5 时输入 A=64/255。未配色的本体保留原 `_Color.a` 输入，使用已有变体的 `_IFGroupAlpha` 在填充、端部遮罩和边缘合成后调节 Forward 的实际源 Alpha。该变体在零值舍弃自己的深度片元。原纹理与光纹计算沿既有输入。
+Track 的自有 SkyBlock 在同一作者时刻求值时间组透明度。本体先按原路径得出颜色、边光和透明度，再独立设置 _IFGroupAlpha。它仅乘最终 Forward 片元的 Alpha，保留 SETCOLOR 的原色值、透明度输入和有光/无光分支。默认色也走同一透明度控制。该变体在零值舍弃自己的深度片元。
 
-`IFCE.SkyAreaColor.bundle` 复用已存在的同代 D3D11 编译产物 B74688D8…，通过同一 `assets/skyareasigned.shader` 与原资源所有者载入。已有版本、设备、材质与负向路径门槛继续适用，并要求同包具有乘数属性。其它自有网格调用缺省因子 1。恢复到原材质时以因子 1 准备原路径，附层写入失败时同次尝试恢复已签名本体的原样式值。乘数缓存随签名材质绑定退役，未增加 shader pass 或逐帧托管分配。实装包的真实资源绑定及 GPU 未在本轮运行。
+`IFCE.SkyAreaColor.bundle` 复用已存在的同代 D3D11 编译产物 B74688D8…，通过同一 `assets/skyareasigned.shader` 与原资源所有者载入。已有版本、设备、材质与负向路径门槛继续适用，并要求同包具有乘数属性。其它自有网格调用缺省因子 1。恢复到原材质时以因子 1 准备原路径，附层写入失败时同次尝试只将本体的时间组透明度还原为 1。乘数缓存随签名材质绑定退役，未增加 shader pass 或逐帧托管分配。实装包的真实资源绑定及 GPU 未在本轮运行。
 
 当前绑定文件
 
-- `InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`，SHA256 `A27BB2C829777CC2C548C04059F5CEC9F166DC7FD6CC4F13AED84E32206438E5`，383 行。
-- `InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs`，SHA256 `EA4D1547F37F91904EC77F3BCE581611ED439D72AB7A22C0C519BCBC61CF7AA5`，510 行。
+- `InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`，SHA256 `EF457B31B3C7AAC9865CE8547A6DB49173E7A9782ED4AEA30B7A60D18DFFFC68`，381 行。
+- `InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs`，SHA256 `A1CEE7F3CB51F4214B14AE753EF93B221041AC4D9D0DDA13D207F917EEEFE839`，514 行。
 - `assets/Mods/InFalsusChartExt/SkyAreaSigned.shader`，SHA256 `4B53FA4D0B0483E605C39FDE5A1C93C2CEF3D1DD70E5438ED30A3FFB3A344E55`，379 行。
 - `assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle`，SHA256 `B74688D838BE9CB3FFF6A91D6C301C82AF8BAC271E5320FA6D6F2624723C246A`，0 行。

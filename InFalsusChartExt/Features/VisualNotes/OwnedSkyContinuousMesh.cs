@@ -201,20 +201,18 @@ namespace InFalsusChartExt
             if (_signed)
             {
                 _material.SetVector("_IFEndpointWindows", _endpointWindows);
-                SkyColorMaterials.ApplySignedStyle(_material, styled, rgba, glow, groupAlpha);
+                SkyColorMaterials.ApplySignedStyle(_material, styled, rgba, glow);
+                SkyColorMaterials.ApplySignedGroupAlpha(_material, groupAlpha);
             }
             else if (styled)
                 SkyColorMaterials.ApplyOwned(_material, rgba, glow);
             else SkyColorMaterials.RestoreOwned(_material);
         }
 
-        internal void RestoreSignedGroupAlpha(Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors)
+        internal void RestoreSignedGroupAlpha()
         {
-            if (!HasSignedOutput) return;
-            uint rgba = 0;
-            bool glow = true;
-            bool styled = colors != null && SkyColorRuntime.TryGetCloneStyle(colors.Pointer, out rgba, out glow);
-            SkyColorMaterials.ApplySignedStyle(_material, styled, rgba, glow, 1f);
+            if (HasSignedOutput)
+                SkyColorMaterials.ApplySignedGroupAlpha(_material, 1f);
         }
 
         private void Fill(double cut, float horizontalScale, double zPerMs)
