@@ -64,6 +64,8 @@ namespace InFalsusChartExt
 
         internal Restart Active { get; private set; }
 
+        internal bool IsPending(Restart restart) => restart != null && ReferenceEquals(restart, _pending);
+
         internal SeekDrag BeginSeekDrag(double chartTimeMs)
         {
             if (Active == null || _pending != null || _rangeFinished)
@@ -124,7 +126,7 @@ namespace InFalsusChartExt
 
         internal bool TryCommit(Restart restart)
         {
-            if (restart == null || !ReferenceEquals(restart, _pending))
+            if (!IsPending(restart))
                 return false;
 
             ReleasePlayback();
@@ -141,7 +143,7 @@ namespace InFalsusChartExt
             int audioOffsetMs, int pitchLatencyFrames, out string error)
         {
             error = null;
-            if (restart == null || !ReferenceEquals(restart, _pending))
+            if (!IsPending(restart))
                 return false;
             var source = new AudioSource(system, sourcePath, audioOffsetMs, pitchLatencyFrames);
             if (!source.TryStart(restart.Selection, out var playback, out var clock, out error))
@@ -207,7 +209,7 @@ namespace InFalsusChartExt
 
         internal bool TryCancel(Restart restart)
         {
-            if (restart == null || !ReferenceEquals(restart, _pending))
+            if (!IsPending(restart))
                 return false;
 
             _pending = null;
