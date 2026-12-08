@@ -241,7 +241,8 @@ namespace InFalsusChartExt
                     ChartExtState.SceneControls[i];
                 if (entry.Mode == ChartExtState.SceneHideGroup)
                 {
-                    HideGroupEvents.Add(entry);
+                    if (ChartExtState.IsSceneControlGroupTarget(entry.GroupId))
+                        HideGroupEvents.Add(entry);
                     continue;
                 }
                 if (entry.Mode != ChartExtState.SceneTrackDisplay)
@@ -268,8 +269,8 @@ namespace InFalsusChartExt
 
         internal static bool IsTimingGroupHidden(int group)
         {
-            return HiddenGroups.Count > 0 &&
-                   HiddenGroups.Contains(group);
+            return ChartExtState.IsSceneControlGroupTarget(group) &&
+                   HiddenGroups.Count > 0 && HiddenGroups.Contains(group);
         }
 
         internal static bool IsNoteHidden(long id)

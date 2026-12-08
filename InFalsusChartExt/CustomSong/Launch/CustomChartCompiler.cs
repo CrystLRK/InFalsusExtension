@@ -165,6 +165,9 @@ namespace InFalsusChartExt
                     if (note.Type == 3 && containerMagic == ChartExtState.SceneControlMagic)
                     {
                         int mode = (int)(note.Flags & 0xFF);
+                        if (ChartExtState.SceneControlTargetsGroup(mode) &&
+                            !ChartExtState.IsSceneControlGroupTarget(note.Group))
+                            continue;
                         if (mode == ChartExtState.SceneGroupAlpha)
                         {
                             if (!GroupAlphaTimeline.TryReadControl(note, currentNoteOrder, out var groupAlpha))
@@ -425,7 +428,8 @@ namespace InFalsusChartExt
                          in _state.SceneControls)
                 {
                     CustomCompileBudget.Check();
-                    if (entry.Mode == ChartExtState.SceneHideGroup)
+                    if (entry.Mode == ChartExtState.SceneHideGroup &&
+                        ChartExtState.IsSceneControlGroupTarget(entry.GroupId))
                         _state.HideGroupControlledTimingGroups.Add(
                             entry.GroupId);
                 }

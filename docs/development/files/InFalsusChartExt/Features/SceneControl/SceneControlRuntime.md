@@ -1,8 +1,8 @@
 # SceneControlRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/SceneControlRuntime.cs`
-> SHA256：`D077FBB538D9EE333FB791F14DFE86E9C81ED6CBACA48B5953034E629B8217A4`
-> 代码行数：1150
+> SHA256：`80656B1DE1E93C823F94EBBAB7FB8919C812FCEABEE5811EFB33F738A451C9B7`
+> 代码行数：1151
 
 ## 现行职责（2026-12-01）
 
@@ -77,3 +77,5 @@ F03：复制前按实际Shader合同准入，Lit不添加缺失透明关键词�
 ## 2026-11-30 四项修复实施
 
 F03性能自查：真实不支持source负缓存至本代退役，避免每帧重复读关键词/分配字符串数组；pending仅限次提示但仍可就绪后继续。正常材质克隆缓存和原生替换恢复合同保持。
+
+HIDEGROUP 预处理只收合法非主组，所有隐藏查询对 0 返回 false。TRACKDISPLAY 和 SCREEN 沿既有时间线。

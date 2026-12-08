@@ -1,8 +1,8 @@
 # ChartPatches.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/ChartPatches.cs`
-> SHA256：`A35967FEDC16DFE8C9A3B33F401C01C3565426ED75764E3837788236A7E8A660`
-> 代码行数：1468
+> SHA256：`991AA23BCBB9A508FE83D1A89A597278DDD947E8FA6FA643AFC7BC2CC84048B8`
+> 代码行数：1478
 
 ## 2026-12-01 当前三项统一修订
 
@@ -84,3 +84,5 @@ F02：既有compile Prefix仅增加自有编译序号观察，Postfix先完成Sk
 ## 1.0.0 分组透明度
 
 Consumes SCN 5 only inside the existing extension record branch. A malformed carrier is discarded in this non-custom transform path.
+
+兼容解析入口消费并忽略目标非法的 HIDEGROUP 和 Alpha 载体，生成隐藏目标索引时只收合法非主组。TRACKDISPLAY、SCREEN 和其它模式的载体沿原分流。

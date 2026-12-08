@@ -28,6 +28,12 @@ namespace InFalsusChartExt
         internal const int SceneHideGroup = 2;
         internal const int SceneScreen = 3;
         internal const int SceneGroupAlpha = 5;
+
+        internal static bool SceneControlTargetsGroup(int mode) =>
+            mode == SceneHideGroup || mode == SceneGroupAlpha;
+
+        internal static bool IsSceneControlGroupTarget(long groupId) =>
+            groupId > 0 && groupId <= TimingGroupIdMask;
         internal const int SkyColorModeSkyArea = 0;
         internal const int SkyColorModeLine = 1;
 
@@ -144,10 +150,13 @@ namespace InFalsusChartExt
         // Explicit target identity is separate from the sampled factor, which can be
         // 1 before the first event or during a return to full opacity.
         internal static bool HasGroupAlphaTarget(int groupId) =>
-            CurrentGroupAlpha()?.HasTarget(groupId) == true;
+            IsSceneControlGroupTarget(groupId) && CurrentGroupAlpha()?.HasTarget(groupId) == true;
 
-        internal static float GroupAlphaAt(int groupId, double authoredMs) =>
-            CurrentGroupAlpha()?.Evaluate(groupId, authoredMs) ?? 1f;
+        internal static float GroupAlphaAt(int groupId, double authoredMs)
+        {
+            if (!IsSceneControlGroupTarget(groupId)) return 1f;
+            return CurrentGroupAlpha()?.Evaluate(groupId, authoredMs) ?? 1f;
+        }
 
         private static GroupAlphaTimeline CurrentGroupAlpha()
         {
@@ -527,8 +536,9 @@ namespace InFalsusChartExt
             _groupAlpha = null;
             _groupAlphaGeneration = -1;
             HideGroupControlledTimingGroups.Clear();
-            HideGroupControlledTimingGroups.UnionWith(
-                snapshot.HideGroupControlledTimingGroups);
+            foreach (int groupId in snapshot.HideGroupControlledTimingGroups)
+                if (IsSceneControlGroupTarget(groupId))
+                    HideGroupControlledTimingGroups.Add(groupId);
             SkyColorEvents.Clear();
             CopySkyColorEntries(
                 snapshot.SkyColorEvents, SkyColorEvents);
@@ -687,6 +697,8 @@ namespace InFalsusChartExt
             for (int i = 0; i < source.Count; i++)
             {
                 SceneControlEntry item = source[i];
+                if (SceneControlTargetsGroup(item.Mode) && !IsSceneControlGroupTarget(item.GroupId))
+                    continue;
                 target.Add(new SceneControlEntry
                 {
                     TimeMs = item.TimeMs,

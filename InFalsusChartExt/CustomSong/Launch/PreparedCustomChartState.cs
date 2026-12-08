@@ -60,9 +60,14 @@ namespace InFalsusChartExt
             ChartExtState.ShowTextEntries.Clear();
             ChartExtState.ShowTextEntries.AddRange(_state.ShowTextEntries);
             ChartExtState.SceneControls.Clear();
-            ChartExtState.SceneControls.AddRange(_state.SceneControls);
+            foreach (var control in _state.SceneControls)
+                if (!ChartExtState.SceneControlTargetsGroup(control.Mode) ||
+                    ChartExtState.IsSceneControlGroupTarget(control.GroupId))
+                    ChartExtState.SceneControls.Add(control);
             ChartExtState.HideGroupControlledTimingGroups.Clear();
-            ChartExtState.HideGroupControlledTimingGroups.UnionWith(_state.HideGroupControlledTimingGroups);
+            foreach (int groupId in _state.HideGroupControlledTimingGroups)
+                if (ChartExtState.IsSceneControlGroupTarget(groupId))
+                    ChartExtState.HideGroupControlledTimingGroups.Add(groupId);
             ChartExtState.SkyColorEvents.Clear();
             ChartExtState.SkyColorEvents.AddRange(_state.SkyColorEvents);
             ChartExtState.LineEntries.Clear();

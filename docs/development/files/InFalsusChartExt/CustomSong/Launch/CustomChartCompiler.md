@@ -1,8 +1,8 @@
 # CustomChartCompiler.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs`
-> SHA256：`3B40D1824DC9C1D4C69EF32AEEB76B642DE60734A0BFD800DF7B1D638FD73A7F`
-> 代码行数：1050
+> SHA256：`16F45C37C3E2F21AFA659F7C7E3EF0C5C82E4A0A4F65B43FA7F0944AB764630D`
+> 代码行数：1061
 
 ## 1.0.0 SCN mode 6
 
@@ -44,3 +44,5 @@ Skynote入口/计划提取、原生分区和启动冻结的完整接入。新标
 ## 1.0.0 分组透明度
 
 Validates SCN 5 against the restored ICP1 pairs and collects it in the custom snapshot event list. A malformed record is rejected before publication.
+
+自制谱编译仅剔除目标组不合法的 HIDEGROUP 和 Alpha 载体，生成隐藏目标索引时只收合法非主组。过滤记录不成为原生音符；非组模式照旧。

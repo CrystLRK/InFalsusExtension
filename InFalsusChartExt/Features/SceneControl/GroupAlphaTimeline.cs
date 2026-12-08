@@ -17,7 +17,7 @@ namespace InFalsusChartExt
         {
             entry = null;
             if (note.StartMs > int.MaxValue || note.EndMs != 0 ||
-                note.Group < 0 || note.Group > ChartExtState.TimingGroupIdMask ||
+                !ChartExtState.IsSceneControlGroupTarget(note.Group) ||
                 !note.TryGetScaledPair(0, out int alpha, out int alphaDenominator) ||
                 (uint)alpha > 255 || alphaDenominator != 255 ||
                 !note.TryGetScaledPair(1, out int duration, out int durationDenominator) ||
@@ -43,7 +43,8 @@ namespace InFalsusChartExt
         {
             List<GroupAlphaEvent> events = null;
             foreach (ChartExtState.SceneControlEntry control in controls)
-                if (control.Mode == ChartExtState.SceneGroupAlpha)
+                if (control.Mode == ChartExtState.SceneGroupAlpha &&
+                    ChartExtState.IsSceneControlGroupTarget(control.GroupId))
                     (events ??= new List<GroupAlphaEvent>()).Add(new GroupAlphaEvent(
                         control.TimeMs, control.GroupId, control.DurationMs, (byte)control.Value, control.SourceOrder));
             return events == null ? null : new GroupAlphaTimeline(events);
@@ -52,6 +53,7 @@ namespace InFalsusChartExt
         internal GroupAlphaTimeline(IEnumerable<GroupAlphaEvent> events)
         {
             foreach (GroupAlphaEvent entry in events
+                .Where(item => ChartExtState.IsSceneControlGroupTarget(item.GroupId))
                 .OrderBy(item => item.TimeMs)
                 .ThenBy(item => item.SourceOrder))
             {
