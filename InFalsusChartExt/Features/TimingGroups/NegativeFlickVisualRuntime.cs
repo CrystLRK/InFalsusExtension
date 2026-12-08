@@ -25,7 +25,6 @@ namespace InFalsusChartExt
             internal uint Flags;
             internal double Center;
             internal double Width;
-            internal bool DrawAngledShadow;
             internal Vector3 Axis;
             internal GameObject Shadow;
             internal Transform ShadowRoot;
@@ -64,48 +63,34 @@ namespace InFalsusChartExt
             for (int i = 0; i < grouped.Count; i++)
             {
                 ChartExtState.GroupSlot slot = grouped[i];
-                if (slot.Type != 4 || slot.Group <= 0)
+                if (slot.Type != 4 || slot.Group <= 0 ||
+                    ChartExtState.IndependentNativeVisualIds.Contains(slot.Id))
                     continue;
                 if (!TimingGroupRuntime.TryResolveGroupedSlot(
                         slot, out IntPtr note, out _, false))
                     continue;
-                int start = Marshal.ReadInt32(
-                    note + NativeLayoutCatalog.Note.StartMs);
-                int end = Marshal.ReadInt32(
-                    note + NativeLayoutCatalog.Note.EndMs);
-                bool usesIndependentBody =
-                    ChartExtState.IndependentNativeVisualIds.Contains(slot.Id);
-                Vector3 axis = default;
-                bool drawAngledShadow =
-                    !usesIndependentBody &&
-                    GroupPointFlight.TryGetAxis(slot.Group, out axis);
-                if (drawAngledShadow &&
-                    Marshal.ReadInt64(note + NativeLayoutCatalog.Note.Id) != slot.Id)
+                if (Marshal.ReadInt64(note + NativeLayoutCatalog.Note.Id) != slot.Id ||
+                    slot.StartMs < 0 || slot.EndMs < slot.StartMs)
                     continue;
+                bool angled = GroupPointFlight.TryGetAxis(slot.Group, out Vector3 axis);
                 var item = new Slot
                 {
                     Id = slot.Id,
                     Side = slot.Side,
                     Position = slot.Position,
                     Group = slot.Group,
-                    StartMs = (uint)start,
-                    EndMs = (uint)end,
+                    // This registration follows ApplyVisualFields inside the
+                    // spawn phase. GroupSlot was captured before that warp.
+                    StartMs = (uint)slot.StartMs,
+                    EndMs = (uint)slot.EndMs,
                     Flags = (uint)Marshal.ReadInt32(
                         note + NativeLayoutCatalog.Note.Flags),
                     Center = ReadFloat(
                         note, NativeLayoutCatalog.Note.StartCenter),
                     Width = ReadFloat(
                         note, NativeLayoutCatalog.Note.StartWidth),
-                    DrawAngledShadow = drawAngledShadow,
-                    Axis = drawAngledShadow ? axis : default,
+                    Axis = angled ? axis : Vector3.forward,
                 };
-                if (drawAngledShadow)
-                {
-                    // This registration follows ApplyVisualFields inside the
-                    // spawn phase. GroupSlot was captured before that warp.
-                    item.StartMs = (uint)slot.StartMs;
-                    item.EndMs = (uint)slot.EndMs;
-                }
                 Slots.Add(item);
                 Ids.Add(item.Id);
             }
@@ -225,8 +210,7 @@ namespace InFalsusChartExt
                         Instances[slot.Id] = instance;
                     }
                     instance.Update(frame);
-                    if (slot.DrawAngledShadow)
-                        UpdateShadow(slot, in frame, lead, ref shadowHome);
+                    UpdateShadow(slot, in frame, lead, ref shadowHome);
                 }
                 else if (Instances.TryGetValue(
                              slot.Id, out VisualFlickNoteInstance hiddenInstance) &&
