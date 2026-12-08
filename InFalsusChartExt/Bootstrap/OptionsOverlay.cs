@@ -137,6 +137,7 @@ namespace InFalsusChartExt
                 // Win32 边沿兜底：游戏对输入后端敏感，双通道保证快捷键可用。
                 if (WinEdge(VK_F8, ref _f8Down)) f8 = true;
                 if (f8) _visible = !_visible;
+                ReplayPlayerCapture.Tick();
                 ReplayLibraryOverlay.Tick(_visible);
             }
             catch
@@ -207,6 +208,18 @@ namespace InFalsusChartExt
             }
             if (ReplayLibraryOverlay.CanOpen && GUILayout.Button(" 本地回放"))
                 ReplayLibraryOverlay.Open();
+            var replayRecording = ReplayRecordingPreference.Current;
+            if (ReplayPlayerCapture.Available && replayRecording != null)
+            {
+                bool current = replayRecording.Enabled;
+                bool enabled = GUILayout.Toggle(current, " 自动保存本地回放");
+                if (enabled != current)
+                {
+                    if (!enabled)
+                        ReplayPlayerCapture.Stop();
+                    replayRecording.Save(enabled);
+                }
+            }
             if (GUILayout.Button(" 重新载入背景贴图"))
                 BackgroundSkin.Reload();
             GUILayout.Label("谱面: " + (ChartExtState.LastChartName ?? "-"));

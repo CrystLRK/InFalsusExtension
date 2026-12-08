@@ -542,8 +542,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.md",
-    "sha256": "8D81F8F233B8340FD0A2A18B52E40B2F1F0F67DAEC193EBC64156B28490294B1",
-    "lines": 192
+    "sha256": "7805364ADF325E3D2E5A6B334F965B6BEDC9CC3DB1FE07EC4968661CBE1D827D",
+    "lines": 194
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/TrackFadeShaderPolicy.cs",
@@ -824,8 +824,8 @@
   {
     "source": "InFalsusChartExt/Bootstrap/OptionsOverlay.cs",
     "document": "files/InFalsusChartExt/Bootstrap/OptionsOverlay.md",
-    "sha256": "29BDCAFF623553970498D1A661145A6F5CE45847ED9C2F29F8CB83F7C72073E4",
-    "lines": 220
+    "sha256": "36A7574F67AC63D8B7CA66924CE722EDB2C71AFF711445D2DEFCD9398EE52E76",
+    "lines": 233
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/ArcVisualRuntime.cs",
@@ -897,6 +897,12 @@
     "source": "InFalsusChartExt/Features/Replay/ReplayLibraryOverlay.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayLibraryOverlay.md",
     "sha256": "6A1F5006A83715D00E7F771EF1EF7C1488D03A0D0D41AF77ACA484BEEE3689CB",
+    "lines": 239
+  },
+  {
+    "source": "InFalsusChartExt/Features/Replay/ReplayPlayerCapture.cs",
+    "document": "files/InFalsusChartExt/Features/Replay/ReplayPlayerCapture.md",
+    "sha256": "CCF7BF0C364CFBE807677C2182F5FBC65AF2973B6D40E3A1F21F75B56DE7D7A7",
     "lines": 239
   },
   {

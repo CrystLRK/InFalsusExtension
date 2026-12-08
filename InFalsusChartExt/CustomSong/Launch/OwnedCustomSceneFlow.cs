@@ -84,6 +84,7 @@ namespace InFalsusChartExt
                         request.Install(installedGeneration);
                         target._qk(key,request.Model);
                         SkynoteRuntime.RequireReady();
+                        ReplayPlayerCapture.OnCustomChartInstalled(target, request);
                     }
                     catch(Exception error) { OwnedLoadingChartCredit.Abort(request.Id); request.Fail(); Notify(failure,error); }
                 })));
@@ -160,6 +161,7 @@ namespace InFalsusChartExt
                         CustomSongRuntime.Select(request.Chart);
                         request.Install(installedGeneration); target._qk(key,request.Model);
                         SkynoteRuntime.RequireReady();
+                        ReplayPlayerCapture.OnCustomChartInstalled(target, request);
                     }
                     catch(Exception error) { request.Fail(); Notify(failure,error); }
                 })));
