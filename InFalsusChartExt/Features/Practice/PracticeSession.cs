@@ -52,7 +52,7 @@ namespace InFalsusChartExt
 
         internal SeekDrag BeginSeekDrag(double chartTimeMs)
         {
-            if (Active == null || _pending != null)
+            if (Active == null || _pending != null || _rangeFinished)
                 return null;
             var selection = Active.Selection;
             if (!IsSeekTime(chartTimeMs, selection))
@@ -162,6 +162,7 @@ namespace InFalsusChartExt
                 return false;
 
             _rangeFinished = true;
+            _drag = null;
             _audioClock = PracticeAudioClock.Frozen(chartTimeMs, outputFrame);
             return true;
         }
