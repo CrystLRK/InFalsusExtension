@@ -9,12 +9,14 @@ namespace InFalsusChartExt
         private ChartRuntimeFrame _frame;
         private System.Collections.Generic.List<long> _negativeSkyIds;
         private bool _installed;
+        private readonly bool _anomalyEnabled;
         private readonly double _initialLineSpeed;
         private readonly double _initialVisualSpeed;
-        internal PreparedCustomChartState(CustomSnapshotRoot root)
+        internal PreparedCustomChartState(CustomSnapshotRoot root, bool anomalyEnabled)
         {
             if (root == null || root.State == null || root.Ingress == null) throw new ArgumentNullException(nameof(root));
             _state=root.State; _negativeSkyIds=root.NegativeSkyIds;
+            _anomalyEnabled=anomalyEnabled;
             _initialVisualSpeed = IndependentVisualClock.ReadInitialGlobalSpeed(root.Native.Events);
             _initialLineSpeed = _state.LineEntries.Count == 0 ? 1.0 : _initialVisualSpeed;
             NegativeSpeedVisualRuntime.ReserveCustomIndependentSky(_negativeSkyIds?.Count ?? 0);
@@ -105,7 +107,7 @@ namespace InFalsusChartExt
             if (_negativeSkyIds!=null)
                 foreach(long id in _negativeSkyIds) NegativeSpeedVisualRuntime.RegisterIndependentSky(id);
             ChartRuntimeContext.InstallPrepared(_frame);
-            CustomPreparedBindingScope.Install(blueprint,next);
+            CustomPreparedBindingScope.Install(blueprint,next,_anomalyEnabled);
             if (ChartExtState.SkyColorEvents.Exists(e => e.Mode == 0)) SkyColorMaterials.Prepare();
             _installed=true; _frame=null; _state=null; _negativeSkyIds=null;
             ChartRuntimeLifecycle.MarkChartActive();

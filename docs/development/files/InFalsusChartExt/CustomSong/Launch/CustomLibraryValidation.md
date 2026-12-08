@@ -1,8 +1,12 @@
 # CustomLibraryValidation.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomLibraryValidation.cs`
-> SHA256：`D9B753263CA94678AB014021351E455ECDAFA018345841F1CC8B9599E0E47689`
-> 代码行数：146
+> SHA256：`82AD01154976C7C48B9D7CB8D4440E4DDCD9A38BE5E5F998860FBDC96D267950`
+> 代码行数：147
+
+## 1.0.0 SCN mode 6
+
+按已有输入 SHA 和配置 SHA 编译单难度，将编译结果的 AnomalyOnlyScreen 传同一代同一难度蓝图。冷启动、准备热重载共用该入口；损坏或混用沿现有逐难度拒绝阶段，保留同歌正常槽位。
 
 ## 职责、方法与数据流
 

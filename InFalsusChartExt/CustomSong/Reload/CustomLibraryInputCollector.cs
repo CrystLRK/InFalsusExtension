@@ -40,6 +40,7 @@ namespace InFalsusChartExt
                     {
                         Add(chart.SourcePath); Add(chart.BackgroundPath);
                         Add(chart.JacketLargePath); Add(chart.JacketSmallPath);
+                        AddAnomaly(chart.AnomalyMedia);
                         string directory = Path.GetDirectoryName(chart.SourcePath);
                         string stem = Path.GetFileNameWithoutExtension(chart.SourcePath);
                         foreach (string name in new[] { stem + ".text.json", stem + ".spc.text.json",
@@ -99,6 +100,14 @@ namespace InFalsusChartExt
 
         private void AddAll(IEnumerable<string> paths)
         { if (paths != null) foreach (string path in paths) Add(path); }
+
+        private void AddAnomaly(CustomAnomalyMedia media)
+        {
+            _cancel.ThrowIfCancellationRequested();
+            if (media?.Path == null) return;
+            if (media.WasMissing) _missing.Add(media.Path);
+            else Add(media.Path);
+        }
 
         private void Add(string path)
         {

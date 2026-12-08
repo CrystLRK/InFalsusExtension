@@ -12,12 +12,14 @@ using InFalsusChartExt.CustomSong.Lifecycle;
 using Il2Cpp_b;
 using Il2Cpp_d;
 using Il2Cppifapp.Game.Data;
+using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
 using SceneFlags=Il2Cpp._K;
 #elif BEPINEX
 using _b;
 using _d;
 using ifapp.Game.Data;
+using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 using SceneFlags=GameCore::_K;
 #endif
@@ -36,6 +38,7 @@ namespace InFalsusChartExt
         private static IntPtr _resultPayloadField,_gamePayloadField;
         private static long _owner,_nextOwner,_reportedOwner=-1;
         private static CustomChartLaunchRequest _pending;
+        private static OwnedCustomAnomalyVideo _video;
         private static OwnedCustomSongSelectFlow _songSelect;
         private static OwnedCustomSceneFlow.PreparedLoadDelegate _preparedLoad;
         private static int _expectedSource;
@@ -126,6 +129,11 @@ namespace InFalsusChartExt
         }
         private static bool BeginOwner(Component source)
         {
+            if (_video != null)
+            {
+                if (VideoSourceIsCurrent(_video)) return false;
+                EndVideo(OwnedCustomAnomalyVideo.End.Cancel);
+            }
             if(_pending!=null && !_pending.IsTerminal)
             {
                 if((_pending.Phase==CustomChartLaunchPhase.Instantiated || _pending.Phase==CustomChartLaunchPhase.Confirming) &&
@@ -142,7 +150,7 @@ namespace InFalsusChartExt
             _owner=++_nextOwner; _label="custom chart";
             return true;
         }
-        private static CustomChartLaunchRequest Create(Component source,_nG payload)
+        private static CustomChartLaunchRequest Create(Component source,_nG payload,bool immediateRestart=false)
         {
             SongInfo info=payload._LYA;
             if(!CustomSongRuntime.TryGetSongByRuntimeId(info.Id.Value,out var song) ||
@@ -155,7 +163,10 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("该难度未通过本次启动检查；修复文件后重启，详情见启动日志");
             if(blueprint.LibraryGeneration!=CustomSongRuntime.ValidatedGeneration)
                 throw new InvalidOperationException("自制谱库代次已变化");
-            return CustomChartLaunchRequest.Instantiate(source,chart,blueprint);
+            bool anomalyEnabled = immediateRestart
+                ? CustomPreparedBindingScope.IsAnomalyEnabled(blueprint)
+                : StoryTransitionLaunchRuntime.StoryReplayMode;
+            return CustomChartLaunchRequest.Instantiate(source,chart,blueprint,anomalyEnabled);
         }
         private static void Results(IntPtr pointer,IntPtr method)
         {
@@ -172,25 +183,32 @@ namespace InFalsusChartExt
                 _preparedLoad=story
                     ? OwnedCustomSceneFlow.PrepareLoad<StorySongTransitionScene>(source.dataAccess,Il2Cpp_K._NH._CEb,payload,_pending,error=>Report(source,error))
                     : OwnedCustomSceneFlow.PrepareLoad<ResultsScene>(source.dataAccess,Il2Cpp_K._NH._CEb,payload,_pending,error=>Report(source,error));
-                Il2CppSystem.Action<StorySongTransitionScene> loaded=null;
-                if(story)
-                {
-                    long owner=_owner;
-                    loaded=_pending.RetainCallback(DelegateSupport.ConvertDelegate<Il2CppSystem.Action<StorySongTransitionScene>>(
-                        new Action<StorySongTransitionScene>(target=>
-                        { if(owner!=_owner) return; try { if(target==null) throw new InvalidOperationException("story transition missing"); _storyScene=target; _storyLoaded=true; } catch(Exception error) { Report(source,error); } })));
-                    _pending.Submit(CustomSongRuntime.ValidatedGeneration);
-                }
-                Il2Cpp_J._zf._psA._rFA(source._oq,1.0);
-                Il2Cpp_J._zf._psA._oFA((Il2Cpp_J._fg)5,(Il2Cpp_J._IF._jF)8);
-                if(story)
-                {
-                    StorySongTransitionScene._pP(ref payload,0);
-                    CoreScene._c._cj<StorySongTransitionScene>((_AB)2,null,loaded,null,null);
-                }
-                else _s._wA<ResultsScene>(source.dataAccess,Il2Cpp_K._NH._CEb,ref payload,(SceneFlags)0);
+                var request = _pending;
+                if (!TryPlayAnomaly(source, request, () => OwnedCustomSceneFlow.Matches(request, ResultsScene._Mq),
+                    () => ContinueResults(source, payload, story)))
+                    ContinueResults(source, payload, story);
             }
             catch(Exception error) { if(owned) Report(pointer==IntPtr.Zero ? null : new ResultsScene(pointer),error); else SafeLog(error); }
+        }
+        private static void ContinueResults(ResultsScene source, _nG payload, bool story)
+        {
+            Il2CppSystem.Action<StorySongTransitionScene> loaded=null;
+            if(story)
+            {
+                long owner=_owner;
+                loaded=_pending.RetainCallback(DelegateSupport.ConvertDelegate<Il2CppSystem.Action<StorySongTransitionScene>>(
+                    new Action<StorySongTransitionScene>(target=>
+                    { if(owner!=_owner) return; try { if(target==null) throw new InvalidOperationException("story transition missing"); _storyScene=target; _storyLoaded=true; } catch(Exception error) { Report(source,error); } })));
+                _pending.Submit(CustomSongRuntime.ValidatedGeneration);
+            }
+            Il2Cpp_J._zf._psA._rFA(source._oq,1.0);
+            Il2Cpp_J._zf._psA._oFA((Il2Cpp_J._fg)5,(Il2Cpp_J._IF._jF)8);
+            if(story)
+            {
+                StorySongTransitionScene._pP(ref payload,0);
+                CoreScene._c._cj<StorySongTransitionScene>((_AB)2,null,loaded,null,null);
+            }
+            else _s._wA<ResultsScene>(source.dataAccess,Il2Cpp_K._NH._CEb,ref payload,(SceneFlags)0);
         }
         private static void Restart(IntPtr pointer,IntPtr method)
         {
@@ -201,7 +219,7 @@ namespace InFalsusChartExt
                 _nG payload=GameScene._dN;
                 owned=true; var source=new GameScene(pointer);
                 if(!BeginOwner(source)) return;
-                _pending=Create(source,payload); _expectedSource=4;
+                _pending=Create(source,payload,immediateRestart:true); _expectedSource=4;
                 OwnedCustomSceneFlow.Restart(source,_pending,CustomSongRuntime.ValidatedGeneration,error=>Report(source,error));
                 _gameSubmitted=true;
             }
@@ -268,8 +286,72 @@ namespace InFalsusChartExt
         }
         internal static void Tick()
         {
+            if (_video != null)
+            {
+                var result = _video.Tick();
+                if (result != OwnedCustomAnomalyVideo.End.Pending) EndVideo(result);
+            }
             OwnedLoadingChartCredit.Tick();
             if(_pending?.IsTerminal==true) { _pending.Dispose(); _pending=null; _songSelect=null; _preparedLoad=null; _storyScene=null; }
+        }
+
+        internal static bool TryPlayAnomaly(InputReceiver source, CustomChartLaunchRequest request,
+            Func<bool> targetMatches, Action resume)
+        {
+            if (!ReferenceEquals(_pending, request) || !request.AnomalyEnabled ||
+                !OwnedCustomAnomalyVideo.IsBeforeSubmit(request.Phase)) return false;
+            if (_video != null) return true;
+            var generation = CustomSongRuntime.Generations.Active;
+            if (!request.TryGetAnomalyVideo(generation, out string path, out string problem))
+            {
+                ReportAnomaly(problem);
+                return false;
+            }
+            try
+            {
+                _video = new OwnedCustomAnomalyVideo(source, request, path, targetMatches, resume, generation, source is ResultsScene);
+                return true;
+            }
+            catch (Exception error) { ReportAnomaly(error.Message); return false; }
+        }
+
+        internal static void DrawAnomaly() => _video?.OnGUI();
+        internal static void CancelAnomaly() => EndVideo(OwnedCustomAnomalyVideo.End.Cancel);
+
+        private static bool VideoSourceIsCurrent(OwnedCustomAnomalyVideo video)
+        {
+            try { return ReferenceEquals(_pending, video.Request) && video.IsCurrent; }
+            catch { return false; }
+        }
+
+        private static void EndVideo(OwnedCustomAnomalyVideo.End end)
+        {
+            var video = _video;
+            if (video == null) return;
+            _video = null;
+            bool continuing = OwnedCustomAnomalyVideo.CanResume(end, VideoSourceIsCurrent(video), video.OwnsInput);
+            bool nativeHandoff = video.Request.Phase == CustomChartLaunchPhase.Submitted ||
+                video.Request.Phase == CustomChartLaunchPhase.Installed;
+            video.Release(continuing || nativeHandoff);
+            if (!continuing)
+            {
+                if (OwnedCustomAnomalyVideo.IsBeforeSubmit(video.Request.Phase)) video.Request.Cancel();
+                return;
+            }
+            ReportAnomaly(video.Problem ?? (end == OwnedCustomAnomalyVideo.End.Failed ? "anomaly video failed to decode" : null));
+            try { video.Resume(); }
+            catch (Exception error)
+            {
+                video.Release(false);
+                Report(null, error);
+            }
+        }
+
+        private static void ReportAnomaly(string problem)
+        {
+            if (problem == null) return;
+            try { ChartExtMod.Log.Warning("[CustomSong] Anomaly intro unavailable for " + _label + ": " + problem); }
+            catch { }
         }
         private static void Report(Component source,Exception error)
         {
@@ -283,6 +365,7 @@ namespace InFalsusChartExt
         { try { ChartExtMod.Log.Error("[CustomSong] start refused: "+error); } catch { } }
         internal static void Uninstall()
         {
+            CancelAnomaly();
             OwnedLoadingChartCredit.Clear();
             ++_owner;
             _pending?.Dispose(); _pending=null; _songSelect=null; _preparedLoad=null; _storyScene=null;

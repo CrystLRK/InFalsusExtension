@@ -37,6 +37,10 @@ namespace InFalsusChartExt
             public GameObject ShadowGameObject;
             public MeshFilter ShadowFilter;
             public MeshRenderer ShadowRenderer;
+            public Material ShadowMaterial;
+            public MaterialPropertyBlock ShadowAlphaBlock;
+            public bool SupportsGroupAlpha;
+            public float LastShadowAlpha = 1f;
             public Il2Cppifapp.Game.Scenes.Game.SkySafeArea BandArea;
             public Il2Cppifapp.Game.Scenes.Game.SkySafeArea ShadowArea;
             public Mesh Mesh;
@@ -63,6 +67,7 @@ namespace InFalsusChartExt
             public double PathStart = double.NaN;
             public double PathEnd = double.NaN;
             public float ZScale = float.NaN;
+            public Vector3 FlightAxis;
             public double ShadowPathStart = double.NaN;
             public double ShadowPathEnd = double.NaN;
             public float ShadowZScale = float.NaN;
@@ -81,6 +86,7 @@ namespace InFalsusChartExt
         private static int _generation = -1;
         private static int _errors;
         private static int _logs;
+        private static readonly int ShadowColorId = Shader.PropertyToID("_Color");
 
         private static int DurationOf(ChartExtState.ArcEntry entry)
             => entry.DurationMs > 0
@@ -268,14 +274,17 @@ namespace InFalsusChartExt
                     out double zLength))
                 return;
             double lineScale = frame.Scale;
+            float headDepth = (float)(lineScale * rootLead);
+            bool angled = GroupPointFlight.TryGetAxis(entry.TimingGroup, out Vector3 axis);
+            Vector3 shadowAxis = new Vector3(axis.x, 0f, axis.z);
             Vector3 root = new Vector3(
                 frame.RestPosition.x,
                 homeY,
-                frame.RestPosition.z +
-                (float)(lineScale * rootLead));
+                frame.RestPosition.z + headDepth);
             float meshZScale = (float)(lineScale * zLength);
             Transform transform = visual.GameObject.transform;
-            transform.localPosition = root;
+            transform.localPosition = angled
+                ? GroupPointFlight.Apply(root, frame.RestPosition.z, headDepth, axis) : root;
             transform.localRotation = Quaternion.identity;
             transform.localScale = new Vector3(1f, 1f, meshZScale);
             Transform shadowTransform =
@@ -284,7 +293,8 @@ namespace InFalsusChartExt
                     : null;
             if (shadowTransform != null)
             {
-                shadowTransform.localPosition = root;
+                shadowTransform.localPosition = angled
+                    ? GroupPointFlight.Apply(root, frame.RestPosition.z, headDepth, shadowAxis) : root;
                 shadowTransform.localRotation =
                     Quaternion.identity;
                 shadowTransform.localScale =
@@ -297,20 +307,22 @@ namespace InFalsusChartExt
                 visual.ShadowGameObject.SetActive(true);
             if (Math.Abs(pathStart - visual.PathStart) > 1e-7 ||
                 Math.Abs(pathEnd - visual.PathEnd) > 1e-7 ||
+                !visual.FlightAxis.Equals(axis) ||
                 !float.IsFinite(visual.ZScale) ||
                 Math.Abs(meshZScale - visual.ZScale) > 1e-4f)
             {
                 FillMesh(
                     visual, entry, frame,
                     (float)pathStart, (float)pathEnd,
-                    meshZScale, false);
+                    meshZScale, false, angled ? axis : null);
                 if (visual.ShadowMesh != null)
                 {
                     FillMesh(
                         visual, entry, frame,
                         (float)pathStart, (float)pathEnd,
-                        meshZScale, true);
+                        meshZScale, true, angled ? shadowAxis : null);
                 }
+                visual.FlightAxis = axis;
             }
             Bounds visibleBounds = visual.Renderer.bounds;
             if (visual.ShadowRenderer != null)
@@ -327,7 +339,7 @@ namespace InFalsusChartExt
 
             ApplyNativeColor(
                 visual, frame.TypedTrack,
-                entry.GroupId, now);
+                entry.GroupId, entry.TimingGroup, now);
         }
 
         private static bool TryGetRenderPath(
@@ -507,7 +519,7 @@ namespace InFalsusChartExt
             float pathStart,
             float pathEnd,
             float zScale,
-            bool shadow)
+            bool shadow, Vector3? flightAxis)
         {
             var vertices = shadow
                 ? visual.ShadowVertices
@@ -554,7 +566,14 @@ namespace InFalsusChartExt
                     ? 0f
                     : (yValue - GroundY) /
                       (SkyY - GroundY) * ySpan;
-                centers[i] = new Vector3(x, y, u);
+                if (flightAxis.HasValue && u != 0f)
+                {
+                    Vector3 axis = flightAxis.Value;
+                    float depth = u * zScale;
+                    centers[i] = new Vector3(x + depth * axis.x, y + depth * axis.y, u * axis.z);
+                }
+                else
+                    centers[i] = new Vector3(x, y, u);
             }
 
             int vertex = 0;
@@ -717,7 +736,7 @@ namespace InFalsusChartExt
         private static void ApplyNativeColor(
             Visual visual,
             Il2Cppifapp.Game.Scenes.Game.Track track,
-            long authoredGroup,
+            long authoredGroup, int timingGroup,
             double nowMs)
         {
             try
@@ -743,10 +762,32 @@ namespace InFalsusChartExt
                         authoredGroup, nowMs,
                         out uint activeRgba, out _))
                     lineRgba = activeRgba;
-                LineVisualRuntime.ApplyRendererColor(
-                    visual.Renderer, lineRgba);
+                float alpha = visual.SupportsGroupAlpha
+                    ? ChartExtState.GroupAlphaAt(timingGroup, nowMs)
+                    : 1f;
+                ApplyShadowAlpha(visual, alpha);
+                LineVisualRuntime.ApplyRendererColor(visual.Renderer, lineRgba, alpha);
             }
             catch { }
+        }
+
+        private static void ApplyShadowAlpha(Visual visual, float alpha)
+        {
+            if (visual.LastShadowAlpha == alpha ||
+                visual.ShadowMaterial == null || visual.ShadowRenderer == null)
+                return;
+            if (alpha == 1f)
+            {
+                visual.ShadowRenderer.SetPropertyBlock(null);
+                visual.LastShadowAlpha = 1f;
+                return;
+            }
+            visual.ShadowAlphaBlock ??= new MaterialPropertyBlock();
+            Color color = visual.ShadowMaterial.GetColor(ShadowColorId);
+            color.a *= alpha;
+            visual.ShadowAlphaBlock.SetColor(ShadowColorId, color);
+            visual.ShadowRenderer.SetPropertyBlock(visual.ShadowAlphaBlock);
+            visual.LastShadowAlpha = alpha;
         }
 
         private static Visual Acquire(
@@ -828,6 +869,7 @@ namespace InFalsusChartExt
 
                 MeshFilter shadowFilter = null;
                 MeshRenderer shadowRenderer = null;
+                Material ownedShadowMaterial = null;
                 Il2Cppifapp.Game.Scenes.Game.SkySafeArea shadowArea = null;
                 if (shadowObject != null)
                 {
@@ -852,6 +894,7 @@ namespace InFalsusChartExt
                         };
                         shadowRenderer.sharedMaterial = material;
                         ownedMaterials.Add(material);
+                        ownedShadowMaterial = material;
                     }
                 }
 
@@ -870,6 +913,15 @@ namespace InFalsusChartExt
                     ShadowGameObject = shadowObject,
                     ShadowFilter = shadowFilter,
                     ShadowRenderer = shadowRenderer,
+                    ShadowMaterial = ownedShadowMaterial,
+                    SupportsGroupAlpha =
+                        LineVisualRuntime.SupportsSharedMaterialGroupAlpha(renderer.sharedMaterial) &&
+                        (shadowObject == null || ownedShadowMaterial != null &&
+                         ownedShadowMaterial.shader != null &&
+                         ownedShadowMaterial.shader.name == "Unlit/StenciledUnlitSprite" &&
+                         ownedShadowMaterial.passCount == 1 &&
+                         ownedShadowMaterial.HasProperty(ShadowColorId) &&
+                         TrackFadeShaderPolicy.TryAdmit(ownedShadowMaterial, out _, out _)),
                     BandArea = bodyArea,
                     ShadowArea = shadowArea,
                     Mesh = mesh,

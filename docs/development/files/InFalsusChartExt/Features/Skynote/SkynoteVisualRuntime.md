@@ -1,8 +1,8 @@
 # SkynoteVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteVisualRuntime.cs`
-> SHA256：`08F0DE58E7C71B90DBC143CEEEA2BC239123DDE7E28D29AAE06B8FD4395763B3`
-> 代码行数：250
+> SHA256：`88D9697C463F02E76FFF86E3EC6F35003BDDEF0845FED06CFEA37EF318A024BE`
+> 代码行数：254
 
 ## 现行职责（2026-12-01 视觉退役与深色边框）
 
@@ -117,3 +117,5 @@ F01：root横向落点直接使用作者Center，半宽不再参与位置；完�
 ## 2026-11-30 四项修复实施
 
 F02：渲染仅消费同代、同源、已就绪编译；异谱/预备编译时先停自有显示，避免旧视觉借新局track；仅遍历已有活动实例，不扫描全谱。F01中心修正保持。
+
+先沿原 author 时钟的可见窗口，再以逻辑组号在有候选的组采样 GroupAlphaAt。仅将原 fade × 因子传给自有 Sprite 皮肤，因子 1 直接传原值。在现有 Sprites/Default 的单 pass 由 shader 对 RGB 预乘最终 a，ZWrite Off。透明不改变对象存活、hidegroup 分流、判定光效或姿态记录；复用在激活前用当前谱值重写。新增每活跃组一次纯查询，无新材质、渲染提交、每帧分配或 native Hook。

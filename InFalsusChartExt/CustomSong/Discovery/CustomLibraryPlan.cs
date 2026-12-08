@@ -232,6 +232,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
 
     internal sealed class CustomChartPlan
     {
+        internal CustomAnomalyMedia AnomalyMedia { get; }
         internal CustomSongPlan Song { get; set; }
         internal string TemplateParserKey { get; set; }
         internal string TemplateChartId { get; set; }
@@ -261,7 +262,8 @@ namespace InFalsusChartExt.CustomSong.Discovery
             string[] chartDesigners,
             string[] jacketDesigners,
             string jacketLargePath,
-            string jacketSmallPath)
+            string jacketSmallPath,
+            CustomAnomalyMedia anomalyMedia)
         {
             LogicalChartKey = logicalChartKey;
             ParserKey = parserKey;
@@ -277,6 +279,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
                 new string[CustomSongSchema.LanguageCount];
             JacketLargePath = jacketLargePath;
             JacketSmallPath = jacketSmallPath;
+            AnomalyMedia = anomalyMedia;
         }
 
         internal string ChartDesigner(int language) =>

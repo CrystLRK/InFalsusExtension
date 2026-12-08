@@ -18,6 +18,7 @@ namespace InFalsusChartExt.CustomSong.Config
         internal float[] PreviewStarts;
         internal float[] PreviewEnds;
         internal string[] BackgroundPaths;
+        internal CustomAnomalyMedia[] AnomalyMedia;
         internal string[] JacketLargePaths;
         internal string[] JacketSmallPaths;
         internal string[] ChartPaths;

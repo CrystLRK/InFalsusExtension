@@ -1,8 +1,8 @@
 # SkyBlockVisualRuntime.cs
 
-> 源码：`InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs`
-> SHA256：`5AD9053181A2E8DDEF214AA873454F0E259D342307D6EE26E243E6ED9C1F2A06`
-> 代码行数：1446
+> 源码：`InFalsusExtension/InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs`
+> SHA256：`848CDE88CD8AB2693B35B612BCC27E747A82BB6ACCE6EC6AB7535EDE53E70848`
+> 代码行数：1453
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -12,3 +12,5 @@
 ## 2026-12-06 自有普通 SkyBlock 尾缘修订
 
 UpdateEntry/UpdateOwnedMesh 仅给 SkyBlockMode.Normal 的 BandMesh 传入有符号末端资格。BombArea 与 ShadowMesh 沿原路径。正常成功消费、未接中保留整条、IsFirst/IsLast 和 GetRenderRange 均作为原输入传给自己的网格。测试映射为普通块真接缝、非目标负对照、切谱前释放材质和路径。
+
+组角度只进入自有带/地影的几何提交。现有头根和每个作者采样深度沿同一轨道飞行轴，带本体用完整轴，地影使用它在原地平面的投影，方括号沿已移位的原本体头根。保持既有分组、合并、裁切、过线、UV、signed mode 及判定；所附 Mesh 仍属原实例。无角度时沿原根与顶点赋值。仅带角度实例在原几何更新上多算轴/法线及逐截面平移，未新增 Mesh 或材质；实机帧耗与像素待验。

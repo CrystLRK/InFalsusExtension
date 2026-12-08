@@ -245,6 +245,7 @@ namespace InFalsusChartExt.CustomSong.Config
 
                 built.BackgroundPaths = ReadBackgroundDifficulties(
                     root, directory);
+                built.AnomalyMedia = CustomAnomalyMedia.ReadSlots(root, directory);
 
                 string[] charts = ReadDifficultyTexts(
                     root, "chart", false, "chart");

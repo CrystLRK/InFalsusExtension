@@ -1,8 +1,8 @@
 # TimingGroupVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.cs`
-> SHA256：`7F9685B4A53A09BF0A58AB3D52897136A23A9B1DB8E8265C4D2C64C02293CBF0`
-> 代码行数：881
+> SHA256：`F687779572E564A620A4AF54D2E27026176C4002DE11DA7210A7FCBA3785D1D5`
+> 代码行数：885
 
 ## 当前职责与入口（四项修复）
 
@@ -33,3 +33,5 @@ F04自查：模板准备只在确有扩展组目标时触发，不为普通官�
 ## 2026-11-30 四项修复实施
 
 F04失败边界自查：每track四类模板失败分别负缓存并必要提示一次，失败不按帧反复Instantiate；缺宽幅模板仍不会以单宽顶替或隐藏原生目标，切谱/换track可重新准备。
+
+具名组 Tap 的已有克隆在姿态提交中按 TGA 改变有符号飞行分量。中心及两侧分别使用现有原点，保留已有分组速度、近端裁切、朝向、材质和对象池生命周期。只改 Mod 克隆的最终平移。

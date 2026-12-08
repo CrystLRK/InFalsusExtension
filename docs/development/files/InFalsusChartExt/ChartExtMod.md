@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`8BE94D616F374117DD5A73B69D8A083A57A2A07ED524D73B9FB41EC7DF5C54FD`
-> 代码行数：436
+> SHA256：`74BD7A74AD983D0E623303FBD8F828C49F0497FA3BD1B01774E050306B2CC942`
+> 代码行数：452
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -51,3 +51,15 @@ BuildProfile初始化后安装独立版本比较模块；卸载先移除其Assem
 ## 2026-11-30 四项修复实施
 
 F03：现有初始化在BuildProfile后启动只读资产哈希后台任务，非游玩帧I/O，不等待、不改加载器与曲库；固定一次任务由淡出准入消费。
+
+## 预测分 HUD 接入（2026-12-07）
+
+Melon OnLateUpdate 与 BepInEx runtime LateUpdate 调用同一个 ChartExtMod.LateTick；只在普通自由游玩已结算相位由 StandardScoreHud 只读取样。场景卸载或插件卸载销毁自有标签，不触碰原 HUD、结果或保存。
+
+## 1.0.0 本机静态人物立绘
+
+在 BuildProfile 初始化后安装本机静态人物立绘场景事件。退出与卸载解绑，并释放该场景实例所拥有的纹理和材质。入口与自制谱曲库无耦合。
+
+## 1.0.0 自制谱异象片头
+
+将自有异象片头接入既有 IMGUI 和退出回收入口。无持有者时为空调用。

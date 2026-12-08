@@ -78,7 +78,7 @@ namespace InFalsusChartExt
             internal bool VisualFieldsApplied;
         }
 
-        private sealed class SpeedCurve
+        internal sealed class SpeedCurve
         {
             private readonly List<double> _times = new List<double>();
             private readonly List<double> _windAt = new List<double>();

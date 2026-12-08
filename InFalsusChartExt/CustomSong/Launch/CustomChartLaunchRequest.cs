@@ -12,6 +12,7 @@ namespace InFalsusChartExt
     {
         private static long _nextId;
         internal readonly long Id, LibraryGeneration;
+        internal readonly bool AnomalyEnabled;
         internal CustomChartPlan Chart { get; private set; }
         internal ValidatedCustomChartBlueprint Blueprint { get; private set; }
         internal readonly int SourceInstanceId, SourceSceneHandle;
@@ -31,27 +32,29 @@ namespace InFalsusChartExt
             _callbacks.Add(callback); return callback;
         }
 
-        private CustomChartLaunchRequest(Component source, CustomChartPlan chart, ValidatedCustomChartBlueprint blueprint)
+        private CustomChartLaunchRequest(Component source, CustomChartPlan chart, ValidatedCustomChartBlueprint blueprint,
+            bool anomalyEnabled)
         {
             Id=Interlocked.Increment(ref _nextId); LibraryGeneration=blueprint.LibraryGeneration;
-            Chart=chart; Blueprint=blueprint; _source=source;
+            Chart=chart; Blueprint=blueprint; _source=source; AnomalyEnabled=anomalyEnabled;
             SourceInstanceId=source.GetInstanceID();
             var scene=source.gameObject.scene; SourceSceneHandle=scene.handle; SourceSceneName=scene.name;
             if (!scene.IsValid() || !scene.isLoaded) throw new InvalidOperationException("Custom source scene is not loaded");
         }
-        internal static CustomChartLaunchRequest Instantiate(Component source, CustomChartPlan chart, ValidatedCustomChartBlueprint blueprint)
+        internal static CustomChartLaunchRequest Instantiate(Component source, CustomChartPlan chart, ValidatedCustomChartBlueprint blueprint,
+            bool anomalyEnabled)
         {
             if (source==null || chart==null || blueprint==null) throw new ArgumentNullException();
             if (!string.Equals(chart.LogicalChartKey,blueprint.LogicalKey,StringComparison.Ordinal) ||
                 !string.Equals(chart.ParserKey,blueprint.ParserKey,StringComparison.Ordinal))
                 throw new InvalidOperationException("Custom blueprint identity mismatch");
-            var request=new CustomChartLaunchRequest(source,chart,blueprint);
+            var request=new CustomChartLaunchRequest(source,chart,blueprint,anomalyEnabled);
             try
             {
                 CustomSnapshotRoot root=blueprint.Instantiate();
                 request._model=new OwnedNativeChartModel(root.Native);
                 request._model.Advance(int.MaxValue,double.PositiveInfinity);
-                request._prepared=new PreparedCustomChartState(root);
+                request._prepared=new PreparedCustomChartState(root,request.AnomalyEnabled);
                 return request;
             }
             catch { request.Fail(); throw; }
@@ -66,6 +69,14 @@ namespace InFalsusChartExt
                     string.Equals(scene.name,SourceSceneName,StringComparison.Ordinal) && scene.IsValid() && scene.isLoaded;
             }
             catch { return false; }
+        }
+        internal bool TryGetAnomalyVideo(CustomLibraryGeneration generation, out string path, out string problem)
+        {
+            path = null; problem = null;
+            if (!AnomalyEnabled || IsTerminal || Blueprint.AnomalyMedia == null) return false;
+            string snapshotRoot = generation?.Number == LibraryGeneration && !generation.Retired
+                ? generation.Inputs?.Root : null;
+            return Blueprint.AnomalyMedia.TryGetSnapshotVideo(snapshotRoot, out path, out problem);
         }
         internal void Confirm()
         {

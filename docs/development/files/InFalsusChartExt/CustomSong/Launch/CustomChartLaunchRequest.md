@@ -1,8 +1,16 @@
 # CustomChartLaunchRequest.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs`
-> SHA256：`0670BBB4B2A338AE3FD7E7F8F6409D84C7F7AF2458DB1DC7AF29C52C427FB314`
-> 代码行数：122
+> SHA256：`0F9C139D41D736C47CEE470124D0DDF018B32EBA81F850D0E0110CB630810074`
+> 代码行数：133
+
+## 1.0.0 自制谱异象片头
+
+可选异象媒体必须属于本次蓝图及本次有效镜像谱代，开关关闭或缓存回落不打开视频。判定 SCREEN 模式保持与媒体结果独立。
+
+## 1.0.0 自制谱异象
+
+自制请求创建时固化异象模式，并交独立的谱面准备副本。媒体状态与此值无关。确认、提交、失败和 native model 生命周期仍由原有 phase 管理。
 
 ## 当前职责与入口（四项修复）
 

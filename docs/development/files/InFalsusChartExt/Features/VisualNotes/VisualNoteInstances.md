@@ -1,10 +1,14 @@
 # VisualNoteInstances.cs
 
-> 源码：`InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
-> SHA256：`B3A8554D836DE29FBAB63F235CDE457B26D97DC6CBF4E2EB6606AC1B6C66238B`
-> 代码行数：577
+> 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
+> SHA256：`51B7B2E88E97DE0A565C28C473C8D2CF01C99403AA050E445B096E61A5EDC2EB`
+> 代码行数：607
 
 
 ## 2026-12-02 持续数学与编辑链修订
 
 职责/本轮变化：仅VisualHoldNoteInstance迁移完整独立Hold布局/初始化/网格/UV/退役。克隆组件禁用后不再调用原_cZ或Start，原素材只读，原指南设置沿已核_AZ调用。NoInput按authored消费的累计段距，NoClip不消费，位置始终有符号W；原生正常Hold和其它Visual类型保持。三自有Mesh完整Dispose，材质仍由原自有实例OwnedMaterials归属。路径与几何只由VisualChart明确Hold目标调用，不写判定/编译记录。加载时建缓存，固定缓冲更新，暖NoClip只动root；测试实际模型恒速对照、跨速/折返/停速/重进及用户GPU。
+
+纯视觉 Tap/Bomb 的本体和附在同根的原层统一使用组姿态。Flick 明确提供的角度保持原算法与优先级，已有自绘 Flick 实例在省略角度时读取当前 TGA。原始空间锚点和有符号深度、可视边界、角度为零的结果、曝光和生命周期原样交给已有实例。
+
+自绘 NOINPUT/NOCLIP Hold 已接组 flight。在原目标克隆头移动并保留原引导锚，ABC 以其实际 Mesh→Track 父级换算只变换原有纵向分量，圆/侧截面保持，折返剪裁、UV、长度和材质仍用原值。法线按该形变的余因子处理，逆向保持绕序，完全停速的短头保持原形。缓存包含局部姿态增量，零角分支不进入父级矩阵，不创建资源、不操作原生 Hold 或判定。

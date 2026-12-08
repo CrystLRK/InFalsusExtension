@@ -1,12 +1,16 @@
 # IfConfigReader.00.IfSongDocument.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Config/IfConfigReader.00.IfSongDocument.cs`
-> SHA256：`EDDAD931C25709DE65C8F0F4F4B6676F20ADDC7A8A8A6C5E5ED6572808012765`
-> 代码行数：31
+> SHA256：`E155B1BF17D354B00A50AA1F67820D4D22CFCD08669D3F0D48AF872DD4AFF834`
+> 代码行数：32
 
 ## 1.0.0 四槽作者外观和三页显示
 
 歌曲发现中携带可选四槽外观，按实际可用槽并入自有待发布计划。
+
+## 1.0.0 自制谱异象片头
+
+保存四个可空且各自携带媒体解析状态的 AnomalyMedia 槽。
 
 ## 职责与拆分性质
 
@@ -15,8 +19,6 @@
 本轮仅源文件组织和兼容导入，不改业务方法/完整类型token，不新增配置、运行时依赖、原生入口或发行组件。当前物理候选位于output/candidates/20261129_code_split/source。
 
 ## 类型与方法
-
-
 
 ## 生命周期、所有权与原生访问
 

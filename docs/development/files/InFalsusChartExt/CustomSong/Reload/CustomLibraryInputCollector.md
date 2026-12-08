@@ -1,8 +1,12 @@
 # CustomLibraryInputCollector.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryInputCollector.cs`
-> SHA256：`EAF789D117EBBA58F0233FB3B4BC130FA2CF618B5A81ED67411573548FEBC4B5`
-> 代码行数：154
+> SHA256：`0AC539F379137A18B4EF78B9403D4237BA9AD2BA9651274AA93538A8899AAE3B`
+> 代码行数：163
+
+## 1.0.0 自制谱异象片头
+
+纳入已识别难度的合法异象 MP4，按现有集合去重，跟踪合法缺失路径。镜像、完整性、回退和世代清理由既有快照负责。
 
 ## 职责和所有权
 

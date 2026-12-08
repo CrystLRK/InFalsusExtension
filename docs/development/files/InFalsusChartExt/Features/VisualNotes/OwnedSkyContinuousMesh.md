@@ -1,8 +1,8 @@
 # OwnedSkyContinuousMesh.cs
 
-> 源码：`InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`
-> SHA256：`524FB4EA4D8AD4201321008553F0F3102F223C3D03D079DE226557E5926A4A31`
-> 代码行数：350
+> 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`
+> SHA256：`41A165C25DF4D13F402EB358F181D8ABFD7CC30D44E03AA2F7235DD23A84A5AA`
+> 代码行数：372
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -18,7 +18,7 @@ SETCOLOR使用glow-fill-alpha-v2：作者Alpha覆写基础填充；glow关闭移
 - `InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`：`4848F489DEEA00B03B96C4EFE7952C36CE63E260C067469D52F473C8B3A17066`，172行。
 - `InFalsusChartExt/Features/SkyArea/SkyColorRuntime.cs`：`87EC99B5B7EA4EC3730F4B8DA0B22F09A499FFBEC669487CFB55FAD0595A78A8`，991行。
 - `InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs`：`A97B8B1A1EB06E47C6918C897B60F7D692D278AC2BDDAF6FB151F7E46C2FB613`，121行。
-- `InFalsusChartExt/CustomSong/Launch/PreparedCustomChartState.cs`：`4EAD1C0E321D6CDF21E565CD4B6B7211E7B693DAD25AB5A93DE02182E734E93E`，119行。
+- `InFalsusChartExt/CustomSong/Launch/PreparedCustomChartState.cs`：`402ABB0D71C39C9C783FF152F314C7966FA4FFC1DBF4D6C9554C5D37D08A0921`，121行。
 - `assets/Mods/InFalsusChartExt/SkyAreaColor.shader`：`DFE9583B8EA689A59C7CB2FDDCCF9E3D30BB9093FE947FF202DBFBA6B1A4619A`，323行。
 - `assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle`：`D6478B74C0C7FC88A2460EC11F960980F536B4040E42BEC1F9A3C7027137D4D2`，0行。
 <!-- glow-v2-current-end -->
@@ -52,3 +52,9 @@ signed 日志按谱代与阶段限次，异常包括完整堆栈。只在原 Ban
 ## 2026-12-07 相接端的横向 UV
 
 WriteRow 的 TEXCOORD0.x 沿原版 _b._lA._aB 写逐顶点绝对横坐标。左顶点写 left + center，右顶点写 right + center。原版与有符号材质从插值后的 X 查询 _MissingRange。原首尾标志、连接范围、端点距离、SETCOLOR 输入和配套 Shader 包沿最近签名候选。
+
+## 1.0.0 自制谱 SCREEN
+
+安装时随既有绑定作用域存储本局模式。完整发布 SceneControls 供所有既有消费者使用，保留 GameplayStateGuard 使用的作者尾端时刻。自有 SCREEN 时间线另按模式决定是否收集其操作。
+
+组角度只进入自有带/地影的几何提交。现有头根和每个作者采样深度沿同一轨道飞行轴，带本体用完整轴，地影使用它在原地平面的投影，方括号沿已移位的原本体头根。保持既有分组、合并、裁切、过线、UV、signed mode 及判定；所附 Mesh 仍属原实例。无角度时沿原根与顶点赋值。仅带角度实例在原几何更新上多算轴/法线及逐截面平移，未新增 Mesh 或材质；实机帧耗与像素待验。

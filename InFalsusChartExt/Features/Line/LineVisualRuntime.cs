@@ -51,7 +51,9 @@ namespace InFalsusChartExt
             public double PathEnd = double.NaN;
             public float ZScale = float.NaN;
             public bool Planar;
+            public Vector3 FlightAxis;
             public uint LastRgba;
+            public float LastGroupAlpha;
             public bool HasLastRgba;
         }
 
@@ -69,6 +71,7 @@ namespace InFalsusChartExt
         private static int _colorId;
         private static int _baseColorId;
         private static bool _propertyIdsReady;
+        private static bool _supportsGroupAlpha;
         private static bool _resourcesReady;
         private static int _generation = -1;
         private static int _retiredGeneration = -1, _ownerTrackId, _ownerParentId;
@@ -389,11 +392,14 @@ namespace InFalsusChartExt
             double pathEnd = 1.0;
             double rootLead = motion.LeadMs;
             double lineScale = frame.Scale;
+            float headDepth = (float)(lineScale * rootLead);
+            bool angled = GroupPointFlight.TryGetAxis(entry.TimingGroup, out Vector3 axis);
             Vector3 root = new Vector3(
                 frame.RestPosition.x,
                 homeY,
-                frame.RestPosition.z +
-                (float)(lineScale * rootLead));
+                frame.RestPosition.z + headDepth);
+            if (angled)
+                root = GroupPointFlight.Apply(root, frame.RestPosition.z, headDepth, axis);
             bool planar = entry.DurationMs == 0;
             float meshZScale = 1f;
             Transform transform = visual.GameObject.transform;
@@ -404,19 +410,23 @@ namespace InFalsusChartExt
             if (Math.Abs(pathStart - visual.PathStart) > 1e-7 ||
                 Math.Abs(pathEnd - visual.PathEnd) > 1e-7 ||
                 visual.Planar != planar || visual.IntegratedScale != frame.Scale ||
+                !visual.FlightAxis.Equals(axis) ||
                 !float.IsFinite(visual.ZScale) ||
                 Math.Abs(meshZScale - visual.ZScale) > 1e-4f)
                 FillMesh(
                     visual, entry, frame,
                     (float)pathStart, (float)pathEnd,
                     meshZScale,
-                    planar);
+                    planar, angled, axis);
 
             uint rgba = 0x9178AA7Du;
             if (SkyColorRuntime.TryGetActiveLineColor(
                     entry.GroupId, now, out uint activeRgba))
                 rgba = activeRgba;
-            ApplyColor(visual, rgba);
+            float groupAlpha = _supportsGroupAlpha
+                ? ChartExtState.GroupAlphaAt(entry.TimingGroup, now)
+                : 1f;
+            ApplyColor(visual, rgba, groupAlpha);
         }
 
         private static void BuildMesh(
@@ -516,7 +526,7 @@ namespace InFalsusChartExt
             float pathStart,
             float pathEnd,
             float zScale,
-            bool planar)
+            bool planar, bool angled, Vector3 axis)
         {
             if (visual.Vertices == null ||
                 visual.Colors == null)
@@ -582,6 +592,15 @@ namespace InFalsusChartExt
                     p2.z = 0f;
                     p3.z = 0f;
                 }
+                if (angled && !planar && center.z != 0f)
+                {
+                    // All four corners share this authored sample's travel.
+                    Vector3 delta = axis * center.z - new Vector3(0f, 0f, center.z);
+                    p0 += delta;
+                    p1 += delta;
+                    p2 += delta;
+                    p3 += delta;
+                }
                 visual.Vertices[vertex++] = p0;
                 visual.Vertices[vertex++] = p1;
                 visual.Vertices[vertex++] = p2;
@@ -604,6 +623,7 @@ namespace InFalsusChartExt
             visual.PathEnd = pathEnd;
             visual.ZScale = zScale;
             visual.Planar = planar;
+            visual.FlightAxis = axis;
         }
 
         private static Vector3 TangentAt(
@@ -763,6 +783,7 @@ namespace InFalsusChartExt
                 _material.renderQueue = 4000;
                 _colorId = Shader.PropertyToID("_Color");
                 _baseColorId = Shader.PropertyToID("_BaseColor");
+                _supportsGroupAlpha = shader.name is "Unlit/StenciledUnlitSprite" or "Sprites/Default";
                 _propertyIdsReady = true;
                 _resourcesReady = true;
                 return true;
@@ -785,8 +806,11 @@ namespace InFalsusChartExt
             return EnsureResources() ? _material : null;
         }
 
+        internal static bool SupportsSharedMaterialGroupAlpha(Material material) =>
+            _supportsGroupAlpha && material != null && material == _material;
+
         internal static void ApplyRendererColor(
-            MeshRenderer renderer, uint rgba)
+            MeshRenderer renderer, uint rgba, float groupAlpha)
         {
             if (!EnsureResources() ||
                 renderer == null ||
@@ -796,6 +820,8 @@ namespace InFalsusChartExt
                 _sharedColorBlock =
                     new MaterialPropertyBlock();
             float alpha = (rgba & 0xFF) / 255f;
+            if (groupAlpha != 1f)
+                alpha *= groupAlpha;
             Color color = new Color(
                 ((rgba >> 24) & 0xFF) / 255f,
                 ((rgba >> 16) & 0xFF) / 255f,
@@ -830,15 +856,17 @@ namespace InFalsusChartExt
             return texture;
         }
 
-        private static void ApplyColor(Visual visual, uint rgba)
+        private static void ApplyColor(Visual visual, uint rgba, float groupAlpha)
         {
             if (!_propertyIdsReady || visual.Renderer == null)
                 return;
-            if (visual.HasLastRgba && visual.LastRgba == rgba)
+            if (visual.HasLastRgba && visual.LastRgba == rgba && visual.LastGroupAlpha == groupAlpha)
                 return;
             if (visual.Block == null)
                 visual.Block = new MaterialPropertyBlock();
             float alpha = (rgba & 0xFF) / 255f;
+            if (groupAlpha != 1f)
+                alpha *= groupAlpha;
             Color color = new Color(
                 ((rgba >> 24) & 0xFF) / 255f,
                 ((rgba >> 16) & 0xFF) / 255f,
@@ -849,6 +877,7 @@ namespace InFalsusChartExt
             visual.Block.SetColor(_baseColorId, color);
             visual.Renderer.SetPropertyBlock(visual.Block);
             visual.LastRgba = rgba;
+            visual.LastGroupAlpha = groupAlpha;
             visual.HasLastRgba = true;
         }
 

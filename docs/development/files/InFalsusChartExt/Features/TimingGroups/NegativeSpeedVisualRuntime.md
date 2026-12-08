@@ -1,0 +1,19 @@
+# NegativeSpeedVisualRuntime
+
+> 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs`
+> SHA256：`0A28B94A06FAF0D89A6875021F946BF2F1568EF1DCC9E86B446D424FA8E52783`
+> 代码行数：1617
+
+## 所有权与生命周期
+
+`EnsureChart` 依当前谱世代和已有 signed 时间轴生成目标，`Tick` 复核编译槽的 note ID，再查询原可见窗口。负速普通 Hold 在 Track 变化、换谱重建或停用时释放独占克隆、材质和姿态状态。负速 Sky 的既有原生镜像及数据编辑路径独立于 Hold 的姿态接点。
+
+## 端点与提交
+
+`UpdateEntry` 用现有逻辑组 W(t) 读作者起尾。判定前由起尾端点组成直条包络，判定中由判定线和剩余尾端组成，仍取低端建条。`UpdateHold` 传同一长度、`DepthFactor`、零进度、当前判定、原宽度、原模式和作者时钟给独占克隆的 `HoldNoteV2._cZ`，保留该实例的原生 ABC 槽、材质、纹理和启停。
+
+只有既有 type 2 克隆、宿主父级就绪、单位模板根及非零时间组角使用 `OwnedHoldIntervalFlight`。它接收原直条低端的 signed distance，在现有 ABC 父级变换飞行轴，guide 使用既有锚点。未配置组、零角、未知层级继续原呈现。正速原生 Hold、NOINPUT/NOCLIP Hold、隐藏和判定合同沿各自入口。
+
+## 核对
+
+源码调用链、Steam 1.0.7 对应 IDA、实装三套 Hold 模板、抽取的实际 ABC 顶点及独立 Unity 测试见 Extension 1.0.0 第10项续作回执。全曲实机、实际 Hold 着色及两加载器场景验收仍由用户执行。

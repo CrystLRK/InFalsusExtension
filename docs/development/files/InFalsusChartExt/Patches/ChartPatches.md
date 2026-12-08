@@ -80,3 +80,7 @@ Skynote入口/计划提取、原生分区和启动冻结的完整接入。新标
 ## 2026-11-30 四项修复实施
 
 F02：既有compile Prefix仅增加自有编译序号观察，Postfix先完成Skynote准入供自有表分类，传实际player防异谱同ID；旧解析入口保存最终encoded来源。原生方法/返回值/其它编译表算法不改，无新原生Hook。
+
+## 1.0.0 分组透明度
+
+Consumes SCN 5 only inside the existing extension record branch. A malformed carrier is discarded in this non-custom transform path.

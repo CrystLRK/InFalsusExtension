@@ -437,10 +437,12 @@ namespace InFalsusChartExt
                             distance);
                     if (lane >= 1 && lane <= 4)
                     {
-                        tr.localPosition = new Vector3(
-                            frame.LaneX(lane, width),
-                            0f,
-                            (float)distance);
+                        tr.localPosition = GroupPointFlight.Apply(
+                            slot.Group, new Vector3(
+                                frame.LaneX(lane, width),
+                                0f,
+                                (float)distance),
+                            0f, (float)distance);
                         tr.localRotation = frame.CenterRotation;
                         tr.localScale = new Vector3(
                             width * frame.CenterScale.x,
@@ -449,11 +451,12 @@ namespace InFalsusChartExt
                     }
                     else if (lane == 0)
                     {
-                        tr.localPosition = new Vector3(
-                            frame.SideLeftPosition.x,
-                            frame.SideLeftPosition.y,
-                            frame.SideLeftPosition.z +
-                            (float)distance);
+                        tr.localPosition = GroupPointFlight.Apply(
+                            slot.Group, new Vector3(
+                                frame.SideLeftPosition.x,
+                                frame.SideLeftPosition.y,
+                                frame.SideLeftPosition.z + (float)distance),
+                            frame.SideLeftPosition.z, (float)distance);
                         tr.localRotation = frame.SideLeftRotation;
                         tr.localScale = new Vector3(
                             1.08f,
@@ -462,11 +465,12 @@ namespace InFalsusChartExt
                     }
                     else
                     {
-                        tr.localPosition = new Vector3(
-                            frame.SideRightPosition.x,
-                            frame.SideRightPosition.y,
-                            frame.SideRightPosition.z +
-                            (float)distance);
+                        tr.localPosition = GroupPointFlight.Apply(
+                            slot.Group, new Vector3(
+                                frame.SideRightPosition.x,
+                                frame.SideRightPosition.y,
+                                frame.SideRightPosition.z + (float)distance),
+                            frame.SideRightPosition.z, (float)distance);
                         tr.localRotation = frame.SideRightRotation;
                         tr.localScale = new Vector3(
                             1.08f,
