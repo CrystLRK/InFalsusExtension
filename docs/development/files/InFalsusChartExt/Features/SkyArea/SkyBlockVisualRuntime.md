@@ -1,8 +1,8 @@
 # SkyBlockVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs`
-> SHA256：`650EEBD1D7AE46DA0AE2EB66266D54FE550649361A559E7A2475A6CA85AA7A89`
-> 代码行数：1507
+> SHA256：`27A3192F50474C20BC35F81E3A0DD7A6BE49930C063B919E02E718B3306AAA95`
+> 代码行数：1550
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -14,8 +14,11 @@
 UpdateEntry/UpdateOwnedMesh 仅给 SkyBlockMode.Normal 的 BandMesh 传入有符号末端资格。BombArea 与 ShadowMesh 沿原路径。正常成功消费、未接中保留整条、IsFirst/IsLast 和 GetRenderRange 均作为原输入传给自己的网格。测试映射为普通块真接缝、非目标负对照、切谱前释放材质和路径。
 
 组角度只进入自有带/地影的几何提交。现有头根和每个作者采样深度沿同一轨道飞行轴，带本体用完整轴，地影使用它在原地平面的投影，方括号沿已移位的原本体头根。保持既有分组、合并、裁切、过线、UV、signed mode 及判定；所附 Mesh 仍属原实例。无角度时沿原根与顶点赋值。仅带角度实例在原几何更新上多算轴/法线及逐截面平移，未新增 Mesh 或材质；实机帧耗与像素待验。
-## 2026-12-08 非主组普通非尾段完全透明
 
-`AcquireEntry` 按普通 `VisualMembers` 和显式非主组 Alpha 目标租用独立带根 Entry，原 `notesContainer` 下的单位变换承载本体、地影和现有条件创建的左右括号。`UpdateEntry` 在原位姿、色彩和可见括号更新之后按作者时钟取因子。因子恰为零时一次停交整个自有根，包括颜色和独占深度，正值恢复原画。失去几何时只允许拒绝零值输出，重新呈现须等同 Entry 更新。池退场关闭自有根，切谱在既有释放中同时清空有根与普通池。根创建失败清理并沿原自绘创建。
+## 2026-12-08 非主组普通非尾段连续透明度
 
-新路径复用已有计分、判定、轨道变换和 SETCOLOR 输入，自己只拥有该 Entry 的呈现根和开关。分数 Alpha 仍待现有透明绘制的同次实际 RGB 附件与完整层发布入口。后续验收映射为 255、0、255，停留零值时过线判定、不出现括号与首次出现两种时段，以及并行分支、暂停和重进。
+`TrackTickPatch` 驱动的 `Tick` 消费 `SkyBlockPlan.VisualMembers`，`UpdateEntry` 在普通非主组且有显式 Alpha 目标的自有 Entry 上按 `rawNowMs` 采样一次 `GroupAlphaAt(member.TimingGroup, rawNowMs)`。SETCOLOR 仍按 `AuthoredGroup` 取作者样式。已成功绑定 signed 的本体详见网格文档。地影的 `Unlit/StenciledUnlitSprite` 队列 3006 消费 `_Color.a`，括号的透明 `Universal Render Pipeline/Unlit` 队列 3012 消费 `_BaseColor.a`。两类都在原自有材料的基准 A 上乘一次，不累乘上帧值。附层只写已登记的独占单材质槽。原括号可见条件保持，目标只为当前应出现的括号在本体提交前做惰性准备，无括号时不要求两个槽。
+
+无 signed 输出或未知附层合同的分数值沿中性材质，已发生的附层应用失败同帧尝试恢复到 1。持续写入或恢复失败仍待覆盖。沿基线的完全透明输出根处理零值，包括 fallback 和独占深度，实际分数值由材质混合。复用 Entry 会重新采样，归一恢复各基础色。出窗和换代沿现有池及销毁条件回收。范围限已具备签名路径资格的自有普通非尾段，尾段、原生判定和主组没有新增入口。
+
+发光/无光 SETCOLOR、无 SETCOLOR、按原条件显示的地影和两个括号，共用同一当前组因子。运行期开销为一次时间线采样和固定三个附层槽，稳定值减少写入，无新绘制或整谱扫描。已有同代证据支持 RGB。含 Alpha 附件的目标 A、真实第 400 事件附件以及持久材质异常仍需交接。本轮未运行校验、构建或测试。

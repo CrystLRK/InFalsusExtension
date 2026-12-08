@@ -1,8 +1,8 @@
 # OwnedSkyContinuousMesh.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`
-> SHA256：`41A165C25DF4D13F402EB358F181D8ABFD7CC30D44E03AA2F7235DD23A84A5AA`
-> 代码行数：372
+> SHA256：`A27BB2C829777CC2C548C04059F5CEC9F166DC7FD6CC4F13AED84E32206438E5`
+> 代码行数：383
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -58,3 +58,16 @@ WriteRow 的 TEXCOORD0.x 沿原版 _b._lA._aB 写逐顶点绝对横坐标。左�
 安装时随既有绑定作用域存储本局模式。完整发布 SceneControls 供所有既有消费者使用，保留 GameplayStateGuard 使用的作者尾端时刻。自有 SCREEN 时间线另按模式决定是否收集其操作。
 
 组角度只进入自有带/地影的几何提交。现有头根和每个作者采样深度沿同一轨道飞行轴，带本体用完整轴，地影使用它在原地平面的投影，方括号沿已移位的原本体头根。保持既有分组、合并、裁切、过线、UV、signed mode 及判定；所附 Mesh 仍属原实例。无角度时沿原根与顶点赋值。仅带角度实例在原几何更新上多算轴/法线及逐截面平移，未新增 Mesh 或材质；实机帧耗与像素待验。
+
+## 2026-12-08 SETCOLOR 与组透明度
+
+当前生产调用从 Track 的自有 SkyBlock 更新进入本体网格。网格照原顺序写 `_Color`、边缘和首尾颜色，随后 `ApplySignedStyle` 按作者样式选择 Alpha 的来源。有 SETCOLOR 时，`SetStyle` 将 RGBA 末字节除以 255 后乘本组因子，再写最终 `_Color.a`。末端额外乘数保持 1。有光和无光共用原 SETCOLOR 流程，例如 A=128、因子 0.5 时输入 A=64/255。未配色的本体保留原 `_Color.a` 输入，使用已有变体的 `_IFGroupAlpha` 在填充、端部遮罩和边缘合成后调节 Forward 的实际源 Alpha。该变体在零值舍弃自己的深度片元。原纹理与光纹计算沿既有输入。
+
+`IFCE.SkyAreaColor.bundle` 复用已存在的同代 D3D11 编译产物 B74688D8…，通过同一 `assets/skyareasigned.shader` 与原资源所有者载入。已有版本、设备、材质与负向路径门槛继续适用，并要求同包具有乘数属性。其它自有网格调用缺省因子 1。恢复到原材质时以因子 1 准备原路径，附层写入失败时同次尝试恢复已签名本体的原样式值。乘数缓存随签名材质绑定退役，未增加 shader pass 或逐帧托管分配。实装包的真实资源绑定及 GPU 未在本轮运行。
+
+当前绑定文件
+
+- `InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`，SHA256 `A27BB2C829777CC2C548C04059F5CEC9F166DC7FD6CC4F13AED84E32206438E5`，383 行。
+- `InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs`，SHA256 `EA4D1547F37F91904EC77F3BCE581611ED439D72AB7A22C0C519BCBC61CF7AA5`，510 行。
+- `assets/Mods/InFalsusChartExt/SkyAreaSigned.shader`，SHA256 `4B53FA4D0B0483E605C39FDE5A1C93C2CEF3D1DD70E5438ED30A3FFB3A344E55`，379 行。
+- `assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle`，SHA256 `B74688D838BE9CB3FFF6A91D6C301C82AF8BAC271E5320FA6D6F2624723C246A`，0 行。

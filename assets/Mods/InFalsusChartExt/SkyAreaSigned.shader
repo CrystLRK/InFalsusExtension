@@ -7,6 +7,7 @@ Shader "IFCE/SkyAreaSigned"
         _ArchTexture ("Arch Texture", 2D) = "white" {}
         _DotTexture ("Dot Texture", 2D) = "white" {}
 
+        [HideInInspector] _IFGroupAlpha ("Group alpha", Range(0,1)) = 1
         _Color ("Color", Color) = (0.6883454, 0.6279370, 0.9716981, 1)
         [HideInInspector] _IFSetColor ("Authored color override", Float) = 0
         [HideInInspector] _IFFlatColor ("Flat color without glow", Float) = 0
@@ -45,32 +46,13 @@ Shader "IFCE/SkyAreaSigned"
             "UniversalMaterialType" = "Unlit"
         }
 
-        Pass
-        {
-            Name "Universal Forward"
-            Tags { "LightMode" = "UniversalForward" }
-
-            Cull Back
-            ZTest LEqual
-            ZWrite Off
-            Blend SrcAlpha OneMinusSrcAlpha, [_IFSrcBlendAlpha] OneMinusSrcAlpha
-
-            HLSLPROGRAM
-            #pragma target 4.5
-            #pragma vertex IF_SkyAreaVertex
-            #pragma fragment IF_SkyAreaFragment
-
+        HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
-            TEXTURE2D(_ArchTexture);
-            SAMPLER(sampler_ArchTexture);
-            TEXTURE2D(_DotTexture);
-            SAMPLER(sampler_DotTexture);
-
             CBUFFER_START(UnityPerMaterial)
                 float4 _ArchTexture_ST;
                 float4 _DotTexture_ST;
                 float4 _Color;
+                float _IFGroupAlpha;
                 float _IFSetColor;
                 float _IFFlatColor;
                 float4 _IFEndpointWindows;
@@ -89,6 +71,28 @@ Shader "IFCE/SkyAreaSigned"
                 float4 _OutlineColor;
                 float4 _GlowColor;
             CBUFFER_END
+        ENDHLSL
+
+        Pass
+        {
+            Name "Universal Forward"
+            Tags { "LightMode" = "UniversalForward" }
+
+            Cull Back
+            ZTest LEqual
+            ZWrite Off
+            Blend SrcAlpha OneMinusSrcAlpha, [_IFSrcBlendAlpha] OneMinusSrcAlpha
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex IF_SkyAreaVertex
+            #pragma fragment IF_SkyAreaFragment
+
+
+            TEXTURE2D(_ArchTexture);
+            SAMPLER(sampler_ArchTexture);
+            TEXTURE2D(_DotTexture);
+            SAMPLER(sampler_DotTexture);
 
             struct Attributes
             {
@@ -297,7 +301,7 @@ Shader "IFCE/SkyAreaSigned"
 
                 // Keep original geometric seam/cut masks, not decorative textures.
                 if (_IFFlatColor > 0.5)
-                    return float4(_Color.rgb, edgeAlpha * saturate(_Color.a));
+                    return float4(_Color.rgb, edgeAlpha * saturate(_Color.a) * _IFGroupAlpha);
 
                 float depthNoise = IF_SkyAreaGradientNoise(
                     float2(worldZ, worldZ), styled);
@@ -329,7 +333,7 @@ Shader "IFCE/SkyAreaSigned"
 
                 return float4(
                     baseColor,
-                    edgeAlpha * (styled ? saturate(_Color.a) : saturate(compositeAlpha)));
+                    edgeAlpha * (styled ? saturate(_Color.a) : saturate(compositeAlpha)) * _IFGroupAlpha);
             }
             ENDHLSL
         }
@@ -346,7 +350,6 @@ Shader "IFCE/SkyAreaSigned"
             #pragma target 4.5
             #pragma vertex SignedDepthVertex
             #pragma fragment SignedDepthFragment
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             struct DepthVaryings
             {
@@ -365,6 +368,7 @@ Shader "IFCE/SkyAreaSigned"
 
             float4 SignedDepthFragment(DepthVaryings input) : SV_Target
             {
+                if (_IFGroupAlpha <= 0.0) discard;
                 return float4(normalize(input.normalWS), 0.0);
             }
             ENDHLSL

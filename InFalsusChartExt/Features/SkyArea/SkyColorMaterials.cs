@@ -24,11 +24,107 @@ namespace InFalsusChartExt
             internal int Queue;
             internal bool DepthNormals;
             internal bool? Styled;
+            internal float GroupAlpha = 1f;
             internal bool Restoring;
         }
+        // The shadow and bracket shaders already blend these tint alphas in
+        // Forward. Capture the unfaded color once from the owned material.
+        internal sealed class OwnedGroupAlphaLayer
+        {
+            private readonly MeshRenderer _renderer;
+            private readonly Material _material;
+            private readonly Shader _shader;
+            private readonly string _property;
+            private readonly Color _baseColor;
+            private float _factor = 1f;
+
+            internal OwnedGroupAlphaLayer(MeshRenderer renderer, Material material, string property)
+            {
+                _renderer = renderer;
+                _material = material;
+                _shader = material.shader;
+                _property = property;
+                _baseColor = material.GetColor(property);
+            }
+
+            internal bool TryApply(float factor)
+            {
+                if (_factor == 1f && factor == 1f) return true;
+                try
+                {
+                    if (_renderer == null || _material == null ||
+                        _renderer.sharedMaterial != _material || _material.shader != _shader ||
+                        _renderer.HasPropertyBlock())
+                        return false;
+                    if (_factor != factor)
+                    {
+                        Color color = _baseColor;
+                        color.a *= factor;
+                        _material.SetColor(_property, color);
+                        _factor = factor;
+                    }
+                    return true;
+                }
+                catch (Exception error)
+                {
+                    ReportSignedFailure(SignedStage.MaterialParameters, error);
+                    return false;
+                }
+            }
+        }
+
+        internal static OwnedGroupAlphaLayer TryBindOwnedGroupAlphaLayer(
+            MeshRenderer[] renderers, List<Material> ownedMaterials, bool shadow)
+        {
+            if (renderers == null || renderers.Length != 1) return null;
+            try
+            {
+                MeshRenderer renderer = renderers[0];
+                if (renderer == null || renderer.HasPropertyBlock()) return null;
+                var slots = renderer.sharedMaterials;
+                if (slots == null || slots.Length != 1) return null;
+                Material material = null;
+                foreach (Material clone in ownedMaterials)
+                {
+                    if (clone != slots[0]) continue;
+                    material = clone;
+                    break;
+                }
+                if (material == null || material.shader == null) return null;
+
+                string property = shadow ? "_Color" : "_BaseColor";
+                if (!material.HasProperty(property)) return null;
+                if (shadow)
+                {
+                    if (material.shader.name != "Unlit/StenciledUnlitSprite" ||
+                        material.renderQueue != 3006 || material.passCount != 1 ||
+                        material.GetFloat("_Stencil") != 0f || material.GetFloat("_ZTest") != 4f)
+                        return null;
+                }
+                else if (material.shader.name != "Universal Render Pipeline/Unlit" ||
+                    material.renderQueue != 3012 || material.passCount != 4 ||
+                    !material.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") ||
+                    material.GetFloat("_Surface") != 1f || material.GetFloat("_ZWrite") != 0f ||
+                    material.GetFloat("_SrcBlend") != (float)BlendMode.SrcAlpha ||
+                    material.GetFloat("_DstBlend") != (float)BlendMode.OneMinusSrcAlpha ||
+                    material.GetFloat("_SrcBlendAlpha") != (float)BlendMode.One ||
+                    material.GetFloat("_DstBlendAlpha") != (float)BlendMode.OneMinusSrcAlpha)
+                {
+                    return null;
+                }
+                return new OwnedGroupAlphaLayer(renderer, material, property);
+            }
+            catch (Exception error)
+            {
+                ReportSignedFailure(SignedStage.MaterialParameters, error);
+                return null;
+            }
+        }
+
         private const string SignedGameAssembly =
             "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private const string DepthNormalsPass = "DepthNormalsOnly";
+        private const string GroupAlphaProperty = "_IFGroupAlpha";
         private const string SignedAsset = "assets/skyareasigned.shader";
         private const string MemoryICall = "UnityEngine.AssetBundle::LoadFromMemory_Internal_Injected";
         private const string NamedICall = "UnityEngine.AssetBundle::LoadAsset_Internal_Injected";
@@ -148,10 +244,12 @@ namespace InFalsusChartExt
             return span;
         }
 
-        private static void SetStyle(Material material, uint rgba, bool glow)
+        private static void SetStyle(Material material, uint rgba, bool glow, float groupAlpha = 1f)
         {
             material.SetFloat("_IFSetColor",1); material.SetFloat("_IFFlatColor",glow?0:1);
-            var color = material.GetColor("_Color"); color.a = (rgba & 255)/255f; material.SetColor("_Color",color);
+            var color = material.GetColor("_Color");
+            color.a = ((rgba & 255) / 255f) * groupAlpha;
+            material.SetColor("_Color", color);
         }
         internal static void ApplyNative(long note, Il2Cppifapp.Game.Scenes.Game.SkySafeArea native, uint rgba, bool glow)
         {
@@ -254,7 +352,7 @@ namespace InFalsusChartExt
                 material.renderQueue = state.Queue;
                 stage = SignedStage.ShaderValidation;
                 if (material.FindPass("Universal Forward") < 0 || material.FindPass(DepthNormalsPass) < 0 ||
-                    !material.HasProperty("_IFEndpointWindows"))
+                    !material.HasProperty("_IFEndpointWindows") || !material.HasProperty(GroupAlphaProperty))
                 {
                     // No further material may bind this asset during this chart.
                     _signedRejected = true;
@@ -270,7 +368,7 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static void ApplySignedStyle(Material material, bool styled, uint rgba, bool glow)
+        internal static void ApplySignedStyle(Material material, bool styled, uint rgba, bool glow, float groupAlpha)
         {
             var state = Signed[material.Pointer.ToInt64()];
             if (state.Styled != styled)
@@ -279,8 +377,16 @@ namespace InFalsusChartExt
                 material.SetShaderPassEnabled(DepthNormalsPass, !styled && state.DepthNormals);
                 state.Styled = styled;
             }
+            // SETCOLOR owns the final _Color.a write. Default coloring needs
+            // the Forward alpha after the original edge and fill are composited.
+            float compositeFactor = styled ? 1f : groupAlpha;
+            if (state.GroupAlpha != compositeFactor)
+            {
+                material.SetFloat(GroupAlphaProperty, compositeFactor);
+                state.GroupAlpha = compositeFactor;
+            }
             if (styled)
-                SetStyle(material, rgba, glow);
+                SetStyle(material, rgba, glow, groupAlpha);
             else
             {
                 material.SetFloat("_IFSetColor", 0);

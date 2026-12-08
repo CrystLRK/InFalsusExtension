@@ -728,14 +728,14 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "41A165C25DF4D13F402EB358F181D8ABFD7CC30D44E03AA2F7235DD23A84A5AA",
-    "lines": 372
+    "sha256": "A27BB2C829777CC2C548C04059F5CEC9F166DC7FD6CC4F13AED84E32206438E5",
+    "lines": 383
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.md",
-    "sha256": "650EEBD1D7AE46DA0AE2EB66266D54FE550649361A559E7A2475A6CA85AA7A89",
-    "lines": 1507
+    "sha256": "27A3192F50474C20BC35F81E3A0DD7A6BE49930C063B919E02E718B3306AAA95",
+    "lines": 1550
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs",
@@ -788,8 +788,8 @@
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "18DB376F29F13499EBF85B5A11A8D1E2625624F5B5EA0DDFE13D04D8839424D0",
-    "lines": 404
+    "sha256": "EA4D1547F37F91904EC77F3BCE581611ED439D72AB7A22C0C519BCBC61CF7AA5",
+    "lines": 510
   },
   {
     "source": "assets/Mods/InFalsusChartExt/SkyAreaColor.shader",
@@ -800,13 +800,13 @@
   {
     "source": "assets/Mods/InFalsusChartExt/SkyAreaSigned.shader",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "1D887C7DE50ABD11BEB859B52375DD86D75B1259A8928E8BA6D5ACCFF4F77354",
-    "lines": 375
+    "sha256": "4B53FA4D0B0483E605C39FDE5A1C93C2CEF3D1DD70E5438ED30A3FFB3A344E55",
+    "lines": 379
   },
   {
     "source": "assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "8FAEF24CE9BA1FC31223827DB853377FCCD8FCF9C1366A0D159C5B012B4D024F",
+    "sha256": "B74688D838BE9CB3FFF6A91D6C301C82AF8BAC271E5320FA6D6F2624723C246A",
     "lines": 0
   },
   {

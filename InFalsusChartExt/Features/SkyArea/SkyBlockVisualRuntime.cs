@@ -26,6 +26,7 @@ namespace InFalsusChartExt
             internal GameObject Band;
             internal GameObject Shadow;
             internal OwnedSkyContinuousMesh BandMesh, ShadowMesh;
+            internal SkyColorMaterials.OwnedGroupAlphaLayer ShadowAlpha, LeftBracketAlpha, RightBracketAlpha;
             internal GameObject LeftBracket;
             internal GameObject RightBracket;
             internal Il2Cppifapp.Game.Scenes.Game.SkySafeArea
@@ -769,6 +770,9 @@ namespace InFalsusChartExt
                         UnityEngine.MeshRenderer>(true);
                 entry.BandMesh = new OwnedSkyContinuousMesh(entry.Band, false);
                 entry.ShadowMesh = new OwnedSkyContinuousMesh(entry.Shadow, true);
+                if (entry.AlphaRoot != null)
+                    entry.ShadowAlpha = SkyColorMaterials.TryBindOwnedGroupAlphaLayer(
+                        entry.ShadowRenderers, entry.OwnedMaterials, shadow: true);
                 entry.BandActive = true;
                 entry.ShadowActive = true;
                 entry.RenderSuppressed = false;
@@ -990,6 +994,23 @@ namespace InFalsusChartExt
                 ? 0.0
                 : displayProgress;
 
+            bool bracketsVisible =
+                member.IsFirst &&
+                !member.HasAdjacentSameAuthoredPrevious &&
+                note._Ee > BracketLeadMinMs &&
+                displayLeadMs <= _spawnLeadMs;
+            float groupAlpha = 1f;
+            float materialAlpha = 1f;
+            if (entry.AlphaRoot != null)
+            {
+                groupAlpha = ChartExtState.GroupAlphaAt(member.TimingGroup, rawNowMs);
+                if (bracketsVisible && entry.LeftBracket == null)
+                    CreateBrackets(track, entry);
+                if (entry.ShadowAlpha != null &&
+                    (!bracketsVisible || (entry.LeftBracketAlpha != null && entry.RightBracketAlpha != null)))
+                    materialAlpha = groupAlpha;
+            }
+
             bool angled = GroupPointFlight.TryGetAxis(member.TimingGroup, out Vector3 axis);
             Vector3 shadowAxis = new Vector3(axis.x, 0f, axis.z);
             if (entry.BandArea != null)
@@ -997,7 +1018,7 @@ namespace InFalsusChartExt
                 UpdateOwnedMesh(entry.BandMesh, entry.BandArea, entry, rawNowMs,
                     visualNowMs, meshProgress, bandScale, zPerMs, bandZScale, redFactor, flags, previousRange, nextRange,
                     signedSkyEligible: member.Mode == SkyBlockMode.Normal,
-                    flightAxis: angled ? axis : null);
+                    flightAxis: angled ? axis : null, groupAlpha: materialAlpha);
                 Vector3 zero = ReadVector3(
                     track.Pointer +
                     NativeLayoutCatalog.Track.RestPosition);
@@ -1035,23 +1056,39 @@ namespace InFalsusChartExt
                 }
             }
 
-            UpdateBrackets(
-                track, entry, ref note, displayLeadMs);
             if (entry.AlphaRoot != null)
             {
-                // Zero can omit the entire owned output, including depth, in any
-                // attachment format. Fractional factors require the actual draw's
-                // attachment and a complete set of staged layer materials.
-                float alpha = ChartExtState.GroupAlphaAt(member.TimingGroup, rawNowMs);
-                SetAlphaOutputVisible(entry, alpha != 0f);
+                bool signed = entry.BandMesh.HasSignedOutput;
+                float layerAlpha = signed ? materialAlpha : 1f;
+                if (!ApplyLayerAlpha(entry, bracketsVisible, layerAlpha) && layerAlpha != 1f)
+                {
+                    ApplyLayerAlpha(entry, bracketsVisible, 1f);
+                    entry.BandMesh.RestoreSignedGroupAlpha(entry.BandArea.colorDetails);
+                }
             }
+            UpdateBrackets(track, entry, ref note, bracketsVisible);
+            if (entry.AlphaRoot != null)
+            {
+                // Keep the existing zero-output rule for depth and fallback
+                // materials. Fractional color is handled by the owned shaders.
+                SetAlphaOutputVisible(entry, groupAlpha != 0f);
+            }
+        }
+
+        private static bool ApplyLayerAlpha(Entry entry, bool bracketsVisible, float factor)
+        {
+            bool shadow = entry.ShadowAlpha?.TryApply(factor) == true;
+            float bracketFactor = bracketsVisible ? factor : 1f;
+            bool left = entry.LeftBracketAlpha?.TryApply(bracketFactor) == true;
+            bool right = entry.RightBracketAlpha?.TryApply(bracketFactor) == true;
+            return shadow && (!bracketsVisible || (left && right));
         }
 
         private static void UpdateOwnedMesh(OwnedSkyContinuousMesh mesh,
             Il2Cppifapp.Game.Scenes.Game.SkySafeArea area, Entry entry, double now, double visualNow,
             double progress, float width, double zPerMs, double materialScale, float red,
             uint flags, Vector2 previous, Vector2 next, bool signedSkyEligible = false,
-            Vector3? flightAxis = null)
+            Vector3? flightAxis = null, float groupAlpha = 1f)
         {
             SkyBlockMember member = entry.Member;
             ContinuousVisualPath path = _paths[member.VisualIndex];
@@ -1060,7 +1097,7 @@ namespace InFalsusChartExt
             mesh.Update(path, cut, member.StartCenter, member.StartWidth, member.EndCenter,
                 member.EndWidth, member.LeftEase, member.RightEase, width, zPerMs, visualNow,
                 anchor, materialScale, red, (flags & HeadFlag) != 0, (flags & TailFlag) != 0,
-                previous, next, area.colorDetails, signedSkyEligible, flightAxis);
+                previous, next, area.colorDetails, signedSkyEligible, flightAxis, groupAlpha);
         }
 
         private static Vector2 GetRenderRange(
@@ -1163,19 +1200,14 @@ namespace InFalsusChartExt
         private static void UpdateBrackets(
             Il2Cppifapp.Game.Scenes.Game.Track track,
             Entry entry, ref Il2Cpp_b._fA note,
-            double leadMs)
+            bool visible)
         {
-            bool visible =
-                entry.Member.IsFirst &&
-                !entry.Member.HasAdjacentSameAuthoredPrevious &&
-                note._Ee > BracketLeadMinMs &&
-                leadMs <= _spawnLeadMs;
             if (!visible)
             {
                 SetBracketsActive(entry, false);
                 return;
             }
-            if (entry.LeftBracket == null)
+            if (entry.LeftBracket == null && entry.AlphaRoot == null)
                 CreateBrackets(track, entry);
             if (entry.LeftBracket == null ||
                 entry.RightBracket == null ||
@@ -1246,6 +1278,15 @@ namespace InFalsusChartExt
                     CloneMaterials(entry.RightBracket));
                 entry.OwnedMaterials.AddRange(
                     bracketMaterials);
+                if (entry.AlphaRoot != null)
+                {
+                    entry.LeftBracketAlpha = SkyColorMaterials.TryBindOwnedGroupAlphaLayer(
+                        entry.LeftBracket.GetComponentsInChildren<MeshRenderer>(true),
+                        bracketMaterials, shadow: false);
+                    entry.RightBracketAlpha = SkyColorMaterials.TryBindOwnedGroupAlphaLayer(
+                        entry.RightBracket.GetComponentsInChildren<MeshRenderer>(true),
+                        bracketMaterials, shadow: false);
+                }
                 entry.LeftBracket.SetActive(false);
                 entry.RightBracket.SetActive(false);
                 entry.BracketsActive = false;
@@ -1256,6 +1297,8 @@ namespace InFalsusChartExt
                 TryDestroy(entry.RightBracket);
                 entry.LeftBracket = null;
                 entry.RightBracket = null;
+                entry.LeftBracketAlpha = null;
+                entry.RightBracketAlpha = null;
                 LogError("brackets", e);
             }
         }

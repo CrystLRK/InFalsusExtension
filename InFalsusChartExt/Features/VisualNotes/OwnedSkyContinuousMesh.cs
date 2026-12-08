@@ -33,6 +33,8 @@ namespace InFalsusChartExt
         private bool _signed, _signedLayout, _signedUnavailable, _eligible;
         private bool _disposed, _meshDetached, _restorePending, _restoreRetried;
 
+        internal bool HasSignedOutput => _signed && !_meshDetached && !_restorePending;
+
         internal OwnedSkyContinuousMesh(GameObject target, bool shadow)
         {
             _filter = target.GetComponent<MeshFilter>();
@@ -56,7 +58,7 @@ namespace InFalsusChartExt
             double materialDepthScale, float red, bool head, bool tail,
             Vector2 previousRange, Vector2 nextRange,
             Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors,
-            bool signedSkyEligible = false, Vector3? flightAxis = null)
+            bool signedSkyEligible = false, Vector3? flightAxis = null, float groupAlpha = 1f)
         {
             if (_restorePending)
             {
@@ -126,7 +128,7 @@ namespace InFalsusChartExt
                 stage = SkyColorMaterials.SignedStage.MaterialParameters;
                 if (!_shadow)
                     UpdateMaterial(path, zPerMs, visualNow, visualStart, materialDepthScale,
-                        red, head, tail, previousRange, nextRange, colors);
+                        red, head, tail, previousRange, nextRange, colors, groupAlpha);
                 stage = SkyColorMaterials.SignedStage.MeshLayout;
                 AttachMesh();
                 if (submittingSigned)
@@ -145,7 +147,7 @@ namespace InFalsusChartExt
                 _signed = false;
                 Fill(authoredCut, horizontalScale, zPerMs);
                 UpdateMaterial(path, zPerMs, visualNow, visualStart, materialDepthScale,
-                    red, head, tail, previousRange, nextRange, colors);
+                    red, head, tail, previousRange, nextRange, colors, 1f);
                 AttachMesh();
             }
         }
@@ -177,7 +179,7 @@ namespace InFalsusChartExt
         private void UpdateMaterial(ContinuousVisualPath path, double zPerMs,
             double visualNow, double visualStart, double materialDepthScale, float red,
             bool head, bool tail, Vector2 previousRange, Vector2 nextRange,
-            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors)
+            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors, float groupAlpha)
         {
             _material.SetVector("_MissingRange", new Vector4(previousRange.x, previousRange.y, nextRange.x, nextRange.y));
             _material.SetFloat("_VisualStart", (float)(visualStart / 1000.0 * materialDepthScale));
@@ -199,11 +201,20 @@ namespace InFalsusChartExt
             if (_signed)
             {
                 _material.SetVector("_IFEndpointWindows", _endpointWindows);
-                SkyColorMaterials.ApplySignedStyle(_material, styled, rgba, glow);
+                SkyColorMaterials.ApplySignedStyle(_material, styled, rgba, glow, groupAlpha);
             }
             else if (styled)
                 SkyColorMaterials.ApplyOwned(_material, rgba, glow);
             else SkyColorMaterials.RestoreOwned(_material);
+        }
+
+        internal void RestoreSignedGroupAlpha(Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors)
+        {
+            if (!HasSignedOutput) return;
+            uint rgba = 0;
+            bool glow = true;
+            bool styled = colors != null && SkyColorRuntime.TryGetCloneStyle(colors.Pointer, out rgba, out glow);
+            SkyColorMaterials.ApplySignedStyle(_material, styled, rgba, glow, 1f);
         }
 
         private void Fill(double cut, float horizontalScale, double zPerMs)
