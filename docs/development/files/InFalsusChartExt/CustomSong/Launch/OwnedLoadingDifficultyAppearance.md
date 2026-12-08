@@ -1,8 +1,14 @@
 # OwnedLoadingDifficultyAppearance.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedLoadingDifficultyAppearance.cs`
-> SHA256：`3B7A4FA1B819B453D16C23393A944FAF73E3A23E54DBFDE849CFF9EC47318509`
-> 代码行数：116
+> SHA256：`FDC71C897D960CB158A9A8970111746489CE65CB05F62F12C4D5A3E4CD4EFAB2`
+> 代码行数：126
+
+## 当前难度主题色
+
+仅在已确认的自制谱启动请求于 _GA/_hA 后读取真实谱档。根据原 _lA 同档素材绑定 Bg、Screen、LevelBg、Seperator、Box、JacketBg、JacketFrame、BackgroundLines，并用 C2D 颜色更新独立 BackgroundGlow。原素材名、透明度、图案层级和非主题区域继续沿原版。长名用原 FastText 值参数更新，保留原文字颜色；完成、失败和换绑归还字体、文本和视觉资源。
+
+其余段落为历史记录。
 
 ## 2026-12-08 实机反馈修订
 

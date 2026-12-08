@@ -8,11 +8,13 @@ using UnityEngine;
 using Il2Cppifapp.Game.UI.Common;
 using Il2CppStr;
 using Family = Il2CppFastText.Data.FastTextFontFamily;
+using Text = Il2CppFastText.FastText;
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
 #elif BEPINEX
 using ifapp.Game.UI.Common;
 using Str;
 using Family = FastText.Data.FastTextFontFamily;
+using Text = FastText.FastText;
 using TransitionLayer = global::SongTransitionLayer;
 #endif
 
@@ -21,12 +23,15 @@ namespace InFalsusChartExt
     // Applies the published custom chart's appearance to its prepared transition layer.
     internal static class OwnedLoadingDifficultyAppearance
     {
-        private static readonly DifficultyFrameMaterials Materials = new();
+        // Per request: two 2048² jackets, one 2048x1024 stripe sheet, and five small sprites.
+        private static readonly DifficultyFrameMaterials Materials = new(41 * 1024 * 1024, cacheSources: false);
         private static readonly List<DifficultyFrameMaterials.Binding> Frames = new();
         private static readonly List<LabelState> Labels = new();
+        private static DifficultyFrameMaterials.ColorBinding _backgroundGlow;
         private static TransitionLayer _layer;
         private static bool _started;
-        private readonly record struct LabelState(Constrained2D Node, Family Family, Family Fallback, Color Color, Color? Tint);
+        private readonly record struct LabelState(Text Text, Family OriginalFamily, Family Fallback,
+            TextParameters Original, string Title);
 
         internal static void Apply(TransitionLayer layer, DifficultyAppearance style, int slot)
         {
@@ -36,39 +41,31 @@ namespace InFalsusChartExt
             try
             {
                 var elements = layer.difficultyElements;
-                int language = CustomSongSchema.LanguageIndex((int)Strings.GetCurrentLocalization());
-                string title = style.ReadName(language, abbreviated: false);
-                var labels = elements.DifficultyTextValue;
-                if (labels != null)
+                if (elements.DifficultyTextValue is { } labels)
                 {
+                    int language = CustomSongSchema.LanguageIndex((int)Strings.GetCurrentLocalization());
+                    string title = style.ReadName(language, abbreviated: false);
                     for (int i = 0; i < labels.Length; i++)
                     {
-                        var label = labels[i];
-                        if (label?._i == null) continue;
-                        var originalFamily = label._i.FontFamilyAsset;
-                        var fallback = SongTitleFontFallback.SelectForText(label._i, title);
-                        Color original = label._E;
-                        Color? color = null;
-                        if (style.TitleColor is DifficultyTitleRgb tint)
-                        {
-                            float brightness = Mathf.Max(original.r, Mathf.Max(original.g, original.b));
-                            color = new Color(tint.Red * brightness / 255f, tint.Green * brightness / 255f,
-                                tint.Blue * brightness / 255f);
-                        }
-                        Labels.Add(new LabelState(label, originalFamily, fallback, original, color));
-                        if (title != null)
-                        {
-                            if (fallback != null) label._i.SetFontFamilyAsset(fallback);
-                            label._i.SetTextNonLocalized(title);
-                        }
-                        if (color is Color painted) label._grA(painted.r, painted.g, painted.b);
+                        var text = labels[i]?._i;
+                        if (title == null || text == null) continue;
+                        var fallback = SongTitleFontFallback.SelectForText(text, title);
+                        Labels.Add(new LabelState(text, text.FontFamilyAsset, fallback, text.textParameters, title));
+                        if (fallback != null) text.SetFontFamilyAsset(fallback);
+                        var display = TextParameters.CreateDirectString(title);
+                        text.SetText(ref display);
                     }
                 }
                 if (style.TitleColor is not DifficultyTitleRgb rgb) return;
-                Tint(elements.LevelBg, elements.DifficultyToLevelBg, slot, rgb);
-                Tint(elements.Seperator, elements.DifficultyToSeperator, slot, rgb);
-                Tint(elements.Box, elements.DifficultyToBox, slot, rgb);
-                Tint(elements.JacketFrame, elements.DifficultyToJacketFrame, slot, rgb);
+                Tint(elements.Bg, elements.DifficultyToBg, slot, rgb, "BG");
+                Tint(elements.Screen, elements.DifficultyToScreen, slot, rgb, "Screen");
+                Tint(elements.LevelBg, elements.DifficultyToLevelBg, slot, rgb, "LevelBG");
+                Tint(elements.Seperator, elements.DifficultyToSeperator, slot, rgb, "Seperator");
+                Tint(elements.Box, elements.DifficultyToBox, slot, rgb, "VenetianBlindBox");
+                Tint(elements.JacketBg, elements.DifficultyToJacketBg, slot, rgb, "JacketBG", neutral: false);
+                Tint(elements.JacketFrame, elements.DifficultyToJacketFrame, slot, rgb, "JacketFrame");
+                Tint(elements.BackgroundLines, elements.DifficultyToBackgroundLines, slot, rgb, "bg-linedetails");
+                _backgroundGlow = DifficultyFrameMaterials.TintColor(elements.BackgroundGlow, rgb, keepBrightness: true);
             }
             catch (Exception error)
             {
@@ -78,10 +75,12 @@ namespace InFalsusChartExt
         }
 
         private static void Tint(Constrained2D node, Il2CppReferenceArray<Material> originals,
-            int slot, DifficultyTitleRgb rgb)
+            int slot, DifficultyTitleRgb rgb, string layerName, bool neutral = true)
         {
             if (originals == null || (uint)slot >= originals.Length) return;
-            var binding = Materials.BindLayer(node, originals[slot], slot, rgb, neutral: true);
+            var original = originals[slot];
+            if (original == null || original.name != $"SongTransition-Difficulty{slot}-{layerName}") return;
+            var binding = Materials.BindLayer(node, original, slot, rgb, neutral);
             if (binding != null) Frames.Add(binding);
         }
 
@@ -98,19 +97,30 @@ namespace InFalsusChartExt
         {
             _layer = null;
             _started = false;
-            foreach (var label in Labels)
-            {
-                if (label.Node == null) continue;
-                if (label.Fallback != null && label.Node._i != null && label.Node._i.FontFamilyAsset == label.Fallback)
-                    label.Node._i.SetFontFamilyAsset(label.Family);
-                Color current = label.Node._E;
-                if (label.Tint is Color tint && current.r == tint.r && current.g == tint.g && current.b == tint.b)
-                    label.Node._grA(label.Color.r, label.Color.g, label.Color.b);
-            }
-            Labels.Clear();
+            _backgroundGlow.Dispose();
+            _backgroundGlow = default;
             foreach (var frame in Frames) frame.Dispose();
             Frames.Clear();
             Materials.ClearSources();
+            foreach (var label in Labels)
+            {
+                try
+                {
+                    var text = label.Text;
+                    if (text == null) continue;
+                    if (label.Fallback != null && text.FontFamilyAsset == label.Fallback)
+                        text.SetFontFamilyAsset(label.OriginalFamily);
+                    var current = text.textParameters;
+                    if (current.Key == Strings.Key.NONE && current.Layout == TextParameters.ParameterLayout.DirectString &&
+                        current.Param0_String == label.Title)
+                    {
+                        var original = label.Original;
+                        text.SetText(ref original);
+                    }
+                }
+                catch (Exception error) { ChartExtMod.Log.Warning("[CustomSong] restoring loading title: " + error.Message); }
+            }
+            Labels.Clear();
         }
     }
 }

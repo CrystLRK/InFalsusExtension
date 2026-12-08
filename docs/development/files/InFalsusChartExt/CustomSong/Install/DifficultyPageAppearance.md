@@ -1,8 +1,14 @@
 # DifficultyPageAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.cs`
-> SHA256：`F304A162A31751681AE00730AC886B94C40F66E9D76DCC3DCB19C89875958938`
-> 代码行数：442
+> SHA256：`C1E9235B2D68BA8DDD0F40326FB30C12154FAAE846BCEC4F21969CB9848DBAD0`
+> 代码行数：390
+
+## 当前难度主题色
+
+曲包逐曲徽记和成绩曲绘框继续消费真实曲档的色板，长短名继续独立显示，等级数字保留原版颜色。局内使用现有自制谱加载和重开完成后的真实 GameScene，只给其 SongInfoContainer.difficultyBacking 绑定原档素材。目标局卸载或插件收束时释放自己的 Renderer 覆盖，主页和成绩横幅仍走各自路径。
+
+其余段落为历史记录。
 
 ## 1.0.0 四槽作者外观和三页显示
 

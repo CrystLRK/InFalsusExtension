@@ -656,8 +656,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.md",
-    "sha256": "D645A7729D428B26610B8116CD1858C0985000D04BC83419514F289399FD4AAF",
-    "lines": 203
+    "sha256": "26898BD576F38234603B21430893A1EA9449135FC5CD8A1A3B35D835CB7439CD",
+    "lines": 206
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/TrackFadeShaderPolicy.cs",
@@ -1093,14 +1093,14 @@
   },
   {
     "source": "InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs",
-    "sha256": "3BFE3CE0B85483D1E326E7B1D5DFEB628B97B45A60FC3D43A235543DEE5470A1",
-    "lines": 623,
+    "sha256": "1D292E67B7CDA92BE64D5502D2ED45CF1EF732A9292DB0D76AF0C9553B1FFBE8",
+    "lines": 576,
     "document": "files/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.md"
   },
   {
     "source": "InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.cs",
-    "sha256": "F304A162A31751681AE00730AC886B94C40F66E9D76DCC3DCB19C89875958938",
-    "lines": 442,
+    "sha256": "C1E9235B2D68BA8DDD0F40326FB30C12154FAAE846BCEC4F21969CB9848DBAD0",
+    "lines": 390,
     "document": "files/InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.md"
   },
   {
@@ -1117,8 +1117,8 @@
   },
   {
     "source": "InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs",
-    "sha256": "5791129DFD8C14E39AA4B062CEBCED0AA3ADC80A0E06CCFA9236516FD86DB909",
-    "lines": 431,
+    "sha256": "A33699406F308C2E3F7FAA008C1605C271C1C3C34F7661BDC15A0734D8619A80",
+    "lines": 473,
     "document": "files/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.md"
   },
   {
@@ -1130,8 +1130,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedLoadingDifficultyAppearance.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedLoadingDifficultyAppearance.md",
-    "sha256": "3B7A4FA1B819B453D16C23393A944FAF73E3A23E54DBFDE849CFF9EC47318509",
-    "lines": 116
+    "sha256": "FDC71C897D960CB158A9A8970111746489CE65CB05F62F12C4D5A3E4CD4EFAB2",
+    "lines": 126
   },
   {
     "source": "InFalsusChartExt/Bootstrap/ExtensionLocalization.cs",

@@ -1,8 +1,14 @@
 # OwnedCustomSceneFlow.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs`
-> SHA256：`D645A7729D428B26610B8116CD1858C0985000D04BC83419514F289399FD4AAF`
-> 代码行数：203
+> SHA256：`26898BD576F38234603B21430893A1EA9449135FC5CD8A1A3B35D835CB7439CD`
+> 代码行数：206
+
+## 当前难度主题色
+
+普通进场和重开仅在匹配的自制请求成功调用原 _qk 且既有安装步骤完成后，把谱档和目标实例交给局内徽记消费者。继续沿现有已验证请求与场景边界，不向 SongInfoContainer 原函数添加补丁。
+
+其余段落为历史记录。
 
 ## 1.0.0 自制加载谱师
 

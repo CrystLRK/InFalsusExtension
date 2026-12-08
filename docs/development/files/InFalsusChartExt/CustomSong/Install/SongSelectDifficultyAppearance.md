@@ -1,8 +1,14 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`3BFE3CE0B85483D1E326E7B1D5DFEB628B97B45A60FC3D43A235543DEE5470A1`
-> 代码行数：623
+> SHA256：`1D292E67B7CDA92BE64D5502D2ED45CF1EF732A9292DB0D76AF0C9553B1FFBE8`
+> 代码行数：576
+
+## 当前难度主题色
+
+四档标签只设置文字和所需字体，保留不同状态的原文字颜色。当前曲的大卡 frame、brackets、Backing 和 selectedSongInfo 均按原对象职责获取颜色。后两者使用原 C2D 局部 RGB，原白色衬底纹理不再复制。曲目、档位及库换绑前归还本次控制的 RGB 和已绑定纹理，普通曲、锁定态及小卡复用走已有门禁。
+
+其余段落为历史记录。
 
 ## 1.0.0 四槽作者外观和三页显示
 

@@ -232,8 +232,7 @@ namespace InFalsusChartExt.CustomSong.Install
             private readonly List<DifficultyFrameMaterials.Binding> _playAccents = new();
             private CustomChartPlan _accentChart;
             private CustomChartPlan _playChart;
-            private Constrained2D _bracket;
-            private Color _bracketOriginal, _bracketPainted;
+            private DifficultyFrameMaterials.ColorBinding _bracket, _cardBacking, _songInfo;
             internal SongSelectScene Scene { get; }
             internal ushort SongId { get; }
             internal int Language { get; }
@@ -316,12 +315,11 @@ namespace InFalsusChartExt.CustomSong.Install
                 int slot = current.Slot;
                 var card = Scene.largeSongCard;
                 BindAccent(_accents, card?.frame, card?.largeSongCardAssets?._pS(current.Difficulty), slot, rgb);
-                if (card?.brackets != null)
+                if (card != null)
                 {
-                    _bracket = card.brackets;
-                    _bracketOriginal = _bracket._E;
-                    _bracketPainted = new Color(rgb.Red / 255f, rgb.Green / 255f, rgb.Blue / 255f);
-                    _bracket._grA(_bracketPainted.r, _bracketPainted.g, _bracketPainted.b);
+                    _bracket = DifficultyFrameMaterials.TintColor(card.brackets, rgb);
+                    _cardBacking = DifficultyFrameMaterials.TintColor(card.backing, rgb);
+                    _songInfo = DifficultyFrameMaterials.TintColor(card.selectedSongInfo, rgb);
                 }
                 var bar = Scene.difficultyBarContainer;
                 var marker = bar?.targetNotchContainer;
@@ -377,16 +375,10 @@ namespace InFalsusChartExt.CustomSong.Install
                 foreach (var binding in _accents) binding.Dispose();
                 _accents.Clear();
                 _accentChart = null;
-                var bracket = _bracket;
-                _bracket = null;
-                if (bracket == null) return;
-                try
-                {
-                    Color current = bracket._E;
-                    if (current.r == _bracketPainted.r && current.g == _bracketPainted.g && current.b == _bracketPainted.b)
-                        bracket._grA(_bracketOriginal.r, _bracketOriginal.g, _bracketOriginal.b);
-                }
-                catch (Exception error) { Warn(error); }
+                _bracket.Dispose();
+                _cardBacking.Dispose();
+                _songInfo.Dispose();
+                _bracket = _cardBacking = _songInfo = default;
             }
 
             private void Bind(int slot, UIButton control, UIButtonSimpleStatesSideCar sideCar, DifficultyAppearance style)
@@ -400,8 +392,6 @@ namespace InFalsusChartExt.CustomSong.Install
                 var selected = FindLabel(sideCar.selectedObjects, control.transform, key);
                 var hover = FindLabel(sideCar.activeHoverObjects, control.transform, key);
                 if (!ordinary.IsAlive || !selected.IsAlive || ordinary.Text == selected.Text) return;
-                if (shortName == null && !rgb.HasValue) return;
-
                 var binding = new SlotBinding(control, sideCar, key, ordinary, selected, hover, shortName, rgb, _materials, slot);
                 _slots[slot] = binding;
                 try { binding.Apply(); }
@@ -460,16 +450,6 @@ namespace InFalsusChartExt.CustomSong.Install
         private readonly record struct Label(Constrained2D Node, Text Text)
         {
             internal bool IsAlive => Node != null && Text != null;
-
-            internal bool SupportsColor
-            {
-                get
-                {
-                    if (Node._d != Constrained2DType.FastText) return false;
-                    var state = Node.constrained2DTransform;
-                    return !state.disableColor && state.typeSpecificExtraScale.x <= 0.5f;
-                }
-            }
         }
 
         private sealed class SlotBinding
@@ -478,13 +458,12 @@ namespace InFalsusChartExt.CustomSong.Install
             private readonly UIButtonSimpleStatesSideCar _sideCar;
             private readonly Strings.Key _key;
             private readonly Label[] _labels;
-            private readonly Color[] _originalColors;
             private readonly Family[] _originalFamilies, _fallbackFamilies;
             private readonly DifficultyFrameMaterials _materials;
             private readonly int _slot;
             private DifficultyFrameMaterials.Binding _backing;
             private readonly string _name;
-            private readonly Color? _color;
+            private readonly DifficultyTitleRgb? _themeColor;
             private bool _applied;
 
             internal SlotBinding(UIButton control, UIButtonSimpleStatesSideCar sideCar, Strings.Key key,
@@ -498,21 +477,16 @@ namespace InFalsusChartExt.CustomSong.Install
                 _slot = slot;
                 _labels = hover.IsAlive && hover.Text != selected.Text && hover.Text != ordinary.Text
                     ? new[] { ordinary, selected, hover } : new[] { ordinary, selected };
-                _originalColors = new Color[_labels.Length];
                 _originalFamilies = new Family[_labels.Length];
                 _fallbackFamilies = new Family[_labels.Length];
                 for (int i = 0; i < _labels.Length; i++)
                 {
-                    _originalColors[i] = _labels[i].Node._E;
                     if (name == null) continue;
                     _originalFamilies[i] = _labels[i].Text.FontFamilyAsset;
                     _fallbackFamilies[i] = SongTitleFontFallback.SelectForText(_labels[i].Text, name);
                 }
                 _name = name;
-                if (rgb is DifficultyTitleRgb value)
-                {
-                    _color = new Color(value.Red / 255f, value.Green / 255f, value.Blue / 255f);
-                }
+                _themeColor = rgb;
             }
 
             internal bool Matches(UIButton control, UIButtonSimpleStatesSideCar sideCar) =>
@@ -521,35 +495,24 @@ namespace InFalsusChartExt.CustomSong.Install
 
             internal void Apply()
             {
-                for (int i = 0; i < _labels.Length; i++)
+                for (int i = 0; _name != null && i < _labels.Length; i++)
                 {
                     Label label = _labels[i];
-                    if (_name != null)
+                    var current = label.Text.textParameters;
+                    var fallback = _fallbackFamilies[i];
+                    bool changedFont = fallback != null && label.Text.FontFamilyAsset != fallback;
+                    if (changedFont) label.Text.SetFontFamilyAsset(fallback);
+                    if (changedFont || current.Key != Strings.Key.NONE ||
+                        current.Layout != TextParameters.ParameterLayout.DirectString ||
+                        current.Param0_String != _name)
                     {
-                        var current = label.Text.textParameters;
-                        var fallback = _fallbackFamilies[i];
-                        bool changedFont = fallback != null && label.Text.FontFamilyAsset != fallback;
-                        if (changedFont) label.Text.SetFontFamilyAsset(fallback);
-                        if (changedFont || current.Key != Strings.Key.NONE ||
-                            current.Layout != TextParameters.ParameterLayout.DirectString ||
-                            current.Param0_String != _name)
-                        {
-                            var display = TextParameters.CreateDirectString(_name);
-                            label.Text.SetText(ref display);
-                        }
-                    }
-                    if (_color is Color value && label.SupportsColor)
-                    {
-                        Color current = label.Node._E;
-                        if (current.r != value.r || current.g != value.g || current.b != value.b)
-                            label.Node._grA(value.r, value.g, value.b);
+                        var display = TextParameters.CreateDirectString(_name);
+                        label.Text.SetText(ref display);
                     }
                 }
-                if (_color is Color color && _backing?.IsCurrent != true)
+                if (_themeColor is DifficultyTitleRgb rgb && _backing?.IsCurrent != true)
                 {
                     ClearMaterial();
-                    var rgb = new DifficultyTitleRgb((byte)Mathf.RoundToInt(color.r * 255f),
-                        (byte)Mathf.RoundToInt(color.g * 255f), (byte)Mathf.RoundToInt(color.b * 255f));
                     BindBacking(rgb);
                 }
                 _applied = true;
@@ -584,11 +547,11 @@ namespace InFalsusChartExt.CustomSong.Install
                 ClearMaterial();
                 bool restored = true;
                 for (int i = 0; i < _labels.Length; i++)
-                    restored &= Restore(_labels[i], _originalColors[i], _originalFamilies[i], _fallbackFamilies[i]);
+                    restored &= Restore(_labels[i], _originalFamilies[i], _fallbackFamilies[i]);
                 return restored;
             }
 
-            private bool Restore(Label label, Color original, Family originalFamily, Family fallback)
+            private bool Restore(Label label, Family originalFamily, Family fallback)
             {
                 bool restored = true;
                 try
@@ -602,16 +565,6 @@ namespace InFalsusChartExt.CustomSong.Install
                             current.Layout == TextParameters.ParameterLayout.DirectString &&
                             current.Param0_String == _name)
                             label.Text.SetText(_key);
-                    }
-                }
-                catch (Exception error) { Warn(error); restored = false; }
-                try
-                {
-                    if (_color is Color applied && label.Node != null)
-                    {
-                        Color current = label.Node._E;
-                        if (current.r == applied.r && current.g == applied.g && current.b == applied.b)
-                            label.Node._grA(original.r, original.g, original.b);
                     }
                 }
                 catch (Exception error) { Warn(error); restored = false; }

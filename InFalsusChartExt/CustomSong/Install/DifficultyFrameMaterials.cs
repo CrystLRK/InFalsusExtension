@@ -15,7 +15,9 @@ namespace InFalsusChartExt
     {
         private const string Shader = "Unlit/StenciledUnlitSpriteVertexColorMaskable";
         private const string MainTexture = "_MainTex";
-        private const int TextureBudget = 8 * 1024 * 1024;
+        private const int DefaultTextureBudget = 8 * 1024 * 1024;
+        private readonly int _textureBudget;
+        private readonly bool _cacheSources;
         private readonly Dictionary<int, SourceImage> _sources = new();
         private readonly Dictionary<TextureKey, Entry> _textures = new();
         private static readonly List<Binding> Pending = new();
@@ -27,6 +29,12 @@ namespace InFalsusChartExt
         private ulong _textureUse;
 
         internal readonly record struct TextureKey(int Source, int Slot, bool Neutral, DifficultyTitleRgb Rgb);
+
+        internal DifficultyFrameMaterials(int textureBudget = DefaultTextureBudget, bool cacheSources = true)
+        {
+            _textureBudget = textureBudget;
+            _cacheSources = cacheSources;
+        }
 
         private static readonly string[] PackFrames =
         {
@@ -71,9 +79,37 @@ namespace InFalsusChartExt
             var source = original.GetTexture(MainTexture)?.TryCast<Texture2D>();
             if (original.name == "WhiteMat" || source == null || source.width < 1 || source.height < 1 ||
                 source.mipmapCount != 1 ||
-                (long)source.width * source.height * 4 > TextureBudget)
+                (long)source.width * source.height * 4 > _textureBudget)
                 return null;
             return Queue(node, original, source, paletteSlot, rgb, neutral);
+        }
+
+        internal static ColorBinding TintColor(Constrained2D node, DifficultyTitleRgb rgb, bool keepBrightness = false)
+        {
+            if (node == null || node._d is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice) ||
+                node.constrained2DTransform.disableColor)
+                return default;
+
+            var original = node._E;
+            float scale = (keepBrightness ? Mathf.Max(original.r, Mathf.Max(original.g, original.b)) : 1f) / 255f;
+            var tint = new Color(rgb.Red * scale, rgb.Green * scale, rgb.Blue * scale);
+            node._grA(tint.r, tint.g, tint.b);
+            return new ColorBinding(node, original, tint);
+        }
+
+        internal readonly record struct ColorBinding(Constrained2D Node, Color Original, Color Tint)
+        {
+            internal void Dispose()
+            {
+                try
+                {
+                    if (Node == null) return;
+                    var current = Node._E;
+                    if (current.r == Tint.r && current.g == Tint.g && current.b == Tint.b)
+                        Node._grA(Original.r, Original.g, Original.b);
+                }
+                catch (Exception error) { Warn(error); }
+            }
         }
 
         private Binding Queue(Constrained2D node, Material original, Texture2D source, int slot,
@@ -113,25 +149,12 @@ namespace InFalsusChartExt
             if (!_textures.TryGetValue(key, out var entry))
             {
                 int bytes = checked(source.width * source.height * 4);
-                while (_bytes + bytes > TextureBudget)
+                while (_bytes + bytes > _textureBudget)
                 {
                     if (!RetireOldestUnused()) return null;
                 }
-                if (_sources.TryGetValue(key.Source, out var input) && input.Texture != source)
-                {
-                    _sources.Remove(key.Source);
-                    _pixels -= input.Bytes.Length;
-                    input = null;
-                }
-                if (input == null)
-                {
-                    while (_pixels + bytes > TextureBudget) RetireOldestSource();
-                    input = new SourceImage(source, ReadOriginal(source));
-                    _sources.Add(key.Source, input);
-                    _pixels += bytes;
-                }
-                input.LastUse = ++_textureUse;
-                var texture = CreateTexture(source, input.Bytes, key);
+                var pixels = _cacheSources ? GetSourcePixels(source, key.Source, bytes) : ReadOriginal(source);
+                var texture = CreateTexture(source, pixels, key, preserveSource: _cacheSources);
                 if (texture == null) return null;
                 entry = new Entry(texture, bytes);
                 _textures.Add(key, entry);
@@ -140,6 +163,25 @@ namespace InFalsusChartExt
             entry.Users++;
             entry.LastUse = ++_textureUse;
             return entry;
+        }
+
+        private byte[] GetSourcePixels(Texture2D source, int id, int bytes)
+        {
+            if (_sources.TryGetValue(id, out var input) && input.Texture != source)
+            {
+                _sources.Remove(id);
+                _pixels -= input.Bytes.Length;
+                input = null;
+            }
+            if (input == null)
+            {
+                while (_pixels + bytes > _textureBudget) RetireOldestSource();
+                input = new SourceImage(source, ReadOriginal(source));
+                _sources.Add(id, input);
+                _pixels += bytes;
+            }
+            input.LastUse = ++_textureUse;
+            return input.Bytes;
         }
 
         private static byte[] ReadOriginal(Texture2D source)
@@ -171,7 +213,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static unsafe Texture2D CreateTexture(Texture2D source, byte[] pixels, TextureKey key)
+        private static unsafe Texture2D CreateTexture(Texture2D source, byte[] pixels, TextureKey key, bool preserveSource)
         {
             // MIN and EVO use blue/cyan, ULT uses violet and FBD uses red.
             bool neutralLayer = key.Neutral;
@@ -182,7 +224,7 @@ namespace InFalsusChartExt
                     Math.Min(pixels[i], Math.Min(pixels[i + 1], pixels[i + 2]));
                 if (chroma > 5) neutralLayer = false;
             }
-            var painted = (byte[])pixels.Clone();
+            var painted = preserveSource ? (byte[])pixels.Clone() : pixels;
             bool changed = false;
             for (int i = 0; i < painted.Length; i += 4)
             {

@@ -27,11 +27,12 @@ namespace InFalsusChartExt
     {
         private const string GameHash = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private const string MetadataHash = "6232B6F50ED7FA3962BB2F69203F05E4AC919AED1441A0C5C412B69A3749BBB0";
-        private static readonly Dictionary<int, RatingColor> Painted = new();
         private static readonly Dictionary<int, Decoration> Decorations = new();
         private static readonly DifficultyFrameMaterials Frames = new();
+        private static readonly DifficultyFrameMaterials GameplayMaterials = new();
+        private static DifficultyFrameMaterials.Binding _gameplayBadge;
+        private static int _gameplayScene;
         private static UnityAction<Scene> _unloaded;
-        private static int _sweepAt = 64;
         private static double _nextLanguageRead;
         private static int _pageLanguage = -1;
         private static bool _warned;
@@ -66,18 +67,12 @@ namespace InFalsusChartExt
         internal static void RefreshPack(PackSongCardMember card, DataAccess access)
         {
             var library = CustomSongRuntime.Installed;
-            if (library == null && Painted.Count == 0 && Decorations.Count == 0) return;
+            if (library == null && Decorations.Count == 0) return;
             try
             {
                 if (card == null || !IsSupported()) return;
                 int id = card.GetInstanceID();
                 var node = card.ratingText;
-                // _qc already ran _Pc, which replaced this node's native color.
-                if (Painted.TryGetValue(id, out var prior))
-                {
-                    if (prior.Node != node && !Release(id)) return;
-                    Painted.Remove(id);
-                }
                 var selection = card._if;
                 if (card._zf || selection == null ||
                     !TryGetStyle(library, selection._A.Value, selection._e, out var song, out var chart))
@@ -94,8 +89,6 @@ namespace InFalsusChartExt
                     return;
                 }
                 var style = chart.Appearance;
-                if (style.TitleColor is DifficultyTitleRgb color) Paint(id, node, color);
-
                 Constrained2D badge = null;
                 Material original = null;
                 var badges = card.difficultyBasedObjectsManager?.objectList;
@@ -118,8 +111,8 @@ namespace InFalsusChartExt
 
         internal static void ClearPack(PackSongCardMember card)
         {
-            if (Painted.Count == 0 && Decorations.Count == 0) return;
-            try { if (card != null) Release(card.GetInstanceID()); }
+            if (Decorations.Count == 0) return;
+            try { if (card != null) ClearDecoration(card.GetInstanceID()); }
             catch (Exception error) { Warn(error); }
         }
 
@@ -137,13 +130,11 @@ namespace InFalsusChartExt
         internal static void RefreshResults(ResultsJacketContainer container)
         {
             var library = CustomSongRuntime.Installed;
-            if (library == null && Painted.Count == 0 && Decorations.Count == 0) return;
+            if (library == null && Decorations.Count == 0) return;
             try
             {
                 if (container == null || !IsSupported()) return;
                 int id = container.GetInstanceID();
-                if (!RestoreRating(id)) return;
-
                 // The only native _wm caller supplies both fields from this result.
                 var result = ResultsScene._gq;
                 if (!TryGetStyle(library, result.SongId.Value, result.Difficulty, out _, out var chart))
@@ -166,7 +157,6 @@ namespace InFalsusChartExt
                     ClearDecoration(id);
                     return;
                 }
-                if (chart.Appearance.TitleColor is DifficultyTitleRgb color) Paint(id, node, color);
                 var frame = container.frame;
                 if (frame != null && frame.transform.parent != container.transform) frame = null;
                 var material = chart.Appearance.TitleColor.HasValue
@@ -183,14 +173,41 @@ namespace InFalsusChartExt
             _unloaded = null;
             try { if (handler != null) SceneManager.remove_sceneUnloaded(handler); }
             catch (Exception error) { Warn(error); }
-            foreach (var pair in Painted) Restore(pair.Value);
-            Painted.Clear();
+            ClearGameplay();
             foreach (var pair in Decorations) DisposeDecoration(pair.Value);
             Decorations.Clear();
             Frames.ClearSources();
-            _sweepAt = 64;
             _pageLanguage = -1;
             _nextLanguageRead = 0;
+        }
+
+        internal static void ApplyGameplay(GameScene target, CustomChartPlan chart)
+        {
+            ClearGameplay();
+            if (chart?.Appearance?.TitleColor is not DifficultyTitleRgb rgb) return;
+            try
+            {
+                if (target == null || !IsSupported()) return;
+                var hud = target.songInfoContainer;
+                var badge = hud?.difficultyBacking;
+                var bases = hud?.difficultyBackingMaterials;
+                var scene = target.gameObject.scene;
+                if (badge == null || !scene.IsValid() || badge.gameObject.scene.handle != scene.handle ||
+                    bases == null || (uint)chart.Slot >= bases.Length) return;
+
+                EnsureUnload();
+                _gameplayScene = scene.handle;
+                _gameplayBadge = GameplayMaterials.BindLayer(badge, bases[chart.Slot], chart.Slot, rgb, neutral: true);
+            }
+            catch (Exception error) { ClearGameplay(); Warn(error); }
+        }
+
+        private static void ClearGameplay()
+        {
+            _gameplayBadge?.Dispose();
+            _gameplayBadge = null;
+            _gameplayScene = 0;
+            GameplayMaterials.ClearSources();
         }
 
         private static bool IsSupported()
@@ -265,46 +282,12 @@ namespace InFalsusChartExt
             if (owned.Label == null && owned.Frame == null) Decorations.Remove(id);
         }
 
-        private static void Paint(int id, Constrained2D node, DifficultyTitleRgb rgb)
-        {
-            if (node == null || node._d != Constrained2DType.FastText || node._i == null) return;
-            var transform = node.constrained2DTransform;
-            if (transform.disableColor || transform.typeSpecificExtraScale.x > 0.5f) return;
-            Scene owner = node.gameObject.scene;
-            if (!owner.IsValid()) return;
-            var color = new Color(rgb.Red / 255f, rgb.Green / 255f, rgb.Blue / 255f);
-            Color original = node._E;
-            if (SameRgb(original, color)) return;
-            EnsureUnload();
-
-            if (Painted.Count >= _sweepAt)
-            {
-                // Dictionary.Remove preserves .NET 6 enumerators.
-                foreach (var pair in Painted)
-                    if (pair.Value.Node == null) Painted.Remove(pair.Key);
-                _sweepAt = Painted.Count + 64;
-            }
-            Painted[id] = new RatingColor(node, owner.handle, original, color);
-            try { SetRgb(node, color); }
-            catch (Exception error)
-            {
-                Release(id);
-                Warn(error);
-            }
-        }
-
         private static void OnUnloaded(Scene scene)
         {
-            foreach (var pair in Painted)
-            {
-                if (pair.Value.Scene != scene.handle) continue;
-                Restore(pair.Value);
-                Painted.Remove(pair.Key);
-            }
+            if (_gameplayScene == scene.handle) ClearGameplay();
             foreach (var pair in Decorations)
                 if (pair.Value.Scene == scene.handle) ClearDecoration(pair.Key);
             if (Decorations.Count == 0) Frames.ClearSources();
-            _sweepAt = Painted.Count + 64;
         }
 
         private static void EnsureUnload()
@@ -313,19 +296,6 @@ namespace InFalsusChartExt
             var handler = DelegateSupport.ConvertDelegate<UnityAction<Scene>>(new Action<Scene>(OnUnloaded));
             SceneManager.add_sceneUnloaded(handler);
             _unloaded = handler;
-        }
-
-        private static bool Release(int id)
-        {
-            ClearDecoration(id);
-            return RestoreRating(id);
-        }
-
-        private static bool RestoreRating(int id)
-        {
-            if (Painted.TryGetValue(id, out var paint) && !Restore(paint)) return false;
-            Painted.Remove(id);
-            return true;
         }
 
         private static void ClearDecoration(int id)
@@ -407,27 +377,6 @@ namespace InFalsusChartExt
             }
         }
 
-        private static bool Restore(RatingColor paint)
-        {
-            try
-            {
-                if (paint.Node != null && SameRgb(paint.Node._E, paint.Applied))
-                    SetRgb(paint.Node, paint.Original);
-                return true;
-            }
-            catch (Exception error)
-            {
-                Warn(error);
-                return false;
-            }
-        }
-
-        private static void SetRgb(Constrained2D node, Color color) =>
-            node._grA(color.r, color.g, color.b);
-
-        private static bool SameRgb(Color left, Color right) =>
-            left.r == right.r && left.g == right.g && left.b == right.b;
-
         private static void Warn(Exception error)
         {
             if (_warned) return;
@@ -435,7 +384,6 @@ namespace InFalsusChartExt
             ChartExtMod.Log.Warning("[CustomSong] difficulty page color: " + error.Message);
         }
 
-        private readonly record struct RatingColor(Constrained2D Node, int Scene, Color Original, Color Applied);
         private readonly record struct CaptionSource(InstalledCustomLibrary Library, Component Owner, ushort SongId,
             CustomChartPlan Chart);
     }

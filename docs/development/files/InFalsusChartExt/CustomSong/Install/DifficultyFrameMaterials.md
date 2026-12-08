@@ -1,8 +1,14 @@
 # DifficultyFrameMaterials.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs`
-> SHA256：`5791129DFD8C14E39AA4B062CEBCED0AA3ADC80A0E06CCFA9236516FD86DB909`
-> 代码行数：431
+> SHA256：`A33699406F308C2E3F7FAA008C1605C271C1C3C34F7661BDC15A0734D8619A80`
+> 代码行数：473
+
+## 当前难度主题色
+
+现行实现只绑定调用方明确给出的原 Sprite / Sprite9Slice。在 C2D 和实际 Renderer 均已发布原贴图后，给该 Renderer 安装自己的属性块。普通界面沿用 8 MiB，单次自制加载可用 41 MiB，八张原素材合计 40.445 MiB。加载准备把读回数据原地换色，不缓存源像素，按 Alpha 和原主题色区编辑，原材质及其余像素沿原版。独立的 TintColor 只写已知控件的局部 RGB，存储当次原色，解除时比对当前 RGB。无额外 GameObject 或全场景扫描。
+
+其余段落为历史记录。
 
 ## 1.0.0 四槽作者外观和三页显示
 

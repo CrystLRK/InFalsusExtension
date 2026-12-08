@@ -5,6 +5,7 @@ using System;
 using UnityEngine;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes;
+using InFalsusChartExt.CustomSong.Install;
 using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
 using Il2Cpp_b;
@@ -86,6 +87,7 @@ namespace InFalsusChartExt
                             target._qk(key,request.Model);
                         SkynoteRuntime.RequireReady();
                         ReplayPlayerCapture.OnCustomChartInstalled(target, request);
+                        DifficultyPageAppearance.ApplyGameplay(target, request.Chart);
                     }
                     catch(Exception error) { OwnedLoadingChartCredit.Abort(request.Id); request.Fail(); Notify(failure,error); }
                 })));
@@ -171,6 +173,7 @@ namespace InFalsusChartExt
                             target._qk(key,request.Model);
                         SkynoteRuntime.RequireReady();
                         ReplayPlayerCapture.OnCustomChartInstalled(target, request);
+                        DifficultyPageAppearance.ApplyGameplay(target, request.Chart);
                     }
                     catch(Exception error) { request.Fail(); Notify(failure,error); }
                 })));
