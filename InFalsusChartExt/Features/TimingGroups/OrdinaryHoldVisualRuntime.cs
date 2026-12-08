@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Scenes.Game;
 using UnityEngine;
@@ -8,16 +9,15 @@ using UnityEngine;
 namespace InFalsusChartExt
 {
     /// <summary>
-    /// Presents the native pose of one unambiguous central Hold lease in its
+    /// Presents the native pose of each unambiguous ordinary Hold lease in its
     /// author's flight direction after Track finishes judging/render preparation.
     /// The native pool, Hold geometry preparation, and lane feedback still run.
     /// </summary>
-    internal static class OrdinaryCentralHoldVisualRuntime
+    internal static class OrdinaryHoldVisualRuntime
     {
         private const string SupportedAssembly =
             "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
-        // Steam 1.0.7: Track._pMA and _Lg<T>._EIA (active leases).
-        private const int CentralPool = 0x270;
+        // Steam 1.0.7: Track._pMA/_PMA/_qMA and _Lg<T>._EIA (active leases).
         private const int ActiveQueue = 0x28;
         private const int QueueItems = 0x10;
         private const int QueueHead = 0x18;
@@ -29,18 +29,40 @@ namespace InFalsusChartExt
         private const int LeaseHold = 0x18;
 
         private static readonly List<double> Breakpoints = new List<double>(8);
-        private static IntPtr _track, _queue;
-        private static int _queueVersion, _generation, _compileGeneration, _errors;
-        private static Output _output;
-        private static Source _boundSource, _mutedSource;
+        private static readonly Pool[] Pools = { new Pool(0x270), new Pool(0x278), new Pool(0x280) };
+        private static IntPtr _track;
+        private static int _generation, _compileGeneration, _errors;
+
+        private sealed class Pool
+        {
+            internal readonly int Offset;
+            internal IntPtr Queue;
+            internal int Version, Count, Start, End;
+            internal long Id;
+            internal Output Output;
+            internal Source Bound, Muted;
+
+            internal Pool(int offset) { Offset = offset; }
+
+            internal void EndPresentation()
+            {
+                var previous = Muted;
+                Muted = null;
+                try { previous?.SetMuted(false); }
+                finally { Output?.SetActive(false); }
+            }
+        }
 
         internal static void BeginFrame(Track track)
         {
-            _queue = IntPtr.Zero;
             try
             {
-                RestoreOriginal();
-                _output?.SetActive(false);
+                foreach (Pool pool in Pools)
+                {
+                    pool.Queue = IntPtr.Zero;
+                    pool.Count = 0;
+                    pool.EndPresentation();
+                }
                 IntPtr currentTrack = track?.Pointer ?? IntPtr.Zero;
                 if (_track != currentTrack || _generation != ChartExtState.ChartGeneration ||
                     _compileGeneration != ChartExtState.CompileGeneration)
@@ -58,86 +80,111 @@ namespace InFalsusChartExt
                         StringComparison.OrdinalIgnoreCase))
                     return;
 
-                _queue = ReadActiveQueue(currentTrack);
-                if (_queue != IntPtr.Zero)
-                    _queueVersion = Marshal.ReadInt32(_queue + QueueVersion);
+                foreach (Pool pool in Pools)
+                {
+                    pool.Queue = ReadActiveQueue(currentTrack, pool.Offset);
+                    if (pool.Queue != IntPtr.Zero)
+                        pool.Version = Marshal.ReadInt32(pool.Queue + QueueVersion);
+                }
             }
             catch (Exception error)
             {
-                _queue = IntPtr.Zero;
+                foreach (Pool pool in Pools)
+                    pool.Queue = IntPtr.Zero;
                 Report(error);
             }
         }
 
         internal static void Present(Track track)
         {
-            IntPtr queue = _queue;
-            _queue = IntPtr.Zero;
-            if (queue == IntPtr.Zero || track == null || track.Pointer != _track ||
+            if (Pools[0].Queue == IntPtr.Zero && Pools[1].Queue == IntPtr.Zero &&
+                Pools[2].Queue == IntPtr.Zero)
+                return;
+            if (track == null || track.Pointer != _track ||
                 _generation != ChartExtState.ChartGeneration ||
                 _compileGeneration != ChartExtState.CompileGeneration)
                 return;
 
             try
             {
-                // A stale active queue after an early Track return cannot grant a lease.
-                if (ReadActiveQueue(_track) != queue ||
-                    Marshal.ReadInt32(queue + QueueVersion) == _queueVersion ||
-                    !TryGetLease(queue, out var hold) ||
-                    !TryGetTarget(track, out Vector3 axis))
+                if (!CollectTargets(track))
                     return;
+                PresentPool(track, Pools[0], track.holdNotePrefab, 0f, false);
+                PresentPool(track, Pools[1], track.sideHoldNotePrefab,
+                    ReadZ(NativeLayoutCatalog.Track.SideLeftPosition), true);
+                PresentPool(track, Pools[2], track.sideHoldNoteAltPrefab,
+                    ReadZ(NativeLayoutCatalog.Track.SideRightPosition), true);
+            }
+            catch (Exception error) { Report(error); }
+            finally
+            {
+                foreach (Pool pool in Pools)
+                    pool.Queue = IntPtr.Zero;
+            }
+        }
 
+        private static void PresentPool(Track track, Pool pool, GameObject prefab, float landingZ, bool side)
+        {
+            if (pool.Count != 1 || pool.Queue == IntPtr.Zero)
+                return;
+            try
+            {
+                // A stale active queue after an early Track return cannot grant a lease.
+                if (ReadActiveQueue(_track, pool.Offset) != pool.Queue ||
+                    Marshal.ReadInt32(pool.Queue + QueueVersion) == pool.Version ||
+                    !TryGetLease(pool.Queue, out var hold) || !TryGetAxis(pool, out Vector3 axis))
+                    return;
                 var parent = track.notesContainer;
                 if (parent == null || hold.transform.parent != parent ||
                     !hold.gameObject.activeInHierarchy)
                     return;
 
-                if (_boundSource == null || _boundSource.Hold != hold)
-                    _boundSource = Source.TryBind(hold);
-                if (_boundSource == null || !_boundSource.CanPresent())
+                if (pool.Bound == null || pool.Bound.Hold != hold)
+                    pool.Bound = Source.TryBind(hold, side);
+                if (pool.Bound == null || !pool.Bound.CanPresent())
                     return;
 
-                _output ??= Output.TryCreate(track.holdNotePrefab, parent);
-                if (_output == null || !_output.CopyFrom(_boundSource, axis))
+                pool.Output ??= Output.TryCreate(prefab, parent, side);
+                if (pool.Output == null || !pool.Output.CopyFrom(pool.Bound, axis, landingZ))
                     return;
 
                 // Both trees are prepared before changing which renderer submits.
                 // Keep the original live for the rest of Track and for its next lease.
-                _mutedSource = _boundSource;
-                _mutedSource.SetMuted(true);
-                _output.SetActive(true);
+                pool.Muted = pool.Bound;
+                pool.Muted.SetMuted(true);
+                pool.Output.SetActive(true);
             }
             catch (Exception error)
             {
-                try { RestoreOriginal(); }
-                finally { _output?.SetActive(false); }
+                pool.EndPresentation();
                 Report(error);
             }
         }
 
         internal static void Reset()
         {
-            _queue = IntPtr.Zero;
-            try { RestoreOriginal(); }
-            finally
+            _track = IntPtr.Zero;
+            foreach (Pool pool in Pools)
             {
-                _boundSource = null;
-                _output?.Dispose();
-                _output = null;
-                _track = IntPtr.Zero;
+                pool.Queue = IntPtr.Zero;
+                pool.Count = 0;
+                try { pool.EndPresentation(); }
+                catch (Exception error) { Report(error); }
+                finally
+                {
+                    pool.Bound = null;
+                    pool.Output?.Dispose();
+                    pool.Output = null;
+                }
             }
         }
 
-        private static void RestoreOriginal()
-        {
-            var source = _mutedSource;
-            _mutedSource = null;
-            source?.SetMuted(false);
-        }
+        private static float ReadZ(int offset) =>
+            BitConverter.Int32BitsToSingle(Marshal.ReadInt32(_track + offset + 8));
 
-        private static IntPtr ReadActiveQueue(IntPtr track)
+        private static IntPtr ReadActiveQueue(IntPtr track, int poolOffset)
         {
-            IntPtr pool = Marshal.ReadIntPtr(track + CentralPool);
+            IntPtr pool = Marshal.ReadIntPtr(track + poolOffset);
             return pool == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(pool + ActiveQueue);
         }
 
@@ -164,19 +211,15 @@ namespace InFalsusChartExt
             return true;
         }
 
-        private static bool TryGetTarget(Track track, out Vector3 axis)
+        private static bool CollectTargets(Track track)
         {
-            axis = default;
             var spawn = track._QnA;
             var sides = LogicalNotePlayer._Qe?._ve?._vC;
             if (spawn == null || sides == null)
                 return false;
 
-            long id = 0;
-            int start = 0, end = 0, lane = 0;
-            bool found = false;
-            // Do not infer identity from queue ordering. Even a second side Hold
-            // leaves this first implementation on the original render path.
+            // A second Hold in a pool prevents matching that pool. The other
+            // two pools are independent; their single leases can still match.
             for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
             {
                 var key = (Il2Cpp_b._CA)side;
@@ -207,31 +250,36 @@ namespace InFalsusChartExt
                     var note = notes[position];
                     if ((int)note._be != 2)
                         continue;
-                    if (found)
-                        return false;
-                    found = true;
-                    id = note._ZD;
-                    start = note._Be;
-                    end = note._ce;
                     IntPtr sideBase = NativeNoteSlotTable.SlotBase(side);
                     if (sideBase == IntPtr.Zero)
                         return false;
                     IntPtr native = sideBase + position * NativeLayoutCatalog.NoteStride;
-                    if (Marshal.ReadInt64(native + NativeLayoutCatalog.Note.Id) != id)
+                    if (Marshal.ReadInt64(native + NativeLayoutCatalog.Note.Id) != note._ZD)
                         return false;
-                    lane = Marshal.ReadInt32(native + NativeLayoutCatalog.Note.Lane);
+                    int lane = Marshal.ReadInt32(native + NativeLayoutCatalog.Note.Lane);
+                    if (lane < 0 || lane > 5)
+                        return false;
+                    Pool pool = Pools[lane == 0 ? 1 : lane == 5 ? 2 : 0];
+                    pool.Count++;
+                    pool.Id = note._ZD;
+                    pool.Start = note._Be;
+                    pool.End = note._ce;
                 }
             }
+            return true;
+        }
 
-            if (!found || lane < 1 || lane > 4 || end <= start ||
-                SceneControlRuntime.IsNoteHidden(id))
+        private static bool TryGetAxis(Pool pool, out Vector3 axis)
+        {
+            axis = default;
+            if (pool.End <= pool.Start || SceneControlRuntime.IsNoteHidden(pool.Id))
                 return false;
-            int group = ChartExtState.TimingGroupOf(id);
+            int group = ChartExtState.TimingGroupOf(pool.Id);
             if (group <= 0 || !GroupPointFlight.TryGetAxis(group, out axis) ||
-                !(TimingGroupRuntime.SpeedAt(group, start) > 0.0))
+                !(TimingGroupRuntime.SpeedAt(group, pool.Start) > 0.0))
                 return false;
             Breakpoints.Clear();
-            TimingGroupRuntime.AppendVisualBreakpoints(group, start, end, Breakpoints);
+            TimingGroupRuntime.AppendVisualBreakpoints(group, pool.Start, pool.End, Breakpoints);
             for (int i = 0; i < Breakpoints.Count; i++)
                 if (!(TimingGroupRuntime.SpeedAt(group, Breakpoints[i]) > 0.0))
                     return false;
@@ -240,6 +288,7 @@ namespace InFalsusChartExt
 
         private sealed class Source
         {
+            internal const int BodyPartCount = 3;
             internal readonly HoldNoteV2 Hold;
             internal readonly Transform Root, Body, Segments;
             internal readonly Part[] Parts;
@@ -253,14 +302,19 @@ namespace InFalsusChartExt
                 Parts = parts;
             }
 
-            internal static Source TryBind(HoldNoteV2 hold)
+            internal static Source TryBind(HoldNoteV2 hold, bool side)
             {
-                var parts = new[]
-                {
-                    new Part(hold.frontMeshFilter, hold.frontMeshRenderer),
-                    new Part(hold.middleMeshFilter, hold.middleMeshRenderer),
-                    new Part(hold.backMeshFilter, hold.backMeshRenderer),
-                };
+                var left = hold.leftGuideObjects;
+                var right = hold.rightGuideObjects;
+                int leftCount = left?.Length ?? 0;
+                int rightCount = right?.Length ?? 0;
+                int guides = leftCount + rightCount;
+                if (guides != (side ? 2 : 0))
+                    return null;
+                var parts = new Part[BodyPartCount + guides];
+                parts[0] = new Part(hold.frontMeshFilter, hold.frontMeshRenderer);
+                parts[1] = new Part(hold.middleMeshFilter, hold.middleMeshRenderer);
+                parts[2] = new Part(hold.backMeshFilter, hold.backMeshRenderer);
                 if (!parts[0].IsValid || !parts[1].IsValid || !parts[2].IsValid)
                     return null;
                 Transform segments = parts[0].Transform.parent;
@@ -268,12 +322,30 @@ namespace InFalsusChartExt
                 if (body == null || body.parent != hold.transform ||
                     parts[1].Transform.parent != segments || parts[2].Transform.parent != segments ||
                     segments.childCount != parts.Length || body.childCount != 1 ||
-                    hold.transform.childCount != 1)
+                    hold.transform.childCount != 1 ||
+                    !BindGuides(left, parts, BodyPartCount, segments) ||
+                    !BindGuides(right, parts, BodyPartCount + leftCount, segments))
                     return null;
 
                 var all = hold.gameObject.GetComponentsInChildren<Renderer>(true);
                 return all != null && all.Length == parts.Length
                     ? new Source(hold, body, segments, parts) : null;
+            }
+
+            private static bool BindGuides(Il2CppReferenceArray<GameObject> guides, Part[] parts,
+                int start, Transform segments)
+            {
+                for (int i = 0; guides != null && i < guides.Length; i++)
+                {
+                    GameObject guide = guides[i];
+                    if (guide == null || guide.transform.parent != segments)
+                        return false;
+                    var part = new Part(guide.GetComponent<MeshFilter>(), guide.GetComponent<MeshRenderer>());
+                    if (!part.IsValid)
+                        return false;
+                    parts[start + i] = part;
+                }
+                return true;
             }
 
             internal bool CanPresent()
@@ -322,41 +394,50 @@ namespace InFalsusChartExt
         private sealed class Output
         {
             private readonly GameObject _root;
-            private readonly Transform _inner, _nativeRoot, _body, _segments;
+            private readonly Transform _outer, _inner, _nativeRoot, _body, _segments;
+            private readonly Transform _guideRoot, _guideBody, _guideSegments;
             private readonly Part[] _parts;
             private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
             private Vector3 _axis;
 
-            private Output(GameObject root, Source template)
+            private Output(GameObject root, Source template, bool side)
             {
                 _root = root;
-                _inner = Child(root.transform, "FlightBasis");
+                _outer = Child(root.transform, "FlightScale");
+                _inner = Child(_outer, "FlightBasis");
                 _nativeRoot = Child(_inner, "NativeHoldRoot");
                 _body = Child(_nativeRoot, "Body");
                 _segments = Child(_body, "ABC");
+                if (side)
+                {
+                    _guideRoot = Child(root.transform, "NativeGuideRoot");
+                    _guideBody = Child(_guideRoot, "GuideBody");
+                    _guideSegments = Child(_guideBody, "Guides");
+                }
                 _parts = new Part[template.Parts.Length];
                 for (int i = 0; i < _parts.Length; i++)
                 {
                     var part = template.Parts[i];
                     if (part.Filter.gameObject.GetComponents<Component>().Length != 3)
                         throw new InvalidOperationException("unexpected Hold part components");
-                    var clone = UnityEngine.Object.Instantiate(part.Filter.gameObject, _segments, false);
+                    Transform parent = i < Source.BodyPartCount ? _segments : _guideSegments;
+                    var clone = UnityEngine.Object.Instantiate(part.Filter.gameObject, parent, false);
                     _parts[i] = new Part(clone.GetComponent<MeshFilter>(), clone.GetComponent<MeshRenderer>());
                 }
             }
 
-            internal static Output TryCreate(GameObject prefab, Transform parent)
+            internal static Output TryCreate(GameObject prefab, Transform parent, bool side)
             {
                 var hold = prefab == null ? null : prefab.GetComponent<HoldNoteV2>();
-                var template = hold == null ? null : Source.TryBind(hold);
+                var template = hold == null ? null : Source.TryBind(hold, side);
                 if (template == null)
                     return null;
-                var root = new GameObject("IFCE_OrdinaryCentralHold");
+                var root = new GameObject("IFCE_OrdinaryHold");
                 try
                 {
                     root.SetActive(false);
                     root.transform.SetParent(parent, false);
-                    return new Output(root, template);
+                    return new Output(root, template, side);
                 }
                 catch
                 {
@@ -365,16 +446,23 @@ namespace InFalsusChartExt
                 }
             }
 
-            internal bool CopyFrom(Source source, Vector3 axis)
+            internal bool CopyFrom(Source source, Vector3 axis, float landingZ)
             {
                 if (!_axis.Equals(axis))
                     SetFlightBasis(axis);
                 Vector3 position = source.Root.localPosition;
-                _root.transform.localPosition = GroupPointFlight.Apply(position, 0f, position.z, axis);
+                _root.transform.localPosition = GroupPointFlight.Apply(position, landingZ, position.z - landingZ, axis);
                 _nativeRoot.localRotation = source.Root.localRotation;
                 _nativeRoot.localScale = source.Root.localScale;
                 CopyTransform(source.Body, _body);
                 CopyTransform(source.Segments, _segments);
+                if (_guideRoot != null)
+                {
+                    _guideRoot.localRotation = source.Root.localRotation;
+                    _guideRoot.localScale = source.Root.localScale;
+                    CopyTransform(source.Body, _guideBody);
+                    CopyTransform(source.Segments, _guideSegments);
+                }
                 for (int i = 0; i < _parts.Length; i++)
                 {
                     Part from = source.Parts[i];
@@ -405,8 +493,8 @@ namespace InFalsusChartExt
                 Vector3 lateral = new Vector3(axis.x, axis.y, 0f);
                 if (lateral.sqrMagnitude == 0f)
                 {
-                    _root.transform.localRotation = Quaternion.identity;
-                    _root.transform.localScale = new Vector3(1f, 1f, axis.z);
+                    _outer.localRotation = Quaternion.identity;
+                    _outer.localScale = new Vector3(1f, 1f, axis.z);
                     _inner.localRotation = Quaternion.identity;
                     return;
                 }
@@ -417,9 +505,9 @@ namespace InFalsusChartExt
                 Vector3 perpendicular = Vector3.Cross(Vector3.forward, across);
                 Vector3 diagonal = across + axis;
                 float stretch = diagonal.magnitude * 0.7071067811865475f;
-                _root.transform.localRotation =
+                _outer.localRotation =
                     Quaternion.LookRotation(Vector3.Cross(diagonal, perpendicular), perpendicular);
-                _root.transform.localScale = new Vector3(stretch, 1f, axis.z / stretch);
+                _outer.localScale = new Vector3(stretch, 1f, axis.z / stretch);
                 _inner.localRotation = Quaternion.Inverse(
                     Quaternion.LookRotation(Vector3.forward - across, perpendicular));
             }
@@ -454,7 +542,7 @@ namespace InFalsusChartExt
         private static void Report(Exception error)
         {
             if (_errors++ < 10)
-                ChartExtMod.Log.Warning("[ChartExt] ordinary central Hold visual unavailable: " + error.Message);
+                ChartExtMod.Log.Warning("[ChartExt] ordinary Hold visual unavailable: " + error.Message);
         }
     }
 }

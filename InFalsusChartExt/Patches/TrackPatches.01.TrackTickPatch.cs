@@ -25,7 +25,7 @@ namespace InFalsusChartExt
         private static void Prefix(
             Il2Cppifapp.Game.Scenes.Game.Track __instance)
         {
-            OrdinaryCentralHoldVisualRuntime.BeginFrame(__instance);
+            OrdinaryHoldVisualRuntime.BeginFrame(__instance);
             // Track.Update renders the native notes. Hide grouped taps for
             // this render pass; the judge list prefix restores type 1 before
             // judgement. Leaving the restore at the end of the frame made the
@@ -57,7 +57,7 @@ namespace InFalsusChartExt
             // 我们保存的“已 warp 值”，再让 TimingGroupRuntime 还原真值。
             NegativeSpeedVisualRuntime.RestoreSkyWarp();
             TimingGroupRuntime.Restore();
-            OrdinaryCentralHoldVisualRuntime.Present(__instance);
+            OrdinaryHoldVisualRuntime.Present(__instance);
             TimingGroupVisualRuntime.Tick(__instance);
             NegativeSpeedVisualRuntime.Tick(__instance);
             NegativeFlickVisualRuntime.Tick(__instance);
