@@ -67,6 +67,8 @@ namespace InFalsusChartExt
             }
         }
 
+        internal bool HasTarget(int groupId) => _groups.ContainsKey(groupId);
+
         internal float Evaluate(int groupId, double authoredMs)
         {
             if (!double.IsFinite(authoredMs) ||

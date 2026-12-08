@@ -141,14 +141,22 @@ namespace InFalsusChartExt
         private static GroupAlphaTimeline _groupAlpha;
         private static int _groupAlphaGeneration = -1;
 
-        internal static float GroupAlphaAt(int groupId, double authoredMs)
+        // Explicit target identity is separate from the sampled factor, which can be
+        // 1 before the first event or during a return to full opacity.
+        internal static bool HasGroupAlphaTarget(int groupId) =>
+            CurrentGroupAlpha()?.HasTarget(groupId) == true;
+
+        internal static float GroupAlphaAt(int groupId, double authoredMs) =>
+            CurrentGroupAlpha()?.Evaluate(groupId, authoredMs) ?? 1f;
+
+        private static GroupAlphaTimeline CurrentGroupAlpha()
         {
             if (_groupAlphaGeneration != ChartGeneration)
             {
                 _groupAlpha = GroupAlphaTimeline.FromControls(SceneControls);
                 _groupAlphaGeneration = ChartGeneration;
             }
-            return _groupAlpha?.Evaluate(groupId, authoredMs) ?? 1f;
+            return _groupAlpha;
         }
 
         internal static readonly HashSet<int> HideGroupControlledTimingGroups =

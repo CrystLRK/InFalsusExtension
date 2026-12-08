@@ -733,8 +733,8 @@
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/GroupAlphaTimeline.cs",
-    "sha256": "5CE7EE4509A0C20634214D594017C1A931140C5F321290267B876883F2ADDAEC",
-    "lines": 104,
+    "sha256": "DCF6AE2AD75840F5019782DADACC6972DBD69EC9E81FA3D229154FFB6B3662DB",
+    "lines": 106,
     "document": "files/InFalsusChartExt/Features/SceneControl/GroupAlphaTimeline.md"
   },
   {
@@ -770,8 +770,8 @@
   {
     "source": "InFalsusChartExt/Core/ChartState/ChartExtState.cs",
     "document": "files/InFalsusChartExt/Core/ChartState/ChartExtState.md",
-    "sha256": "DF6C043DED849AEF7C6522BFB392A1AEB83BC7B1738B8F2D5202594E751D2832",
-    "lines": 904
+    "sha256": "D90BEDEEDD6990FB7B1001DED0762121BBE90DC13D0E75EE569DD008776B9846",
+    "lines": 912
   },
   {
     "source": "InFalsusChartExt/Features/Autoplay/AutoplayRuntime.cs",
