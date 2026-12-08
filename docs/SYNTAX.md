@@ -28,7 +28,7 @@
 
 - 时间单位均为毫秒；
 - 小数毫秒按四舍五入处理；
-- 空行、以 `#` 开头的整行、以 `//` 开头的整行会被忽略；
+- 空行、整行注释会被忽略。`#config` 谱头指令按声明解析；
 - 其他行内第一个 `//` 及其后内容作为注释；`#` 只在行首具有注释语义；
 - 语句名大小写不敏感；
 - 未知语句、未知 V1 类型或非法参数会明确报错，不会静默忽略；
@@ -519,13 +519,29 @@ scenecontrol(time_ms, hidegroup, groupId, flag)
 - 只过滤 spawn/render 列表；
 - 判定列表、record、计分、连击和打击特效保持正常。
 
+### 分组透明度
+
+~~~
+scenecontrol(time_ms, alpha, groupId, duration_ms, alphaByte)
+~~~
+
+- groupId 填明文声明的数字组号、具名组名称或主组的 0。语句所在组与受控组各自独立。
+- alphaByte 为 0–255，作为最终视觉透明度的乘数，默认 255。0 完全透明，255 保留原透明度。原材质、原 Alpha 及 setcolor 先各自生效。
+- duration_ms 为线性过渡时间，单位毫秒。0 立即切换。过渡被打断时，从该组当刻的值继续。同刻的指令按明文顺序生效。
+- 只影响呈现，音符的判定、连击和计分继续运行。
+
+~~~
+scenecontrol(1000, alpha, "verse", 500, 128)
+scenecontrol(2500, alpha, "verse", 300, 255)
+~~~
+
 ### 演出效果
 
 ```text
 scenecontrol(time_ms, screen, source.effect, params..., transition_ms)
 ```
 
-- 由于子效果数量过多，具体用法请查看 `docs/SYNTAX_SCREEN.md`，本处不做过多说明。
+- 子效果、过渡参数和自制谱重演开关见 [SCREEN 作者手册](SYNTAX_SCREEN.md)。
 
 ## 10. `audiooffset`
 
