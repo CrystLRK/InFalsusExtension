@@ -15,10 +15,17 @@ namespace InFalsusChartExt
             NativePatchTargetResolver.ResolveHarmony("judgeOz");
 
         [HarmonyPrefix]
-        private static void Prefix() =>
+        private static void Prefix(Il2Cpp_E._VD __instance, double __0, out ReplayNativeGroundReceipt.Probe __state)
+        {
             AutoplayRuntime.ApplyInputs(true);
+            __state = ReplayNativeGroundReceipt.BeforeJudge(__instance, __0);
+        }
 
         [HarmonyPostfix]
-        private static void Postfix() => AutoplayRuntime.ApplyOutcomes();
+        private static void Postfix(Il2Cpp_E._VD __instance, ReplayNativeGroundReceipt.Probe __state)
+        {
+            ReplayNativeGroundReceipt.AfterJudge(__instance, __state);
+            AutoplayRuntime.ApplyOutcomes();
+        }
     }
 }

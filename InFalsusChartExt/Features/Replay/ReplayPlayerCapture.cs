@@ -33,6 +33,7 @@ namespace InFalsusChartExt
         private readonly CustomLibraryGeneration _library;
         private readonly CustomChartPlan _chart;
         private readonly IntPtr _player, _compiled;
+        private readonly int _ownerThread = Environment.CurrentManagedThreadId;
         private IntPtr _judge;
         private IDisposable _subscription;
         private IReplayPlayerAttempt<ReplayConsumedInput> _attempt;
@@ -112,6 +113,21 @@ namespace InFalsusChartExt
                 Stop();
                 ChartExtMod.Log.Warning("[Replay] Cannot observe player attempt: " + error.Message);
             }
+        }
+
+        internal static bool TryGetGroundReceiptSink(IntPtr judge, out ReplayPlayerCapture capture,
+            out IReplayGroundReceiptSink sink)
+        {
+            capture = _current;
+            sink = null;
+            if (capture?._subscription is not IReplayGroundReceiptSink observer ||
+                judge == IntPtr.Zero || capture._judge != judge || capture._attempt == null ||
+                capture._ownerThread != Environment.CurrentManagedThreadId || !capture.OwnsSession() ||
+                (byte)Il2Cpp_E._VD._a != 2 || TimingGroupRuntime.IsPauseLayerActive())
+                return false;
+
+            sink = observer;
+            return true;
         }
 
         // The source calls this once immediately before the first accepted

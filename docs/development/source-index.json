@@ -1,5 +1,17 @@
 [
   {
+    "source": "InFalsusChartExt/Patches/AutoplayOutcomePatch.cs",
+    "document": "files/InFalsusChartExt/Patches/AutoplayOutcomePatch.md",
+    "sha256": "82BA24D9C357F683DEF4FD182A70F9356792C10EAA601FCA60B50DD9B78AA3E1",
+    "lines": 31
+  },
+  {
+    "source": "InFalsusChartExt/Features/Replay/ReplayNativeGroundReceipt.cs",
+    "document": "files/InFalsusChartExt/Features/Replay/ReplayNativeGroundReceipt.md",
+    "sha256": "69305D06AB535112AAEA56EB41E4A8EB39332C0B0CD5A7211EB172091918691C",
+    "lines": 136
+  },
+  {
     "source": "InFalsusChartExt/Features/Replay/ReplayPrivateChartWatch.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayPrivateChartWatch.md",
     "sha256": "EDB0CE04331C7EB728BDBC92849370CD91F160D85B679C4E944E3FC5748A751C",
@@ -908,8 +920,8 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayPlayerCapture.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayPlayerCapture.md",
-    "sha256": "CCF7BF0C364CFBE807677C2182F5FBC65AF2973B6D40E3A1F21F75B56DE7D7A7",
-    "lines": 239
+    "sha256": "A0D997D0D32D324B47190021D9D82024EE4EE7D6136B7E87386451D3CF65DA91",
+    "lines": 255
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayRecordingSession.cs",
