@@ -507,6 +507,8 @@ scenecontrol(time_ms, trackdisplay, duration_ms, alpha)
 - 轨道本体、侧壁、高亮、小节线和轨道阴影一起过渡；
 - 音符、判定线、天空指针、HUD、打击特效和判定文字不隐藏。
 
+带 groupId 的 scenecontrol 子模式只允许显式声明的非主组。主组 0 不能作为目标。
+
 ### 显式隐藏 timing group 视觉
 
 ```text
@@ -515,7 +517,7 @@ scenecontrol(time_ms, hidegroup, groupId, flag)
 
 - `flag=1`：隐藏视觉；
 - `flag=0`：恢复视觉；
-- `groupId` 对应 `timinggroup(id)` 的数字 id；`groupId=0` 表示组外音符；
+- groupId 填明文显式声明的非主组数字编号；
 - 只过滤 spawn/render 列表；
 - 判定列表、record、计分、连击和打击特效保持正常。
 
@@ -525,7 +527,7 @@ scenecontrol(time_ms, hidegroup, groupId, flag)
 scenecontrol(time_ms, alpha, groupId, duration_ms, alphaByte)
 ~~~
 
-- groupId 填明文声明的数字组号、具名组名称或主组的 0。语句所在组与受控组各自独立。
+- groupId 填明文声明的非主组数字编号或具名组名称。语句所在组与受控组各自独立。
 - alphaByte 为 0–255，作为最终视觉透明度的乘数，默认 255。0 完全透明，255 保留原透明度。原材质、原 Alpha 及 setcolor 先各自生效。
 - duration_ms 为线性过渡时间，单位毫秒。0 立即切换。过渡被打断时，从该组当刻的值继续。同刻的指令按明文顺序生效。
 - 只影响呈现，音符的判定、连击和计分继续运行。
