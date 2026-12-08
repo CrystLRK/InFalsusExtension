@@ -680,8 +680,8 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.md",
-    "sha256": "51B7B2E88E97DE0A565C28C473C8D2CF01C99403AA050E445B096E61A5EDC2EB",
-    "lines": 607
+    "sha256": "6687D103CA5941AE59FF1F23FE34F200860423F2D0718FBB011973A34A3F2CCB",
+    "lines": 666
   },
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.cs",

@@ -1,8 +1,8 @@
 # VisualNoteInstances.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
-> SHA256：`51B7B2E88E97DE0A565C28C473C8D2CF01C99403AA050E445B096E61A5EDC2EB`
-> 代码行数：607
+> SHA256：`6687D103CA5941AE59FF1F23FE34F200860423F2D0718FBB011973A34A3F2CCB`
+> 代码行数：666
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -12,3 +12,7 @@
 纯视觉 Tap/Bomb 的本体和附在同根的原层统一使用组姿态。Flick 明确提供的角度保持原算法与优先级，已有自绘 Flick 实例在省略角度时读取当前 TGA。原始空间锚点和有符号深度、可视边界、角度为零的结果、曝光和生命周期原样交给已有实例。
 
 自绘 NOINPUT/NOCLIP Hold 已接组 flight。在原目标克隆头移动并保留原引导锚，ABC 以其实际 Mesh→Track 父级换算只变换原有纵向分量，圆/侧截面保持，折返剪裁、UV、长度和材质仍用原值。法线按该形变的余因子处理，逆向保持绕序，完全停速的短头保持原形。缓存包含局部姿态增量，零角分支不进入父级矩阵，不创建资源、不操作原生 Hold 或判定。
+
+## Extension 1.0.0 自绘中央 Tap 分组透明度
+
+仅从现有 VisualChart 的 Tap 实例接入。当前实装中央单宽与跨宽为一个自有表面，透明队列 3001、每实例原色、独立最终 Alpha、Forward 不写深度。匹配当前 Steam 与 D3D11 透明 Unlit 材质及其原 pass 合同后，用逻辑组和作者时钟取因子，与原有出场淡入相乘后一次交现有 Tap 颜色写入。原材质、引导设置、定位、寿命和判定继续由各自入口持有。侧轨含两个引导，不进入本条；未知材质和渲染配置沿原。
