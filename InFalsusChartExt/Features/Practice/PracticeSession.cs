@@ -10,6 +10,9 @@ namespace InFalsusChartExt
 
     internal sealed class PracticeSession
     {
+        internal const double MinimumPlaybackRate = 0.50;
+        internal const double MaximumPlaybackRate = 2.00;
+
         internal sealed class Restart
         {
             internal Restart(PracticeSelection selection)
@@ -91,7 +94,8 @@ namespace InFalsusChartExt
             if (_closed ||
                 !IsChartTime(selection.RangeStartMs) || !IsChartTime(selection.RangeEndMs) ||
                 selection.RangeStartMs >= selection.RangeEndMs || !IsSeekTime(selection.SeekTimeMs, selection) ||
-                !double.IsFinite(selection.PlaybackRate) || selection.PlaybackRate <= 0)
+                !(selection.PlaybackRate >= MinimumPlaybackRate &&
+                  selection.PlaybackRate <= MaximumPlaybackRate))
                 return false;
 
             restart = new Restart(selection);
