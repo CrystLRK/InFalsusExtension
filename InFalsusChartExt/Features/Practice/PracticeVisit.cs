@@ -11,13 +11,14 @@ namespace InFalsusChartExt
         // Same private-stream DSP path used to measure 640 frames with the installed mixer.
         private const int PitchLatencyFrames = 640;
 
-        private sealed record Attempt(PracticeGroundInput Ground, PracticeField Field);
+        private sealed record Attempt(PracticeGroundInput Ground, PracticeSkyInput Sky, PracticeField Field);
 
         private readonly PracticeSelectionLease _lease;
         private readonly PracticeChartRun _run;
         private readonly PracticeDeviceInput _input;
         private readonly IntPtr _system;
         private readonly List<PracticeGroundInput.GroundResult> _results = new();
+        private readonly List<PracticeSkyInput.SkyResult> _skyResults = new();
         private Attempt _attempt;
         private Mode _mode;
         private double _start;
@@ -26,6 +27,7 @@ namespace InFalsusChartExt
         private double _rate = 1;
         private double _time;
         private uint _held;
+        private PracticeDeviceInput.Pointer _pointer;
         private string _clock = "0:00.0";
         private int _clockTenths = int.MinValue;
         private string _feedback;
@@ -69,8 +71,17 @@ namespace InFalsusChartExt
                 {
                     if (result.RetireVisual)
                         _attempt.Field.Settle(result.Id);
-                    _feedback = Feedback(result.Judgment);
-                    _lastFeedback = now;
+                    ShowFeedback(result.Judgment, now);
+                }
+                if (!finished)
+                    _pointer = focused ? PracticeDeviceInput.ReadPointer(FieldBounds()) : default;
+                _skyResults.Clear();
+                _attempt.Sky.Advance(now, Time.unscaledTimeAsDouble * 1000, _pointer, _skyResults);
+                foreach (var result in _skyResults)
+                {
+                    if (result.RetireVisual)
+                        _attempt.Field.Settle(result.Id);
+                    ShowFeedback(result.Grade, now);
                 }
 
                 if (finished)
@@ -78,6 +89,7 @@ namespace InFalsusChartExt
                     CancelPointer();
                     _seek = _start;
                     _held = 0;
+                    _pointer = default;
                     _mode = Mode.Finished;
                     return true;
                 }
@@ -102,6 +114,8 @@ namespace InFalsusChartExt
             {
                 _mode = Mode.Paused;
                 _held = 0;
+                _pointer = default;
+                _attempt.Sky.ResetPointer();
             }
         }
 
@@ -126,6 +140,7 @@ namespace InFalsusChartExt
             _error = null;
             if (!_run.TryCommitPrepared(restart, _system, PitchLatencyFrames, chart =>
                 prepared = new Attempt(new PracticeGroundInput(chart, restart.Selection),
+                    new PracticeSkyInput(chart, restart.Selection),
                     new PracticeField(chart, restart.Selection)), out _error))
             {
                 _run.Session.TryCancel(restart);
@@ -133,6 +148,7 @@ namespace InFalsusChartExt
             }
             _attempt = prepared;
             _mode = Mode.Playing;
+            _pointer = default;
             UpdateClock(restart.Selection.SeekTimeMs);
             _feedback = null;
         }
@@ -144,12 +160,11 @@ namespace InFalsusChartExt
             _cancelledControl = 0;
 
             Rect screen = new(0, 0, Screen.width, Screen.height);
-            float fieldWidth = Mathf.Min(screen.width * .88f, screen.height * .95f);
-            var field = new Rect((screen.width - fieldWidth) * .5f, 68f, fieldWidth, screen.height - 150f);
+            Rect field = FieldBounds();
             if (Event.current.type == EventType.Repaint)
             {
                 PracticeField.DrawRect(screen, new Color(.018f, .030f, .049f));
-                _attempt?.Field.Draw(field, _time, _held, _attempt.Ground);
+                _attempt?.Field.Draw(field, _time, _held, _pointer, _attempt.Ground, _attempt.Sky);
             }
             GUI.Label(new Rect(22, 18, 230, 28), "PRACTICE  /  " + _clock);
             if (GUI.Button(new Rect(screen.width - 128, 16, 106, 34), "Exit practice"))
@@ -164,6 +179,12 @@ namespace InFalsusChartExt
             else
                 DrawMenu(screen);
             return true;
+        }
+
+        private static Rect FieldBounds()
+        {
+            float width = Mathf.Min(Screen.width * .88f, Screen.height * .95f);
+            return new Rect((Screen.width - width) * .5f, 68f, width, Mathf.Max(1f, Screen.height - 150f));
         }
 
         private void DrawTransport(Rect field, float height)
@@ -217,7 +238,7 @@ namespace InFalsusChartExt
                 GUI.Button(new Rect(panel.x + 266, y, 104, 34), "Resume"))
                 Resume();
             GUI.Label(new Rect(panel.x + 18, panel.y + 287, panel.width - 36, 45),
-                _error ?? "Uses your game key bindings. Esc pauses. Live judgment: ground Tap and Hold.");
+                _error ?? "Use your game keys and move the pointer for SkyArea and Flick. Esc pauses.");
         }
 
         private void DrawRow(Rect panel, float y, string label, ref double value, double min, double max, double step = 0)
@@ -291,6 +312,12 @@ namespace InFalsusChartExt
             PracticeGroundTap.Judgment.NearLate => "NEAR · LATE",
             _ => "MISS",
         };
+
+        private void ShowFeedback(PracticeGroundTap.Judgment judgment, double now)
+        {
+            _feedback = Feedback(judgment);
+            _lastFeedback = now;
+        }
 
         public int CancelPointer()
         {

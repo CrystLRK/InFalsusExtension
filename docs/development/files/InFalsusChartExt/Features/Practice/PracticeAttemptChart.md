@@ -1,8 +1,8 @@
 # PracticeAttemptChart.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeAttemptChart.cs`
-> SHA256：`4BCFF33BAB44190BEF77AA201C14FFD808EDB7283A40C0A21F3B9EB6FA5BFC93`
-> 代码行数：268
+> SHA256：`06594982DE2B71A0890F0C409AE96C5E1F27E01817F0CE2135C77199AFD5A40D`
+> 代码行数：293
 
 ## 职责与入口
 
@@ -26,3 +26,7 @@ TryGetTap 只从本次快照取普通 Tap 的时间和轨道范围，跳过 Bomb
 练习呈现从同一已准入私有谱面读取目标类别、组和几何端点。普通地面使用已解码键槽跨度，天空和自绘载体保留源几何数据。
 
 普通 Hold 使用本次定位准入的同一原生音符读出槽范围、头和身体节拍，不从原正式记录池借对象。
+
+私有天空判定直接领取实际侧轨 4 的普通 SkyArea 和有左右旗标的 Flick，排除 BombArea，SkyArea 身体使用与原编译器一致的点时来源。
+
+自有描述携源 authored group，作为连续天空分片同组接续的依据。

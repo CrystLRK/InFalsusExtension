@@ -45,5 +45,27 @@ namespace InFalsusChartExt
 
         internal static bool PausePressed => Application.isFocused &&
             Keyboard.current?.escapeKey.wasPressedThisFrame == true;
+
+        internal readonly record struct Pointer(bool Present, int Device, int Contact, float Position);
+
+        internal static Pointer ReadPointer(Rect field)
+        {
+            if (!(field.width > 0) || !Application.isFocused)
+                return default;
+
+            var touch = Touchscreen.current;
+            if (touch != null && touch.primaryTouch.press.isPressed)
+            {
+                float x = Normalize(touch.primaryTouch.position.ReadValue().x, field);
+                return new Pointer(true, touch.deviceId, touch.primaryTouch.touchId.ReadValue(), x);
+            }
+
+            var mouse = Mouse.current;
+            if (mouse == null)
+                return default;
+            return new Pointer(true, mouse.deviceId, 0, Normalize(mouse.position.ReadValue().x, field));
+        }
+
+        private static float Normalize(float x, Rect field) => Mathf.Clamp01((x - field.x) / field.width);
     }
 }

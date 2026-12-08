@@ -48,7 +48,10 @@ namespace InFalsusChartExt
                 Add(new DrawNote(note.SourceId, note.TimingGroup, note.Kind, (int)note.Side,
                     unchecked((int)note.StartMs), unchecked((int)note.EndMs), center,
                     ground ? center : (float)note.EndCenter, width,
-                    ground ? width : (float)note.EndWidth, true, note.Lifetime == VisualNoteLifetime.NoClip), selection);
+                    ground ? width : (float)note.EndWidth, true, note.Lifetime == VisualNoteLifetime.NoClip)
+                {
+                    Flags = note.Flags,
+                }, selection);
             }
             foreach (var group in _groups.Values)
             {
@@ -84,7 +87,8 @@ namespace InFalsusChartExt
                 IndexTails(group, node * 2 + 1, middle, end));
         }
 
-        internal void Draw(Rect viewport, double time, uint held, PracticeGroundInput input)
+        internal void Draw(Rect viewport, double time, uint held, PracticeDeviceInput.Pointer pointer,
+            PracticeGroundInput ground, PracticeSkyInput sky)
         {
             float center = viewport.center.x;
             float lane = viewport.width / 6f;
@@ -99,34 +103,45 @@ namespace InFalsusChartExt
             }
             foreach (var (groupId, group) in _groups)
                 DrawVisible(group, 1, 0, group.Notes.Count, viewport, time,
-                    _timeline.PositionMs(groupId, time), input);
+                    _timeline.PositionMs(groupId, time), ground, sky);
             DrawRect(new Rect(center - viewport.width * .5f, line - 1, viewport.width, 2),
                 new Color(.86f, .95f, 1f));
+            if (pointer.Present)
+            {
+                float x = ViewX(viewport, pointer.Position, 0);
+                float y = ViewY(viewport, 0, true);
+                DrawClipped(viewport, new Rect(x - 2, y - 10, 4, 20), Color.white);
+            }
         }
 
         private void DrawVisible(Group group, int node, int first, int end, Rect viewport, double time, double origin,
-            PracticeGroundInput input)
+            PracticeGroundInput ground, PracticeSkyInput sky)
         {
             if (group.Notes[first].Min > origin + FarMs || group.MaxTail[node] < origin - NearMs)
                 return;
             if (end - first == 1)
             {
-                DrawNoteAt(group.Notes[first], viewport, time, origin, input);
+                DrawNoteAt(group.Notes[first], viewport, time, origin, ground, sky);
                 return;
             }
             int mid = first + (end - first) / 2;
-            DrawVisible(group, node * 2, first, mid, viewport, time, origin, input);
-            DrawVisible(group, node * 2 + 1, mid, end, viewport, time, origin, input);
+            DrawVisible(group, node * 2, first, mid, viewport, time, origin, ground, sky);
+            DrawVisible(group, node * 2 + 1, mid, end, viewport, time, origin, ground, sky);
         }
 
         private void DrawNoteAt(ProjectedNote projected, Rect viewport, double time, double origin,
-            PracticeGroundInput input)
+            PracticeGroundInput ground, PracticeSkyInput sky)
         {
             var note = projected.Note;
             if (!note.RetainAfterLine && time > note.Tail + (note.VisualOnly ? 0 : 100) ||
                 !note.VisualOnly && _settled.Contains(note.Id))
                 return;
             bool aerial = note.Side is 0 or 4 || note.Kind is VisualNoteKind.SkyArea or VisualNoteKind.Flick;
+            if (note.Kind == VisualNoteKind.SkyArea)
+            {
+                DrawSkyArea(projected, viewport, time, origin, !note.VisualOnly && sky.IsTouching(note.Id));
+                return;
+            }
             float headY = ViewY(viewport, projected.Head - origin, aerial);
             float tailY = ViewY(viewport, projected.Tail - origin, aerial);
             float headX = ViewX(viewport, note.HeadCenter, projected.Head - origin);
@@ -136,23 +151,65 @@ namespace InFalsusChartExt
             Color color = note.Kind == VisualNoteKind.Bomb ? Bomb : aerial ? Sky :
                 note.Kind == VisualNoteKind.Hold ? Hold : Ground;
             bool holding = !note.VisualOnly && note.Kind == VisualNoteKind.Hold &&
-                time >= note.Head && time <= note.Tail && input.IsHoldActive(note.Id);
+                time >= note.Head && time <= note.Tail && ground.IsHoldActive(note.Id);
             if (holding)
+                color = Color.Lerp(color, Color.white, .4f);
+            bool clippedHold = note.Kind == VisualNoteKind.Hold && !note.RetainAfterLine &&
+                time >= note.Head && time <= note.Tail && projected.Head <= origin && projected.Tail >= origin;
+            if (holding || clippedHold)
             {
                 headY = ViewLine(viewport);
                 headX = ViewX(viewport, note.HeadCenter, 0);
                 headWidth = ViewWidth(viewport, note.HeadWidth, 0);
-                color = Color.Lerp(color, Color.white, .4f);
             }
             if (note.VisualOnly)
                 color.a = .55f;
-            if (note.Tail > note.Head && note.Kind is VisualNoteKind.Hold or VisualNoteKind.SkyArea)
+            if (note.Tail > note.Head && note.Kind == VisualNoteKind.Hold)
             {
                 color.a *= .6f;
                 DrawBody(viewport, headX, headY, headWidth, tailX, tailY, tailWidth, color);
             }
-            if (holding || projected.Head - origin is >= -NearMs and <= FarMs)
+            if (holding || clippedHold || projected.Head - origin is >= -NearMs and <= FarMs)
+            {
                 DrawClipped(viewport, new Rect(headX - headWidth * .5f, headY - 5, headWidth, 10), color);
+                if (note.Kind == VisualNoteKind.Flick)
+                {
+                    bool right = (note.Flags & PracticeSkyShape.FlickRight) != 0;
+                    float edge = headX + headWidth * (right ? .36f : -.36f);
+                    DrawClipped(viewport, new Rect(edge - 3, headY - 8, 6, 16), Color.white);
+                }
+            }
+        }
+
+        private void DrawSkyArea(ProjectedNote projected, Rect viewport, double time, double origin, bool touching)
+        {
+            var note = projected.Note;
+            double start = note.RetainAfterLine ? note.Head : Math.Max(note.Head, Math.Min(note.Tail, time));
+            if (start >= note.Tail)
+                return;
+            Color color = touching ? Color.Lerp(Sky, Color.white, .48f) : Sky;
+            color.a = note.VisualOnly ? .42f : .65f;
+
+            const int strips = 16;
+            double step = (note.Tail - start) / strips;
+            double previous = _timeline.PositionMs(note.Group, start) - origin;
+            for (int i = 0; i < strips; i++)
+            {
+                double end = i == strips - 1 ? note.Tail : start + (i + 1) * step;
+                double next = _timeline.PositionMs(note.Group, end) - origin;
+                if (Math.Max(previous, next) >= -NearMs && Math.Min(previous, next) <= FarMs)
+                {
+                    var band = PracticeSkyShape.At(note, end - step * .5);
+                    double depth = (previous + next) * .5;
+                    float min = ViewX(viewport, band.Left, depth);
+                    float max = ViewX(viewport, band.Right, depth);
+                    float a = ViewY(viewport, previous, true);
+                    float b = ViewY(viewport, next, true);
+                    DrawClipped(viewport, new Rect(min, Mathf.Min(a, b), Mathf.Max(1, max - min),
+                        Mathf.Max(1, Mathf.Abs(a - b) + .25f)), color);
+                }
+                previous = next;
+            }
         }
 
         private static void DrawBody(Rect viewport, float ax, float ay, float aw, float bx, float by, float bw, Color color)

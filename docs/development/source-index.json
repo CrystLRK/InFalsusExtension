@@ -1,5 +1,17 @@
 [
   {
+    "source": "InFalsusChartExt/Features/Practice/PracticeSkyShape.cs",
+    "document": "files/InFalsusChartExt/Features/Practice/PracticeSkyShape.md",
+    "sha256": "D035F042622F28F5926BDB8D9F9998AECB260977B6D0829977578A0AB8A1DBCB",
+    "lines": 45
+  },
+  {
+    "source": "InFalsusChartExt/Features/Practice/PracticeSkyInput.cs",
+    "document": "files/InFalsusChartExt/Features/Practice/PracticeSkyInput.md",
+    "sha256": "25A7D69C04237F164FAB45E0CB7CE1EF3DC3EC66FCC4B5E51066FC2288C7FB2D",
+    "lines": 245
+  },
+  {
     "source": "InFalsusChartExt/Patches/AutoplayOutcomePatch.cs",
     "document": "files/InFalsusChartExt/Patches/AutoplayOutcomePatch.md",
     "sha256": "82BA24D9C357F683DEF4FD182A70F9356792C10EAA601FCA60B50DD9B78AA3E1",
@@ -62,20 +74,20 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeVisit.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeVisit.md",
-    "sha256": "B58B500191B52DD2A7CB32D66E426E4276530AF49FDCEEF95A6D99AF2DD462D0",
-    "lines": 318
+    "sha256": "21E342E025588DB2F24CF28D5E53A46011F657B535684B1D31A04349ACB67BEA",
+    "lines": 345
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeField.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeField.md",
-    "sha256": "FDB6958A6D390E4000AC7A0CD8A21D1983B70D4FD0AA4B2B478857CB816D52A9",
-    "lines": 217
+    "sha256": "94EB4AA4F6524A19EC8B80E6DB61B6847F3CEADEB1CE5692C8B4BFCD642E06E9",
+    "lines": 274
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeDeviceInput.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeDeviceInput.md",
-    "sha256": "23CEB244785FD5259C082F41A1F40632CDAA690E3A73F1B64A8CE2616978267E",
-    "lines": 49
+    "sha256": "3D3BED95DADD7846DB4153AACEE2C42D3A1212DF17148445B44211FDE5820DBC",
+    "lines": 71
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeSelectionLease.cs",
@@ -110,8 +122,8 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeAttemptChart.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeAttemptChart.md",
-    "sha256": "4BCFF33BAB44190BEF77AA201C14FFD808EDB7283A40C0A21F3B9EB6FA5BFC93",
-    "lines": 268
+    "sha256": "06594982DE2B71A0890F0C409AE96C5E1F27E01817F0CE2135C77199AFD5A40D",
+    "lines": 293
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeCustomSelection.cs",

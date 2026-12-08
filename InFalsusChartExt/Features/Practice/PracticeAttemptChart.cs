@@ -42,7 +42,11 @@ namespace InFalsusChartExt
 
         internal readonly record struct DrawNote(long Id, int Group, VisualNoteKind Kind, int Side,
             double Head, double Tail, float HeadCenter, float TailCenter, float HeadWidth, float TailWidth,
-            bool VisualOnly, bool RetainAfterLine);
+            bool VisualOnly, bool RetainAfterLine)
+        {
+            internal uint Flags { get; init; }
+            internal uint AuthoredGroup { get; init; }
+        }
 
         private readonly CustomSnapshotRoot _chart;
         private readonly PracticeSession.Restart _restart;
@@ -102,7 +106,12 @@ namespace InFalsusChartExt
             var note = value.Span;
             if (BinaryPrimitives.ReadUInt32LittleEndian(note[NoteTypeOffset..]) != (uint)VisualNoteKind.Hold)
                 return false;
+            return TryBuildBodyTiming(note, out timing);
+        }
 
+        private bool TryBuildBodyTiming(ReadOnlySpan<byte> note, out HoldTiming timing)
+        {
+            timing = default;
             int head = BinaryPrimitives.ReadInt32LittleEndian(note[NoteStartOffset..]);
             int tail = BinaryPrimitives.ReadInt32LittleEndian(note[NoteEndOffset..]);
             if (tail < head)
@@ -125,6 +134,18 @@ namespace InFalsusChartExt
 
             timing = new HoldTiming(head, tail, interval);
             return true;
+        }
+
+        internal bool TryGetOrdinarySky(int sourceIndex, out DrawNote note, out HoldTiming timing)
+        {
+            timing = default;
+            if (!TryDescribeNative(sourceIndex, out note) || note.Side != 4 ||
+                note.Kind is not (VisualNoteKind.SkyArea or VisualNoteKind.Flick) ||
+                _chart.State.BombAreaIds.Contains(note.Id))
+                return false;
+            if (note.Kind == VisualNoteKind.Flick)
+                return (note.Flags & (PracticeSkyShape.FlickLeft | PracticeSkyShape.FlickRight)) != 0;
+            return TryGetNativeNote(sourceIndex, out var value) && TryBuildBodyTiming(value.Span, out timing);
         }
 
         internal bool TryGetTap(int sourceIndex, out PracticeGroundTap tap)
@@ -258,7 +279,11 @@ namespace InFalsusChartExt
             float width = ground ? (last - first + 1) / 6f : Math.Abs(ReadCoordinate(note, 2));
             float endWidth = ground ? width : Math.Abs(ReadCoordinate(note, 3));
             result = new DrawNote(id, _chart.State.TimingGroupOf(id), type, side,
-                head, Math.Max(head, tail), center, endCenter, width, endWidth, false, false);
+                head, Math.Max(head, tail), center, endCenter, width, endWidth, false, false)
+            {
+                Flags = BinaryPrimitives.ReadUInt32LittleEndian(note[116..]),
+                AuthoredGroup = BinaryPrimitives.ReadUInt32LittleEndian(note[8..]),
+            };
             return true;
         }
 
