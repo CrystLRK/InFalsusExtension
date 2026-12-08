@@ -11,7 +11,12 @@ namespace InFalsusChartExt
         // Same private-stream DSP path used to measure 640 frames with the installed mixer.
         private const int PitchLatencyFrames = 640;
 
-        private sealed record Attempt(PracticeGroundInput Ground, PracticeSkyInput Sky, PracticeField Field);
+        private sealed class Attempt(PracticeGroundInput ground, PracticeSkyInput sky, PracticeField field)
+        {
+            internal readonly PracticeGroundInput Ground = ground;
+            internal readonly PracticeSkyInput Sky = sky;
+            internal readonly PracticeField Field = field;
+        }
 
         private readonly PracticeSelectionLease _lease;
         private readonly PracticeChartRun _run;

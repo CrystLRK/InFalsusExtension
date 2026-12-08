@@ -1,8 +1,8 @@
 # ReplayLibraryOverlay.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayLibraryOverlay.cs`
-> SHA256：`C37BDCD9D655BADB363123612C16290979800F613785F8FF75601AE44FC818F7`
-> 代码行数：259
+> SHA256：`61325C70C1FD469F6D486F9A1B64341684D357CD84DD225150A5859694A29737`
+> 代码行数：268
 
 由 F8 的插件原面板打开，在游玩场景外提供本地列表、刷新、路径粘贴、导入和错误显示。读取、写入和列表枚举在后台一次一项；Unity GUI、选谱快照和启动交接留在主线程。离开面板或替换宿主时作废待观看请求，异步读出的游标由消费者接管或释放。
 

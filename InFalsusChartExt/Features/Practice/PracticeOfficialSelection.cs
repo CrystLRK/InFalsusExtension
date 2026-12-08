@@ -1,4 +1,5 @@
 using System;
+using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
 using Il2Cppifapp.Game.Scenes;
 #elif BEPINEX

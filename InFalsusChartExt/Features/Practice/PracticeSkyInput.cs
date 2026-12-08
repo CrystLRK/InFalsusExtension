@@ -17,8 +17,11 @@ namespace InFalsusChartExt
         internal readonly record struct SkyResult(long Id, Judgment Grade, bool RetireVisual);
         private readonly record struct Motion(double Time, float From);
 
-        private sealed record Candidate(DrawNote Note, Area Contact)
+        private sealed class Candidate(DrawNote note, Area contact)
         {
+            internal readonly DrawNote Note = note;
+            internal readonly Area Contact = contact;
+
             internal Judgment Best;
             internal bool Finished;
             internal double Activation => Contact?.Entry ?? Note.Head - FlickWindow;

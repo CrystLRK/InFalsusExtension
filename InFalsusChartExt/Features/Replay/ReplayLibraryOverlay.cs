@@ -42,10 +42,19 @@ namespace InFalsusChartExt
     {
         private const int PageSize = 6;
 
-        private sealed record WorkResult(ReplayLibrary.Entry[] Entries, string Message,
-            ReplayPlayback<ReplayConsumedInput> Playback = null);
+        private sealed class WorkResult(ReplayLibrary.Entry[] entries, string message,
+            ReplayPlayback<ReplayConsumedInput> playback = null)
+        {
+            internal readonly ReplayLibrary.Entry[] Entries = entries;
+            internal readonly string Message = message;
+            internal readonly ReplayPlayback<ReplayConsumedInput> Playback = playback;
+        }
 
-        private sealed record WatchRequest(IReplayWatchLauncher Launcher, ReplayWatchTarget Target);
+        private sealed class WatchRequest(IReplayWatchLauncher launcher, ReplayWatchTarget target)
+        {
+            internal readonly IReplayWatchLauncher Launcher = launcher;
+            internal readonly ReplayWatchTarget Target = target;
+        }
 
         private static IReplayWatchLauncher _launcher;
         private static WatchRequest _watch;

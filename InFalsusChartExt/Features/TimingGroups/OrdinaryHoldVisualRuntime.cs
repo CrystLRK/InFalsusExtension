@@ -2,8 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
+#if MELONLOADER
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Scenes.Game;
+#elif BEPINEX
+using ifapp.Game;
+using ifapp.Game.Scenes.Game;
+#endif
 using UnityEngine;
 
 namespace InFalsusChartExt
@@ -312,9 +317,9 @@ namespace InFalsusChartExt
                 if (guides != (side ? 2 : 0))
                     return null;
                 var parts = new Part[BodyPartCount + guides];
-                parts[0] = new Part(hold.frontMeshFilter, hold.frontMeshRenderer);
-                parts[1] = new Part(hold.middleMeshFilter, hold.middleMeshRenderer);
-                parts[2] = new Part(hold.backMeshFilter, hold.backMeshRenderer);
+                parts[0] = FromRenderer(hold.frontMeshRenderer);
+                parts[1] = FromRenderer(hold.middleMeshRenderer);
+                parts[2] = FromRenderer(hold.backMeshRenderer);
                 if (!parts[0].IsValid || !parts[1].IsValid || !parts[2].IsValid)
                     return null;
                 Transform segments = parts[0].Transform.parent;
@@ -331,6 +336,9 @@ namespace InFalsusChartExt
                 return all != null && all.Length == parts.Length
                     ? new Source(hold, body, segments, parts) : null;
             }
+
+            private static Part FromRenderer(MeshRenderer renderer) =>
+                renderer == null ? default : new Part(renderer.GetComponent<MeshFilter>(), renderer);
 
             private static bool BindGuides(Il2CppReferenceArray<GameObject> guides, Part[] parts,
                 int start, Transform segments)

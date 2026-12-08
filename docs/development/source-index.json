@@ -8,7 +8,7 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNaturalGroundEnd.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayNaturalGroundEnd.md",
-    "sha256": "42A712728B706861AA5A0E0D944AC5B6140500718B4999D145CBA372D4C02835",
+    "sha256": "A34D6D6DE9465A315AA7B2C6461306FA56B7B22DBC3E85CBCBFA10352655398D",
     "lines": 86
   },
   {
@@ -26,14 +26,14 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeOfficialSelection.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeOfficialSelection.md",
-    "sha256": "3A3325AE9A3EF0863C02E4255C8C66C60A0CB5C7EFFE92687AA4CED7098BFBA6",
-    "lines": 92
+    "sha256": "405B0580F480A6B8C1A581A671F33AA984BBE4AC4DC3F100D4B52B975FE1F73D",
+    "lines": 93
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeOfficialChartSource.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeOfficialChartSource.md",
-    "sha256": "7775236A797D78549371C5C534845136633713DF9DB3BA70F759E92151AF12E3",
-    "lines": 132
+    "sha256": "6B89B675953D03615DC149EADA2EDF7EE4AED67880B67AAC73889A3B1FFAF374",
+    "lines": 136
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeAudioAsset.cs",
@@ -50,8 +50,8 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeSkyInput.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeSkyInput.md",
-    "sha256": "F419C8943996A64B149D1533000F146F7E218E6440D71157F0D5E81BCAE50DFE",
-    "lines": 302
+    "sha256": "FC7B0CC299D60E8A92CCE5892E2774F30D48E119884F3656BCD27F3318A6D5B3",
+    "lines": 305
   },
   {
     "source": "InFalsusChartExt/Patches/AutoplayOutcomePatch.cs",
@@ -92,8 +92,8 @@
   {
     "source": "InFalsusChartExt/Features/Fonts/SongTitleFontFallback.cs",
     "document": "files/InFalsusChartExt/Features/Fonts/SongTitleFontFallback.md",
-    "sha256": "C513A199EBC59CA42277BA50EBFEC966421A83EED93BDC9F20D11872FAE42F58",
-    "lines": 246
+    "sha256": "C9AC7BEDF1F2BFC05647DF3405BFDC4FECD698A8A8CD9115864DA0F0B9BF9365",
+    "lines": 259
   },
   {
     "source": "InFalsusChartExt/Features/Practice/IIndependentChartVisit.cs",
@@ -116,8 +116,8 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeVisit.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeVisit.md",
-    "sha256": "A279B677D5F3900A3B3142C83C54F8787172B29EDA9C7DE971286F76F41EEDF8",
-    "lines": 357
+    "sha256": "62CE799401F4ADF0AB42C32BF2215AEE422EB2ACD5F5CF31BBAB6EAACF73CDA4",
+    "lines": 362
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeField.cs",
@@ -134,14 +134,14 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeSelectionLease.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeSelectionLease.md",
-    "sha256": "00B527B7E4AD5434B2A5F7EA146C9C221D27C1E977146112356DBBF464E6F961",
+    "sha256": "44B384D110866208C57D7EE401E3C40A7B2B3AD6A39D11288F420E049F23D521",
     "lines": 143
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeGroundInput.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeGroundInput.md",
-    "sha256": "8BAB1DA142F7790F187863C7233A63CA119D01899D698C1082B2A82B10ED923C",
-    "lines": 127
+    "sha256": "F6502148E2E5922DEE1D243B39672B87F7C3FA4CC96AC52650AD58E653AD545C",
+    "lines": 131
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeGroundTap.cs",
@@ -968,8 +968,8 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayLibraryOverlay.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayLibraryOverlay.md",
-    "sha256": "C37BDCD9D655BADB363123612C16290979800F613785F8FF75601AE44FC818F7",
-    "lines": 259
+    "sha256": "61325C70C1FD469F6D486F9A1B64341684D357CD84DD225150A5859694A29737",
+    "lines": 268
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayPlayerCapture.cs",
@@ -1028,8 +1028,8 @@
   {
     "source": "InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.md",
-    "sha256": "B684BF85BF1A0A6EC9D1109296119808F967B66C12F6398228A67E7DB96A7A53",
-    "lines": 548
+    "sha256": "F7D1E4F17D3645E1813E408C3D46991241DB46F73F21A4410B93520467E93376",
+    "lines": 556
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/OwnedHoldIntervalFlight.cs",

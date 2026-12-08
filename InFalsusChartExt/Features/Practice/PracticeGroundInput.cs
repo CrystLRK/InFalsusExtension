@@ -11,8 +11,12 @@ namespace InFalsusChartExt
 
         internal readonly record struct GroundResult(long Id, PracticeGroundTap.Judgment Judgment, bool RetireVisual);
 
-        private sealed record Candidate(PracticeGroundTap Head, int SourceIndex, PracticeGroundHold Hold)
+        private sealed class Candidate(PracticeGroundTap head, int sourceIndex, PracticeGroundHold hold)
         {
+            internal readonly PracticeGroundTap Head = head;
+            internal readonly int SourceIndex = sourceIndex;
+            internal readonly PracticeGroundHold Hold = hold;
+
             internal bool HeadComplete;
             internal bool FinishedAt(double time) =>
                 HeadComplete && (Hold == null || !Hold.HasPoint && time >= Hold.TailMs);

@@ -4,7 +4,11 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes;
+#if MELONLOADER
 using Il2Cpp_k;
+#elif BEPINEX
+using _k;
+#endif
 
 namespace InFalsusChartExt
 {

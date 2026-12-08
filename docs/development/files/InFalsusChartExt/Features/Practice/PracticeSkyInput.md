@@ -1,8 +1,8 @@
 # PracticeSkyInput.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeSkyInput.cs`
-> SHA256：`F419C8943996A64B149D1533000F146F7E218E6440D71157F0D5E81BCAE50DFE`
-> 代码行数：302
+> SHA256：`FC7B0CC299D60E8A92CCE5892E2774F30D48E119884F3656BCD27F3318A6D5B3`
+> 代码行数：305
 
 普通 SkyArea 在独立谱时查双边范围、逐节拍及失连延限；相同 authored group 且端点同刻的片段衔接状态。普通 Flick 消费私有鼠标／主触点的方向窗口与 50/100/200ms 等级候选。两者不接原 _VD 或全局轨面，按时间从候选表推进到活动集。
 

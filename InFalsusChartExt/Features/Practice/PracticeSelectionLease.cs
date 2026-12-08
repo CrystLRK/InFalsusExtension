@@ -91,7 +91,7 @@ namespace InFalsusChartExt
             if (controller.Pointer == _previewOwner && channel == _previewChannel && sound == _previewSound)
                 return;
 
-            if (FmodExports.GetPaused(channel, out bool paused) != 0 || paused ||
+            if (FmodExports.GetPaused(channel, out int paused) != 0 || paused != 0 ||
                 FmodExports.SetPaused(channel, true) != 0)
                 return;
             _previewOwner = controller.Pointer;

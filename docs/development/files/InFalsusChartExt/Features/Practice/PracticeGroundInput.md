@@ -1,8 +1,8 @@
 # PracticeGroundInput.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeGroundInput.cs`
-> SHA256：`8BAB1DA142F7790F187863C7233A63CA119D01899D698C1082B2A82B10ED923C`
-> 代码行数：127
+> SHA256：`F6502148E2E5922DEE1D243B39672B87F7C3FA4CC96AC52650AD58E653AD545C`
+> 代码行数：131
 
 每次练习重建时从私有谱面收集普通地面 Tap，按侧轨、谱时和同刻源序排序。每帧只到可达窗口，输入沿位掩码支持同时按下，消费一次后从当前帧有效集合移除。结果列表归独占调用者，源谱和正式判定器保持只读。
 

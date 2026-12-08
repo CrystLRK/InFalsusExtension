@@ -1,3 +1,6 @@
+#if BEPINEX
+extern alias GameData;
+#endif
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -6,14 +9,24 @@ using System.Text;
 using HarmonyLib;
 using InFalsusChartExt.CustomSong.Lifecycle;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
-using Il2CppStr;
 using UnityEngine;
+#if MELONLOADER
+using Il2CppStr;
 using Asset = Il2CppFastText.Data.FastTextAsset;
 using Family = Il2CppFastText.Data.FastTextFontFamily;
 using Selection = Il2Cpp_K._SH;
 using Style = Il2CppFastText.FastText.FastTextStyle;
 using TitleText = Il2CppFastText.FastText;
 using Il2Cppifapp.Game.Scenes.SongSelect;
+#elif BEPINEX
+using Str;
+using Asset = FastText.Data.FastTextAsset;
+using Family = FastText.Data.FastTextFontFamily;
+using Selection = GameData::_K._SH;
+using Style = FastText.FastText.FastTextStyle;
+using TitleText = FastText.FastText;
+using ifapp.Game.Scenes.SongSelect;
+#endif
 
 namespace InFalsusChartExt
 {

@@ -65,7 +65,7 @@ namespace InFalsusChartExt
                 return false;
             var mode = judge._wEA;
             if (mode == null || IL2CPP.il2cpp_object_get_class(mode.Pointer) !=
-                    Il2CppClassPointerStore<Il2Cpp_E._xe>.NativeClassPtr || mode._vyA())
+                    Il2CppClassPointerStore<Il2Cpp_E._xe>.NativeClassPtr || mode._a)
                 return false;
 
             var score = judge._Lz();
