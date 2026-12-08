@@ -136,6 +136,7 @@ namespace InFalsusChartExt
                 // Win32 边沿兜底：游戏对输入后端敏感，双通道保证快捷键可用。
                 if (WinEdge(VK_F8, ref _f8Down)) f8 = true;
                 if (f8) _visible = !_visible;
+                ReplayLibraryOverlay.Tick(_visible);
             }
             catch
             {
@@ -151,6 +152,8 @@ namespace InFalsusChartExt
             return edge;
         }
 
+        internal static void Close() => _visible = false;
+
         internal static void OnGUI()
         {
             if (!_visible) return;
@@ -158,12 +161,20 @@ namespace InFalsusChartExt
             {
                 int oldDepth = GUI.depth;
                 GUI.depth = -900;
-                Rect panel = new Rect(Screen.width - 380f, 60f, 360f, 248f);
-                GUI.Box(panel, "InFalsusChartExt 选项（F8 开关）");
-                GUILayout.BeginArea(new Rect(panel.x + 12f, panel.y + 28f, panel.width - 24f, panel.height - 40f));
-                DrawContents();
-                GUILayout.EndArea();
-                GUI.depth = oldDepth;
+                try
+                {
+                    if (ReplayLibraryOverlay.IsOpen)
+                    {
+                        ReplayLibraryOverlay.Draw();
+                        return;
+                    }
+                    Rect panel = new Rect(Screen.width - 380f, 60f, 360f, 292f);
+                    GUI.Box(panel, "InFalsusChartExt 选项（F8 开关）");
+                    GUILayout.BeginArea(new Rect(panel.x + 12f, panel.y + 28f, panel.width - 24f, panel.height - 40f));
+                    try { DrawContents(); }
+                    finally { GUILayout.EndArea(); }
+                }
+                finally { GUI.depth = oldDepth; }
             }
             catch
             {
@@ -193,6 +204,8 @@ namespace InFalsusChartExt
                     _category.Save();
                 }
             }
+            if (ReplayLibraryOverlay.CanOpen && GUILayout.Button(" 本地回放"))
+                ReplayLibraryOverlay.Open();
             if (GUILayout.Button(" 重新载入背景贴图"))
                 BackgroundSkin.Reload();
             GUILayout.Label("谱面: " + (ChartExtState.LastChartName ?? "-"));

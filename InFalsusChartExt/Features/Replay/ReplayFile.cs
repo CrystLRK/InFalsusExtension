@@ -104,11 +104,39 @@ namespace InFalsusChartExt
         // playback entry must still interpret and validate the gameplay parameters.
         internal static ReplayReadStatus Read<T>(string path, ReplayFileIdentity expected,
             IReplayInputCodec<T> codec, out ReplayFileContent<T> content) where T : unmanaged
+            => ReadEnvelope(path, expected, codec, out content, out _);
+
+        internal static ReplayReadStatus Import<T>(string source, string destinationDirectory,
+            IReplayInputCodec<T> codec, out string importedPath) where T : unmanaged
+        {
+            importedPath = null;
+            source = ReplayPath(source);
+            var status = ReadEnvelope(source, null, codec, out _, out var envelope);
+            if (status != ReplayReadStatus.Success)
+                return status;
+
+            if (string.Equals(Path.GetDirectoryName(source), destinationDirectory, StringComparison.OrdinalIgnoreCase))
+            {
+                importedPath = source;
+                return ReplayReadStatus.Success;
+            }
+
+            string name = Path.GetFileNameWithoutExtension(source);
+            if (name.Length > 80)
+                name = name[..80].TrimEnd('.', ' ');
+            string path = Path.Combine(destinationDirectory, name + "-" + Guid.NewGuid().ToString("N") + ".replay");
+            Directory.CreateDirectory(destinationDirectory);
+            Publish(path, envelope);
+            importedPath = path;
+            return ReplayReadStatus.Success;
+        }
+
+        private static ReplayReadStatus ReadEnvelope<T>(string path, ReplayFileIdentity? expected,
+            IReplayInputCodec<T> codec, out ReplayFileContent<T> content, out byte[] envelope) where T : unmanaged
         {
             content = null;
+            envelope = null;
             path = ReplayPath(path);
-            var chart = DecodeSha256(expected.ChartSha256);
-            var judgment = DecodeSha256(expected.JudgmentSha256);
             int expectedWidth = CodecWidth(codec);
 
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
@@ -137,14 +165,19 @@ namespace InFalsusChartExt
             var body = bytes.AsSpan(0, fileSize - HashSize);
             if (!bytes.AsSpan(body.Length).SequenceEqual(SHA256.HashData(body)))
                 return ReplayReadStatus.Malformed;
-            if (!body.Slice(ChartHashOffset, HashSize).SequenceEqual(chart))
-                return ReplayReadStatus.WrongChart;
-            if (!body.Slice(JudgmentHashOffset, HashSize).SequenceEqual(judgment) || width != expectedWidth)
+            if (expected is ReplayFileIdentity identity)
+            {
+                if (!body.Slice(ChartHashOffset, HashSize).SequenceEqual(DecodeSha256(identity.ChartSha256)))
+                    return ReplayReadStatus.WrongChart;
+                if (!body.Slice(JudgmentHashOffset, HashSize).SequenceEqual(DecodeSha256(identity.JudgmentSha256)))
+                    return ReplayReadStatus.IncompatibleJudgment;
+            }
+            if (width != expectedWidth)
                 return ReplayReadStatus.IncompatibleJudgment;
 
-            var entries = new ReplayInputEntry<T>[count];
+            var entries = expected.HasValue ? new ReplayInputEntry<T>[count] : null;
             var source = body[(HeaderSize + parameterLength)..];
-            for (int i = 0; i < entries.Length; i++)
+            for (int i = 0; i < count; i++)
             {
                 double chartTimeMs = BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(source));
                 var phase = (ReplayInputPhase)source[sizeof(double)];
@@ -157,12 +190,16 @@ namespace InFalsusChartExt
                     !codec.TryDecode(phase, payload, out input))
                     return ReplayReadStatus.Malformed;
 
-                entries[i] = new ReplayInputEntry<T>(chartTimeMs, phase, input);
+                if (entries != null)
+                    entries[i] = new ReplayInputEntry<T>(chartTimeMs, phase, input);
                 source = source[(EntryPrefixSize + width)..];
             }
 
-            content = new ReplayFileContent<T>(body.Slice(HeaderSize, parameterLength).ToArray(),
-                ReplayInputTimeline<T>.FromValidatedEntries(entries));
+            if (entries == null)
+                envelope = bytes;
+            else
+                content = new ReplayFileContent<T>(body.Slice(HeaderSize, parameterLength).ToArray(),
+                    ReplayInputTimeline<T>.FromValidatedEntries(entries));
             return ReplayReadStatus.Success;
         }
 
