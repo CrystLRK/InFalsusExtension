@@ -810,6 +810,18 @@
     "document": "files/InFalsusChartExt/Features/Replay/ReplayVersions.md"
   },
   {
+    "source": "InFalsusChartExt/Features/Replay/ReplayAutoRecording.cs",
+    "sha256": "EBBE5C883B868F89E80111ED8EDBB3618DCEA26F07413A7F6AC98876175E3416",
+    "lines": 151,
+    "document": "files/InFalsusChartExt/Features/Replay/ReplayAutoRecording.md"
+  },
+  {
+    "source": "InFalsusChartExt/Features/Replay/ReplayConsumedInput.cs",
+    "sha256": "4D9E23B4FB83EECB16806616783D893F4D8AF8EFA723A0385B23832EB76D5448",
+    "lines": 75,
+    "document": "files/InFalsusChartExt/Features/Replay/ReplayConsumedInput.md"
+  },
+  {
     "source": "InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs",
     "sha256": "0A28B94A06FAF0D89A6875021F946BF2F1568EF1DCC9E86B446D424FA8E52783",
     "lines": 1617,
