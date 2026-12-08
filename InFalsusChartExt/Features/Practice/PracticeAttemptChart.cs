@@ -41,6 +41,7 @@ namespace InFalsusChartExt
         private readonly PracticeSession.Restart _restart;
         private List<BpmStep> _mainBpm;
         private Dictionary<int, List<BpmStep>> _groupBpm;
+        private PracticeVisualTimeline _visualTimeline;
 
         internal PracticeAttemptChart(CustomSnapshotRoot chart, PracticeSession.Restart restart)
         {
@@ -51,6 +52,7 @@ namespace InFalsusChartExt
         internal int NativeNoteCount => _chart.Native.NoteCount;
         internal int VisualNoteCount => _chart.Ingress.VisualChart.Count;
         internal int AudioOffsetMs => _chart.State.HasAudioOffset ? _chart.State.AudioOffsetMs : 0;
+        internal PracticeVisualTimeline VisualTimeline => _visualTimeline ??= new PracticeVisualTimeline(_chart);
 
         internal bool TryGetNativeNote(int sourceIndex, out ReadOnlyMemory<byte> note)
         {
