@@ -172,10 +172,10 @@ namespace InFalsusChartExt.CustomSong.Install
                 if (shortName == null && !rgb.HasValue) return;
 
                 var key = Abbreviations[slot];
-                Text ordinary = FindLabel(sideCar.activeObjects, control.transform, key);
-                Text selected = FindLabel(sideCar.selectedObjects, control.transform, key);
-                if (ordinary == null || selected == null || ordinary == selected) return;
-                if (ordinary.HasSplitColors || selected.HasSplitColors) rgb = null;
+                var ordinary = FindLabel(sideCar.activeObjects, control.transform, key);
+                var selected = FindLabel(sideCar.selectedObjects, control.transform, key);
+                if (!ordinary.IsAlive || !selected.IsAlive || ordinary.Text == selected.Text) return;
+                if (rgb.HasValue && (!ordinary.SupportsColor || !selected.SupportsColor)) rgb = null;
                 if (shortName == null && !rgb.HasValue) return;
 
                 var binding = new SlotBinding(control, sideCar, key, ordinary, selected, shortName, rgb);
@@ -214,10 +214,10 @@ namespace InFalsusChartExt.CustomSong.Install
             return value;
         }
 
-        private static Text FindLabel(Il2CppReferenceArray<GameObject> objects, Transform parent, Strings.Key key)
+        private static Label FindLabel(Il2CppReferenceArray<GameObject> objects, Transform parent, Strings.Key key)
         {
-            if (objects == null) return null;
-            Text found = null;
+            if (objects == null) return default;
+            Label found = default;
             for (int i = 0; i < objects.Length; i++)
             {
                 var node = objects[i];
@@ -229,10 +229,25 @@ namespace InFalsusChartExt.CustomSong.Install
                 var parameters = text.textParameters;
                 if (parameters.Key != key || parameters.Layout != TextParameters.ParameterLayout.NoParameters)
                     continue;
-                if (found != null) return null;
-                found = text;
+                if (found.IsAlive) return default;
+                found = new Label(constrained, text);
             }
             return found;
+        }
+
+        private readonly record struct Label(Constrained2D Node, Text Text)
+        {
+            internal bool IsAlive => Node != null && Text != null;
+
+            internal bool SupportsColor
+            {
+                get
+                {
+                    if (Node._d != Constrained2DType.FastText) return false;
+                    var state = Node.constrained2DTransform;
+                    return !state.disableColor && state.typeSpecificExtraScale.x <= 0.5f;
+                }
+            }
         }
 
         private sealed class SlotBinding
@@ -241,53 +256,58 @@ namespace InFalsusChartExt.CustomSong.Install
             private readonly UIButtonSimpleStatesSideCar _sideCar;
             private readonly Strings.Key _key;
             private readonly Label _ordinary, _selected;
+            private readonly Color _ordinaryOriginal, _selectedOriginal;
             private readonly string _name;
-            private readonly DifficultyTitleRgb? _rgb;
+            private readonly Color? _color;
             private bool _applied;
 
             internal SlotBinding(UIButton control, UIButtonSimpleStatesSideCar sideCar, Strings.Key key,
-                Text ordinary, Text selected, string name, DifficultyTitleRgb? rgb)
+                Label ordinary, Label selected, string name, DifficultyTitleRgb? rgb)
             {
                 _control = control;
                 _sideCar = sideCar;
                 _key = key;
-                _ordinary = new Label(ordinary, ordinary.topColor);
-                _selected = new Label(selected, selected.topColor);
+                _ordinary = ordinary;
+                _selected = selected;
                 _name = name;
-                _rgb = rgb;
+                if (rgb is DifficultyTitleRgb value)
+                {
+                    _color = new Color(value.Red / 255f, value.Green / 255f, value.Blue / 255f);
+                    _ordinaryOriginal = ordinary.Node._E;
+                    _selectedOriginal = selected.Node._E;
+                }
             }
 
             internal bool Matches(UIButton control, UIButtonSimpleStatesSideCar sideCar) =>
                 _applied && _control == control && _sideCar == sideCar &&
-                _ordinary.Text != null && _selected.Text != null;
+                _ordinary.IsAlive && _selected.IsAlive;
 
             internal void Apply()
             {
                 var parameters = _name == null ? null : TextParameters.CreateDirectString(_name);
-                Apply(_ordinary.Text, parameters);
-                Apply(_selected.Text, parameters);
+                Apply(_ordinary, parameters);
+                Apply(_selected, parameters);
                 _applied = true;
             }
 
-            private void Apply(Text text, TextParameters parameters)
+            private void Apply(Label label, TextParameters parameters)
             {
-                if (parameters != null) text.SetText(ref parameters);
-                if (_rgb is DifficultyTitleRgb rgb) text.SetTextColor(ToColor(rgb, text.topColor.a));
+                if (parameters != null) label.Text.SetText(ref parameters);
+                if (_color is Color value) label.Node._grA(value.r, value.g, value.b);
             }
 
             internal bool Restore()
             {
                 _applied = false;
-                return Restore(_ordinary) & Restore(_selected);
+                return Restore(_ordinary, _ordinaryOriginal) & Restore(_selected, _selectedOriginal);
             }
 
-            private bool Restore(Label label)
+            private bool Restore(Label label, Color original)
             {
-                if (label.Text == null) return true;
                 bool restored = true;
                 try
                 {
-                    if (_name != null)
+                    if (_name != null && label.Text != null)
                     {
                         var current = label.Text.textParameters;
                         if (current.Key == Strings.Key.NONE &&
@@ -299,26 +319,17 @@ namespace InFalsusChartExt.CustomSong.Install
                 catch (Exception error) { Warn(error); restored = false; }
                 try
                 {
-                    if (_rgb is DifficultyTitleRgb rgb && !label.Text.HasSplitColors)
+                    if (_color is Color applied && label.Node != null)
                     {
-                        Color current = label.Text.topColor;
-                        Color applied = ToColor(rgb, current.a);
+                        Color current = label.Node._E;
                         if (current.r == applied.r && current.g == applied.g && current.b == applied.b)
-                        {
-                            Color original = label.OriginalColor;
-                            original.a = current.a;
-                            label.Text.SetTextColor(original);
-                        }
+                            label.Node._grA(original.r, original.g, original.b);
                     }
                 }
                 catch (Exception error) { Warn(error); restored = false; }
                 return restored;
             }
 
-            private static Color ToColor(DifficultyTitleRgb rgb, float alpha) =>
-                new Color(rgb.Red / 255f, rgb.Green / 255f, rgb.Blue / 255f, alpha);
-
-            private readonly record struct Label(Text Text, Color OriginalColor);
         }
     }
 }
