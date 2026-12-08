@@ -36,7 +36,7 @@ namespace InFalsusChartExt
             public Il2Cppifapp.Game.Scenes.Game.TapNote Note;
             public MeshRenderer MainRenderer;
             public Material Material;
-            public OwnedCentralTapAlpha GroupAlpha;
+            public OwnedTapAlpha GroupAlpha;
         }
 
         private struct VisualPose
@@ -538,7 +538,7 @@ namespace InFalsusChartExt
                     MainRenderer = main,
                     Material = material,
                     GroupAlpha = central
-                        ? OwnedCentralTapAlpha.Bind(go, main, material, new List<Material>(1) { material })
+                        ? OwnedTapAlpha.Bind(go, main, material, new List<Material>(1) { material })
                         : default,
                 };
             }

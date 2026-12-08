@@ -590,7 +590,7 @@
   {
     "source": "InFalsusChartExt/Features/Bomb/BombSkin.cs",
     "document": "files/InFalsusChartExt/Features/Bomb/BombSkin.md",
-    "sha256": "B2948826B70E2844D1EB1F4ED29FA6205F775269084490D2407BF34891729D06",
+    "sha256": "1266DA259872297F46B46B8439E55312291DAAE8666BEBBD9B2F8F3FC88482C9",
     "lines": 892
   },
   {
@@ -602,8 +602,8 @@
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.md",
-    "sha256": "987F4DA4DF7D0F074ED55CA1A3D541BF79EA250C26B628BA219BDCCDF3E30CA3",
-    "lines": 892
+    "sha256": "DB9165E4542193BAA5DAFA0B460274B1DE44A6C2E800CBBF630EF8DD264D2841",
+    "lines": 893
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteBindingSource.cs",
@@ -770,8 +770,8 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.md",
-    "sha256": "C20F7A61188788713B2688D00D2FE8403BE6F064534B504918BF4DF778CAAA76",
-    "lines": 693
+    "sha256": "404CAFB5BF8D2CEF97C265F1C2C8CB5AD74551DD95F9A42DCD9D53966A6FA652",
+    "lines": 797
   },
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.cs",

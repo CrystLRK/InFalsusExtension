@@ -71,7 +71,7 @@ namespace InFalsusChartExt
             public GameObject Go;
             public Il2Cppifapp.Game.Scenes.Game.TapNote Note;
             public MeshRenderer Renderer;
-            public OwnedCentralTapAlpha GroupAlpha;
+            public OwnedTapAlpha GroupAlpha;
             public float RootY;
             public Quaternion RootRot;
             public Vector3 RootScale;
@@ -415,7 +415,7 @@ namespace InFalsusChartExt
                     }
                     if (e == null)
                     {
-                        e = CreateEntry(lane, width);
+                        e = CreateEntry(lane, width, slot.Group);
                         if (e == null) continue;
                         Entries[id] = e;
                     }
@@ -544,7 +544,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static VisualEntry CreateEntry(int lane, int width)
+        private static VisualEntry CreateEntry(int lane, int width, int group)
         {
             GameObject go = null;
             List<Material> materials = null;
@@ -572,10 +572,11 @@ namespace InFalsusChartExt
                         note.Pointer +
                         NativeLayoutCatalog.TapNote.MeshRenderer))
                     : go.GetComponent<MeshRenderer>();
+                bool hasGroupAlpha = ChartExtState.HasGroupAlphaTarget(group);
                 Material material = null;
                 if (mr2 != null)
                 {
-                    material = mr2.material;
+                    material = hasGroupAlpha ? mr2.sharedMaterial : mr2.material;
                     Marshal.WriteIntPtr(
                         note.Pointer +
                         NativeLayoutCatalog.TapNote.RuntimeMaterial,
@@ -585,8 +586,8 @@ namespace InFalsusChartExt
                 var result = new VisualEntry
                 {
                     Go = go, Note = note, Renderer = mr2,
-                    GroupAlpha = lane >= 1 && lane <= 4
-                        ? OwnedCentralTapAlpha.Bind(go, mr2, material, materials) : default,
+                    GroupAlpha = hasGroupAlpha
+                        ? OwnedTapAlpha.Bind(go, mr2, material, materials, lane == 0 || lane == 5) : default,
                     TemplateKind = TemplateKind(lane, width),
                     RootY = tr.localPosition.y,
                     RootRot = tr.localRotation,

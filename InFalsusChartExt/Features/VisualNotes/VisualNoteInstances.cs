@@ -12,7 +12,7 @@ namespace InFalsusChartExt
 
         private Il2Cppifapp.Game.Scenes.Game.TapNote _note;
         private MeshRenderer _main;
-        private OwnedCentralTapAlpha _groupAlpha;
+        private OwnedTapAlpha _groupAlpha;
 
         internal VisualTapNoteInstance(
             VisualNoteDescriptor descriptor,
@@ -45,11 +45,13 @@ namespace InFalsusChartExt
                     _main.Pointer == IntPtr.Zero)
                     throw new InvalidOperationException(
                         "native tap component is unavailable");
-                Material material = _main.material;
+                bool hasGroupAlpha = ChartExtState.HasGroupAlphaTarget(descriptor.TimingGroup);
+                Material material = hasGroupAlpha ? _main.sharedMaterial : _main.material;
                 _note._bMA = material;
                 ApplyTapGuideSetting(GameObject, root, _note);
-                if (lane >= 1 && lane <= 4)
-                    _groupAlpha = OwnedCentralTapAlpha.Bind(GameObject, _main, material, OwnedMaterials);
+                if (hasGroupAlpha)
+                    _groupAlpha = OwnedTapAlpha.Bind(GameObject, _main, material, OwnedMaterials,
+                        lane == 0 || lane == 5);
                 GameObject.SetActive(false);
             }
             catch
@@ -174,30 +176,62 @@ namespace InFalsusChartExt
         }
     }
 
-    /// <summary>One final alpha write on a verified central Tap clone.</summary>
-    internal readonly struct OwnedCentralTapAlpha
+    /// <summary>Opacity applied to the verified renderers of one owned Tap.</summary>
+    internal struct OwnedTapAlpha
     {
         private const string VerifiedTapGameAssembly =
             "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private readonly MeshRenderer _renderer;
         private readonly Material _material;
         private readonly Shader _shader;
+        private readonly Guide[] _guides;
+        private float _guideOpacity;
 
-        private OwnedCentralTapAlpha(MeshRenderer renderer, Material material)
+        private OwnedTapAlpha(MeshRenderer renderer, Material material, Guide[] guides)
         {
             _renderer = renderer;
             _material = material;
             _shader = material.shader;
+            _guides = guides;
+            _guideOpacity = 1f;
         }
 
-        internal static OwnedCentralTapAlpha Bind(GameObject root, MeshRenderer renderer,
-            Material material, System.Collections.Generic.List<Material> owned)
+        internal static OwnedTapAlpha Bind(GameObject root, MeshRenderer renderer,
+            Material material, System.Collections.Generic.List<Material> owned, bool side = false)
         {
             try
             {
-                return renderer != null && MatchesTemplate(root, renderer, material, owned)
-                    ? new OwnedCentralTapAlpha(renderer, material)
-                    : default;
+                if (!string.Equals(BuildProfile.Current?.GameAssemblyHash, VerifiedTapGameAssembly,
+                        StringComparison.OrdinalIgnoreCase) ||
+                    SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 ||
+                    !MatchesLayer(renderer, material, owned))
+                    return default;
+
+                var renderers = root.GetComponentsInChildren<Renderer>(true);
+                if (renderers == null || renderers.Length != (side ? 3 : 1))
+                    return default;
+                if (!side)
+                    return renderers[0] == renderer ? new OwnedTapAlpha(renderer, material, null) : default;
+
+                var guides = new Guide[2];
+                int count = 0;
+                bool foundBody = false;
+                foreach (Renderer part in renderers)
+                {
+                    if (part == renderer)
+                    {
+                        foundBody = true;
+                        continue;
+                    }
+                    var guide = part?.TryCast<MeshRenderer>();
+                    var guideMaterial = guide?.sharedMaterial;
+                    if (count == guides.Length || guideMaterial == material ||
+                        !MatchesLayer(guide, guideMaterial, owned))
+                        return default;
+                    guides[count++] = new Guide(guide, guideMaterial);
+                }
+                return foundBody && count == guides.Length
+                    ? new OwnedTapAlpha(renderer, material, guides) : default;
             }
             catch { return default; }
         }
@@ -209,34 +243,104 @@ namespace InFalsusChartExt
             try
             {
                 float factor = ChartExtState.GroupAlphaAt(group, authoredMs);
-                if (factor >= 1f)
+                if (factor == 1f && _guideOpacity == 1f)
                     return alpha;
                 var pipeline = GraphicsSettings.currentRenderPipeline;
                 if (pipeline != null && pipeline.name == "URP-Performant" &&
                     _renderer != null && _renderer.sharedMaterial == _material &&
                     note._bMA == _material && !_renderer.HasPropertyBlock() &&
-                    _material.shader == _shader && _material.renderQueue == 3001)
+                    _material.shader == _shader && _material.renderQueue == 3001 &&
+                    ApplyGuides(factor))
                     return alpha * factor;
             }
             catch { }
+            RestoreGuides();
             return alpha;
         }
 
-        private static bool MatchesTemplate(GameObject root, MeshRenderer renderer,
-            Material material, System.Collections.Generic.List<Material> owned)
+        private bool ApplyGuides(float opacity)
         {
-            if (!string.Equals(BuildProfile.Current?.GameAssemblyHash, VerifiedTapGameAssembly,
-                    StringComparison.OrdinalIgnoreCase) ||
-                SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 ||
-                material == null || !owned.Contains(material) || renderer.gameObject.layer != 7)
+            if (_guides == null)
+                return true;
+            foreach (Guide guide in _guides)
+                if (!guide.IsBound)
+                    return false;
+            if (_guideOpacity == opacity)
+                return true;
+
+            // Until the two writes complete, treat both layers as needing a
+            // reset if the renderer changes or either write fails.
+            _guideOpacity = -1f;
+            foreach (Guide guide in _guides)
+                guide.Write(opacity);
+            _guideOpacity = opacity;
+            return true;
+        }
+
+        private void RestoreGuides()
+        {
+            if (_guides == null || _guideOpacity == 1f)
+                return;
+            try
+            {
+                foreach (Guide guide in _guides)
+                    guide.Restore();
+                _guideOpacity = 1f;
+            }
+            catch { }
+        }
+
+        private readonly struct Guide
+        {
+            private readonly MeshRenderer _renderer;
+            private readonly Material _material;
+            private readonly Shader _shader;
+            private readonly Color _baseColor;
+
+            internal Guide(MeshRenderer renderer, Material material)
+            {
+                _renderer = renderer;
+                _material = material;
+                _shader = material.shader;
+                _baseColor = material.GetColor("_BaseColor");
+            }
+
+            internal bool IsBound => _renderer != null && _material != null &&
+                _renderer.sharedMaterial == _material && _material.shader == _shader &&
+                _material.renderQueue == 3001 && !_renderer.HasPropertyBlock();
+
+            internal void Write(float opacity)
+            {
+                Color color = _baseColor;
+                color.a *= opacity;
+                _material.SetColor("_BaseColor", color);
+            }
+
+            internal void Restore()
+            {
+                if (_material != null && _material.shader == _shader)
+                    _material.SetColor("_BaseColor", _baseColor);
+            }
+        }
+
+        private static bool MatchesLayer(MeshRenderer renderer, Material material,
+            System.Collections.Generic.List<Material> owned)
+        {
+            if (renderer == null || material == null || renderer.gameObject.layer != 7 ||
+                renderer.HasPropertyBlock())
                 return false;
-            var renderers = root.GetComponentsInChildren<Renderer>(true);
+            bool isOwned = false;
+            foreach (Material clone in owned)
+                if (clone == material)
+                {
+                    isOwned = true;
+                    break;
+                }
+            if (!isOwned)
+                return false;
             var slots = renderer.sharedMaterials;
             Shader shader = material.shader;
-            // The installed central single/span prefabs have one color layer.
-            // Their queue is outside the native opaque depth/normal prepasses.
-            return renderers != null && renderers.Length == 1 && renderers[0] == renderer &&
-                slots != null && slots.Length == 1 && slots[0] == material &&
+            return slots != null && slots.Length == 1 && slots[0] == material &&
                 shader != null && shader.name == "Universal Render Pipeline/Unlit" &&
                 material.passCount == 4 && material.FindPass("Unlit") >= 0 &&
                 material.renderQueue == 3001 &&

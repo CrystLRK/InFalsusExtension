@@ -1,8 +1,8 @@
 # VisualNoteInstances.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
-> SHA256：`C20F7A61188788713B2688D00D2FE8403BE6F064534B504918BF4DF778CAAA76`
-> 代码行数：693
+> SHA256：`404CAFB5BF8D2CEF97C265F1C2C8CB5AD74551DD95F9A42DCD9D53966A6FA652`
+> 代码行数：797
 
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -13,10 +13,6 @@
 
 自绘 NOINPUT/NOCLIP Hold 已接组 flight。在原目标克隆头移动并保留原引导锚，ABC 以其实际 Mesh→Track 父级换算只变换原有纵向分量，圆/侧截面保持，折返剪裁、UV、长度和材质仍用原值。法线按该形变的余因子处理，逆向保持绕序，完全停速的短头保持原形。缓存包含局部姿态增量，零角分支不进入父级矩阵，不创建资源、不操作原生 Hold 或判定。
 
-## Extension 1.0.0 自绘中央 Tap 分组透明度
+## Extension 1.0.0 独立 Tap 的分组透明度
 
-仅从现有 VisualChart 的 Tap 实例接入。当前实装中央单宽与跨宽为一个自有表面，透明队列 3001、每实例原色、独立最终 Alpha、Forward 不写深度。匹配当前 Steam 与 D3D11 透明 Unlit 材质及其原 pass 合同后，用逻辑组和作者时钟取因子，与原有出场淡入相乘后一次交现有 Tap 颜色写入。原材质、引导设置、定位、寿命和判定继续由各自入口持有。侧轨含两个引导，不进入本条；未知材质和渲染配置沿原。
-
-中央 Tap 的单材质准入与作者时钟乘法由 OwnedCentralTapAlpha 持有，普通时间组副本和纯视觉 Tap 共用。两路都保留各自的原材质缓存与每帧一次颜色提交。
-
-旧主组 Alpha 目标合同已取消。中央 Tap 自有材质入口直接跳过非法目标组，保持原出场值。
+- 中央单宽和跨宽 Tap 只有本体。左右侧轨各有两片引导。目标组的独立 Tap 创建后记录自有材质，各层沿同一时间组数值淡出。本体保留原本的出场淡入，两片引导分别保留自己的基础透明度及原启用条件。只接受当前 Steam D3D11 所用的透明 Unlit 材质组合。
