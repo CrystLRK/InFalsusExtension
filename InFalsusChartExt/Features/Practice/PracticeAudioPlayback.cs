@@ -9,6 +9,7 @@ namespace InFalsusChartExt
     internal sealed class PracticeAudioPlayback : IDisposable
     {
         private const uint LoopOff2D = 0x09;
+        private const uint AccurateTime = 0x4000;
         private const uint PcmTimeUnit = 2;
         private const int PitchShiftDsp = 13;
         private const int PitchMultiplierParameter = 0;
@@ -43,10 +44,7 @@ namespace InFalsusChartExt
                 playback = candidate;
                 return true;
             }
-            catch (Exception failure) when (failure is InvalidOperationException ||
-                failure is OverflowException || failure is EntryPointNotFoundException ||
-                failure is DllNotFoundException || failure is BadImageFormatException ||
-                failure is MissingMethodException)
+            catch (Exception failure) when (IsAudioFailure(failure))
             {
                 error = failure.Message;
                 return false;
@@ -55,6 +53,37 @@ namespace InFalsusChartExt
             {
                 if (playback == null)
                     candidate.Dispose();
+            }
+        }
+
+        internal static bool TryGetDurationMs(IntPtr system, string path, out double durationMs, out string error)
+        {
+            durationMs = 0;
+            error = null;
+            if (system == IntPtr.Zero || string.IsNullOrWhiteSpace(path))
+            {
+                error = "Practice audio inputs are unavailable.";
+                return false;
+            }
+
+            IntPtr sound = IntPtr.Zero;
+            try
+            {
+                FmodExports.PrepareSoundLifecycle();
+                OpenStream(system, path, out sound);
+                var (frames, sampleRate) = ReadSourceFormat(sound);
+                durationMs = frames * 1000.0 / sampleRate;
+                return true;
+            }
+            catch (Exception failure) when (IsAudioFailure(failure))
+            {
+                error = failure.Message;
+                return false;
+            }
+            finally
+            {
+                if (sound != IntPtr.Zero)
+                    FmodExports.Release(sound);
             }
         }
 
@@ -75,14 +104,8 @@ namespace InFalsusChartExt
             Require(Native.FMOD_ChannelGroup_AddGroup(master, _group, 1, IntPtr.Zero),
                 "connect the practice channel group");
 
-            Require(Native.FMOD_System_CreateStream(system, path, LoopOff2D, IntPtr.Zero, out _sound),
-                "open the practice audio stream");
-            Require(FmodExports.GetLength(_sound, out uint clipFrames, PcmTimeUnit),
-                "read the practice audio duration");
-            Require(Native.FMOD_Sound_GetDefaults(_sound, out float sourceRate, out _),
-                "read the practice source format");
-            if (!float.IsFinite(sourceRate) || sourceRate <= 0)
-                throw new InvalidOperationException("The practice source rate is unavailable.");
+            OpenStream(system, path, out _sound);
+            var (clipFrames, sourceRate) = ReadSourceFormat(_sound);
 
             double rate = selection.PlaybackRate;
             double start = selection.SeekTimeMs;
@@ -119,6 +142,22 @@ namespace InFalsusChartExt
             }
 
             return chartClock;
+        }
+
+        private static void OpenStream(IntPtr system, string path, out IntPtr sound)
+        {
+            // Without an index, FMOD otherwise estimates duration from the first bitrate.
+            Require(Native.FMOD_System_CreateStream(system, path, LoopOff2D | AccurateTime, IntPtr.Zero, out sound),
+                "open the practice audio stream");
+        }
+
+        private static (uint Frames, float SampleRate) ReadSourceFormat(IntPtr sound)
+        {
+            Require(FmodExports.GetLength(sound, out uint frames, PcmTimeUnit), "read the practice audio duration");
+            Require(Native.FMOD_Sound_GetDefaults(sound, out float rate, out _), "read the practice source format");
+            if (frames == 0 || !float.IsFinite(rate) || rate <= 0)
+                throw new InvalidOperationException("The practice source duration is unavailable.");
+            return (frames, rate);
         }
 
         private void AttachPitchShift(IntPtr system, float rate, float sourceRate)
@@ -177,6 +216,10 @@ namespace InFalsusChartExt
             if (result != 0)
                 throw new InvalidOperationException($"FMOD could not {operation} ({result}).");
         }
+
+        private static bool IsAudioFailure(Exception error) => error is InvalidOperationException ||
+            error is OverflowException || error is EntryPointNotFoundException || error is DllNotFoundException ||
+            error is BadImageFormatException || error is MissingMethodException;
 
         // Standard names exported by the same installed mixer as FmodExports.
         private static class Native
