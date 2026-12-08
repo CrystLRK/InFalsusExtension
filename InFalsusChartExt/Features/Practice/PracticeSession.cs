@@ -28,12 +28,26 @@ namespace InFalsusChartExt
 
         internal sealed class SeekDrag { }
 
+        private readonly record struct AudioSource(IntPtr System, string Path,
+            int OffsetMs, int PitchLatencyFrames)
+        {
+            internal bool TryStart(PracticeSelection selection, out PracticeAudioPlayback playback,
+                out PracticeAudioClock clock, out string error)
+            {
+                return PracticeAudioPlayback.TryStart(System, Path, selection, OffsetMs,
+                    PitchLatencyFrames, out playback, out clock, out error);
+            }
+        }
+
         private readonly double _firstChartTimeMs;
         private readonly double _lastChartTimeMs;
         private Restart _pending;
         private SeekDrag _drag;
         private double _dragTimeMs;
         private PracticeAudioClock _audioClock;
+        private PracticeAudioPlayback _playback;
+        private AudioSource _audioSource;
+        private double? _suspendedTimeMs;
         private bool _rangeFinished;
         private bool _closed;
 
@@ -113,10 +127,81 @@ namespace InFalsusChartExt
             if (restart == null || !ReferenceEquals(restart, _pending))
                 return false;
 
+            ReleasePlayback();
+            _audioSource = default;
+            _suspendedTimeMs = null;
             Active = restart;
             _pending = null;
             _audioClock = default;
             _rangeFinished = false;
+            return true;
+        }
+
+        internal bool TryCommitWithAudio(Restart restart, IntPtr system, string sourcePath,
+            int audioOffsetMs, int pitchLatencyFrames, out string error)
+        {
+            error = null;
+            if (restart == null || !ReferenceEquals(restart, _pending))
+                return false;
+            var source = new AudioSource(system, sourcePath, audioOffsetMs, pitchLatencyFrames);
+            if (!source.TryStart(restart.Selection, out var playback, out var clock, out error))
+                return false;
+
+            if (!TryCommit(restart))
+            {
+                playback.Dispose();
+                return false;
+            }
+
+            _audioSource = source;
+            _playback = playback;
+            _audioClock = clock;
+            return true;
+        }
+
+        internal bool TrySuspendPlayback()
+        {
+            if (_pending != null || _playback == null ||
+                !_playback.TryGetOutputFrame(out long outputFrame))
+                return false;
+
+            var selection = Active.Selection;
+            if (!TryReadAudioTime(Active, outputFrame, out double chartTimeMs))
+                chartTimeMs = selection.SeekTimeMs;
+            if (chartTimeMs >= selection.RangeEndMs)
+                return false;
+
+            ReleasePlayback();
+            _suspendedTimeMs = chartTimeMs;
+            _audioClock = PracticeAudioClock.Frozen(chartTimeMs, outputFrame);
+            return true;
+        }
+
+        internal bool TryResumePlayback(out string error)
+        {
+            error = null;
+            if (!_suspendedTimeMs.HasValue || _pending != null)
+                return false;
+
+            var selection = Active.Selection with { SeekTimeMs = _suspendedTimeMs.Value };
+            if (!_audioSource.TryStart(selection, out var playback, out var clock, out error))
+                return false;
+
+            _playback = playback;
+            _audioClock = clock;
+            _suspendedTimeMs = null;
+            return true;
+        }
+
+        internal bool TryTickPlayback(out double chartTimeMs, out bool openRangeMenu)
+        {
+            chartTimeMs = default;
+            openRangeMenu = false;
+            if (_playback == null || !_playback.TryGetOutputFrame(out long outputFrame) ||
+                !TryReadAudioTime(Active, outputFrame, out chartTimeMs))
+                return false;
+
+            openRangeMenu = TryFinishRange(Active, outputFrame);
             return true;
         }
 
@@ -134,7 +219,8 @@ namespace InFalsusChartExt
         internal bool TryAnchorAudio(Restart restart, double chartTimeMs, long sourceFrame,
             int measuredDelayFrames, int sampleRate)
         {
-            if (restart == null || !ReferenceEquals(restart, Active) || _rangeFinished)
+            if (restart == null || !ReferenceEquals(restart, Active) || _rangeFinished ||
+                _playback != null || _suspendedTimeMs.HasValue)
                 return false;
             _audioClock = default;
             return IsChartTime(chartTimeMs) &&
@@ -164,12 +250,14 @@ namespace InFalsusChartExt
             _rangeFinished = true;
             _drag = null;
             _audioClock = PracticeAudioClock.Frozen(chartTimeMs, outputFrame);
+            ReleasePlayback();
+            _audioSource = default;
             return true;
         }
 
         internal bool TryPauseAudio(Restart restart, long outputFrame)
         {
-            if (!TryReadAudioTime(restart, outputFrame, out double chartTimeMs))
+            if (_playback != null || !TryReadAudioTime(restart, outputFrame, out double chartTimeMs))
                 return false;
             _audioClock = PracticeAudioClock.Frozen(chartTimeMs, outputFrame);
             return true;
@@ -177,11 +265,20 @@ namespace InFalsusChartExt
 
         internal void Close()
         {
+            ReleasePlayback();
             _closed = true;
             _pending = null;
             _drag = null;
+            _audioSource = default;
+            _suspendedTimeMs = null;
             _audioClock = default;
             Active = null;
+        }
+
+        private void ReleasePlayback()
+        {
+            _playback?.Dispose();
+            _playback = null;
         }
 
         private bool IsChartTime(double value)
