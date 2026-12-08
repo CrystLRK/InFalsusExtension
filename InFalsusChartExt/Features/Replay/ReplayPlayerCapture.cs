@@ -53,6 +53,9 @@ namespace InFalsusChartExt
         }
 
         internal long LaunchId { get; }
+        internal ChartRuntimeFrame Frame => _frame;
+        internal ValidatedCustomChartBlueprint Blueprint =>
+            _library.Library.TryGet(_chart.LogicalChartKey, out var chart) ? chart : null;
         internal static bool Available => _source != null;
 
         internal static void BindSource(IReplayPlayerSource source)
@@ -121,7 +124,7 @@ namespace InFalsusChartExt
             capture = _current;
             sink = null;
             if (capture?._subscription is not IReplayNativeInputReceiptSink observer ||
-                judge == IntPtr.Zero || capture._judge != judge || capture._attempt == null ||
+                judge == IntPtr.Zero || (capture._judge != IntPtr.Zero && capture._judge != judge) ||
                 capture._ownerThread != Environment.CurrentManagedThreadId || !capture.OwnsSession() ||
                 (byte)Il2Cpp_E._VD._a != 2 || TimingGroupRuntime.IsPauseLayerActive())
                 return false;
@@ -163,12 +166,14 @@ namespace InFalsusChartExt
             return true;
         }
 
-        internal void Consumed(double chartTimeMs, ReplayInputPhase phase, ReplayConsumedInput input)
+        internal bool Consumed(double chartTimeMs, ReplayInputPhase phase, ReplayConsumedInput input)
         {
             _canComplete = false;
-            if (!OwnsSession() || _attempt == null || phase == ReplayInputPhase.Skynote ||
-                !_attempt.TryRecordConsumed(chartTimeMs, phase, input))
-                Abort();
+            if (OwnsSession() && _attempt != null && phase != ReplayInputPhase.Skynote &&
+                _attempt.TryRecordConsumed(chartTimeMs, phase, input))
+                return true;
+            Abort();
+            return false;
         }
 
         internal void Suspend()
@@ -223,6 +228,25 @@ namespace InFalsusChartExt
         private bool StillInstalled() =>
             _scene != null && _scene.gameObject.scene.isLoaded && !_library.Retired &&
             ChartRuntimeContext.IsActive && ReferenceEquals(ChartRuntimeContext.Current, _frame);
+
+        internal static void ObserveFrameEnd()
+        {
+            var capture = _current;
+            if (capture?._subscription is not IReplayNativeInputReceiptSink observer)
+                return;
+            try
+            {
+                if (capture._ownerThread == Environment.CurrentManagedThreadId && capture.OwnsSession())
+                    observer.ObserveFrameEnd();
+                else
+                    capture.Abort();
+            }
+            catch (Exception error)
+            {
+                capture.Abort();
+                ChartExtMod.Log.Warning("[Replay] Player capture closed: " + error.Message);
+            }
+        }
 
         internal static void Tick()
         {

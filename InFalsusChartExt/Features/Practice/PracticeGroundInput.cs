@@ -60,9 +60,11 @@ namespace InFalsusChartExt
         internal bool IsHoldActive(long id) => _activeHolds.Contains(id);
 
         internal bool TryAdvance(double chartTimeMs, uint pressEdges, uint held, uint released,
-            List<GroundResult> results)
+            List<GroundResult> results, ReadOnlySpan<double> recordedReleasedAt = default)
         {
             ArgumentNullException.ThrowIfNull(results);
+            if (!recordedReleasedAt.IsEmpty && recordedReleasedAt.Length != _releasedAt.Length)
+                return false;
             if (!double.IsFinite(chartTimeMs) || chartTimeMs < _start ||
                 chartTimeMs < _lastTick || ((pressEdges | held | released) & ~LaneMask) != 0)
                 return false;
@@ -73,9 +75,14 @@ namespace InFalsusChartExt
             _bombs.Advance(time, edges, _previousHeld, results);
             released |= _previousHeld & ~held;
             _previousHeld = held;
-            for (int lane = 0; lane < _releasedAt.Length; lane++)
-                if ((released & (1u << lane)) != 0)
-                    _releasedAt[lane] = time;
+            if (recordedReleasedAt.IsEmpty)
+            {
+                for (int lane = 0; lane < _releasedAt.Length; lane++)
+                    if ((released & (1u << lane)) != 0)
+                        _releasedAt[lane] = time;
+            }
+            else
+                recordedReleasedAt.CopyTo(_releasedAt);
 
             _activeHolds.Clear();
             foreach (var side in _sides)

@@ -9,10 +9,8 @@ namespace InFalsusChartExt
     {
         internal static readonly ReplayPrivateChartWatch Instance = new();
 
-        // This contract is for zero-based lane edges applied by the private
-        // ground consumer on the recorded chart clock, at full range and 1x.
-        // A recorder may use it only if its actual source meets that contract.
-        internal static ReadOnlySpan<byte> GroundParameters => "IFCE owned ground chart clock v1"u8;
+        // Native six-lane input snapshots at each ground evaluation, full range and 1x.
+        internal static ReadOnlySpan<byte> GroundParameters => "IFCE native ground evaluation v1"u8;
 
         private ReplayPrivateChartWatch() { }
 
@@ -58,38 +56,34 @@ namespace InFalsusChartExt
 
         private static string GroundInputError(ReplayPlayback<ReplayConsumedInput> playback)
         {
-            bool hasTick = false;
-            uint pending = 0, held = 0;
-            double pendingTime = 0;
+            uint initialized = 0, pending = 0;
+            double pendingTime = 0, lastEvaluation = double.NegativeInfinity;
             foreach (ref readonly var row in playback.UnreadEntries)
             {
+                if (row.ChartTimeMs < lastEvaluation || (pending != 0 && row.ChartTimeMs != pendingTime))
+                    return "回放的地面相位时刻不连续。";
                 switch (row.Phase)
                 {
-                    case ReplayInputPhase.KeyDown:
-                    case ReplayInputPhase.KeyUp:
-                        if ((uint)row.Input.Control >= PracticeGroundTap.LaneCount)
-                            return "回放包含独立宿主不能消费的键位。";
+                    case ReplayInputPhase.GroundContact:
                         uint lane = 1u << row.Input.Control;
-                        bool pressed = row.Phase == ReplayInputPhase.KeyDown;
-                        if ((pending & lane) != 0 || pressed == ((held & lane) != 0) ||
-                            (pending != 0 && row.ChartTimeMs != pendingTime))
-                            return "回放的键位顺序无法由独立地面判定还原。";
+                        if ((pending & lane) != 0)
+                            return "同一地面相位包含重复键槽。";
                         pending |= lane;
-                        held = pressed ? held | lane : held & ~lane;
+                        initialized |= lane;
                         pendingTime = row.ChartTimeMs;
                         break;
-                    case ReplayInputPhase.GameTick:
-                        if (pending != 0 && row.ChartTimeMs != pendingTime)
-                            return "回放的按键沿与判定相位时刻不匹配。";
+                    case ReplayInputPhase.GroundEvaluation:
+                        if (initialized != ReplayConsumedInput.GroundLaneMask)
+                            return "回放缺少地面输入初始值。";
                         pending = 0;
-                        hasTick = true;
+                        lastEvaluation = row.ChartTimeMs;
                         break;
                     default:
                         return "当前独立宿主仅支持连续的地面 Tap/Hold 回放。";
                 }
             }
 
-            return hasTick && pending == 0 ? null : "回放缺少完整的地面判定相位。";
+            return double.IsFinite(lastEvaluation) && pending == 0 ? null : "回放缺少完整的地面判定相位。";
         }
     }
 
@@ -103,7 +97,8 @@ namespace InFalsusChartExt
         private readonly PracticeField _field;
         private readonly List<PracticeGroundInput.GroundResult> _results = new();
         private ReplayPlaybackRun _playback;
-        private uint _pressed, _held, _released;
+        private readonly double[] _contactClock = new double[ReplayConsumedInput.GroundLaneCount];
+        private uint _held;
         private double _time, _horizon;
         private bool _paused, _catchingUp, _audioFinished, _finished;
         private string _error;
@@ -124,7 +119,7 @@ namespace InFalsusChartExt
             IntPtr system, ReplayPlayback<ReplayConsumedInput> playback, out string error)
         {
             var entries = playback.UnreadEntries;
-            if (entries.IsEmpty || entries[0].ChartTimeMs < run.StartMs || entries[^1].ChartTimeMs > run.EndMs)
+            if (entries.IsEmpty || !run.Session.TryExtendUnstartedRange(entries[0].ChartTimeMs, entries[^1].ChartTimeMs))
             {
                 error = "回放的判定时钟超出当前独立谱面范围。";
                 return null;
@@ -218,24 +213,28 @@ namespace InFalsusChartExt
 
             switch (entry.Phase)
             {
-                case ReplayInputPhase.KeyDown:
-                    uint pressed = 1u << entry.Input.Control;
-                    _pressed |= pressed;
-                    _held |= pressed;
+                case ReplayInputPhase.GroundContact:
+                    _contactClock[entry.Input.Control] = entry.Input.InputTimeSeconds;
                     return true;
-                case ReplayInputPhase.KeyUp:
-                    uint released = 1u << entry.Input.Control;
-                    _released |= released;
-                    _held &= ~released;
-                    return true;
-                case ReplayInputPhase.GameTick:
+                case ReplayInputPhase.GroundEvaluation:
+                    uint bits = (uint)entry.Input.Control;
+                    uint mask = ReplayConsumedInput.GroundLaneMask;
+                    uint pressed = bits & mask;
+                    uint held = (bits >> ReplayConsumedInput.GroundLaneCount) & mask;
+                    uint alreadyConsumed = (bits >> (2 * ReplayConsumedInput.GroundLaneCount)) & mask;
+                    Span<double> releasedAt = stackalloc double[ReplayConsumedInput.GroundLaneCount];
+                    for (int lane = 0; lane < releasedAt.Length; lane++)
+                        releasedAt[lane] = entry.ChartTimeMs -
+                            (entry.Input.InputTimeSeconds - _contactClock[lane]) * 1000.0;
+
                     _results.Clear();
-                    if (!_ground.TryAdvance(entry.ChartTimeMs, _pressed, _held, _released, _results))
+                    if (!_ground.TryAdvance(entry.ChartTimeMs, pressed & ~alreadyConsumed, held, 0,
+                            _results, releasedAt))
                         return false;
                     foreach (var result in _results)
                         if (result.RetireVisual)
                             _field.Settle(result.Id);
-                    _pressed = _released = 0;
+                    _held = held;
                     _time = entry.ChartTimeMs;
                     return true;
                 default:

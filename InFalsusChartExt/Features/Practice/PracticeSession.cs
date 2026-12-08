@@ -39,8 +39,8 @@ namespace InFalsusChartExt
             }
         }
 
-        private readonly double _firstChartTimeMs;
-        private readonly double _lastChartTimeMs;
+        private double _firstChartTimeMs;
+        private double _lastChartTimeMs;
         private Restart _pending;
         private SeekDrag _drag;
         private double _dragTimeMs;
@@ -65,6 +65,18 @@ namespace InFalsusChartExt
         internal Restart Active { get; private set; }
         internal double FirstChartTimeMs => _firstChartTimeMs;
         internal double LastChartTimeMs => _lastChartTimeMs;
+
+        internal bool TryExtendUnstartedRange(double firstInputMs, double lastInputMs)
+        {
+            if (_closed || Active != null || _pending != null ||
+                !double.IsFinite(firstInputMs) || !double.IsFinite(lastInputMs) || lastInputMs < firstInputMs ||
+                firstInputMs < _firstChartTimeMs - 4000 || lastInputMs >= _lastChartTimeMs + 5000)
+                return false;
+
+            _firstChartTimeMs = Math.Min(_firstChartTimeMs, firstInputMs);
+            _lastChartTimeMs = Math.Max(_lastChartTimeMs, Math.BitIncrement(lastInputMs));
+            return true;
+        }
 
         internal bool IsPending(Restart restart) => restart != null && ReferenceEquals(restart, _pending);
 

@@ -86,7 +86,7 @@ namespace InFalsusChartExt
             var destination = bytes.AsSpan(HeaderSize + gameplayParameters.Length);
             foreach (var entry in entries)
             {
-                if (!double.IsFinite(entry.ChartTimeMs) || (uint)entry.Phase > (uint)ReplayInputPhase.SegmentStart)
+                if (!double.IsFinite(entry.ChartTimeMs) || (uint)entry.Phase > (uint)ReplayInputPhase.GroundEvaluation)
                     throw new InvalidDataException("Replay entry is invalid.");
 
                 BinaryPrimitives.WriteInt64LittleEndian(destination, BitConverter.DoubleToInt64Bits(entry.ChartTimeMs));
@@ -182,7 +182,7 @@ namespace InFalsusChartExt
                 double chartTimeMs = BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(source));
                 var phase = (ReplayInputPhase)source[sizeof(double)];
                 var payload = source.Slice(EntryPrefixSize, width);
-                if (!double.IsFinite(chartTimeMs) || phase > ReplayInputPhase.SegmentStart)
+                if (!double.IsFinite(chartTimeMs) || phase > ReplayInputPhase.GroundEvaluation)
                     return ReplayReadStatus.Malformed;
 
                 T input = default;

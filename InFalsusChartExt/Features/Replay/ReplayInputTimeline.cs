@@ -10,7 +10,9 @@ namespace InFalsusChartExt
         Pointer,
         GameTick,
         Skynote,
-        SegmentStart
+        SegmentStart,
+        GroundContact,
+        GroundEvaluation
     }
 
     internal readonly record struct ReplayInputEntry<T>(
@@ -51,7 +53,7 @@ namespace InFalsusChartExt
 
             internal bool TryRecord(double chartTimeMs, ReplayInputPhase phase, T input)
             {
-                if ((uint)phase >= (uint)ReplayInputPhase.SegmentStart)
+                if ((uint)phase > (uint)ReplayInputPhase.GroundEvaluation || phase == ReplayInputPhase.SegmentStart)
                 {
                     Abort();
                     return false;

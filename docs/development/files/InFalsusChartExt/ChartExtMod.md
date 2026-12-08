@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`D19E163A3FC44BEAFBC4D19A500499039F92645C4ACE218D27C3A739E9080361`
-> 代码行数：457
+> SHA256：`AA9327E668634DE5C31D46A6D83419417FB77CC08DDA514C40BA18B662B0F6C8`
+> 代码行数：462
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -73,3 +73,5 @@ Melon OnLateUpdate 与 BepInEx runtime LateUpdate 调用同一个 ChartExtMod.La
 ## 1.0.0 版本元数据
 
 MelonLoader 和 BepInEx 均公开 1.0.0 的实际插件版本。
+
+两加载器共享帧边界向地面回放当前订阅发布只读终点观察，调用既有原结果和成绩路径之外的自有存储。

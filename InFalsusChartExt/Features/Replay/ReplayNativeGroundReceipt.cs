@@ -8,10 +8,13 @@ namespace InFalsusChartExt
     // encoded here, and a call does not imply a judgment was produced.
     internal interface IReplayNativeInputReceiptSink
     {
+        bool BeforeJudge(Il2Cpp_E._VD judge, double chartTimeMs);
+        void ObserveFrameEnd();
         void ObserveJudgeInput(in ReplayNativeInputReceipt receipt);
     }
 
     internal readonly record struct ReplayNativeInputReceipt(double ChartTimeMs, double EvaluationTimeSeconds,
+        double GroundClockSeconds,
         ReplayNativeInputState Before, ReplayNativeInputState After)
     {
         internal uint ConsumedPresses => After.Consumed & ~Before.Consumed & Before.Pressed;
@@ -21,7 +24,19 @@ namespace InFalsusChartExt
         ReplayGroundEventTimes LastInputSeconds, float SkyCursor, float PositiveDirectionSum, float NegativeDirectionSum);
 
     internal readonly record struct ReplayGroundEventTimes(double Lane0, double Lane1, double Lane2,
-        double Lane3, double Lane4, double Lane5);
+        double Lane3, double Lane4, double Lane5)
+    {
+        internal double At(int lane) => lane switch
+        {
+            0 => Lane0,
+            1 => Lane1,
+            2 => Lane2,
+            3 => Lane3,
+            4 => Lane4,
+            5 => Lane5,
+            _ => throw new ArgumentOutOfRangeException(nameof(lane))
+        };
+    }
 
     internal static class ReplayNativeGroundReceipt
     {
@@ -37,7 +52,16 @@ namespace InFalsusChartExt
 
         internal readonly record struct Probe(ReplayPlayerCapture Owner, IntPtr InputArray,
             IntPtr PositiveDirection, IntPtr NegativeDirection, double ChartTimeMs, double EvaluationTimeSeconds,
-            ReplayNativeInputState Before);
+            double GroundClockSeconds, ReplayNativeInputState Before);
+
+        internal static bool SupportsCurrentProfile()
+        {
+            var profile = BuildProfile.Current;
+            return profile.CoreAbiValidated && profile.Supports(NativeCapability.NativeRead) &&
+                string.Equals(profile.GameAssemblyHash, GameHash, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(profile.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase) &&
+                NativePatchTargetResolver.IsAvailable("judgeOz");
+        }
 
         internal static Probe BeforeJudge(Il2Cpp_E._VD judge, double evaluationTimeSeconds)
         {
@@ -45,22 +69,23 @@ namespace InFalsusChartExt
             try
             {
                 if (!ReplayPlayerCapture.TryGetNativeInputReceiptSink(judge?.Pointer ?? IntPtr.Zero,
-                    out capture, out _))
+                    out capture, out var sink))
                     return default;
 
-                var profile = BuildProfile.Current;
                 double chartTimeMs = judge._c * 1000.0;
-                if (!profile.CoreAbiValidated || !profile.Supports(NativeCapability.NativeRead) ||
-                    !string.Equals(profile.GameAssemblyHash, GameHash, StringComparison.OrdinalIgnoreCase) ||
-                    !string.Equals(profile.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase) ||
-                    !double.IsFinite(evaluationTimeSeconds) || !double.IsFinite(chartTimeMs) ||
+                double groundClockSeconds = Il2Cpp_k._sg._A;
+                if (!double.IsFinite(evaluationTimeSeconds) || !double.IsFinite(chartTimeMs) ||
+                    !double.IsFinite(groundClockSeconds) ||
                     !TryReadState(judge.Pointer, out var array, out var positive, out var negative, out var before))
                 {
                     capture.Abort();
                     return default;
                 }
 
-                return new Probe(capture, array, positive, negative, chartTimeMs, evaluationTimeSeconds, before);
+                return sink.BeforeJudge(judge, chartTimeMs)
+                    ? new Probe(capture, array, positive, negative, chartTimeMs, evaluationTimeSeconds,
+                        groundClockSeconds, before)
+                    : default;
             }
             catch (Exception error)
             {
@@ -93,7 +118,7 @@ namespace InFalsusChartExt
                 }
 
                 sink.ObserveJudgeInput(new ReplayNativeInputReceipt(probe.ChartTimeMs, probe.EvaluationTimeSeconds,
-                    probe.Before, after));
+                    probe.GroundClockSeconds, probe.Before, after));
             }
             catch (Exception error)
             {

@@ -1,8 +1,8 @@
 # ReplayInputTimeline.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayInputTimeline.cs`
-> SHA256：`26F1F7E1892319AF404BC51FF46BB634AB5D188D42B667D1540A25D029924063`
-> 代码行数：108
+> SHA256：`CA9D5598CD5555885247BA73EE67382CA50DAE58F4919E908E449C8D84A3D3C7`
+> 代码行数：110
 
 ## 职责与入口
 
@@ -15,3 +15,5 @@
 每局调用方独立持有单线程 Recorder 并提供上限；大小受上限约束，几何增长不会越界；同帧/密集事件追加均摊 O(1)，完成时一次 O(n) 拷贝，作废释放引用。公开读取为只读 Span。关联测试及查证在 extension_100_assessment_20261207/implementation/assist，回退 677907a。
 
 文件读取完成整个边界、尾签和阶段校验后，通过 FromValidatedEntries 移交其私有数组；原录制时序和所有权保持。
+
+增加 GroundContact、GroundEvaluation 两类地面录制相位，原相位数字保持。这两类相位仍按实际进入判定调用的次序记录。

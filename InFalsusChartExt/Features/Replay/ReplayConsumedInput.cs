@@ -17,6 +17,16 @@ namespace InFalsusChartExt
         internal static ReplayConsumedInput Tick(double inputTimeSeconds) =>
             new ReplayConsumedInput(inputTimeSeconds, 0, 0f);
 
+        // Four six-slot sets, in order: pressed, held, consumed before/after.
+        internal const int GroundLaneCount = 6;
+        internal const uint GroundLaneMask = (1u << GroundLaneCount) - 1;
+        internal const uint GroundEvaluationMask = (1u << (4 * GroundLaneCount)) - 1;
+
+        internal static ReplayConsumedInput GroundEvaluation(double inputTimeSeconds, in ReplayNativeInputReceipt receipt) =>
+            new ReplayConsumedInput(inputTimeSeconds, (int)(receipt.Before.Pressed |
+                (receipt.Before.Held << GroundLaneCount) | (receipt.Before.Consumed << (2 * GroundLaneCount)) |
+                (receipt.After.Consumed << (3 * GroundLaneCount))), 0f);
+
         internal static ReplayConsumedInput Skynote(float cursor, bool action) =>
             new ReplayConsumedInput(0d, action ? 1 : 0, cursor);
     }
@@ -65,6 +75,11 @@ namespace InFalsusChartExt
             {
                 ReplayInputPhase.KeyDown or ReplayInputPhase.KeyUp =>
                     input.Control >= 0 && BitConverter.SingleToInt32Bits(input.Horizontal) == 0,
+                ReplayInputPhase.GroundContact =>
+                    (uint)input.Control < ReplayConsumedInput.GroundLaneCount && BitConverter.SingleToInt32Bits(input.Horizontal) == 0,
+                ReplayInputPhase.GroundEvaluation =>
+                    (uint)input.Control <= ReplayConsumedInput.GroundEvaluationMask &&
+                    BitConverter.SingleToInt32Bits(input.Horizontal) == 0,
                 ReplayInputPhase.Pointer => input.Control == 0,
                 ReplayInputPhase.GameTick => input.Control == 0 && BitConverter.SingleToInt32Bits(input.Horizontal) == 0,
                 ReplayInputPhase.Skynote => (uint)input.Control <= 1 && BitConverter.DoubleToInt64Bits(input.InputTimeSeconds) == 0,

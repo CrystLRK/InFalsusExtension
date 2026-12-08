@@ -152,6 +152,7 @@ namespace InFalsusChartExt
             SpecialScreenRuntime.WatchLifetime();
             StoryTransitionLaunchRuntime.Tick();
             NativeNoteSlotTable.Refresh();
+            ReplayPlayerCapture.ObserveFrameEnd();
             GameplayStateGuard.Tick();
             AutoplayRuntime.Tick();
             AutoplaySettingsOverlay.Tick();
@@ -163,7 +164,11 @@ namespace InFalsusChartExt
                 "installer", () => CustomSongRuntime.Tick());
         }
 
-        internal static void LateTick() => StandardScoreHud.LateTick();
+        internal static void LateTick()
+        {
+            ReplayPlayerCapture.ObserveFrameEnd();
+            StandardScoreHud.LateTick();
+        }
 
         internal static void OnGUI()
         {

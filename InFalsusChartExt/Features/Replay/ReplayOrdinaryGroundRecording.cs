@@ -1,0 +1,148 @@
+using System;
+using System.Buffers.Binary;
+#if MELONLOADER
+using Il2Cppifapp.Game.Scenes;
+#elif BEPINEX
+using ifapp.Game.Scenes;
+#endif
+
+namespace InFalsusChartExt
+{
+    internal sealed class ReplayOrdinaryGroundRecording : IReplayPlayerSource
+    {
+        private static readonly ReplayOrdinaryGroundRecording Instance = new();
+
+        internal static void Register()
+        {
+            if (ReplayNativeGroundReceipt.SupportsCurrentProfile())
+                ReplayPlayerCapture.BindSource(Instance);
+        }
+
+        public IDisposable Attach(GameScene scene, ReplayPlayerCapture capture)
+        {
+            var frame = capture.Frame;
+            var chart = frame.NativeChart;
+            var blueprint = capture.Blueprint;
+            if (chart == null || chart.Count == 0 || chart.Count != chart.TapCount + chart.HoldCount ||
+                chart.BombCount != 0 || frame.Bombs?.Count > 0 || frame.Skynotes?.NativeIds.Count > 0 ||
+                blueprint == null || !TryReadFirstGroundNote(blueprint, out double first))
+                return null;
+
+            return new Subscription(scene, capture, first);
+        }
+
+        private static bool TryReadFirstGroundNote(ValidatedCustomChartBlueprint blueprint, out double first)
+        {
+            // Frozen native note layout used by PracticeAttemptChart.
+            const int stride = 128;
+            var native = blueprint.Instantiate().Native;
+            first = double.PositiveInfinity;
+            for (int i = 0; i < native.NoteCount; i++)
+            {
+                var note = native.Notes.AsSpan(i * stride, stride);
+                int side = BinaryPrimitives.ReadInt32LittleEndian(note[16..]);
+                int type = BinaryPrimitives.ReadInt32LittleEndian(note[20..]);
+                int lane = BinaryPrimitives.ReadInt32LittleEndian(note[120..]);
+                int last = BinaryPrimitives.ReadInt32LittleEndian(note[124..]);
+                if (side is < 1 or > 3 || type is not (1 or 2) ||
+                    lane < 0 || last < lane || last >= ReplayConsumedInput.GroundLaneCount)
+                    return false;
+                first = Math.Min(first, BinaryPrimitives.ReadInt32LittleEndian(note[24..]));
+            }
+            return double.IsFinite(first);
+        }
+
+        private sealed class Subscription : IDisposable, IReplayNativeInputReceiptSink
+        {
+            private readonly GameScene _scene;
+            private readonly ReplayPlayerCapture _capture;
+            private readonly double _first;
+            private readonly double[] _lastInput = new double[ReplayConsumedInput.GroundLaneCount];
+            private ReplayNaturalGroundEnd.Candidate _terminal;
+            private double _lastChartTime = double.NegativeInfinity;
+            private ulong _tick;
+            private bool _started, _disposed;
+
+            internal Subscription(GameScene scene, ReplayPlayerCapture capture, double first)
+            {
+                _scene = scene;
+                _capture = capture;
+                _first = first;
+            }
+
+            public bool BeforeJudge(Il2Cpp_E._VD judge, double chartTimeMs)
+            {
+                _terminal = default;
+                if (_disposed)
+                    return false;
+
+                if (!_started)
+                {
+                    if (chartTimeMs > _first - 150.0 || judge._Lz()?._CCb != 0 ||
+                        !_capture.TryBegin(ReplayVersions.LocalRulesSha256, ReplayPrivateChartWatch.GroundParameters))
+                    {
+                        _capture.Abort();
+                        return false;
+                    }
+                    _started = true;
+                }
+                if (chartTimeMs < _lastChartTime)
+                {
+                    _capture.Abort();
+                    return false;
+                }
+
+                ReplayNaturalGroundEnd.TryArm(_scene, judge, chartTimeMs, out _terminal);
+                return true;
+            }
+
+            public void ObserveJudgeInput(in ReplayNativeInputReceipt receipt)
+            {
+                if (_disposed)
+                    return;
+                _lastChartTime = receipt.ChartTimeMs;
+                for (int lane = 0; lane < _lastInput.Length; lane++)
+                {
+                    double time = receipt.Before.LastInputSeconds.At(lane);
+                    if (_tick != 0 && _lastInput[lane] == time)
+                        continue;
+                    if (!_capture.Consumed(receipt.ChartTimeMs, ReplayInputPhase.GroundContact,
+                            ReplayConsumedInput.Key(time, lane)))
+                        return;
+                    _lastInput[lane] = time;
+                }
+
+                if (_capture.Consumed(receipt.ChartTimeMs, ReplayInputPhase.GroundEvaluation,
+                        ReplayConsumedInput.GroundEvaluation(receipt.GroundClockSeconds, receipt)))
+                    _tick++;
+            }
+
+            public void ObserveFrameEnd()
+            {
+                if (_disposed)
+                    return;
+                if (TimingGroupRuntime.IsPauseLayerActive())
+                {
+                    _capture.Abort();
+                    return;
+                }
+                if (!_started || (byte)Il2Cpp_E._VD._NEA == 2)
+                    return;
+
+                if (_tick != 0 && ReplayNaturalGroundEnd.TryConfirm(_scene, GameScene._DN, _terminal))
+                {
+                    _capture.ObserveBeforeForcedCount(_tick, _terminal.Completion);
+                    _capture.End(_tick, ReplayRunEnd.Natural);
+                }
+                else
+                    _capture.Abort();
+            }
+
+            public void Dispose()
+            {
+                _disposed = true;
+                _terminal = default;
+            }
+        }
+    }
+}
