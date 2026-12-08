@@ -1,8 +1,12 @@
 # StartupIfConfigReader.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/StartupIfConfigReader.cs`
-> SHA256：`17C5073A418741997B84B864F51EBA0D297BCAED08F7CC888980E6A48116B2E4`
-> 代码行数：1212
+> SHA256：`1D6C28CB05E610434E34FF37146B18F7E9D98983B8B6B36493F3E8C5C5F2EDCB`
+> 代码行数：1213
+
+## 1.0.0 四槽作者外观和三页显示
+
+启动发现的独立容错继续决定可用槽；共用 difficulty_style 并把坏槽和坏叶追加原诊断。
 
 ## 1.0.0 自制谱异象片头
 

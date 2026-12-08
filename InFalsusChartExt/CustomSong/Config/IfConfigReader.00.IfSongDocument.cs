@@ -26,6 +26,7 @@ namespace InFalsusChartExt.CustomSong.Config
         internal string[] LevelSections;
         internal string[][] ChartDesigners;
         internal string[][] JacketDesigners;
+        internal DifficultyAppearance[] DifficultyStyles;
     }
 
 }

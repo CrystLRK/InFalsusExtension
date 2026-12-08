@@ -998,6 +998,7 @@ namespace InFalsusChartExt
             [HarmonyPostfix]
             private static void Postfix(ResultsJacketContainer __instance)
             {
+                DifficultyPageAppearance.RefreshResults(__instance);
                 try
                 {
                     if (!_hasCurrent) return;
@@ -1075,6 +1076,7 @@ namespace InFalsusChartExt
                 PackSongCardMember __instance,
                 Il2Cpp_K._SH __1)
             {
+                DifficultyPageAppearance.ClearPack(__instance);
                 try
                 {
                     if (__instance == null || __1 == null) return;
@@ -1091,8 +1093,9 @@ namespace InFalsusChartExt
         private static class PackSongCardDifficultyPatch
         {
             [HarmonyPostfix]
-            private static void Postfix(PackSongCardMember __instance)
+            private static void Postfix(PackSongCardMember __instance, DataAccess __0)
             {
+                DifficultyPageAppearance.RefreshPack(__instance, __0);
                 try
                 {
                     if (__instance == null) return;

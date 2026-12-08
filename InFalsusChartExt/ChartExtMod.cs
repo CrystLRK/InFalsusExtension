@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using InFalsusChartExt.CustomSong.Audio;
+using InFalsusChartExt.CustomSong.Install;
 using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
 using MelonLoader;
@@ -214,6 +215,8 @@ namespace InFalsusChartExt
         internal static void OnApplicationQuit()
         {
             CustomSongLaunchRoutes.CancelAnomaly();
+            SongSelectDifficultyAppearance.Dispose();
+            DifficultyPageAppearance.Dispose();
             StaticPortraitRuntime.Dispose();
             OwnedLoadingChartCredit.Clear();
             CustomSongAudioController.PrepareForShutdown();
@@ -222,6 +225,8 @@ namespace InFalsusChartExt
         internal static void Dispose()
         {
             StandardScoreHud.Dispose();
+            SongSelectDifficultyAppearance.Dispose();
+            DifficultyPageAppearance.Dispose();
             StaticPortraitRuntime.Dispose();
             LinkPlayVersionCompatibility.Uninstall();
             CustomSongAudioController.PrepareForShutdown();

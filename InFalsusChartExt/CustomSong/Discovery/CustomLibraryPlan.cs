@@ -35,6 +35,15 @@ namespace InFalsusChartExt.CustomSong.Discovery
             }
         }
 
+        internal static int LanguageIndex(int localization) => localization switch
+        {
+            2 => 3,
+            3 => 4,
+            4 => 1,
+            5 => 0,
+            _ => FallbackLanguage,
+        };
+
         internal static string Language(
             string[] values,
             int language)
@@ -189,6 +198,38 @@ namespace InFalsusChartExt.CustomSong.Discovery
         }
     }
 
+    internal readonly record struct DifficultyTitleRgb(byte Red, byte Green, byte Blue);
+
+    internal sealed class DifficultyAppearance
+    {
+        internal string LongName { get; init; }
+        internal string ShortName { get; init; }
+        internal DifficultyTitleRgb? TitleColor { get; init; }
+        private string[] LongNames { get; init; }
+        private string[] ShortNames { get; init; }
+
+        internal static DifficultyAppearance FromFaces(string[] names, string[] shorts, DifficultyTitleRgb? color) =>
+            new DifficultyAppearance { LongNames = names, ShortNames = shorts, TitleColor = color };
+
+        internal bool HasShortName => ShortNames != null || IsSingleLine(ShortName);
+
+        internal string ReadName(int language, bool abbreviated)
+        {
+            string value = abbreviated
+                ? ShortName ?? CustomSongSchema.Language(ShortNames, language)
+                : LongName ?? CustomSongSchema.Language(LongNames, language);
+            return IsSingleLine(value) ? value : null;
+        }
+
+        internal static bool IsSingleLine(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return false;
+            foreach (char character in value)
+                if (char.IsControl(character) || character is '\u2028' or '\u2029') return false;
+            return true;
+        }
+    }
+
     internal sealed class CustomChartPlan
     {
         internal CustomAnomalyMedia AnomalyMedia { get; }
@@ -207,6 +248,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
         internal string[] JacketDesigners { get; }
         internal string JacketLargePath { get; }
         internal string JacketSmallPath { get; }
+        internal DifficultyAppearance Appearance { get; init; }
 
         internal CustomChartPlan(
             string logicalChartKey,

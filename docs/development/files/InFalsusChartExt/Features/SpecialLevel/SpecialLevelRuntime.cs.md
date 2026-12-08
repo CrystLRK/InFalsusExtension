@@ -1,8 +1,12 @@
 # SpecialLevelRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`B07A9EC6C2AA77E090FBC726FEE4EC0AA6A2B2F64B4FC054E2861994AAD2C0FF`
-> 代码行数：1180
+> SHA256：`85408A8FF8CB13B21CD2A39BD3EB6C371440803556B77E595972808363CD42A9`
+> 代码行数：1183
+
+## 1.0.0 曲包与成绩难度外观
+
+从既有曲包 _qc、_ef 及成绩 _Wm 后置通知独立外观消费者。颜色和原等级文字采用独立回调，既有等级、预览、成绩与解锁继续各走原路线。
 
 ## 当前职责与入口
 
