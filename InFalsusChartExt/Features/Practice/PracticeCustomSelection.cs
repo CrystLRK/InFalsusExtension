@@ -56,6 +56,9 @@ namespace InFalsusChartExt
             return false;
         }
 
+        internal static bool CanOffer(SongSelectScene source) =>
+            TryReadSelection(source, out _, out _);
+
         internal bool TryPrepare(out ChartSource chartSource)
         {
             chartSource = null;

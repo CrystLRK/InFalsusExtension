@@ -157,6 +157,7 @@ namespace InFalsusChartExt
             AudioOffsetRuntime.Tick();
             OptionsOverlay.Tick();
             DisplayModeRuntime.Tick();
+            PracticeRuntime.Tick();
             RunMergedSubsystem(
                 "installer", () => CustomSongRuntime.Tick());
         }
@@ -176,6 +177,7 @@ namespace InFalsusChartExt
             StartupLoadingScreen.OnGUI();
             AutoplaySettingsOverlay.OnGUI();
             CustomSongLaunchRoutes.DrawAnomaly();
+            PracticeRuntime.OnGUI();
         }
 
         internal static void OnSceneLoaded(
@@ -208,11 +210,13 @@ namespace InFalsusChartExt
 
         internal static void OnApplicationFocus(bool focus)
         {
+            PracticeRuntime.OnApplicationFocus(focus);
             DisplayModeRuntime.OnApplicationFocus(focus);
         }
 
         internal static void OnApplicationQuit()
         {
+            PracticeRuntime.Close();
             CustomSongLaunchRoutes.CancelAnomaly();
             StaticPortraitRuntime.Dispose();
             OwnedLoadingChartCredit.Clear();
@@ -221,6 +225,7 @@ namespace InFalsusChartExt
 
         internal static void Dispose()
         {
+            PracticeRuntime.Close();
             StandardScoreHud.Dispose();
             StaticPortraitRuntime.Dispose();
             LinkPlayVersionCompatibility.Uninstall();

@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`2D7F16DAA23A8651A3A6DA230B53C3E11FCBABCD175F63EB8C60AEA45B4A0358`
-> 代码行数：447
+> 源码：`InFalsusChartExt/ChartExtMod.cs`
+> SHA256：`14EC9992E572BB81FD9F0C4DFE358EA1896582218106317EDFC323F42E298485`
+> 代码行数：452
 
 ## 1.0.0 自制加载谱师
 
@@ -51,3 +51,5 @@ Melon OnLateUpdate 与 BepInEx runtime LateUpdate 调用同一个 ChartExtMod.La
 ## 1.0.0 自制谱异象片头
 
 将自有异象片头接入既有 IMGUI 和退出回收入口。无持有者时为空调用。
+
+加载器 Tick、OnGUI、失焦、退出及卸载接 PracticeRuntime，练习状态完全位于自己的访问句柄。

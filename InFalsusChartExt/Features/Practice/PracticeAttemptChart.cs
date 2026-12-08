@@ -9,6 +9,7 @@ namespace InFalsusChartExt
     {
         // Layout of OwnedNativeValueCodec.NativeValues.Notes, after startup validation.
         private const int NoteStride = 128;
+        private const int NoteSideOffset = 16;
         private const int NoteTypeOffset = 20;
         private const int NoteStartOffset = 24;
         private const int NoteEndOffset = 28;
@@ -39,6 +40,10 @@ namespace InFalsusChartExt
         }
         private readonly record struct BpmStep(double TimeMs, double Bpm);
 
+        internal readonly record struct DrawNote(long Id, int Group, VisualNoteKind Kind, int Side,
+            double Head, double Tail, float HeadCenter, float TailCenter, float HeadWidth, float TailWidth,
+            bool VisualOnly, bool RetainAfterLine);
+
         private readonly CustomSnapshotRoot _chart;
         private readonly PracticeSession.Restart _restart;
         private List<BpmStep> _mainBpm;
@@ -55,6 +60,23 @@ namespace InFalsusChartExt
         internal int VisualNoteCount => _chart.Ingress.VisualChart.Count;
         internal int AudioOffsetMs => _chart.State.HasAudioOffset ? _chart.State.AudioOffsetMs : 0;
         internal PracticeVisualTimeline VisualTimeline => _visualTimeline ??= new PracticeVisualTimeline(_chart);
+
+        internal static (double Start, double End) GetTimeBounds(CustomSnapshotRoot chart, double audioDurationMs)
+        {
+            double start = 0;
+            double end = audioDurationMs + (chart.State.HasAudioOffset ? chart.State.AudioOffsetMs : 0);
+            ReadOnlySpan<byte> notes = chart.Native.Notes;
+            for (int i = 0; i < chart.Native.NoteCount; i++)
+            {
+                var note = notes.Slice(i * NoteStride, NoteStride);
+                int head = BinaryPrimitives.ReadInt32LittleEndian(note[NoteStartOffset..]);
+                int tail = BinaryPrimitives.ReadInt32LittleEndian(note[NoteEndOffset..]);
+                start = Math.Min(start, head);
+                // Include a head exactly at the audio boundary in the half-open selection.
+                end = Math.Max(end, Math.Max((double)tail, (double)head + 1));
+            }
+            return (start, end);
+        }
 
         internal bool TryGetNativeNote(int sourceIndex, out ReadOnlyMemory<byte> note)
         {
@@ -121,7 +143,11 @@ namespace InFalsusChartExt
             int last = BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneLastOffset..]);
             if (first < 0 || last < first || last >= PracticeGroundTap.LaneCount)
                 return false;
-            tap = new PracticeGroundTap(id, BinaryPrimitives.ReadInt32LittleEndian(note[NoteStartOffset..]), first, last);
+            int side = BinaryPrimitives.ReadInt32LittleEndian(note[NoteSideOffset..]);
+            tap = new PracticeGroundTap(id, BinaryPrimitives.ReadInt32LittleEndian(note[NoteStartOffset..]), first, last)
+            {
+                Side = side,
+            };
             return true;
         }
 
@@ -189,5 +215,39 @@ namespace InFalsusChartExt
             note = value;
             return true;
         }
+
+        internal bool TryDescribeNative(int sourceIndex, out DrawNote result)
+        {
+            result = default;
+            if (!TryGetNativeNote(sourceIndex, out var value))
+                return false;
+            var note = value.Span;
+            long id = BinaryPrimitives.ReadInt64LittleEndian(note);
+            int side = BinaryPrimitives.ReadInt32LittleEndian(note[NoteSideOffset..]);
+            var type = (VisualNoteKind)BinaryPrimitives.ReadUInt32LittleEndian(note[NoteTypeOffset..]);
+            if (_chart.State.BombIds.Contains(id))
+                type = VisualNoteKind.Bomb;
+            else if (_chart.Ingress.Skynotes?.NativeIds.Contains(id) == true)
+                side = 4;
+
+            int head = BinaryPrimitives.ReadInt32LittleEndian(note[NoteStartOffset..]);
+            int tail = BinaryPrimitives.ReadInt32LittleEndian(note[NoteEndOffset..]);
+            bool ground = side is >= 1 and <= 3 &&
+                type is VisualNoteKind.Tap or VisualNoteKind.Hold or VisualNoteKind.Bomb;
+            int first = BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneFirstOffset..]);
+            int last = BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneLastOffset..]);
+            if (ground && (first < 0 || last < first || last >= PracticeGroundTap.LaneCount))
+                return false;
+            float center = ground ? (first + last + 1) / 12f : ReadCoordinate(note, 0);
+            float endCenter = ground ? center : ReadCoordinate(note, 1);
+            float width = ground ? (last - first + 1) / 6f : Math.Abs(ReadCoordinate(note, 2));
+            float endWidth = ground ? width : Math.Abs(ReadCoordinate(note, 3));
+            result = new DrawNote(id, _chart.State.TimingGroupOf(id), type, side,
+                head, Math.Max(head, tail), center, endCenter, width, endWidth, false, false);
+            return true;
+        }
+
+        private static float ReadCoordinate(ReadOnlySpan<byte> note, int pair)
+            => BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(note[(40 + 12 * pair)..]));
     }
 }

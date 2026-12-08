@@ -18,9 +18,32 @@ namespace InFalsusChartExt
         }
 
         internal PracticeSession Session { get; }
+        internal double StartMs => Session.FirstChartTimeMs;
+        internal double EndMs => Session.LastChartTimeMs;
         internal PracticeAttemptChart ActiveChart => ReferenceEquals(Session.Active, _published) ? _chart : null;
 
+        internal static bool TryOpen(PracticeCustomSelection.ChartSource source, IntPtr system,
+            out PracticeChartRun run, out string error)
+        {
+            run = null;
+            if (!PracticeAudioPlayback.TryGetDurationMs(system, source.AudioPath, out double audioMs, out error))
+                return false;
+            var snapshot = source.Instantiate();
+            var (start, end) = PracticeAttemptChart.GetTimeBounds(snapshot, audioMs);
+            if (!double.IsFinite(start) || !double.IsFinite(end) || end <= start)
+            {
+                error = "This chart has no playable practice extent.";
+                return false;
+            }
+            run = new PracticeChartRun(source, start, end);
+            return true;
+        }
+
         internal bool TryCommit(PracticeSession.Restart restart, IntPtr system, int pitchLatencyFrames, out string error)
+            => TryCommitPrepared(restart, system, pitchLatencyFrames, null, out error);
+
+        internal bool TryCommitPrepared(PracticeSession.Restart restart, IntPtr system,
+            int pitchLatencyFrames, Action<PracticeAttemptChart> prepare, out string error)
         {
             error = null;
             if (_source == null || !Session.IsPending(restart))
@@ -30,6 +53,7 @@ namespace InFalsusChartExt
             try
             {
                 prepared = _source.PrepareAttempt(restart);
+                prepare?.Invoke(prepared);
             }
             catch (Exception failure) when (failure is InvalidDataException || failure is InvalidOperationException)
             {
