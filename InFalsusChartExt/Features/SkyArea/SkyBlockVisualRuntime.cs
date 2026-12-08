@@ -22,6 +22,7 @@ namespace InFalsusChartExt
         private sealed class Entry
         {
             internal SkyBlockMember Member;
+            internal GameObject AlphaRoot;
             internal GameObject Band;
             internal GameObject Shadow;
             internal OwnedSkyContinuousMesh BandMesh, ShadowMesh;
@@ -50,6 +51,8 @@ namespace InFalsusChartExt
                 new List<SkyBlockMember>(64);
         private static readonly Stack<Entry> FreeEntries =
             new Stack<Entry>(64);
+        private static readonly Stack<Entry> FreeAlphaEntries =
+            new Stack<Entry>();
         private static Entry[] _entries = Array.Empty<Entry>();
         private static ContinuousVisualPath[] _paths = Array.Empty<ContinuousVisualPath>();
         private static int _generation = -1;
@@ -265,6 +268,10 @@ namespace InFalsusChartExt
                             out double visualStart,
                             out double visualEnd))
                     {
+                        Entry existing = _entries[member.VisualIndex];
+                        if (existing?.AlphaRoot != null &&
+                            ChartExtState.GroupAlphaAt(member.TimingGroup, now) == 0f)
+                            SetAlphaOutputVisible(existing, false);
                         continue;
                     }
                     if (continuousBomb && visualNow < visualEnd)
@@ -723,18 +730,25 @@ namespace InFalsusChartExt
 
         private static Entry CreateEntry(
             Il2Cppifapp.Game.Scenes.Game.Track track,
-            SkyBlockMember member)
+            SkyBlockMember member, bool alphaTarget)
         {
             Entry entry = null;
             try
             {
                 entry = new Entry { Member = member };
+                Transform parent = track.notesContainer;
+                if (alphaTarget && parent != null && parent.Pointer != IntPtr.Zero)
+                {
+                    entry.AlphaRoot = TryCreateAlphaRoot(parent);
+                    if (entry.AlphaRoot != null)
+                        parent = entry.AlphaRoot.transform;
+                }
                 entry.Band = CreateArea(
-                    track, track.safeAreaPrefab,
+                    parent, track.safeAreaPrefab,
                     $"IFCE_SkyBlock_{member.Id}",
                     entry.OwnedMaterials);
                 entry.Shadow = CreateArea(
-                    track, track.safeAreaShadowPrefab,
+                    parent, track.safeAreaShadowPrefab,
                     $"IFCE_SkyBlockShadow_{member.Id}",
                     entry.OwnedMaterials);
                 if (entry.Band == null ||
@@ -784,19 +798,41 @@ namespace InFalsusChartExt
             }
         }
 
+        private static GameObject TryCreateAlphaRoot(Transform parent)
+        {
+            GameObject root = null;
+            try
+            {
+                root = new GameObject("IFCE_SkyBlockAlphaOutput");
+                root.SetActive(false);
+                root.transform.SetParent(parent, false);
+                return root;
+            }
+            catch (Exception error)
+            {
+                TryDestroy(root);
+                LogError("alpha root", error);
+                return null;
+            }
+        }
+
         private static Entry AcquireEntry(
             Il2Cppifapp.Game.Scenes.Game.Track track,
             SkyBlockMember member)
         {
+            // The plan has already excluded the chart-end native block.
+            bool alphaTarget = member.Mode == SkyBlockMode.Normal &&
+                ChartExtState.HasGroupAlphaTarget(member.TimingGroup);
+            Stack<Entry> pool = alphaTarget ? FreeAlphaEntries : FreeEntries;
             Entry entry;
-            if (FreeEntries.Count > 0)
+            if (pool.Count > 0)
             {
-                entry = FreeEntries.Pop();
+                entry = pool.Pop();
                 entry.Member = member;
             }
             else
             {
-                entry = CreateEntry(track, member);
+                entry = CreateEntry(track, member, alphaTarget);
             }
             if (entry == null)
                 return null;
@@ -818,12 +854,11 @@ namespace InFalsusChartExt
             if (entry == null) return;
             _entries[member.VisualIndex] = null;
             Hide(entry);
-            FreeEntries.Push(entry);
+            (entry.AlphaRoot != null ? FreeAlphaEntries : FreeEntries).Push(entry);
         }
 
         private static GameObject CreateArea(
-            Il2Cppifapp.Game.Scenes.Game.Track track,
-            GameObject prefab, string name,
+            Transform parent, GameObject prefab, string name,
             List<Material> ownedMaterials)
         {
             if (prefab == null ||
@@ -834,7 +869,6 @@ namespace InFalsusChartExt
             {
                 go = UnityEngine.Object.Instantiate(prefab);
                 go.name = name;
-                Transform parent = track.notesContainer;
                 if (parent != null &&
                     parent.Pointer != IntPtr.Zero)
                     go.transform.SetParent(parent, false);
@@ -1003,6 +1037,14 @@ namespace InFalsusChartExt
 
             UpdateBrackets(
                 track, entry, ref note, displayLeadMs);
+            if (entry.AlphaRoot != null)
+            {
+                // Zero can omit the entire owned output, including depth, in any
+                // attachment format. Fractional factors require the actual draw's
+                // attachment and a complete set of staged layer materials.
+                float alpha = ChartExtState.GroupAlphaAt(member.TimingGroup, rawNowMs);
+                SetAlphaOutputVisible(entry, alpha != 0f);
+            }
         }
 
         private static void UpdateOwnedMesh(OwnedSkyContinuousMesh mesh,
@@ -1188,7 +1230,8 @@ namespace InFalsusChartExt
                     $"IFCE_SkyBlockBracketL_{entry.Member.Id}";
                 entry.RightBracket.name =
                     $"IFCE_SkyBlockBracketR_{entry.Member.Id}";
-                Transform parent = track.notesContainer;
+                Transform parent = entry.AlphaRoot != null
+                    ? entry.AlphaRoot.transform : track.notesContainer;
                 if (parent != null &&
                     parent.Pointer != IntPtr.Zero)
                 {
@@ -1274,6 +1317,7 @@ namespace InFalsusChartExt
         private static void Hide(Entry entry)
         {
             if (entry == null) return;
+            SetAlphaOutputVisible(entry, false);
             SetEntryRenderVisible(entry, true);
             try
             {
@@ -1286,6 +1330,13 @@ namespace InFalsusChartExt
             entry.BandActive = false;
             entry.ShadowActive = false;
             SetBracketsActive(entry, false);
+        }
+
+        private static void SetAlphaOutputVisible(Entry entry, bool visible)
+        {
+            GameObject root = entry.AlphaRoot;
+            if (root != null && root.activeSelf != visible)
+                root.SetActive(visible);
         }
 
         /// <summary>
@@ -1343,6 +1394,8 @@ namespace InFalsusChartExt
             }
             while (FreeEntries.Count > 0)
                 DestroyEntry(FreeEntries.Pop());
+            while (FreeAlphaEntries.Count > 0)
+                DestroyEntry(FreeAlphaEntries.Pop());
         }
 
         private static void DestroyEntry(Entry entry)
@@ -1370,6 +1423,7 @@ namespace InFalsusChartExt
             TryDestroy(entry.Shadow);
             TryDestroy(entry.LeftBracket);
             TryDestroy(entry.RightBracket);
+            TryDestroy(entry.AlphaRoot);
         }
 
         private static void TryDestroy(GameObject go)
