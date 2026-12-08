@@ -408,8 +408,9 @@ namespace InFalsusChartExt
                         if (!slot.Go.activeSelf) slot.Go.SetActive(true);
                         if (slot.Note != null &&
                             slot.Note.Pointer != IntPtr.Zero)
-                            slot.Note._ybA(slot.GroupAlpha.Apply(
-                                slot.Note, pose.TimingGroup, _sharedNow, pose.TapState));
+                            slot.Note._ybA(pose.TimingGroup > 0
+                                ? slot.GroupAlpha.Apply(slot.Note, pose.TimingGroup, _sharedNow, pose.TapState)
+                                : pose.TapState);
                     }
                     else if (slot.Go.activeSelf)
                     {

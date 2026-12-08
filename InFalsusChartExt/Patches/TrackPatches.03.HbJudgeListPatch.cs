@@ -96,10 +96,9 @@ namespace InFalsusChartExt
                     BuildProfile.Supports(NativeCapability.BombJudge);
                 bool wantBomb = bombCapability && bombPlan != null &&
                     bombPlan.NativeMembers.Count > 0;
-                bool canTimeGroups = BuildProfile.Supports(NativeCapability.TimingGroup);
-                bool wantTiming = canTimeGroups && TimingGroupRuntime.Active;
-                bool wantFlickOwnership = wantTiming ||
-                    (canTimeGroups && ChartExtState.HasGroupAlphaTarget(0));
+                bool wantTiming =
+                    BuildProfile.Supports(NativeCapability.TimingGroup) &&
+                    TimingGroupRuntime.Active;
                 bool wantSceneControl =
                     BuildProfile.Supports(NativeCapability.SceneControl) &&
                     ChartExtState.SceneControls.Count > 0;
@@ -120,7 +119,7 @@ namespace InFalsusChartExt
                     ChartExtState.NegativeSpeedSlots.Count > 0;
                 bool wantIndependentVisual =
                     ChartExtState.IndependentNativeVisualIds.Count > 0;
-                if (!wantBomb && !wantFlickOwnership &&
+                if (!wantBomb && !wantTiming &&
                     !wantSceneControl && !wantSkyBlockVisual &&
                     !wantSkyBlockJudge && !wantNegative &&
                     !wantIndependentVisual) return;
@@ -147,7 +146,7 @@ namespace InFalsusChartExt
                     SceneControlRuntime.FilterSpawnList(__3);
                     if (wantIndependentVisual)
                         IndependentVisualSpawnFilter.Strip(__3);
-                    if (wantFlickOwnership)
+                    if (wantTiming)
                     {
                         NegativeFlickVisualRuntime.EnsureChart(track);
                         NegativeFlickVisualRuntime.StripSpawnList(__3);

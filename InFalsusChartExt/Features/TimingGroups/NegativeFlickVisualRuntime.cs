@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 namespace InFalsusChartExt
 {
     /// <summary>
-    /// Grouped flicks and explicitly targeted main-group flicks use owned rendering:
+    /// Grouped flicks are owned by the Mod for rendering:
     /// the native spawn list entry is removed (visual only), the native judge
     /// list still performs judgement, and a VisualFlickNoteInstance draws the
     /// flick with the signed group lead. The native Track.Update negates the
@@ -38,7 +38,7 @@ namespace InFalsusChartExt
         {
             private static readonly int Opacity = Shader.PropertyToID("_Opacity");
             private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
-            private static readonly int ColorId = Shader.PropertyToID("_Color");
+            private static readonly int Color = Shader.PropertyToID("_Color");
             private static MaterialPropertyBlock _block;
 
             private readonly MeshRenderer _plate;
@@ -57,23 +57,16 @@ namespace InFalsusChartExt
             }
 
             internal static FlickOpacity Bind(GameObject root)
-                => TryGetBodyRenderers(root, out var plate, out var head)
-                    ? new FlickOpacity(plate, head) : null;
-
-            internal static bool SupportsPrefab(GameObject root)
-                => TryGetBodyRenderers(root, out _, out _);
-
-            private static bool TryGetBodyRenderers(GameObject root, out MeshRenderer plate, out MeshRenderer head)
             {
-                head = null;
-                plate = null;
-                if (root == null || SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11)
-                    return false;
+                if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11)
+                    return null;
 
                 var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
                 if (renderers == null || renderers.Length != 2)
-                    return false;
+                    return null;
 
+                MeshRenderer head = null;
+                MeshRenderer plate = null;
                 for (int i = 0; i < renderers.Length; i++)
                 {
                     var renderer = renderers[i];
@@ -86,22 +79,18 @@ namespace InFalsusChartExt
                         head = renderer;
                 }
 
-                return plate != null && head != null;
+                return plate != null && head != null ? new FlickOpacity(plate, head) : null;
             }
 
             internal void BindShadow(GameObject root)
             {
-                _shadow = FindShadowRenderer(root);
-                if (_shadow != null)
-                    _shadowColor = _shadow.sharedMaterial.GetColor(ColorId);
-            }
+                var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
+                if (renderers == null || renderers.Length != 1 ||
+                    !Matches(renderers[0], "Unlit/StenciledUnlitSprite", 3006, Color))
+                    return;
 
-            internal static MeshRenderer FindShadowRenderer(GameObject root)
-            {
-                var renderers = root == null ? null : root.GetComponentsInChildren<MeshRenderer>(true);
-                return renderers != null && renderers.Length == 1 &&
-                       Matches(renderers[0], "Unlit/StenciledUnlitSprite", 3006, ColorId)
-                    ? renderers[0] : null;
+                _shadow = renderers[0];
+                _shadowColor = _shadow.sharedMaterial.GetColor(Color);
             }
 
             internal void Apply(float fade, float factor, bool hasShadow)
@@ -136,7 +125,7 @@ namespace InFalsusChartExt
                 if (factor == 1f)
                     _shadow.SetPropertyBlock(null);
                 else
-                    SetColor(_shadow, ColorId, _shadowColor, _shadowColor.a * factor);
+                    SetColor(_shadow, Color, _shadowColor, _shadowColor.a * factor);
                 _shadowFactor = factor;
             }
 
@@ -190,78 +179,38 @@ namespace InFalsusChartExt
             for (int i = 0; i < grouped.Count; i++)
             {
                 ChartExtState.GroupSlot slot = grouped[i];
-                if (slot.Type != 4 || slot.Group <= 0)
+                if (slot.Type != 4 || slot.Group <= 0 ||
+                    ChartExtState.IndependentNativeVisualIds.Contains(slot.Id))
                     continue;
                 if (!TimingGroupRuntime.TryResolveGroupedSlot(
                         slot, out IntPtr note, out _, false))
                     continue;
-                // GroupSlot was captured before ApplyVisualFields warped these times.
-                AddSlot(slot.Id, slot.Side, slot.Position, slot.Group, slot.StartMs, slot.EndMs, note);
-            }
-
-            if (ChartExtState.HasGroupAlphaTarget(0))
-                AddMainGroupSlots(track);
-        }
-
-        private static void AddMainGroupSlots(Il2Cppifapp.Game.Scenes.Game.Track track)
-        {
-            bool left = FlickOpacity.SupportsPrefab(track.flickLeftNotePrefab);
-            bool right = FlickOpacity.SupportsPrefab(track.flickRightNotePrefab);
-            if ((!left && !right) || track.notesContainer == null ||
-                FlickOpacity.FindShadowRenderer(track.flickNoteShadowPrefab) == null)
-                return;
-
-            var player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-            var sides = player?._ve?._vC;
-            if (sides == null || sides.Pointer == IntPtr.Zero)
-                return;
-
-            for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
-            {
-                var key = (Il2Cpp_b._CA)side;
-                IntPtr basePtr = NativeNoteSlotTable.SlotBase(side);
-                if (basePtr == IntPtr.Zero || !sides.ContainsKey(key))
+                if (Marshal.ReadInt64(note + NativeLayoutCatalog.Note.Id) != slot.Id ||
+                    slot.StartMs < 0 || slot.EndMs < slot.StartMs)
                     continue;
-                var list = sides[key];
-                var notes = list?._ye;
-                if (notes == null)
-                    continue;
-                int count = Math.Min(list._ze, notes.Length);
-                for (int position = 0; position < count; position++)
+                bool angled = GroupPointFlight.TryGetAxis(slot.Group, out Vector3 axis);
+                var item = new Slot
                 {
-                    var source = notes[position];
-                    if ((int)source._be != 4 || ChartExtState.TimingGroupOf(source._ZD) != 0 ||
-                        SkynoteRuntime.IsManagedFor(player, source._ZD))
-                        continue;
-                    IntPtr note = basePtr + position * NativeLayoutCatalog.NoteStride;
-                    uint flags = (uint)Marshal.ReadInt32(note + NativeLayoutCatalog.Note.Flags);
-                    if (((flags >> 8) & 0xFF) == 16 ? left : right)
-                        AddSlot(source._ZD, side, position, 0, source._Be, source._ce, note);
-                }
+                    Id = slot.Id,
+                    Side = slot.Side,
+                    Position = slot.Position,
+                    Group = slot.Group,
+                    // This registration follows ApplyVisualFields inside the
+                    // spawn phase. GroupSlot was captured before that warp.
+                    StartMs = (uint)slot.StartMs,
+                    EndMs = (uint)slot.EndMs,
+                    Flags = (uint)Marshal.ReadInt32(
+                        note + NativeLayoutCatalog.Note.Flags),
+                    Center = ReadFloat(
+                        note, NativeLayoutCatalog.Note.StartCenter),
+                    Width = ReadFloat(
+                        note, NativeLayoutCatalog.Note.StartWidth),
+                    Axis = angled ? axis : Vector3.forward,
+                    HasAlphaTarget = ChartExtState.HasGroupAlphaTarget(slot.Group),
+                };
+                Slots.Add(item);
+                Ids.Add(item.Id);
             }
-        }
-
-        private static void AddSlot(long id, int side, int position, int group, int start, int end, IntPtr note)
-        {
-            if (start < 0 || end < start || ChartExtState.IndependentNativeVisualIds.Contains(id) ||
-                Marshal.ReadInt64(note + NativeLayoutCatalog.Note.Id) != id ||
-                Marshal.ReadInt32(note + NativeLayoutCatalog.Note.Type) != 4 || !Ids.Add(id))
-                return;
-            bool angled = GroupPointFlight.TryGetAxis(group, out Vector3 axis);
-            Slots.Add(new Slot
-            {
-                Id = id,
-                Side = side,
-                Position = position,
-                Group = group,
-                StartMs = (uint)start,
-                EndMs = (uint)end,
-                Flags = (uint)Marshal.ReadInt32(note + NativeLayoutCatalog.Note.Flags),
-                Center = ReadFloat(note, NativeLayoutCatalog.Note.StartCenter),
-                Width = ReadFloat(note, NativeLayoutCatalog.Note.StartWidth),
-                Axis = angled ? axis : Vector3.forward,
-                HasAlphaTarget = ChartExtState.HasGroupAlphaTarget(group),
-            });
         }
 
         internal static bool IsNegativeFlick(long id)

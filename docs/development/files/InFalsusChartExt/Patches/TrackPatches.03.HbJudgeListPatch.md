@@ -1,8 +1,8 @@
 # TrackPatches.03.HbJudgeListPatch.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.03.HbJudgeListPatch.cs`
-> SHA256：30C44EE00B0A60116C54813C3A91A56A0D04D834D332FD2E3F4FE12718208A44
-> 代码行数：188
+> SHA256：`023A8C2C91DCB7E88A94DDB3F6BA18DF6A3A91CEE6AA85B7A401F2171A8226A9`
+> 代码行数：187
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -15,6 +15,3 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 - 第29行：`private static System.Reflection.MethodBase TargetMethod() =>`
 - 第38行：`private static void Prefix(`
 - 第83行：`private static void Postfix(`
-
-显式主组 Alpha 通过已有 Flick spawn owner 索引普通主组平面槽。只有原 spawn 对象匹配才运行已有 Flick 滤器；各类型原判定和原生轨道反馈按现有入口执行。具名时间组原生时间 warp 的准入保持原逻辑。
-
