@@ -36,6 +36,7 @@ namespace InFalsusChartExt
             public Il2Cppifapp.Game.Scenes.Game.TapNote Note;
             public MeshRenderer MainRenderer;
             public Material Material;
+            public OwnedCentralTapAlpha GroupAlpha;
         }
 
         private struct VisualPose
@@ -44,6 +45,7 @@ namespace InFalsusChartExt
             public Quaternion Rotation;
             public Vector3 Scale;
             public float TapState;
+            public int TimingGroup;
         }
 
         private sealed class VisualPool
@@ -101,10 +103,10 @@ namespace InFalsusChartExt
                 if (!_templatesReady) return;
 
                 CollectActive(track, plan);
-                PresentPool(CenterSinglePool);
-                PresentPool(CenterSpanPool);
-                PresentPool(SideLeftPool);
-                PresentPool(SideRightPool);
+                PresentPool(CenterSinglePool, central: true);
+                PresentPool(CenterSpanPool, central: true);
+                PresentPool(SideLeftPool, central: false);
+                PresentPool(SideRightPool, central: false);
             }
             catch (Exception e)
             {
@@ -260,7 +262,7 @@ namespace InFalsusChartExt
                     (float)(Math.Abs(distance) / absBaseSpeed);
                 float poseT = Mathf.Clamp01((1f - normalized) / 0.1f);
                 float tapState = (4f - 2f * poseT) * poseT * poseT;
-                var pose = new VisualPose { TapState = tapState };
+                var pose = new VisualPose { TapState = tapState, TimingGroup = bomb.TimingGroup };
                 float depth = (float)distance;
 
                 switch (kind)
@@ -361,7 +363,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void PresentPool(VisualPool pool)
+        private static void PresentPool(VisualPool pool, bool central)
         {
             if (pool.Prefab == null || pool.Prefab.Pointer == IntPtr.Zero)
             {
@@ -380,7 +382,7 @@ namespace InFalsusChartExt
 
             while (pool.Slots.Count < pool.Requests.Count)
             {
-                VisualSlot slot = CreateVisualSlot(pool.Prefab);
+                VisualSlot slot = CreateVisualSlot(pool.Prefab, central);
                 if (slot == null) break;
                 pool.Slots.Add(slot);
             }
@@ -406,7 +408,8 @@ namespace InFalsusChartExt
                         if (!slot.Go.activeSelf) slot.Go.SetActive(true);
                         if (slot.Note != null &&
                             slot.Note.Pointer != IntPtr.Zero)
-                            slot.Note._ybA(pose.TapState);
+                            slot.Note._ybA(slot.GroupAlpha.Apply(
+                                slot.Note, pose.TimingGroup, _sharedNow, pose.TapState));
                     }
                     else if (slot.Go.activeSelf)
                     {
@@ -478,7 +481,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static VisualSlot CreateVisualSlot(GameObject prefab)
+        private static VisualSlot CreateVisualSlot(GameObject prefab, bool central)
         {
             GameObject go = null;
             Material material = null;
@@ -533,6 +536,9 @@ namespace InFalsusChartExt
                     Note = note,
                     MainRenderer = main,
                     Material = material,
+                    GroupAlpha = central
+                        ? OwnedCentralTapAlpha.Bind(go, main, material, new List<Material>(1) { material })
+                        : default,
                 };
             }
             catch (Exception e)

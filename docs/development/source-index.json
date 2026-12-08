@@ -506,8 +506,8 @@
   {
     "source": "InFalsusChartExt/Features/Bomb/BombSkin.cs",
     "document": "files/InFalsusChartExt/Features/Bomb/BombSkin.md",
-    "sha256": "570C173D5287E93E115645E393352C79692BEAD2603B1015A86A80A4DA8043F1",
-    "lines": 885
+    "sha256": "53ABE07433CE451C946C4FB4F742499EEE745E46EB55C66A6F7EDFD4CE38AAF2",
+    "lines": 891
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/NegativeFlickVisualRuntime.cs",
