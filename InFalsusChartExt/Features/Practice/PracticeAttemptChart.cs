@@ -47,6 +47,8 @@ namespace InFalsusChartExt
             internal uint Flags { get; init; }
             internal uint AuthoredGroup { get; init; }
             internal bool IsBombArea { get; init; }
+            internal float Height { get; init; } = float.NaN;
+            internal ChartExtState.ArcEntry Arc { get; init; }
         }
 
         private readonly CustomSnapshotRoot _chart;
@@ -64,6 +66,9 @@ namespace InFalsusChartExt
         internal int NativeNoteCount => _chart.Native.NoteCount;
         internal int VisualNoteCount => _chart.Ingress.VisualChart.Count;
         internal IReadOnlyList<SkynoteDescriptor> Skynotes => _chart.Ingress.Skynotes?.Notes;
+        internal IReadOnlyList<ChartExtState.Flick3DEntry> ElevatedFlicks => _chart.State.Flick3DEntries;
+        internal IReadOnlyList<ChartExtState.ArcEntry> Arcs => _chart.State.ArcEntries;
+        internal bool HasExtendedVisual(long id) => _chart.State.IndependentNativeVisualIds.Contains(id);
         internal int AudioOffsetMs => _chart.State.HasAudioOffset ? _chart.State.AudioOffsetMs : 0;
         internal PracticeVisualTimeline VisualTimeline => _visualTimeline ??= new PracticeVisualTimeline(_chart);
 

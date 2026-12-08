@@ -20,6 +20,7 @@ namespace InFalsusChartExt
             internal double Min => Math.Min(Head, Tail);
             internal double Max => Math.Max(Head, Tail);
         }
+        private readonly record struct FlickKey(int Group, double Time, uint Direction, float Center, float Width);
 
         private sealed class Group
         {
@@ -36,9 +37,28 @@ namespace InFalsusChartExt
         {
             _timeline = chart.VisualTimeline;
             _skyPalette = skyPalette;
+            var flicks = new Dictionary<FlickKey, Queue<float>>();
+            foreach (var flick in chart.ElevatedFlicks)
+            {
+                uint flags = (uint)flick.Direction << 8;
+                var key = new FlickKey(flick.TimingGroup, flick.TimeMs, flags, flick.Center, Math.Abs(flick.Width));
+                if (!flicks.TryGetValue(key, out var heights))
+                    flicks.Add(key, heights = new Queue<float>());
+                heights.Enqueue(flick.Y);
+            }
+
             for (int i = 0; i < chart.NativeNoteCount; i++)
                 if (chart.TryDescribeNative(i, out var note))
+                {
+                    if (note.Kind == VisualNoteKind.Flick && chart.HasExtendedVisual(note.Id))
+                    {
+                        uint flags = note.Flags & (PracticeSkyShape.FlickLeft | PracticeSkyShape.FlickRight);
+                        var key = new FlickKey(note.Group, note.Head, flags, note.HeadCenter, note.HeadWidth);
+                        if (flicks.TryGetValue(key, out var heights) && heights.TryDequeue(out float y))
+                            note = note with { Height = y };
+                    }
                     Add(note, selection);
+                }
             for (int i = 0; i < chart.VisualNoteCount; i++)
             {
                 if (!chart.TryGetVisualNote(i, out var note))
@@ -55,13 +75,22 @@ namespace InFalsusChartExt
                     ground ? width : (float)note.EndWidth, true, note.Lifetime == VisualNoteLifetime.NoClip)
                 {
                     Flags = note.Flags,
+                    Height = note.VisualY,
                 }, selection);
             }
             if (chart.Skynotes != null)
                 foreach (var note in chart.Skynotes)
                     Add(new DrawNote(note.NoInput ? note.SourceId : note.NativeId, note.TimingGroup, VisualNoteKind.Tap,
                         4, note.TimeMs, note.TimeMs, (float)note.Center, (float)note.Center, (float)note.Width,
-                        (float)note.Width, note.NoInput, note.NoClip) { Flags = SkynotePlan.Flag }, selection);
+                        (float)note.Width, note.NoInput, note.NoClip)
+                    {
+                        Flags = SkynotePlan.Flag,
+                        Height = note.VisualY,
+                    }, selection);
+            foreach (var arc in chart.Arcs)
+                Add(new DrawNote(long.MinValue, arc.TimingGroup, VisualNoteKind.SkyArea, 4,
+                    arc.TimeMs, (double)arc.TimeMs + arc.DurationMs, arc.StartX, arc.EndX,
+                    .016f, .016f, true, arc.NoClip) { Arc = arc }, selection);
             foreach (var group in _groups.Values)
             {
                 group.Notes.Sort((left, right) => left.Min.CompareTo(right.Min));
@@ -151,10 +180,17 @@ namespace InFalsusChartExt
             bool aerial = note.Side is 0 or 4 || note.Kind is VisualNoteKind.SkyArea or VisualNoteKind.Flick;
             if (note.Kind == VisualNoteKind.SkyArea)
             {
+                if (note.Arc != null)
+                {
+                    DrawArc(projected, viewport, time, origin);
+                    return;
+                }
                 DrawSkyArea(projected, viewport, time, origin, !note.VisualOnly && sky?.IsTouching(note.Id) == true);
                 return;
             }
             float headY = ViewY(viewport, projected.Head - origin, aerial);
+            if (aerial && float.IsFinite(note.Height))
+                headY = ViewY(viewport, projected.Head - origin, false) - HeightOffset(viewport, note.Height);
             float tailY = ViewY(viewport, projected.Tail - origin, aerial);
             float headX = ViewX(viewport, note.HeadCenter, projected.Head - origin);
             float tailX = ViewX(viewport, note.TailCenter, projected.Tail - origin);
@@ -200,6 +236,51 @@ namespace InFalsusChartExt
                     DrawClipped(viewport, new Rect(edge - 3, headY - 8, 6, 16), Color.white);
                 }
             }
+        }
+
+        private void DrawArc(ProjectedNote projected, Rect view, double time, double origin)
+        {
+            var note = projected.Note;
+            var arc = note.Arc;
+            if (arc.DurationMs <= 0)
+                return;
+            double first = note.RetainAfterLine ? note.Head : Math.Max(note.Head, Math.Min(note.Tail, time));
+            const int strips = 24;
+            Color color = _skyPalette?.Edge ?? Sky;
+            color.a = arc.NoInput ? .45f : .8f;
+            for (int i = 0; i < strips; i++)
+            {
+                double at = first + (note.Tail - first) * (i + .5) / strips;
+                double depth = _timeline.PositionMs(note.Group, at) - origin;
+                if (depth < -NearMs || depth > FarMs)
+                    continue;
+                float fraction = (float)((at - note.Head) / arc.DurationMs);
+                var (xCurve, yCurve) = ArcProgress(arc.Ease, fraction);
+                float x = ViewX(view, Mathf.Lerp(arc.StartX, arc.EndX, xCurve), depth);
+                float y = ViewY(view, depth, false) - HeightOffset(view, Mathf.Lerp(arc.StartY, arc.EndY, yCurve));
+                float width = Mathf.Max(3f, view.width * .016f * Scale(depth));
+                float height = Mathf.Max(3f, view.height * (float)((note.Tail - first) / (strips * FarMs)));
+                DrawClipped(view, new Rect(x - width * .5f, y - height * .5f, width, height), color);
+            }
+        }
+
+        private static (float X, float Y) ArcProgress(int ease, float t)
+        {
+            float fast = (float)Math.Sin(t * Math.PI * .5);
+            float slow = (float)(1 - Math.Cos(t * Math.PI * .5));
+            float composite = t <= .5 ? (float)((1 - Math.Cos(t * Math.PI)) * .5) :
+                (float)(.5 + Math.Sin((t * 2 - 1) * Math.PI * .5) * .5);
+            return ease switch
+            {
+                1 => (fast, t),
+                2 => (slow, t),
+                3 => (fast, fast),
+                4 => (fast, slow),
+                5 => (slow, fast),
+                6 => (slow, slow),
+                7 => (composite, composite),
+                _ => (t, t),
+            };
         }
 
         private void DrawSkyArea(ProjectedNote projected, Rect viewport, double time, double origin, bool touching)
@@ -273,6 +354,8 @@ namespace InFalsusChartExt
         }
 
         private static float ViewLine(Rect view) => view.y + view.height * .76f;
+
+        private static float HeightOffset(Rect view, float height) => (height + .2f) / 1.2f * view.height * .13f;
 
         private static float ViewY(Rect view, double z, bool aerial) =>
             ViewLine(view) - (float)(z / FarMs) * view.height * .73f - (aerial ? .13f * view.height : 0);

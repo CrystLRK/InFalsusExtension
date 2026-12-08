@@ -1,8 +1,8 @@
 # PracticeAttemptChart.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeAttemptChart.cs`
-> SHA256：`61EEBA0EFCDDDC392DAB297AFA5C2F487B0061EFC69058F90901EA217A747B5C`
-> 代码行数：313
+> SHA256：`D67B8F9FF24257A8754BFE6C7FBCDAF30203101637E86FBD3E72BF499BEADF42`
+> 代码行数：318
 
 ## 职责与入口
 
@@ -34,3 +34,5 @@ TryGetTap 只从本次快照取普通 Tap 的时间和轨道范围，跳过 Bomb
 Skynote 的实际渲染及判定从私有作者描述读坐标，地面 Tap 载体从本视口分流。
 
 Bomb 和 BombArea 从私有编译分类分派，继续使用原地面槽和天空节拍，纯视觉描述从同一视口支路消费。
+
+私有画面可读取已有 Skynote 高度、Flick3D 作者数据、扩展本体身份和 Arc 描述，均来自本次冻结值。
