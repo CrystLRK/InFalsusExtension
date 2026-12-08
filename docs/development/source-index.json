@@ -181,8 +181,8 @@
   },
   {
     "source": "InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs",
-    "sha256": "89B0EE9571420E4C4B6EE9513CA4E69C3C4CF58FFC33E1CCAC8D9245015F62C2",
-    "lines": 76,
+    "sha256": "CBBB4A78DCFC2268BD61708B741F59CDCC5C6790EBB72423F0DF85643880CC35",
+    "lines": 78,
     "document": "files/InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.md"
   },
   {
@@ -344,8 +344,8 @@
   {
     "source": "InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs",
     "document": "files/InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.md",
-    "sha256": "72B81A63F1ED32FD9911A4D905AA2247EFF9EDFE2B3DE067E568725B929924A3",
-    "lines": 149
+    "sha256": "E7EDABA0197307F6EC5A6A35B434A8D3321CAEB3A7C47301DEDFEC452A4D19AC",
+    "lines": 150
   },
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
@@ -1012,6 +1012,12 @@
     "sha256": "0A28B94A06FAF0D89A6875021F946BF2F1568EF1DCC9E86B446D424FA8E52783",
     "lines": 1617,
     "document": "files/InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.md"
+  },
+  {
+    "source": "InFalsusChartExt/Features/TimingGroups/OrdinaryCentralHoldVisualRuntime.cs",
+    "document": "files/InFalsusChartExt/Features/TimingGroups/OrdinaryCentralHoldVisualRuntime.md",
+    "sha256": "043DB21EF8A2EA2B52E391BC07C2711645B0BBF60ED52C15C1D33E71BE9E3FFB",
+    "lines": 460
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/OwnedHoldIntervalFlight.cs",

@@ -1,8 +1,8 @@
 # TrackPatches.01.TrackTickPatch.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs`
-> SHA256：`89B0EE9571420E4C4B6EE9513CA4E69C3C4CF58FFC33E1CCAC8D9245015F62C2`
-> 代码行数：76
+> SHA256：`CBBB4A78DCFC2268BD61708B741F59CDCC5C6790EBB72423F0DF85643880CC35`
+> 代码行数：78
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -15,3 +15,5 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 - 第18行：`private static System.Reflection.MethodBase TargetMethod()`
 - 第25行：`private static void Prefix(`
 - 第43行：`private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance)`
+
+Track.Update 前释放上一中央 Hold 租约，原反馈与条体准备结束后接自有目标画面。

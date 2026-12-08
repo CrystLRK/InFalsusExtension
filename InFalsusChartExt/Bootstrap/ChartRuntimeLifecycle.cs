@@ -93,6 +93,7 @@ namespace InFalsusChartExt
             Run("timing-group", TimingGroupRuntime.ResetForChartSwitch);
             Run("independent-visual-clock", IndependentVisualClock.ResetForChartSwitch);
             Run("timing-group-visual", TimingGroupVisualRuntime.ResetForChartSwitch);
+            Run("ordinary-central-hold-visual", OrdinaryCentralHoldVisualRuntime.Reset);
             Run(
                 "negative-speed-visual",
                 NegativeSpeedVisualRuntime.ResetForChartSwitch);
