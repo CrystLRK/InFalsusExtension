@@ -1,5 +1,17 @@
 [
   {
+    "source": "InFalsusChartExt/Features/Replay/ReplaySkynoteCapture.cs",
+    "document": "files/InFalsusChartExt/Features/Replay/ReplaySkynoteCapture.md",
+    "sha256": "1F51B47252FF2A10ADD04EA59BF62277D63E4BD90716C0545E6F0789375425BB",
+    "lines": 41
+  },
+  {
+    "source": "InFalsusChartExt/Features/Replay/ReplayRecordingPreference.cs",
+    "document": "files/InFalsusChartExt/Features/Replay/ReplayRecordingPreference.md",
+    "sha256": "72DA4653F34AE3820048C97134924163DEBDDDBE37BA26414E02B70095B16B88",
+    "lines": 31
+  },
+  {
     "source": "InFalsusChartExt/Features/Fonts/SongTitleFontCoverage.cs",
     "document": "files/InFalsusChartExt/Features/Fonts/SongTitleFontCoverage.md",
     "sha256": "7EA71CF30781EB413F465182CE437287BE821C9CCC889B3077685A460E60F01C",
@@ -242,8 +254,8 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteRuntime.md",
-    "sha256": "6F4D0A590651D9097370EE0C8C612F1DD08B533912CE846F9E0D673F4CA489C4",
-    "lines": 325
+    "sha256": "A441ED279DA59F2091C689B02F789FA44D1FFCE556DE45394CB69307E7F4542A",
+    "lines": 398
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteNativeBridge.cs",
@@ -812,8 +824,8 @@
   {
     "source": "InFalsusChartExt/Bootstrap/OptionsOverlay.cs",
     "document": "files/InFalsusChartExt/Bootstrap/OptionsOverlay.md",
-    "sha256": "9816B104B45C738498E77577F65E3F649B229172DD6D05743828292C5CAB2BD0",
-    "lines": 219
+    "sha256": "29BDCAFF623553970498D1A661145A6F5CE45847ED9C2F29F8CB83F7C72073E4",
+    "lines": 220
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/ArcVisualRuntime.cs",
@@ -919,8 +931,8 @@
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayAutoRecording.cs",
-    "sha256": "A24984DEEB1A45EA339252EEC7AB5FDB168272F0A1FB02ED90D914A03211823B",
-    "lines": 151,
+    "sha256": "DEEEABA35B4D81A97F449AAAC2FE7BFF508CD409DCCB95CC4F19AFD7DB34B99C",
+    "lines": 160,
     "document": "files/InFalsusChartExt/Features/Replay/ReplayAutoRecording.md"
   },
   {

@@ -1,8 +1,12 @@
 # SkynoteRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs`
-> SHA256：`6F4D0A590651D9097370EE0C8C612F1DD08B533912CE846F9E0D673F4CA489C4`
-> 代码行数：325
+> SHA256：`A441ED279DA59F2091C689B02F789FA44D1FFCE556DE45394CB69307E7F4542A`
+> 代码行数：398
+
+## 2026-12-08 自有判定录制观察
+
+调用方持有的真实录制尝试可以按当前 ChartRuntimeFrame、判定实例和编译序列绑定观察。一次原 AfterNativeJudge 至多报告一个实际被自有消费者评估的光标和动作；终结记录须经已有呈现入队、Consumed 和 Done 提交。无活动记录、原记录身份不符、事务失败或重编译均不能形成未来可保存的部分轨迹。关闭 F8 偏好、检测到时间倒跳或启用 Autoplay 时收束对应自有尝试。当前没有自动启动录制的生产调用方。
 
 ## 2026-12-01 当前三项统一修订
 

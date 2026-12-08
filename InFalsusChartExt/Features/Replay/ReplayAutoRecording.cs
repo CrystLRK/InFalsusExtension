@@ -69,10 +69,19 @@ namespace InFalsusChartExt
             attempt?.Session.Abort();
         }
 
+        internal bool Owns(IReplayPlayerAttempt<T> attempt) =>
+            attempt != null && ReferenceEquals(_active, attempt);
+
+        internal void AbortAttempt(IReplayPlayerAttempt<T> attempt)
+        {
+            if (Owns(attempt))
+                AbortActive();
+        }
+
         internal bool ObserveCompletionCandidate(IReplayPlayerAttempt<T> attempt,
             in ReplayCompletionSample beforeForcedCount)
         {
-            if (attempt == null || !ReferenceEquals(_active, attempt))
+            if (!Owns(attempt))
                 return false;
             _active.HasCompletionCandidate = IncludesEveryJudgment(beforeForcedCount);
             return _active.HasCompletionCandidate;
@@ -82,7 +91,7 @@ namespace InFalsusChartExt
             out Task<string> publication)
         {
             publication = null;
-            if (attempt == null || !ReferenceEquals(_active, attempt))
+            if (!Owns(attempt))
                 return false;
             var active = _active;
             _active = null;

@@ -1,8 +1,8 @@
 # OptionsOverlay.cs
 
 > 源码：`InFalsusChartExt/Bootstrap/OptionsOverlay.cs`
-> SHA256：`9816B104B45C738498E77577F65E3F649B229172DD6D05743828292C5CAB2BD0`
-> 代码行数：219
+> SHA256：`29BDCAFF623553970498D1A661145A6F5CE45847ED9C2F29F8CB83F7C72073E4`
+> 代码行数：220
 
 F8 插件面板和既有双加载器 PluginConfig 适配器。ShowProjectedScore 默认关，切换立即改变自有 HUD 显示偏好，并经已有配置保存接口持久化。无游戏成绩/存档调用；其它选项维持原入口。新配置独立，0.5.0 忽略未知键。测试及回退见 implementation/assist/hud。
 

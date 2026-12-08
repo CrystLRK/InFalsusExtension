@@ -2,6 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
+#if MELONLOADER
+using Il2Cppifapp.Game.Scenes;
+#elif BEPINEX
+using ifapp.Game.Scenes;
+#endif
 
 namespace InFalsusChartExt
 {
@@ -29,6 +34,7 @@ namespace InFalsusChartExt
         private static int _errors;
         private static bool _failed;
         private static double _lastNow = double.NaN;
+        private static ReplaySkynoteCapture _replayCapture;
 
         internal static SkynotePlan CurrentPlan => ChartRuntimeContext.IsActive
             ? ChartRuntimeContext.Current?.Skynotes : null;
@@ -60,7 +66,40 @@ namespace InFalsusChartExt
         {
             if (_source == null || player == null) return;
             long next = ++_sequence;
-            if (player.Pointer == _player) _lastPlayerCompile = next;
+            if (player.Pointer == _player)
+            {
+                CancelReplayCapture();
+                _lastPlayerCompile = next;
+            }
+        }
+
+        // Only an authenticated player recorder can opt in. A chart install or
+        // device event alone never opens an attempt.
+        internal static bool TryAttachReplayCapture(ChartRuntimeFrame frame, Il2Cpp_E._VD judge,
+            ReplayAutoRecording<ReplayConsumedInput> recorder, IReplayPlayerAttempt<ReplayConsumedInput> attempt)
+        {
+            if (ReplayRecordingPreference.Current?.Enabled != true || !_ready || _failed || frame == null ||
+                !ReferenceEquals(_source?.Frame, frame) || recorder == null || !recorder.Owns(attempt) ||
+                _replayCapture?.IsActive == true || AutoplayRuntime.Enabled)
+                return false;
+
+            var activeJudge = GameScene._DN;
+            var scene = GameScene._xn;
+            var player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+            if (judge == null || judge.Pointer == IntPtr.Zero || activeJudge == null ||
+                activeJudge.Pointer != judge.Pointer || scene == null || !scene.isActiveAndEnabled ||
+                !IsCurrent(player) || !player.isActiveAndEnabled || scene.gameObject.Pointer != player.gameObject.Pointer)
+                return false;
+
+            _replayCapture = new ReplaySkynoteCapture(recorder, attempt, judge.Pointer, _bindingSequence);
+            return true;
+        }
+
+        internal static void CancelReplayCapture()
+        {
+            var capture = _replayCapture;
+            _replayCapture = null;
+            capture?.Cancel();
         }
 
         private static bool IsCurrent(Il2Cppifapp.Game.LogicalNotePlayer player)
@@ -170,26 +209,41 @@ namespace InFalsusChartExt
         {
             SkynotePlan plan = CurrentPlan;
             if (plan == null || plan.NativeIds.Count == 0) return;
+            ReplaySkynoteCapture capture = null;
             try
             {
                 bool action = SkynoteInput.ReadAction();
                 if (!SkynoteInput.GameplayGate || judge == null ||
                     !BuildProfile.Supports(NativeCapability.BombJudge)) return;
-                bool autoRequested = AutoplayRuntime.Enabled && !AutoplayRuntime.GroundOnly;
+                bool autoplayEnabled = AutoplayRuntime.Enabled;
+                bool autoRequested = autoplayEnabled && !AutoplayRuntime.GroundOnly;
                 if (!autoRequested && !SkynoteInput.Gate) return;
                 var player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
                 var compiled = player?._ve;
                 if (compiled == null) return;
                 if (!_ready || _failed || !IsCurrent(player) || !ReferenceEquals(plan, _plan)) return;
+                if (_replayCapture?.Matches(judge.Pointer, _bindingSequence) == true)
+                    capture = _replayCapture;
+                if (capture != null && autoplayEnabled)
+                {
+                    CancelReplayCapture();
+                    capture = null;
+                }
                 double now = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(
                     judge.Pointer + NativeLayoutCatalog.SkyJudge.ChartTime)) * 1000.0;
                 float cursor = BitConverter.Int32BitsToSingle(Marshal.ReadInt32(
                     judge.Pointer + NativeLayoutCatalog.SkyJudge.CursorX));
                 bool auto = autoRequested && AutoplayScoreGuard.EnsureRunGuard();
                 if (!auto && !SkynoteInput.Gate) return;
-                if (!double.IsFinite(now) || (!auto && !float.IsFinite(cursor))) return;
+                if (!double.IsFinite(now) || (!auto && !float.IsFinite(cursor)))
+                {
+                    capture?.Cancel();
+                    return;
+                }
                 if (now + 0.001 < _lastNow)
                 {
+                    CancelReplayCapture();
+                    capture = null;
                     _cursor = 0; Active.Clear(); SkynoteInput.Suppress(); action = false;
                 }
                 _lastNow = now;
@@ -198,6 +252,7 @@ namespace InFalsusChartExt
                 if (track == null) return;
                 while (_cursor < Due.Count && Due[_cursor].Note.TimeMs - SkynoteJudgment.WindowMs <= now)
                     Active.Add(Due[_cursor++]);
+                bool consumed = false;
                 for (int i = Active.Count - 1; i >= 0; i--)
                 {
                     Binding binding = Active[i];
@@ -205,12 +260,17 @@ namespace InFalsusChartExt
                     IntPtr note = binding.Native;
                     long id = binding.Note.NativeId;
                     if (Marshal.ReadInt64(note + NativeLayoutCatalog.Note.Id) != id ||
-                        Marshal.ReadInt32(note + NativeLayoutCatalog.Note.Type) != 1) continue;
+                        Marshal.ReadInt32(note + NativeLayoutCatalog.Note.Type) != 1)
+                    {
+                        capture?.Cancel();
+                        continue;
+                    }
                     // A timing-group density rebuild can replace every record
                     // slice without replacing the compiled chart or source.
                     var memory = ResolveCurrentRecord(compiled, id, out IntPtr address, out long recordIndex, out string recordError);
                     if (memory == null)
                     {
+                        capture?.Cancel();
                         if (!binding.RecordErrorLogged)
                         {
                             binding.RecordErrorLogged = true;
@@ -241,7 +301,11 @@ namespace InFalsusChartExt
                             : default;
                         record[InteropUtil.JudgmentOffset] = grade;
                         record[InteropUtil.FinalOffset] = final ? (byte)1 : (byte)0;
-                        if (!final) continue;
+                        if (!final)
+                        {
+                            consumed = true;
+                            continue;
+                        }
                         bool queued;
                         try { queued = SkynoteNativeBridge.EnqueuePresentation(id, -1, -1, recordIndex, position); }
                         catch
@@ -254,11 +318,13 @@ namespace InFalsusChartExt
                         {
                             record[InteropUtil.JudgmentOffset] = oldGrade;
                             record[InteropUtil.FinalOffset] = 0;
+                            capture?.Cancel();
                             continue;
                         }
                         if (automaticAction) AutoplayScoreGuard.MarkUsed();
                         Marshal.WriteByte(note + NativeLayoutCatalog.Note.Consumed, 1);
                         binding.Done = true;
+                        consumed = true;
                         if (grade == 6)
                         {
                             SkynoteNativeBridge.PlayHit(Marshal.ReadInt32(
@@ -269,8 +335,14 @@ namespace InFalsusChartExt
                     }
                     finally { GC.KeepAlive(memory); }
                 }
+                if (consumed)
+                    capture?.Observe(now, cursor, action);
             }
-            catch (Exception error) { LogError(error); }
+            catch (Exception error)
+            {
+                capture?.Cancel();
+                LogError(error);
+            }
         }
 
         // The generated Memory wrappers keep the current array rooted for the
@@ -305,6 +377,7 @@ namespace InFalsusChartExt
 
         private static void ResetBindings()
         {
+            CancelReplayCapture();
             _plan = null; _owner = _player = _key = _notes = _events = IntPtr.Zero;
             _cursor = 0; _failed = false; _ready = false;
             Bindings.Clear(); Due.Clear(); Active.Clear(); _lastNow = double.NaN;
