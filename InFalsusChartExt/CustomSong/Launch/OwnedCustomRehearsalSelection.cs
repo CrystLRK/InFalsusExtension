@@ -19,21 +19,22 @@ namespace InFalsusChartExt
         private bool _holdsInput;
 
         internal OwnedCustomRehearsalSelection(SongSelectScene source, ushort song, long generation,
-            bool showNormalBanner)
+            OwnedRehearsalBanner introBanner)
         {
             _source = source;
             _song = song;
             _generation = generation;
             _handle = source.gameObject.scene.handle;
-            if (showNormalBanner && OwnedCustomLibraryMenuFlow.InputHeadIs(source) && !source.DisableInputEvents)
+            if (OwnedCustomLibraryMenuFlow.InputHeadIs(source) && !source.DisableInputEvents)
             {
-                _banner = OwnedRehearsalBanner.TryBegin(boss: false);
+                _banner = introBanner ?? OwnedRehearsalBanner.TryBegin(source, boss: false);
                 if (_banner != null)
                 {
                     source.DisableInputEvents = true;
                     _holdsInput = true;
                 }
             }
+            else introBanner?.Dispose();
         }
 
         internal bool IsCurrent(SongSelectScene source, ushort song) =>

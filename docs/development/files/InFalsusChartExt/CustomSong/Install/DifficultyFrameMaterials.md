@@ -1,8 +1,8 @@
 # DifficultyFrameMaterials.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs`
-> SHA256：`169659F807486F2D2F4878437D4194C878B5145172DFE44DF33E46605FC6A7EB`
-> 代码行数：516
+> SHA256：`288A9502B01A394B4EAB1A1ED3CAED28C5E3FB6012A3823603418A127D1749DD`
+> 代码行数：553
 
 ## 当前难度主题色
 
@@ -33,3 +33,7 @@
 ## 8adddba 实机修订
 
 仅显式请求的选中底图可用已发布 Renderer 材质的私有副本，替换其 MainTex 并读回。版本核对包含原模板、Shader 和源贴图。退出只在 Renderer 仍持当前副本时归还捕获的原已发布材质，随后释放副本及纹理引用。不扫描其他材质或触碰共享资源。
+
+## 75b00d8 实机修订
+
+右上难度底板的私有材质作为相应 C2D 的纹理源，由原版生成遮罩、顺序和材质。已核对构建的待写材质指针只读用于归属检查，清理经原 C2D 请求归还。Renderer 归还前保留资源。其它消费者沿用原属性块。

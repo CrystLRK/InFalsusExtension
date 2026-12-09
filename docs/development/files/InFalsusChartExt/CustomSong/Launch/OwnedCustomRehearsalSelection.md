@@ -1,8 +1,8 @@
 # OwnedCustomRehearsalSelection.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedCustomRehearsalSelection.cs`
-> SHA256：`C55B08D6368ADCBFCFB5BB2D56B98B0DD8962FD784E7AF9A016631A57EAECB2A`
-> 代码行数：64
+> SHA256：`B34D6F0ABA2B9BD651851FCF53FCF73057812BFA3FBF79D91B67E0E2130BC2EA`
+> 代码行数：65
 
 ## 2026-12-08 实机反馈修订
 
@@ -11,3 +11,7 @@
 ## 8adddba 实机修订
 
 缺失片头时调用原普通横幅，按原动画完成交回选曲的输入和现有难度/开始控件。曲档、场景、曲库换代和取消撤回原横幅请求，不重复播放片头。
+
+## 75b00d8 实机修订
+
+有片头时接过刚播放完成的红色场景，普通分支创建青蓝场景。两段真实动画结束才放开本次占用的输入，原难度和开始控件由同一选曲场景处理。

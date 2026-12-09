@@ -133,7 +133,7 @@ namespace InFalsusChartExt.CustomSong.Install
 
         internal static void BeforeSelection(SongSelectScene scene)
         {
-            try { if (_active != null && _active.Scene == scene) _active.ClearMaterials(); }
+            try { if (_active != null && _active.Scene == scene) _active.ClearSelectionAccents(); }
             catch (Exception error) { Warn(error); }
         }
 
@@ -356,11 +356,10 @@ namespace InFalsusChartExt.CustomSong.Install
                 if (binding != null) bindings.Add(binding);
             }
 
-            internal void ClearMaterials()
+            internal void ClearSelectionAccents()
             {
                 ClearAccents();
                 ClearPlayMaterials();
-                foreach (var slot in _slots) slot?.ClearMaterial();
             }
 
             internal void ClearPlayMaterials()
@@ -461,7 +460,7 @@ namespace InFalsusChartExt.CustomSong.Install
             private readonly Family[] _originalFamilies, _fallbackFamilies;
             private readonly DifficultyFrameMaterials _materials;
             private readonly int _slot;
-            private DifficultyFrameMaterials.Binding _backing;
+            private DifficultyFrameMaterials.Binding _backing, _lockedBacking;
             private readonly string _name;
             private readonly DifficultyTitleRgb? _themeColor;
             private bool _applied;
@@ -514,30 +513,30 @@ namespace InFalsusChartExt.CustomSong.Install
                         label.Text.SetText(ref display);
                     }
                 }
-                if (_themeColor is DifficultyTitleRgb rgb && _backing?.IsCurrent != true)
+                if (_themeColor is DifficultyTitleRgb rgb)
                 {
-                    ClearMaterial();
-                    BindBacking(rgb);
+                    BindBacking(ref _backing, SelectedBackings[_slot], rgb);
+                    if (_slot >= 2)
+                        BindBacking(ref _lockedBacking, SelectedBackings[_slot] + "-forbiddenknowledge", rgb);
                 }
                 _applied = true;
             }
 
-            private void BindBacking(DifficultyTitleRgb rgb)
+            private void BindBacking(ref DifficultyFrameMaterials.Binding binding, string name, DifficultyTitleRgb rgb)
             {
-                var objects = _sideCar.selectedObjects;
-                if (objects == null) return;
-                for (int i = 0; i < objects.Length; i++)
+                if (binding?.IsCurrent == true) return;
+                binding?.Dispose();
+                binding = null;
+                var root = _control.transform;
+                for (int i = 0; i < root.childCount; i++)
                 {
-                    var go = objects[i];
-                    if (go == null || go.transform.parent != _control.transform || go.name != SelectedBackings[_slot])
-                        continue;
-                    var node = go.GetComponent<Constrained2D>();
+                    var child = root.GetChild(i);
+                    if (child == null || child.name != name) continue;
+                    var node = child.GetComponent<Constrained2D>();
                     if (node == null) return;
-                    // The selected/hover/pressed states share this authored sprite.
-                    // Its renderer can publish after the selected state first becomes visible.
-                    var original = node.constrained2DTransform.renderableTargetMaterial;
-                    if (original != null && original.name == SelectedBackings[_slot])
-                        _backing = _materials.BindLayer(node, original, _slot, rgb, usePrivateMaterial: true);
+                    var original = DifficultyFrameMaterials.SpriteTemplate(node);
+                    if (original != null && original.name == name)
+                        binding = _materials.BindLayer(node, original, _slot, rgb, bindSpriteSource: true);
                     return;
                 }
             }
@@ -545,7 +544,9 @@ namespace InFalsusChartExt.CustomSong.Install
             internal void ClearMaterial()
             {
                 _backing?.Dispose();
+                _lockedBacking?.Dispose();
                 _backing = null;
+                _lockedBacking = null;
             }
 
             internal bool Restore()

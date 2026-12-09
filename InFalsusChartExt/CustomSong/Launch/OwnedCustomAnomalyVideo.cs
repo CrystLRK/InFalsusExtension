@@ -32,7 +32,7 @@ namespace InFalsusChartExt
         private readonly Func<bool> _targetMatches;
         private readonly bool _results;
         internal readonly CustomChartLaunchRequest Request;
-        internal readonly Action<bool> Resume;
+        internal readonly Action<OwnedRehearsalBanner> Resume;
         private GameObject _object;
         private VideoPlayer _player;
         private GameObject _display;
@@ -51,10 +51,8 @@ namespace InFalsusChartExt
         private int _signal;
         internal string Problem { get; private set; }
         internal bool OwnsInput => _inputOwned;
-        internal bool HasPreparedVideo => _playing || _bannerRequested;
-
         internal OwnedCustomAnomalyVideo(InputReceiver source, CustomChartLaunchRequest request, string path,
-            Func<bool> targetMatches, Action<bool> resume, CustomLibraryGeneration generation, bool results)
+            Func<bool> targetMatches, Action<OwnedRehearsalBanner> resume, CustomLibraryGeneration generation, bool results)
         {
             _source = source; Request = request; _path = path; _targetMatches = targetMatches;
             Resume = resume; _results = results;
@@ -95,12 +93,9 @@ namespace InFalsusChartExt
                     if (!_bannerRequested && !_results)
                     {
                         _bannerRequested = true;
-                        _banner = OwnedRehearsalBanner.TryBegin(boss: true);
-                        if (_banner != null) _display.SetActive(false);
+                        _banner = OwnedRehearsalBanner.TryBegin((SongSelectScene)_source, boss: true);
                     }
-                    if (_banner != null && !_banner.Finished()) return End.Pending;
-                    _banner = null;
-                    _display.SetActive(true);
+                    if (_banner != null && !_banner.HasPresentedFirstFrame()) return End.Pending;
                     PauseSourceAudio();
                     _player.Play();
                     _playing = true;
@@ -116,6 +111,7 @@ namespace InFalsusChartExt
                         _surface.texture = frame;
                         _aspect.aspectRatio = (float)frame.width / Math.Max(1, frame.height);
                         _surface.enabled = true;
+                        _display.SetActive(true);
                     }
                     _deadline = now + ProgressSeconds;
                 }
@@ -168,6 +164,7 @@ namespace InFalsusChartExt
             _surface.raycastTarget = false;
             _skip = VideoButton(panel, "Skip", -238f, () => Signal(End.Continue));
             _cancel = VideoButton(panel, "Cancel", -119f, () => Signal(End.Cancel));
+            if (!_results) _display.SetActive(false);
         }
 
         private static RuntimeCanvasUi.CanvasButton VideoButton(Transform panel, string title, float x, Action click)
@@ -188,7 +185,7 @@ namespace InFalsusChartExt
             if (!_inputOwned || _display == null || !_display.activeInHierarchy || Volatile.Read(ref _signal) != 0 ||
                 current == null || current.type != EventType.MouseDown || current.button != 0) return;
             var point = new Vector2(current.mousePosition.x, Screen.height - current.mousePosition.y);
-            if (HasPreparedVideo && RectTransformUtility.RectangleContainsScreenPoint(_skip.Rect, point))
+            if (_playing && RectTransformUtility.RectangleContainsScreenPoint(_skip.Rect, point))
                 _skip.OnClick();
             else if (RectTransformUtility.RectangleContainsScreenPoint(_cancel.Rect, point))
                 _cancel.OnClick();
@@ -234,6 +231,14 @@ namespace InFalsusChartExt
                 scene.IsValid() && scene.isLoaded;
         }
 
+        internal OwnedRehearsalBanner TakeStartedBanner()
+        {
+            if (!_playing) return null;
+            var banner = _banner;
+            _banner = null;
+            return banner;
+        }
+
         internal void Release(bool continuing)
         {
             var player = _player; _player = null;
@@ -245,7 +250,11 @@ namespace InFalsusChartExt
                 Cleanup(player.Stop);
             }
             _finished = null; _error = null;
-            if (_display != null) Cleanup(() => UnityEngine.Object.Destroy(_display));
+            if (_display != null)
+            {
+                Cleanup(() => _display.SetActive(false));
+                Cleanup(() => UnityEngine.Object.Destroy(_display));
+            }
             _display = null; _surface = null; _aspect = null; _skip = null; _cancel = null;
             Cleanup(() => _banner?.Dispose());
             _banner = null;

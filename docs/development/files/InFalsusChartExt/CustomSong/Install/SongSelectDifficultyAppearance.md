@@ -1,8 +1,8 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`E753EA37466637C2E54C699870E4C38A696C5AA673E03134BBB4EB0020098437`
-> 代码行数：583
+> SHA256：`9EEF4DFDFB936ABAD27E0460B62E01C009153E209B5614D55F9824EDCE899621`
+> 代码行数：584
 
 ## 当前难度主题色
 
@@ -43,3 +43,7 @@
 ## 8adddba 实机修订
 
 四档选中底图沿已证对象和模板，在原 C2D 输出就绪后对其专用 Renderer 使用可回收的原材质副本。保留原渲染队列和遮罩、字色、槽索引。其他着色调用仍使用既有属性块。
+
+## 75b00d8 实机修订
+
+正选与知识锁定的同位底板由四槽原对象确认，覆盖名称和数字背后的同一底板。文字、数字分别用原色。底板跟随曲目和槽位归属，同曲重新选择不重复解绑。

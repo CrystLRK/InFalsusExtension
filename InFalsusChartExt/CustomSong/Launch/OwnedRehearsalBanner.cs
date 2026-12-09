@@ -1,5 +1,6 @@
 using System;
 using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.Events;
@@ -10,10 +11,12 @@ using UnityEngine.SceneManagement;
 using Il2Cppifapp.Game.Animation;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.UI.Common;
+using RehearsalText = Il2CppFastText.FastText;
 #elif BEPINEX
 using ifapp.Game.Animation;
 using ifapp.Game.Scenes;
 using ifapp.Game.UI.Common;
+using RehearsalText = FastText.FastText;
 #endif
 
 namespace InFalsusChartExt
@@ -28,19 +31,23 @@ namespace InFalsusChartExt
         private static OwnedRehearsalBanner _active;
 
         private readonly int _variant;
+        private readonly SongSelectScene _source;
         private readonly AsyncOperationHandle<SceneInstance> _load;
         private UnityAction<Scene, LoadSceneMode> _loaded;
         private AsyncOperationHandle<SceneInstance> _unload;
         private AsyncOperation _activation;
         private Scene _scene;
         private string _sceneName;
-        private GameObject _root;
-        private WrappedPlayableDirector _director;
+        private GameObject _root, _revealRoot;
+        private WrappedPlayableDirector _director, _revealDirector;
+        private int _preparedFrame = -1;
+        private bool _playing, _revealing;
         private bool _captured, _disposed, _releasing;
         private double _deadline;
 
-        private OwnedRehearsalBanner(bool boss)
+        private OwnedRehearsalBanner(SongSelectScene source, bool boss)
         {
+            _source = source;
             _variant = boss ? 1 : 0;
             _deadline = Time.realtimeSinceStartupAsDouble + PrepareTimeout;
             _loaded = DelegateSupport.ConvertDelegate<UnityAction<Scene, LoadSceneMode>>(
@@ -58,12 +65,12 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static OwnedRehearsalBanner TryBegin(bool boss)
+        internal static OwnedRehearsalBanner TryBegin(SongSelectScene source, bool boss)
         {
             try
             {
                 if (_active != null) return null;
-                return _active = new OwnedRehearsalBanner(boss);
+                return _active = new OwnedRehearsalBanner(source, boss);
             }
             catch (Exception error)
             {
@@ -83,19 +90,46 @@ namespace InFalsusChartExt
             if (_active?._disposed == true) _active.Advance();
         }
 
-        internal bool Finished()
+        internal bool HasPresentedFirstFrame()
         {
             Advance();
+            if (_disposed || (_preparedFrame >= 0 && _preparedFrame != Time.frameCount))
+                return true;
+            if (Time.realtimeSinceStartupAsDouble < _deadline) return false;
+            Warn(new TimeoutException("original rehearsal banner did not prepare"));
+            Dispose();
+            return true;
+        }
+
+        internal bool Finished()
+        {
+            if (!HasPresentedFirstFrame()) return false;
             if (_disposed) return true;
             try
             {
-                if (_director != null && _director._A)
+                if (!_playing)
+                {
+                    _director._IfA();
+                    _playing = true;
+                    _deadline = Time.realtimeSinceStartupAsDouble + PlaybackTimeout;
+                }
+                if (!_revealing && _director._A)
+                {
+                    _root.SetActive(false);
+                    _revealRoot.SetActive(true);
+                    _revealDirector._IfA();
+                    _revealing = true;
+                    _deadline = Time.realtimeSinceStartupAsDouble + PlaybackTimeout;
+                }
+                if (_revealing && _revealDirector._A)
                 {
                     Dispose();
                     return true;
                 }
                 if (Time.realtimeSinceStartupAsDouble < _deadline) return false;
-                Warn(new TimeoutException("original rehearsal banner did not finish"));
+                Warn(new TimeoutException(_revealing
+                    ? "original rehearsal difficulty reveal did not finish"
+                    : "original rehearsal banner did not finish"));
             }
             catch (Exception error) { Warn(error); }
             Dispose();
@@ -176,22 +210,84 @@ namespace InFalsusChartExt
                 if (transition == null)
                     throw new InvalidOperationException("original transition controller is missing");
                 _director = transition.initialTransitionAnimation;
+                _revealDirector = transition.videoBgaTransitionAnimation;
                 var container = transition.initialTransitionAnimationContainer;
                 if (_director == null || container == null || _director.gameObject != container.gameObject ||
-                    container.gameObject.scene.handle != scene.handle || container.transform.parent != null)
-                    throw new InvalidOperationException("original initial animation is not a scene root");
+                    !IsOwnRoot(container.gameObject) || _revealDirector == null ||
+                    !IsOwnRoot(_revealDirector.gameObject) || _revealDirector.gameObject == container.gameObject)
+                    throw new InvalidOperationException("original rehearsal animation roots are invalid");
                 _root = container.gameObject;
-                _root.SetActive(true);
+                _revealRoot = _revealDirector.gameObject;
                 PrepareVariant(transition);
+                PrepareReveal(transition);
+                _root.SetActive(true);
                 _director._JfA(false);
-                _deadline = Time.realtimeSinceStartupAsDouble + PlaybackTimeout;
+                _preparedFrame = Time.frameCount;
             }
             catch (Exception error) { Warn(error); Dispose(); }
             finally { Unsubscribe(); }
         }
 
-        private bool BelongsToBanner(Constrained2D node) =>
-            node != null && node.gameObject.scene.handle == _scene.handle && node.transform.IsChildOf(_root.transform);
+        private bool IsOwnRoot(GameObject root) =>
+            root.scene.handle == _scene.handle && root.transform.parent == null;
+
+        private static bool IsInRoot(Component node, GameObject root) =>
+            node != null && node.gameObject.scene.handle == root.scene.handle &&
+            node.transform.IsChildOf(root.transform);
+
+        private bool BelongsToAnimation(Constrained2D node) =>
+            IsInRoot(node, _root) || IsInRoot(node, _revealRoot);
+
+        private static void DisableInReveal(Component node, GameObject root)
+        {
+            if (IsInRoot(node, root)) node.gameObject.SetActive(false);
+        }
+
+        private void PrepareReveal(StorySongTransitionScene transition)
+        {
+            // The native reveal animates visuals. The source SongSelectScene
+            // owns the real difficulty and start controls after the reveal.
+            foreach (var button in transition.difficultyButtons)
+                DisableInReveal(button, _revealRoot);
+            DisableInReveal(transition.mainActionButton, _revealRoot);
+            DisableInReveal(transition.giveUpButton, _revealRoot);
+            DisableInReveal(transition.settingsButton, _revealRoot);
+            DisableInReveal(transition.videoPlayer, _revealRoot);
+            foreach (var element in _variant == 0 ? transition.bossFrameElements : transition.normalFrameElements)
+                DisableInReveal(element, _revealRoot);
+
+            var card = _source != null ? _source.largeSongCard : null;
+            if (card == null) throw new InvalidOperationException("rehearsal song card is unavailable");
+            CopyText(card.songNames, transition.songTitle);
+            CopyText(card.artistNames, transition.artistText);
+            foreach (var element in transition.illustratorElements)
+                DisableInReveal(element, _revealRoot);
+            DisableInReveal(transition.illustratorText, _revealRoot);
+            if (!IsInRoot(transition.jacket, _revealRoot))
+                throw new InvalidOperationException("rehearsal jacket does not belong to the reveal");
+            Material jacket = null;
+            foreach (var image in card.jackets)
+            {
+                if (image == null || !image.gameObject.activeInHierarchy || image._H == null) continue;
+                jacket = image._H;
+                break;
+            }
+            if (jacket != null) transition.jacket._irA(jacket, false);
+            else DisableInReveal(transition.jacket, _revealRoot);
+        }
+
+        private void CopyText(Il2CppReferenceArray<RehearsalText> values, Il2CppReferenceArray<Constrained2D> targets)
+        {
+            if (values == null || values.Length == 0 || values[0] == null) return;
+            var parameters = values[0].textParameters;
+            foreach (var target in targets)
+            {
+                if (!IsInRoot(target, _revealRoot) || target._i == null) continue;
+                target._i.SetText(ref parameters);
+                var family = values[0].FontFamilyAsset;
+                if (family != null) target._i.SetFontFamilyAsset(family);
+            }
+        }
 
         private void PrepareVariant(StorySongTransitionScene transition)
         {
@@ -205,7 +301,7 @@ namespace InFalsusChartExt
                 for (int j = 0; j < mapping.Targets.Length; j++)
                 {
                     var target = mapping.Targets[j];
-                    if (BelongsToBanner(target)) target._irA(material, false);
+                    if (BelongsToAnimation(target)) target._irA(material, false);
                 }
             }
 
@@ -217,7 +313,7 @@ namespace InFalsusChartExt
                 for (int j = 0; j < mapping.Targets.Length; j++)
                 {
                     var target = mapping.Targets[j];
-                    if (!BelongsToBanner(target)) continue;
+                    if (!BelongsToAnimation(target)) continue;
                     var main = details.MainColor;
                     target._FrA(ref main);
                     switch ((int)details.TargetBlendEffect)
@@ -229,6 +325,14 @@ namespace InFalsusChartExt
                     }
                 }
             }
+
+            foreach (var mapping in transition.colorTextMappings)
+            {
+                var color = mapping.Colors[_variant];
+                foreach (var target in mapping.Targets)
+                    if (BelongsToAnimation(target) && target._i != null)
+                        target._i.SetTextColor(color.Top, color.Bottom);
+            }
         }
 
         public void Dispose()
@@ -236,8 +340,11 @@ namespace InFalsusChartExt
             if (_disposed) return;
             _disposed = true;
             if (_root != null) _root.SetActive(false);
+            if (_revealRoot != null) _revealRoot.SetActive(false);
             _director = null;
+            _revealDirector = null;
             _root = null;
+            _revealRoot = null;
         }
 
         private void Retire()

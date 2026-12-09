@@ -130,16 +130,17 @@ namespace InFalsusChartExt
                     var intro = _pending;
                     ushort songId = song.Id.Value;
                     var difficulty = source._Sr;
-                    void FinishIntro(bool played)
+                    void FinishIntro(OwnedRehearsalBanner banner)
                     {
                         intro.Cancel();
                         if (_owner == owner && source._sr.Value == songId)
                             _rehearsalSelection = new OwnedCustomRehearsalSelection(source, songId,
-                                intro.LibraryGeneration, showNormalBanner: !played);
+                                intro.LibraryGeneration, banner);
+                        else banner?.Dispose();
                     }
                     if (!TryPlayAnomaly(source, intro,
                         () => source._sr.Value == songId && source._Sr == difficulty, FinishIntro))
-                        FinishIntro(false);
+                        FinishIntro(null);
                     return true;
                 }
                 CloseRehearsalSelection();
@@ -326,7 +327,7 @@ namespace InFalsusChartExt
         }
 
         private static bool TryPlayAnomaly(InputReceiver source, CustomChartLaunchRequest request,
-            Func<bool> targetMatches, Action<bool> resume)
+            Func<bool> targetMatches, Action<OwnedRehearsalBanner> resume)
         {
             if (!ReferenceEquals(_pending, request) || !request.AnomalyEnabled ||
                 !OwnedCustomAnomalyVideo.IsBeforeSubmit(request.Phase)) return false;
@@ -373,7 +374,7 @@ namespace InFalsusChartExt
             bool continuing = OwnedCustomAnomalyVideo.CanResume(end, VideoSourceIsCurrent(video), video.OwnsInput);
             bool nativeHandoff = video.Request.Phase == CustomChartLaunchPhase.Submitted ||
                 video.Request.Phase == CustomChartLaunchPhase.Installed;
-            bool showedIntro = end == OwnedCustomAnomalyVideo.End.Continue && video.HasPreparedVideo;
+            var banner = continuing ? video.TakeStartedBanner() : null;
             video.Release(continuing || nativeHandoff);
             if (!continuing)
             {
@@ -381,9 +382,10 @@ namespace InFalsusChartExt
                 return;
             }
             ReportAnomaly(video.Problem ?? (end == OwnedCustomAnomalyVideo.End.Failed ? "anomaly video failed to decode" : null));
-            try { video.Resume(showedIntro); }
+            try { video.Resume(banner); }
             catch (Exception error)
             {
+                banner?.Dispose();
                 video.Release(false);
                 Report(null, error);
             }

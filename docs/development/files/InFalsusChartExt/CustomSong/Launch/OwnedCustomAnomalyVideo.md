@@ -1,8 +1,8 @@
 # OwnedCustomAnomalyVideo.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedCustomAnomalyVideo.cs`
-> SHA256：`21626D17430C8B5AD5816F7B5E4AC167F3AC89B558733B5EE896AD9EC4A6A6DB`
-> 代码行数：276
+> SHA256：`485974457AC4382E64F4141AFDBAAC62D6FDE63018B095D6C57CAAA7E729E4C3`
+> 代码行数：285
 
 ## 1.0.0 自制谱异象片头
 
@@ -15,3 +15,7 @@
 ## 8adddba 实机修订
 
 本地预选档 MP4 准备后等待原 Boss 横幅完成再播放。原横幅展示期间关闭视频画布，画布仅承担本地视频画面与原有跳过/取消交互。原版结果页重开不插入额外横幅，媒体失败和退出沿既有回收。
+
+## 75b00d8 实机修订
+
+已准备的片头等红色入场首帧呈现后开播。首个可用视频帧才显示面板。播放结束、跳过和已开播后的错误把同一横幅交还后续选择，取消或失去来源时释放。准备失败走普通变体。

@@ -1,8 +1,8 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`B0BA3E462A0A60B3905451364AD3F9590941EF57C5D15B6EC981F05AD0CD0967`
-> 代码行数：432
+> SHA256：`7F948E13D70FC312BA0F5331A84C1DBE6E6E9D0D5034A318E37C224A880DEC21`
+> 代码行数：434
 
 ## 1.0.0 自制加载谱师
 
@@ -35,3 +35,7 @@
 ## 8adddba 实机修订
 
 自制重演沿已安装请求所有权串联原入场横幅、本地片头与原选曲控件。主线程收束停止中的原横幅场景请求，预选档语义、最终选档、ONLY_ANOMALY 和原游戏路由照旧。
+
+## 75b00d8 实机修订
+
+异象片头按源曲、档位和代次校验，并在自制曲重演中一次性移交横幅给后续选难度。取消、过期或异常释放副本，结果页保持原重试交接。
