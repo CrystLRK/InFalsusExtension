@@ -1,8 +1,12 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`7F948E13D70FC312BA0F5331A84C1DBE6E6E9D0D5034A318E37C224A880DEC21`
-> 代码行数：434
+> SHA256：`2BB541B3273369DC49BE4B818A38AEF51564F50F73F21A97AEB3485A815F1BDC`
+> 代码行数：422
+
+## 自制谱原生重演接入
+
+自制谱选曲重演进入真实 StorySongTransitionScene，由原场景完成切换、选档和返回。已撤去选曲页视频完成后直接软交还旧页面的流程。原最终 Load 在确认重演场景和曲库身份后才构造最终选档模型，并冻结本次重演 SCREEN 条件。此工作阶段仍待本地视频红色入场接入。
 
 ## 1.0.0 自制加载谱师
 

@@ -572,14 +572,14 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.md",
-    "sha256": "7F948E13D70FC312BA0F5331A84C1DBE6E6E9D0D5034A318E37C224A880DEC21",
-    "lines": 434
+    "sha256": "2BB541B3273369DC49BE4B818A38AEF51564F50F73F21A97AEB3485A815F1BDC",
+    "lines": 422
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.md",
-    "sha256": "1EF3DD7B915F140EC2030675CD9111053054B29EA9432CB787C30A3522705474",
-    "lines": 754
+    "sha256": "7739B0038255BB2EB9CFE4B2A7E0AB6B6D233B12232FD65758A535929971395C",
+    "lines": 926
   },
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs",
@@ -1122,12 +1122,6 @@
     "document": "files/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.md"
   },
   {
-    "source": "InFalsusChartExt/CustomSong/Launch/OwnedCustomRehearsalSelection.cs",
-    "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedCustomRehearsalSelection.md",
-    "sha256": "B34D6F0ABA2B9BD651851FCF53FCF73057812BFA3FBF79D91B67E0E2130BC2EA",
-    "lines": 65
-  },
-  {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedLoadingDifficultyAppearance.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedLoadingDifficultyAppearance.md",
     "sha256": "F4704366B511D4A1F19D5618B34746C5CB8C665F29F3DF064B76D1417662125A",
@@ -1144,5 +1138,11 @@
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedRehearsalBanner.md",
     "sha256": "CF71F2B5FBBB4753385599CC9F2EF473F7ECB9C3075813648CDC47A8B927EEA7",
     "lines": 366
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Launch/OwnedCustomReplayIntro.cs",
+    "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedCustomReplayIntro.md",
+    "sha256": "8D8D19B9B34409997D52C82EC876653BEE953D4C05D3F87C4FF5BECBB4D54241",
+    "lines": 433
   }
 ]

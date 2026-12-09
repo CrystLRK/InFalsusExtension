@@ -41,7 +41,6 @@ namespace InFalsusChartExt
         private static long _owner,_nextOwner,_reportedOwner=-1;
         private static CustomChartLaunchRequest _pending;
         private static OwnedCustomAnomalyVideo _video;
-        private static OwnedCustomRehearsalSelection _rehearsalSelection;
         private static OwnedCustomSongSelectFlow _songSelect;
         private static OwnedCustomSceneFlow.PreparedLoadDelegate _preparedLoad;
         private static int _expectedSource;
@@ -111,9 +110,7 @@ namespace InFalsusChartExt
                 if(!CustomSongRuntime.TryGetSongByRuntimeId(song.Id.Value,out _)) return false;
                 owned=true;
                 if(!IsReady) throw new InvalidOperationException("自制谱加载能力未就绪");
-                bool choosingDifficulty = _rehearsalSelection?.IsCurrent(source, song.Id.Value) == true;
-                if (choosingDifficulty && !_rehearsalSelection.Ready) return true;
-                if (!choosingDifficulty) CloseRehearsalSelection();
+                if (StoryTransitionLaunchRuntime.OwnsCustomSource(source)) return true;
                 if(!BeginOwner(source)) return true;
                 long owner=_owner;
                 if(!source._sN())
@@ -121,29 +118,15 @@ namespace InFalsusChartExt
                     _songSelect=new OwnedCustomSongSelectFlow(source,null,null,()=>_owner==owner,error=>Report(source,error));
                     _songSelect.ShowUnavailable(); return true;
                 }
-                _nG payload=OwnedCustomSongSelectFlow.PreparePayload(source);
-                if (choosingDifficulty || StoryTransitionLaunchRuntime.StoryReplayMode)
-                    payload._mYA = source._Sr;
-                _pending=Create(source,payload); _expectedSource=1;
-                if (_pending.AnomalyEnabled && !choosingDifficulty)
+                if (StoryTransitionLaunchRuntime.StoryReplayMode)
                 {
-                    var intro = _pending;
-                    ushort songId = song.Id.Value;
-                    var difficulty = source._Sr;
-                    void FinishIntro(OwnedRehearsalBanner banner)
-                    {
-                        intro.Cancel();
-                        if (_owner == owner && source._sr.Value == songId)
-                            _rehearsalSelection = new OwnedCustomRehearsalSelection(source, songId,
-                                intro.LibraryGeneration, banner);
-                        else banner?.Dispose();
-                    }
-                    if (!TryPlayAnomaly(source, intro,
-                        () => source._sr.Value == songId && source._Sr == difficulty, FinishIntro))
-                        FinishIntro(null);
+                    _expectedSource = 3;
+                    StoryTransitionLaunchRuntime.StartCustomChallenge(source, song, source._Sr,
+                        CustomSongRuntime.ValidatedGeneration);
                     return true;
                 }
-                CloseRehearsalSelection();
+                _nG payload=OwnedCustomSongSelectFlow.PreparePayload(source);
+                _pending=Create(source,payload); _expectedSource=1;
                 _songSelect=new OwnedCustomSongSelectFlow(source,payload,_pending,()=>_owner==owner,error=>Report(source,error));
                 _preparedLoad=_songSelect.PreparedLoad;
                 _songSelect.Begin(); return true;
@@ -177,7 +160,8 @@ namespace InFalsusChartExt
             _owner=++_nextOwner; _label="custom chart";
             return true;
         }
-        private static CustomChartLaunchRequest Create(Component source,_nG payload,bool immediateRestart=false)
+        private static CustomChartLaunchRequest Create(Component source,_nG payload,
+            bool immediateRestart=false, bool fromRehearsal=false)
         {
             SongInfo info=payload._LYA;
             if(!CustomSongRuntime.TryGetSongByRuntimeId(info.Id.Value,out var song) ||
@@ -192,7 +176,7 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("自制谱库代次已变化");
             bool anomalyEnabled = immediateRestart
                 ? CustomPreparedBindingScope.IsAnomalyEnabled(blueprint)
-                : StoryTransitionLaunchRuntime.StoryReplayMode;
+                : fromRehearsal || StoryTransitionLaunchRuntime.StoryReplayMode;
             return CustomChartLaunchRequest.Instantiate(source,chart,blueprint,anomalyEnabled);
         }
         private static void Results(IntPtr pointer,IntPtr method)
@@ -262,6 +246,20 @@ namespace InFalsusChartExt
             {
                 owned=true;
                 int kind=method==_songSelectMethod ? 1 : method==_resultsMethod ? 2 : method==_storyMethod ? 3 : 0;
+                if (kind == 3 && _expectedSource == 3 && _pending == null && !_gameSubmitted)
+                {
+                    var selected = new _nG(IL2CPP.il2cpp_value_box(
+                        Il2CppClassPointerStore<_nG>.NativeClassPtr, payload));
+                    var challenge = StoryTransitionLaunchRuntime.FindCustomChallenge(selected);
+                    if (challenge == null)
+                        throw new InvalidOperationException("自制谱重演的最终选档来源已失效");
+                    _storyScene = challenge;
+                    _storyLoaded = true;
+                    _pending = Create(challenge, selected, fromRehearsal: true);
+                    _preparedLoad = OwnedCustomSceneFlow.PrepareLoad<StorySongTransitionScene>(
+                        challenge.dataAccess, Il2Cpp_K._NH._CEb, selected, _pending,
+                        error => Report(challenge, error));
+                }
                 if(kind==0 || kind!=_expectedSource || _pending==null || _preparedLoad==null || _gameSubmitted ||
                     _pending.IsTerminal || _pending.LibraryGeneration!=CustomSongRuntime.ValidatedGeneration)
                     throw new InvalidOperationException("自制谱缺少合法的同代开始请求，拒绝模板回落");
@@ -314,8 +312,6 @@ namespace InFalsusChartExt
         internal static void Tick()
         {
             OwnedRehearsalBanner.RetireDisposed();
-            if (_rehearsalSelection != null && !_rehearsalSelection.Tick())
-                CloseRehearsalSelection();
             if (_video != null)
             {
                 var result = _video.Tick();
@@ -350,14 +346,6 @@ namespace InFalsusChartExt
         internal static void CancelAnomaly()
         {
             EndVideo(OwnedCustomAnomalyVideo.End.Cancel);
-            CloseRehearsalSelection();
-        }
-
-        private static void CloseRehearsalSelection()
-        {
-            var selection = _rehearsalSelection;
-            _rehearsalSelection = null;
-            selection?.Dispose();
         }
 
         private static bool VideoSourceIsCurrent(OwnedCustomAnomalyVideo video)

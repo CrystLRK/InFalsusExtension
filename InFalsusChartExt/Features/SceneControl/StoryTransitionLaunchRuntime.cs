@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using InFalsusChartExt.CustomSong.Lifecycle;
 using Il2CppInterop.Runtime;
@@ -51,6 +52,12 @@ namespace InFalsusChartExt
             internal bool BlockSource = true;
             internal uint StoryId;
             internal ushort SongId;
+            internal string CustomSongName;
+            internal long CustomGeneration;
+            internal SongSelectScene CustomSource;
+            internal _nG CustomPayload;
+            internal OwnedCustomReplayIntro CustomIntro;
+            internal UnityAction<Scene, LoadSceneMode> CustomSceneLoaded;
             internal ChartDifficultyFlag Difficulty;
             internal CoreScene Core;
             internal StorySongTransitionScene Target;
@@ -218,6 +225,131 @@ namespace InFalsusChartExt
                 (_AB)2, null, request.Loaded, null, null);
         }
 
+        internal static bool OwnsCustomSource(SongSelectScene source)
+        {
+            var request = _current;
+            return request != null && request.CustomSongName != null && request.BlockSource &&
+                source != null && source.Pointer == request.Source &&
+                source.GetInstanceID() == request.SourceInstanceId &&
+                source.gameObject.scene.handle == request.SourceSceneHandle;
+        }
+
+        internal static void StartCustomChallenge(SongSelectScene source, SongInfo song,
+            ChartDifficultyFlag difficulty, long generation)
+        {
+            var core = CoreScene._c;
+            var scene = source.gameObject.scene;
+            if (_current != null || !StoryReplayNativeRoutePatch.IsReady || core == null ||
+                !scene.IsValid() || !scene.isLoaded || song.Id.Value != source._sr.Value ||
+                difficulty == 0 || string.IsNullOrEmpty(song.BaseName) ||
+                generation != CustomSongRuntime.ValidatedGeneration)
+                throw new InvalidOperationException("自制谱重演的选曲场景或曲库已变化");
+
+            var payload = new _nG();
+            payload._IKA();
+            payload._eKA(song, difficulty);
+            var request = new ReplayRequest
+            {
+                Id = ++_nextRequest,
+                Source = source.Pointer,
+                SourceInstanceId = source.GetInstanceID(),
+                SourceSceneHandle = scene.handle,
+                SourceSceneName = scene.name,
+                SongId = song.Id.Value,
+                CustomSongName = song.BaseName,
+                CustomGeneration = generation,
+                CustomSource = source,
+                CustomPayload = payload,
+                Difficulty = difficulty,
+                Core = core,
+            };
+            request.Loaded = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<StorySongTransitionScene>>(
+                new Action<StorySongTransitionScene>(target => OnOriginalChallengeLoaded(request, target)));
+            if (CustomSongRuntime.TryGetSongByRuntimeId(song.Id.Value, out var plan))
+                foreach (var chart in plan.Charts)
+                    if (chart.Difficulty == difficulty &&
+                        CustomSongRuntime.TryGetValidatedChart(chart, out var blueprint))
+                    {
+                        request.CustomIntro = OwnedCustomReplayIntro.TryPrepare(blueprint,
+                            CustomSongRuntime.Generations.Active);
+                        break;
+                    }
+            _current = request;
+            if (request.CustomIntro == null) OpenCustomChallenge(request);
+        }
+
+        private static void OpenCustomChallenge(ReplayRequest request)
+        {
+            try
+            {
+                if (request.CustomIntro != null)
+                {
+                    request.CustomSceneLoaded = DelegateSupport.ConvertDelegate<UnityAction<Scene, LoadSceneMode>>(
+                        new Action<Scene, LoadSceneMode>((scene, mode) =>
+                        {
+                            if (!ReferenceEquals(_current, request) || mode != LoadSceneMode.Additive) return;
+                            try
+                            {
+                                var payload = StorySongTransitionScene._rT;
+                                if (!PayloadBelongs(request, payload) || payload._mYA != request.Difficulty ||
+                                    !OwnedCustomReplayIntro.MatchesNativeLoad(scene)) return;
+                                UnsubscribeCustomScene(request);
+                                request.CustomIntro.Attach(scene);
+                            }
+                            catch (Exception error) { Fail("custom replay intro attach", error, true); }
+                        }));
+                    SceneManager.add_sceneLoaded(request.CustomSceneLoaded);
+                }
+                var payload = request.CustomPayload;
+                StorySongTransitionScene._pP(ref payload, request.Difficulty);
+                request.Core._cj<StorySongTransitionScene>((_AB)2, null, request.Loaded, null, null);
+                request.CustomSource = null;
+            }
+            catch
+            {
+                if (ReferenceEquals(_current, request)) ClearRequest("custom replay scene submission failed");
+                throw;
+            }
+        }
+
+        private static void UnsubscribeCustomScene(ReplayRequest request)
+        {
+            var callback = request.CustomSceneLoaded;
+            request.CustomSceneLoaded = null;
+            if (callback == null) return;
+            try { SceneManager.remove_sceneLoaded(callback); }
+            catch (Exception error) { Fail("custom replay scene callback removal", error, true); }
+        }
+
+        private static void AdvanceCustomIntro(ReplayRequest request)
+        {
+            var source = request.CustomSource;
+            if (source == null || source._sr.Value != request.SongId || source._Sr != request.Difficulty ||
+                !source.gameObject.scene.isLoaded || source.gameObject.scene.handle != request.SourceSceneHandle ||
+                request.CustomGeneration != CustomSongRuntime.ValidatedGeneration)
+            {
+                ClearRequest("custom replay preparation no longer owns the selection");
+                return;
+            }
+            if (request.CustomIntro.Preparing()) return;
+            if (!request.CustomIntro.Ready)
+            {
+                request.CustomIntro.Dispose();
+                request.CustomIntro = null;
+            }
+            OpenCustomChallenge(request);
+        }
+
+        internal static StorySongTransitionScene FindCustomChallenge(_nG payload)
+        {
+            var request = _current;
+            if (request == null || request.CustomSongName == null || request.Returning ||
+                request.OwnerKind != StoryReplayReturnSource.Challenge || !IsLiveOwner(request) ||
+                !PayloadBelongs(request, payload))
+                return null;
+            return request.Target;
+        }
+
         private static void OnOriginalChallengeLoaded(
             ReplayRequest request, StorySongTransitionScene scene)
         {
@@ -228,14 +360,17 @@ namespace InFalsusChartExt
             {
                 Fail("loaded", new InvalidOperationException(
                     "original challenge scene callback was null"));
+                if (request.CustomSongName != null) ClearRequest("custom challenge scene callback was null");
                 return;
             }
+            UnsubscribeCustomScene(request);
             var targetScene = scene.gameObject.scene;
             request.Target = scene;
             request.TargetPointer = scene.Pointer;
             request.TargetSceneHandle = targetScene.handle;
             request.TargetSceneName = targetScene.name;
             SetOwner(request, scene, StoryReplayReturnSource.Challenge);
+            request.CustomIntro?.ConfirmLoaded(scene);
             SafeLog("[ChartExt] original story challenge ready " +
                 $"request={request.Id} scene={request.TargetSceneName}");
         }
@@ -344,7 +479,11 @@ namespace InFalsusChartExt
                     $"request={request.Id} scene={sceneName}");
             }
             if (string.Equals(sceneName, request.TargetSceneName, StringComparison.Ordinal))
+            {
+                request.CustomIntro?.Dispose();
+                request.CustomIntro = null;
                 request.Target = null;
+            }
             if (string.Equals(sceneName, request.OwnerSceneName, StringComparison.Ordinal))
                 request.Owner = null;
         }
@@ -396,6 +535,32 @@ namespace InFalsusChartExt
         internal static void Tick()
         {
             ReplayRequest request = _current;
+            if (request?.CustomSource is not null)
+            {
+                try { AdvanceCustomIntro(request); }
+                catch (Exception error)
+                {
+                    Fail("custom replay prepare/open", error);
+                    if (ReferenceEquals(_current, request)) ClearRequest("custom replay preparation failed");
+                }
+                return;
+            }
+            if (request?.CustomIntro?.NeedsReturn == true && request.Target != null)
+            {
+                request.CustomIntro.Dispose();
+                request.CustomIntro = null;
+                request.Returning = true;
+                try
+                {
+                    request.Core._Bj<StorySongTransitionScene, SongSelectScene>((_AB)2, null, null, null, null);
+                }
+                catch (Exception error)
+                {
+                    Fail("custom replay failed return", error, true);
+                    ClearRequest("custom replay return submission failed");
+                }
+                return;
+            }
             if (request is null || !request.Unlinked || request.LabelApplied ||
                 request.Returning || request.Target is null)
                 return;
@@ -677,7 +842,10 @@ namespace InFalsusChartExt
         private static bool PayloadBelongs(ReplayRequest request, _nG payload)
         {
             return payload._GYA.underlyingValue == request.StoryId &&
-                payload._LYA.Id.Value == request.SongId && payload._mYA != 0;
+                payload._LYA.Id.Value == request.SongId && payload._mYA != 0 &&
+                (request.CustomSongName == null ||
+                    (request.CustomGeneration == CustomSongRuntime.ValidatedGeneration &&
+                     string.Equals(payload._LYA.BaseName, request.CustomSongName, StringComparison.Ordinal)));
         }
 
         private static bool TryFindStory(
@@ -709,6 +877,10 @@ namespace InFalsusChartExt
             _current = null;
             if (request is not null)
             {
+                UnsubscribeCustomScene(request);
+                request.CustomIntro?.Dispose();
+                request.CustomIntro = null;
+                request.CustomSource = null;
                 request.Target = null;
                 request.Owner = null;
                 request.Core = null;

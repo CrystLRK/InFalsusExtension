@@ -1,8 +1,14 @@
 # StoryTransitionLaunchRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs`
-> SHA256：`1EF3DD7B915F140EC2030675CD9111053054B29EA9432CB787C30A3522705474`
-> 代码行数：754
+> SHA256：`7739B0038255BB2EB9CFE4B2A7E0AB6B6D233B12232FD65758A535929971395C`
+> 代码行数：926
+
+## 自制谱原生重演接入
+
+自制谱在已有重演入口内使用同一个原生 CoreScene 挂载真实重演场景。请求附加曲库代次和实际 BaseName，原 StoryIdentifier 保持空、对决清空。原 Loaded 回调捕获唯一控制器，沿现有入口验证按下开始实际传回的最终负载，旧原谱重演身份仍为原 StoryId。
+
+本地媒体由 OwnedCustomReplayIntro 管理。准备期间检查选曲身份，提交 _pP／Core _cj 时仅在持有视频的请求中订阅一次原生场景加载事件，以此次负载和原加载句柄验证 Start 接管资格。正式 Loaded、异常和重演退出会清除订阅。
 
 剧情重演独立请求所有者：按明确自制谱和已确认重演开关复制原挑战/辅助游玩/剧情退出返回流程，保存请求源handle/实例与完整payload，保留视频/BGA、原模式与玩家操作权，晚回调核本请求。各TryStartReplay/TryHandleChallengePlay/Key/ResultsLeave、TryClaimReturn、Tick与Reset按原合同负责接入/输入恢复/原生根清理，不全局改正常剧情。
 
