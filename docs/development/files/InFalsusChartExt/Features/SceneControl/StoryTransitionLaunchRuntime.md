@@ -1,8 +1,8 @@
 # StoryTransitionLaunchRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs`
-> SHA256：`00CCB7D11623661EA2CFC22071902A9754A207C10D291D1FD2299D4A299D4A96`
-> 代码行数：1063
+> SHA256：`6D5E748EA71BE63EA19CBF918AF5A93C5CA9300D4C182DEE084A8CB30B0502B3`
+> 代码行数：1082
 
 ## 自制谱原生重演接入
 
@@ -26,3 +26,5 @@
 ## 片头画幅、内嵌音轨与重演界面
 
 从已核验的目标 sceneLoaded 提前准备右栏，保留已加载回调补偿。当前自制请求在原重演难度刷新时局部发布角标，退场统一释放。
+
+既有重演请求接入原版曲目的分档署名。界面、播放与返回继续由现有重演状态处理。

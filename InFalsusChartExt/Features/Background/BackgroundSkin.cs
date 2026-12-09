@@ -42,12 +42,17 @@ namespace InFalsusChartExt
         private static long _lastStamp = -1;
         private static Texture2D _texture;
         private static Material _nativeMaterial;
+        private static VideoBackgroundRuntime _video;
+        private static bool _nativeMaterialIsVideo;
+        private static int _videoAttemptGeneration = -1;
+        private static string _videoAttemptPath;
+        private static C2D _videoFallbackOwner;
         private static Texture _baseTexture;
         private static IntPtr _baseMaterial;
         private static Color _baseColor = Color.white;
         private static bool _baseColorCaptured;
         private static IntPtr _nativeOriginalMaterial;
-        private static IntPtr _nativeMaterialOwner;
+        private static C2D _nativeMaterialOwner;
         private static int _findAttempts;
         private static int _nextFindFrame;
         private static int _findExhaustedGeneration = -1;
@@ -55,21 +60,31 @@ namespace InFalsusChartExt
         private static string _resolvedBackgroundKey;
         private static string _resolvedBackgroundPath;
         private static bool _backgroundPathResolved;
-        private static int _inactiveBackgroundGeneration = -1;
-        private static string _inactiveBackgroundKey;
+        private static int _nextVideoOwnerProbe;
         private static int _logs;
         private static int _errors;
-        private static IntPtr _fitOwner;
+        private static C2D _fitOwner;
         private static Vector2 _fitOriginalSize;
         private static Vector2 _fitOriginalAnchor;
         private static C2DAlignment _fitOriginalAlignment;
         private static string _fitPath;
-        private static int _fitWidth;
-        private static int _fitHeight;
-        private static int _fitLogs;
+        private static float _fitWidth;
+        private static float _fitHeight;
 
         internal static void Reload()
         {
+            if (_nativeMaterialIsVideo && HasAttachedNativeMaterial())
+            {
+                string path = FindBackgroundFile(ChartExtState.LastChartName);
+                if (IsVideoPath(path))
+                {
+                    EndVideo();
+                    BackgroundNativeHook.ResetForChartSwitch();
+                    ResetFindState();
+                    BeginVideo(path);
+                    return;
+                }
+            }
             RestoreAppliedBackground();
             ReleaseCustomTexture();
             ResetFindState();
@@ -87,17 +102,7 @@ namespace InFalsusChartExt
         internal static void DisposeForSceneUnload()
         {
             RestoreAppliedBackground();
-            VideoBackgroundRuntime.Dispose();
             ReleaseCustomTexture();
-            try
-            {
-                if (_nativeMaterial != null)
-                    UnityEngine.Object.Destroy(_nativeMaterial);
-            }
-            catch { }
-            _nativeMaterial = null;
-            _nativeOriginalMaterial = IntPtr.Zero;
-            _nativeMaterialOwner = IntPtr.Zero;
             _lastMaterial = IntPtr.Zero;
             _lastMaterialViewPtr = IntPtr.Zero;
             _lastMaterialView = null;
@@ -119,8 +124,9 @@ namespace InFalsusChartExt
             _resolvedBackgroundKey = null;
             _resolvedBackgroundPath = null;
             _backgroundPathResolved = false;
-            _inactiveBackgroundGeneration = -1;
-            _inactiveBackgroundKey = null;
+            _nextVideoOwnerProbe = 0;
+            _videoAttemptGeneration = -1;
+            _videoAttemptPath = null;
         }
 
         // Read-only texture source for a separately owned special-scene background instance.
@@ -130,8 +136,8 @@ namespace InFalsusChartExt
             {
                 if (_resolvedBackgroundGeneration != ChartExtState.ChartGeneration ||
                     !string.Equals(_resolvedBackgroundKey, ChartExtState.LastChartName, StringComparison.Ordinal)) return null;
-                Texture video = VideoBackgroundRuntime.CurrentTexture;
-                if (video != null) return video;
+                if (IsVideoPath(_resolvedBackgroundPath))
+                    return _video?.PublishedTexture;
                 return _texture != null ? _texture : _baseTexture;
             }
         }
@@ -184,22 +190,15 @@ namespace InFalsusChartExt
             string chartKey = ChartExtState.LastChartName;
             string backgroundPath =
                 ResolveBackgroundPath(generation, chartKey);
+            if (_video != null && !_video.Matches(backgroundPath))
+                RestoreAppliedBackground();
             if (string.IsNullOrEmpty(backgroundPath))
+                return;
+            if (IsVideoPath(backgroundPath))
             {
-                if (_inactiveBackgroundGeneration != generation ||
-                    !string.Equals(
-                        _inactiveBackgroundKey,
-                        chartKey,
-                        StringComparison.Ordinal))
-                {
-                    _inactiveBackgroundGeneration = generation;
-                    _inactiveBackgroundKey = chartKey;
-                    VideoBackgroundRuntime.Stop();
-                }
+                TickVideo(backgroundPath);
                 return;
             }
-            _inactiveBackgroundGeneration = -1;
-            _inactiveBackgroundKey = null;
             if (BackgroundNativeHook.Installed)
             {
                 // A successful _LIA clone is already the active background
@@ -545,8 +544,7 @@ namespace InFalsusChartExt
             // Keep tracking the real texture while our shadow RT is not active.
             Texture currentMain = material.mainTexture;
             if (currentMain != null && currentMain.Pointer != IntPtr.Zero &&
-                currentMain != _texture &&
-                currentMain != VideoBackgroundRuntime.OwnedTexture)
+                currentMain != _texture)
             {
                 _baseTexture = currentMain;
                 try
@@ -559,7 +557,6 @@ namespace InFalsusChartExt
             string path = FindBackgroundFile(ChartExtState.LastChartName);
             if (path == null)
             {
-                VideoBackgroundRuntime.Stop();
                 string key = ChartExtState.LastChartName;
                 if (!string.Equals(_loggedMissingFor, key, StringComparison.Ordinal))
                 {
@@ -584,15 +581,7 @@ namespace InFalsusChartExt
 
         private static Texture EnsureCustomTexture(string path)
         {
-            if (path.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase))
-            {
-                Texture video = VideoBackgroundRuntime.Ensure(path);
-                if (video != null) return video;
-                VideoBackgroundRuntime.Stop();
-                return null;
-            }
-
-            VideoBackgroundRuntime.Stop();
+            if (IsVideoPath(path)) return null;
             long stamp = File.GetLastWriteTimeUtc(path).Ticks;
             if (!string.Equals(path, _appliedPath, StringComparison.OrdinalIgnoreCase) ||
                 stamp != _appliedStamp ||
@@ -651,7 +640,7 @@ namespace InFalsusChartExt
 
         private static void RestoreAppliedBackground()
         {
-            VideoBackgroundRuntime.Stop();
+            EndVideo();
             RestoreNativeBackgroundFit();
             RestoreNativeMaterial();
             if (_baseMaterial != IntPtr.Zero &&
@@ -683,8 +672,10 @@ namespace InFalsusChartExt
             }
             catch { }
             _nativeMaterial = null;
+            _nativeMaterialIsVideo = false;
+            _videoFallbackOwner = null;
             _nativeOriginalMaterial = IntPtr.Zero;
-            _nativeMaterialOwner = IntPtr.Zero;
+            _nativeMaterialOwner = null;
             _baseMaterial = IntPtr.Zero;
             _baseTexture = null;
             _baseColor = Color.white;
@@ -700,6 +691,13 @@ namespace InFalsusChartExt
             try
             {
                 IntPtr clone = _nativeMaterial.Pointer;
+                if (_videoFallbackOwner != null)
+                {
+                    var current = _videoFallbackOwner._H;
+                    if (current != null && (current.Pointer == clone || current.Pointer == _nativeOriginalMaterial))
+                        _videoFallbackOwner._irA(new Material(_nativeOriginalMaterial), true);
+                    return;
+                }
                 if (TryFindNativeMaterialOwner(
                         clone, out IntPtr owner) &&
                     Marshal.ReadIntPtr(
@@ -711,90 +709,186 @@ namespace InFalsusChartExt
                 }
             }
             catch { }
-            _nativeMaterialOwner = IntPtr.Zero;
+            _nativeMaterialOwner = null;
+        }
+
+        private static bool IsVideoPath(string path) =>
+            path?.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) == true;
+
+        private static void BeginVideo(string path)
+        {
+            int generation = ChartExtState.ChartGeneration;
+            if (_videoAttemptGeneration == generation &&
+                string.Equals(_videoAttemptPath, path, StringComparison.OrdinalIgnoreCase))
+                return;
+            _videoAttemptGeneration = generation;
+            _videoAttemptPath = path;
+            _video = VideoBackgroundRuntime.TryPrepare(path);
+        }
+
+        private static void TickVideo(string path)
+        {
+            BeginVideo(path);
+            var video = _video;
+            if (video == null) return;
+            try
+            {
+                string failure = video.Failure;
+                if (failure != null)
+                    throw new InvalidOperationException(failure);
+                if (video.PublishedTexture != null)
+                    return;
+                if (video.TimedOut)
+                    throw new TimeoutException("no decoded frame or owned background quad");
+                if (Time.frameCount < _nextVideoOwnerProbe ||
+                    !video.TryGetFrame(out var frame, out float width, out float height))
+                    return;
+                _nextVideoOwnerProbe = Time.frameCount + 15;
+                if (!_nativeMaterialIsVideo)
+                {
+                    TryAttachVideoFallback(video);
+                    return;
+                }
+                if (_nativeMaterial == null ||
+                    !TryFindNativeMaterialOwner(_nativeMaterial.Pointer, out IntPtr owner) ||
+                    !ApplyNativeFit(owner, path, width, height))
+                    return;
+
+                _nativeMaterial.mainTexture = frame;
+                if (_nativeMaterial.HasProperty("_BaseColor"))
+                    _nativeMaterial.SetColor("_BaseColor", Color.white);
+                _nativeMaterial.color = Color.white;
+                video.PublishedTexture = frame;
+                if (_logs++ < 6)
+                    ChartExtMod.Log.Msg($"[ChartExt] background video fitted: {width:g}x{height:g}");
+            }
+            catch (Exception error)
+            {
+                if (_errors++ < 10)
+                    ChartExtMod.Log.Warning("[ChartExt] background video fell back: " + error.Message);
+                EndVideo();
+            }
+        }
+
+        private static void TryAttachVideoFallback(VideoBackgroundRuntime video)
+        {
+            var track = Il2Cppifapp.Game.Scenes.Game.Track._a;
+            if (track == null) return;
+            int sceneHandle = track.gameObject.scene.handle;
+            C2D owner = null;
+            foreach (var background in UnityEngine.Object.FindObjectsOfType<IFCEGenericGameplayBackground>())
+            {
+                if (background == null || background.gameObject.scene.handle != sceneHandle ||
+                    !background.gameObject.activeInHierarchy ||
+                    background.transform.root.name == "Ifce.SpecialScreen.Background")
+                    continue;
+                var quad = background.outputQuad;
+                if (quad == null || quad._H == null)
+                    continue;
+                if (owner != null) return;
+                owner = quad;
+            }
+            if (owner == null || CloneNativeBackground(owner._H.Pointer, null, video) == IntPtr.Zero)
+                return;
+            _videoFallbackOwner = owner;
+            owner._irA(_nativeMaterial, true);
+            _nextVideoOwnerProbe = Time.frameCount + 1;
+        }
+
+        private static void EndVideo()
+        {
+            var video = _video;
+            _video = null;
+            _nextVideoOwnerProbe = 0;
+            if (video == null) return;
+            try
+            {
+                if (_nativeMaterialIsVideo)
+                {
+                    RestoreNativeBackgroundFit();
+                    if (_nativeMaterial != null && _nativeOriginalMaterial != IntPtr.Zero)
+                        _nativeMaterial.CopyPropertiesFromMaterial(new Material(_nativeOriginalMaterial));
+                }
+            }
+            catch (Exception error)
+            {
+                RestoreNativeMaterial();
+                if (_errors++ < 10)
+                    ChartExtMod.Log.Warning("[ChartExt] background video restore failed: " + error.Message);
+            }
+            finally { video.Dispose(); }
         }
 
         private static void EnsureNativePngFit(string path)
         {
             if (string.IsNullOrEmpty(path) ||
                 !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
-                _texture == null ||
-                _texture.Pointer == IntPtr.Zero ||
-                _nativeMaterial == null ||
-                _nativeMaterial.Pointer == IntPtr.Zero)
-                return;
-            if (!TryFindNativeMaterialOwner(
-                    _nativeMaterial.Pointer, out IntPtr owner) ||
-                owner == IntPtr.Zero)
-                return;
-            int width = _texture.width;
-            int height = _texture.height;
-            if (width <= 0 || height <= 0)
-                return;
-            if (_fitOwner == owner &&
-                string.Equals(_fitPath, path, StringComparison.OrdinalIgnoreCase) &&
-                _fitWidth == width &&
-                _fitHeight == height)
+                _texture == null || _nativeMaterial == null)
                 return;
             try
             {
-                if (_fitOwner != IntPtr.Zero && _fitOwner != owner)
-                    RestoreNativeBackgroundFit();
-                var constrained = new C2D(owner);
-                var transform = constrained.constrained2DTransform;
-                Vector2 target = transform.sizeInPixels;
-                if (target.x <= 1f || target.y <= 1f)
-                    return;
-                if (_fitOwner != owner)
-                {
-                    _fitOwner = owner;
-                    _fitOriginalSize = target;
-                    _fitOriginalAnchor = transform.anchor;
-                    _fitOriginalAlignment = transform.parentAlignment;
-                }
-                float scale = Math.Max(
-                    target.x / width,
-                    target.y / height);
-                if (!float.IsFinite(scale) || scale <= 0f)
-                    return;
-                var fitted = new Vector2(
-                    width * scale,
-                    height * scale);
-                constrained._YQA(fitted);
-                constrained._yQA(new Vector2(0.5f, 1f));
-                constrained._arA(C2DAlignment.Top);
-                _fitPath = path;
-                _fitWidth = width;
-                _fitHeight = height;
-                if (_fitLogs++ < 6)
-                {
-                    ;
-                }
+                if (TryFindNativeMaterialOwner(_nativeMaterial.Pointer, out IntPtr owner))
+                    ApplyNativeFit(owner, path, _texture.width, _texture.height);
             }
-            catch (Exception e)
+            catch (Exception error)
             {
+                RestoreNativeBackgroundFit();
                 if (_errors++ < 10)
-                    ChartExtMod.Log.Warning(
-                        "[ChartExt] background PNG fit failed: " +
-                        e.Message);
+                    ChartExtMod.Log.Warning("[ChartExt] background PNG fit failed: " + error.Message);
             }
+        }
+
+        private static bool ApplyNativeFit(IntPtr owner, string path, float width, float height)
+        {
+            if (owner == IntPtr.Zero || width <= 0f || height <= 0f)
+                return false;
+            if (_fitOwner != null && _fitOwner.Pointer == owner &&
+                string.Equals(_fitPath, path, StringComparison.OrdinalIgnoreCase) &&
+                _fitWidth == width && _fitHeight == height)
+                return true;
+            if (_fitOwner != null && _fitOwner.Pointer != owner)
+                RestoreNativeBackgroundFit();
+
+            var constrained = new C2D(owner);
+            var transform = constrained.constrained2DTransform;
+            Vector2 target = _fitOwner != null && _fitOwner.Pointer == owner ? _fitOriginalSize : transform.sizeInPixels;
+            if (target.x <= 1f || target.y <= 1f)
+                return false;
+            float scale = Math.Max(target.x / width, target.y / height);
+            if (!float.IsFinite(scale) || scale <= 0f)
+                return false;
+            if (_fitOwner == null || _fitOwner.Pointer != owner)
+            {
+                _fitOwner = constrained;
+                _fitOriginalSize = target;
+                _fitOriginalAnchor = transform.anchor;
+                _fitOriginalAlignment = transform.parentAlignment;
+            }
+            constrained._YQA(new Vector2(width * scale, height * scale));
+            constrained._yQA(new Vector2(0.5f, 1f));
+            constrained._arA(C2DAlignment.Top);
+            _fitPath = path;
+            _fitWidth = width;
+            _fitHeight = height;
+            return true;
         }
 
         private static void RestoreNativeBackgroundFit()
         {
-            if (_fitOwner == IntPtr.Zero)
-                return;
+            var constrained = _fitOwner;
             try
             {
-                var constrained = new C2D(_fitOwner);
-                constrained._YQA(_fitOriginalSize);
-                constrained._yQA(_fitOriginalAnchor);
-                constrained._arA(_fitOriginalAlignment);
+                if (constrained != null)
+                {
+                    constrained._YQA(_fitOriginalSize);
+                    constrained._yQA(_fitOriginalAnchor);
+                    constrained._arA(_fitOriginalAlignment);
+                }
             }
             catch
             {
             }
-            _fitOwner = IntPtr.Zero;
+            _fitOwner = null;
             _fitOriginalSize = default;
             _fitOriginalAnchor = default;
             _fitOriginalAlignment = default;
@@ -808,9 +902,11 @@ namespace InFalsusChartExt
         /// own gameplay background material. The clone keeps the exact shader and
         /// renderer parameters the original background expects.
         /// </summary>
-        internal static IntPtr CloneNativeBackground(IntPtr gameMaterial, Texture texture)
+        internal static IntPtr CloneNativeBackground(IntPtr gameMaterial, Texture texture, VideoBackgroundRuntime video)
         {
-            if (gameMaterial == IntPtr.Zero || texture == null || texture.Pointer == IntPtr.Zero)
+            if (gameMaterial == IntPtr.Zero ||
+                (video == null && (texture == null || texture.Pointer == IntPtr.Zero)) ||
+                (video != null && (!ReferenceEquals(video, _video) || !video.Matches(_resolvedBackgroundPath))))
                 return IntPtr.Zero;
             IntPtr clone = IntPtr.Zero;
             Material material = null;
@@ -844,7 +940,7 @@ namespace InFalsusChartExt
                     return IntPtr.Zero;
                 }
 
-                if (!SetNativeMainTexture(
+                if (texture != null && !SetNativeMainTexture(
                         materialClass, clone, texture.Pointer, out string textureError))
                 {
                     try { UnityEngine.Object.Destroy(new Material(clone)); } catch { }
@@ -859,16 +955,16 @@ namespace InFalsusChartExt
                 }
 
                 material = new Material(clone);
-                try { if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white); } catch { }
-                try { material.color = Color.white; } catch { }
-                _nativeMaterial = material;
-                _nativeOriginalMaterial = gameMaterial;
-                _nativeMaterialOwner = IntPtr.Zero;
-                try
+                if (texture != null)
                 {
-                    ;
+                    try { if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white); } catch { }
+                    try { material.color = Color.white; } catch { }
                 }
-                catch { }
+                _nativeMaterial = material;
+                _videoFallbackOwner = null;
+                _nativeMaterialIsVideo = video != null;
+                _nativeOriginalMaterial = gameMaterial;
+                _nativeMaterialOwner = null;
                 return clone;
             }
             catch (Exception e)
@@ -883,8 +979,9 @@ namespace InFalsusChartExt
                 }
                 catch { }
                 _nativeMaterial = null;
+                _nativeMaterialIsVideo = false;
                 _nativeOriginalMaterial = IntPtr.Zero;
-                _nativeMaterialOwner = IntPtr.Zero;
+                _nativeMaterialOwner = null;
                 if (_errors < 10)
                 {
                     _errors++;
@@ -910,12 +1007,10 @@ namespace InFalsusChartExt
                 return false;
             try
             {
-                if (_nativeMaterialOwner != IntPtr.Zero &&
-                    Marshal.ReadIntPtr(
-                        _nativeMaterialOwner +
-                        ConstrainedMaterialOffset) == material)
+                if (_nativeMaterialOwner != null &&
+                    _nativeMaterialOwner._H?.Pointer == material)
                 {
-                    owner = _nativeMaterialOwner;
+                    owner = _nativeMaterialOwner.Pointer;
                     return true;
                 }
                 MonoBehaviour[] behaviours =
@@ -937,7 +1032,7 @@ namespace InFalsusChartExt
                             component.Pointer +
                             ConstrainedMaterialOffset) != material)
                         continue;
-                    _nativeMaterialOwner = component.Pointer;
+                    _nativeMaterialOwner = new C2D(component.Pointer);
                     owner = component.Pointer;
                     return true;
                 }
@@ -945,7 +1040,7 @@ namespace InFalsusChartExt
             catch
             {
             }
-            _nativeMaterialOwner = IntPtr.Zero;
+            _nativeMaterialOwner = null;
             return false;
         }
 
@@ -1019,14 +1114,25 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static Texture NativeTextureForCurrentChart()
+        internal static Texture NativeTextureForCurrentChart(out VideoBackgroundRuntime video)
         {
+            video = null;
             try
             {
                 string path = ResolveBackgroundPath(
                     ChartExtState.ChartGeneration,
                     ChartExtState.LastChartName);
-                return string.IsNullOrEmpty(path) ? null : EnsureCustomTexture(path);
+                if (string.IsNullOrEmpty(path))
+                    return null;
+                if (!IsVideoPath(path))
+                    return EnsureCustomTexture(path);
+                if (_video != null && !_video.Matches(path))
+                    RestoreAppliedBackground();
+                if (_nativeMaterialIsVideo)
+                    return null;
+                BeginVideo(path);
+                video = _video;
+                return null;
             }
             catch (Exception e)
             {

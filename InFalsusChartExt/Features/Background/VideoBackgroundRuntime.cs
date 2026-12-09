@@ -1,129 +1,107 @@
 using System;
+using System.IO;
+using System.Threading;
+using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.Video;
 
 namespace InFalsusChartExt
 {
-    /// <summary>
-    /// Minimal MP4 background bridge. It keeps one VideoPlayer alive and uses
-    /// its RenderTexture as the chart background material texture. The object is
-    /// deliberately persistent; recreating video/render objects during chart
-    /// transitions is more dangerous than stopping and reusing this one.
-    /// </summary>
-    internal static class VideoBackgroundRuntime
+    /// <summary>Owns the decoder for one chart. Its texture is borrowed by the background material.</summary>
+    internal sealed class VideoBackgroundRuntime : IDisposable
     {
-        private static GameObject _object;
-        private static VideoPlayer _player;
-        private static RenderTexture _texture;
-        private static string _path;
-        private static bool _selected;
-        private static int _generation = -1;
-        private static string _chartKey;
-        private static int _logs;
-        private static int _errors;
+        private readonly int _generation = ChartExtState.ChartGeneration;
+        private readonly string _chartKey = ChartExtState.LastChartName;
+        private readonly string _path;
+        private readonly double _deadline;
+        private GameObject _root;
+        private VideoPlayer _player;
+        private VideoPlayer.ErrorEventHandler _error;
+        private string _failure;
+        private bool _playRequested;
 
-        internal static RenderTexture OwnedTexture => _texture;
-        internal static RenderTexture CurrentTexture =>
-            _selected && _generation == ChartExtState.ChartGeneration &&
-            string.Equals(_chartKey, ChartExtState.LastChartName, StringComparison.Ordinal)
-                ? _texture : null;
+        internal Texture PublishedTexture { get; set; }
+        internal string Failure => Volatile.Read(ref _failure);
+        internal bool TimedOut => Time.realtimeSinceStartupAsDouble >= _deadline;
 
-        internal static Texture Ensure(string path)
+        private VideoBackgroundRuntime(string path)
         {
-            bool createdResources = false;
+            _path = path;
+            _deadline = Time.realtimeSinceStartupAsDouble + 12;
+        }
+
+        internal bool Matches(string path) =>
+            _generation == ChartExtState.ChartGeneration &&
+            string.Equals(_chartKey, ChartExtState.LastChartName, StringComparison.Ordinal) &&
+            string.Equals(_path, path, StringComparison.OrdinalIgnoreCase);
+
+        internal static VideoBackgroundRuntime TryPrepare(string path)
+        {
+            if (!File.Exists(path)) return null;
+            var video = new VideoBackgroundRuntime(path);
             try
             {
-                if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
-                    return null;
-                if (_object == null)
-                {
-                    _object = new GameObject("IFCE_BackgroundVideo");
-                    createdResources = true;
-                    UnityEngine.Object.DontDestroyOnLoad(_object);
-                    _player = _object.AddComponent<VideoPlayer>();
-                    _texture = new RenderTexture(1920, 1080, 0, RenderTextureFormat.ARGB32)
-                    {
-                        name = "IFCE_BackgroundVideoTexture",
-                        useMipMap = false,
-                        filterMode = FilterMode.Bilinear,
-                        wrapMode = TextureWrapMode.Clamp,
-                    };
-                    _texture.Create();
-                    _player.source = VideoSource.Url;
-                    _player.renderMode = VideoRenderMode.RenderTexture;
-                    _player.targetTexture = _texture;
-                    _player.playOnAwake = false;
-                    _player.isLooping = true;
-                    _player.audioOutputMode = VideoAudioOutputMode.None;
-                }
-                if (!string.Equals(_path, path, StringComparison.OrdinalIgnoreCase))
-                {
-                    _player.Stop();
-                    _player.url = new Uri(path).AbsoluteUri;
-                    _player.Prepare();
-                    _player.Play();
-                    _path = path;
-                    if (_logs++ < 8)
-                        ChartExtMod.Log.Msg("[ChartExt] background video selected: " + path);
-                }
-                else if (!_player.isPlaying)
-                {
-                    _player.Play();
-                }
-                _selected = true;
-                _generation = ChartExtState.ChartGeneration;
-                _chartKey = ChartExtState.LastChartName;
-                return _texture;
+                video._root = new GameObject("IFCE_BackgroundVideo");
+                UnityEngine.Object.DontDestroyOnLoad(video._root);
+                var player = video._root.AddComponent<VideoPlayer>();
+                video._player = player;
+                player.playOnAwake = false;
+                player.source = VideoSource.Url;
+                player.renderMode = VideoRenderMode.APIOnly;
+                player.isLooping = true;
+                player.audioOutputMode = VideoAudioOutputMode.None;
+                player.url = new Uri(path).AbsoluteUri;
+                video._error = DelegateSupport.ConvertDelegate<VideoPlayer.ErrorEventHandler>(
+                    new Action<VideoPlayer, string>((_, message) =>
+                        Volatile.Write(ref video._failure, message ?? "video decoder error")));
+                player.add_errorReceived(video._error);
+                player.Prepare();
+                return video;
             }
-            catch (Exception e)
+            catch (Exception error)
             {
-                if (createdResources)
-                {
-                    Dispose();
-                }
-                else
-                {
-                    Stop();
-                }
-                if (_errors++ < 10)
-                    ChartExtMod.Log.Error("[ChartExt] background video failed: " + e);
+                ChartExtMod.Log.Warning("[ChartExt] background video prepare failed: " + error.Message);
+                video.Dispose();
                 return null;
             }
         }
 
-        internal static void Stop()
+        internal bool TryGetFrame(out Texture frame, out float width, out float height)
         {
-            // Invalidate ownership even if the engine Stop call throws.
-            _selected = false;
-            _generation = -1;
-            _chartKey = null;
-            _path = null;
-            try
+            frame = null;
+            width = height = 0;
+            if (_player == null || !_player.isPrepared)
+                return false;
+            if (!_playRequested)
             {
-                if (_player != null) _player.Stop();
+                _player.Play();
+                _playRequested = true;
             }
-            catch { }
+            if (_player.frame < 0 || _player.texture is not Texture decoded || decoded == null ||
+                decoded.width <= 0 || decoded.height <= 0)
+                return false;
+
+            uint numerator = _player.pixelAspectRatioNumerator;
+            uint denominator = _player.pixelAspectRatioDenominator;
+            width = decoded.width * (numerator != 0 && denominator != 0 ? (float)numerator / denominator : 1f);
+            height = decoded.height;
+            frame = decoded;
+            return float.IsFinite(width) && width > 0f;
         }
 
-        internal static void Dispose()
+        public void Dispose()
         {
-            Stop();
-            try
-            {
-                if (_object != null)
-                    UnityEngine.Object.Destroy(_object);
-            }
-            catch { }
-            try
-            {
-                if (_texture != null)
-                    UnityEngine.Object.Destroy(_texture);
-            }
-            catch { }
-            _object = null;
+            PublishedTexture = null;
+            var player = _player;
             _player = null;
-            _texture = null;
-            _path = null;
+            if (player != null)
+            {
+                try { if (_error != null) player.remove_errorReceived(_error); } catch { }
+                try { player.Stop(); } catch { }
+            }
+            _error = null;
+            if (_root != null) UnityEngine.Object.Destroy(_root);
+            _root = null;
         }
     }
 }

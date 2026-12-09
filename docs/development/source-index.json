@@ -578,8 +578,8 @@
   {
     "source": "InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.md",
-    "sha256": "00CCB7D11623661EA2CFC22071902A9754A207C10D291D1FD2299D4A299D4A96",
-    "lines": 1063
+    "sha256": "6D5E748EA71BE63EA19CBF918AF5A93C5CA9300D4C182DEE084A8CB30B0502B3",
+    "lines": 1082
   },
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs",
@@ -926,8 +926,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.md",
-    "sha256": "C61FBFD45BAA0E329493F341E97E3441F94EB1F6B1B389A3A8311EEBF92F699F",
-    "lines": 464
+    "sha256": "0D60A0BF6A74D8FFCE2E2D475B6B63F866F3376643D18AFFD15B9AFAC503C147",
+    "lines": 534
   },
   {
     "source": "InFalsusChartExt/Features/ScoreProjection/StandardScoreHud.cs",
@@ -1148,8 +1148,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedReplayChartCredit.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedReplayChartCredit.md",
-    "sha256": "9722DD9EB45DA7555CE334E37044BC4013B73F29BBD42EACE8A03806689B1E98",
-    "lines": 263
+    "sha256": "49087F93C396B50CB770A174CE5FE850F42E3C1DC2E1E63F2C26677ACBF14669",
+    "lines": 273
   },
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedReplayDifficultyAppearance.cs",
@@ -1178,19 +1178,25 @@
   {
     "source": "InFalsusChartExt/Features/Background/BackgroundNativeHook.cs",
     "document": "files/InFalsusChartExt/Features/Background/BackgroundNativeHook.md",
-    "sha256": "8C89AD1FE0AD5BE2E36B34FE13AD14410E787F608937581B24AF4379F0F8DD2B",
-    "lines": 178
+    "sha256": "398BF44EFE950CF533D65AAA2EC0A9CA100E6CE37816B71E47F63270EBE531C4",
+    "lines": 175
   },
   {
     "source": "InFalsusChartExt/Features/Background/BackgroundSkin.cs",
     "document": "files/InFalsusChartExt/Features/Background/BackgroundSkin.md",
-    "sha256": "B6C797513D3E9D8C2B18F6022EF8461B29CED0B58F37F42D75CA81AC8DC09869",
-    "lines": 1123
+    "sha256": "8F3424B51C3CDD10524C9DAF0FF0B507D5B9021950AA265C7E23A8B0EF264DA6",
+    "lines": 1229
   },
   {
     "source": "InFalsusChartExt/Patches/StoryReplayNativeRoutePatch.cs",
     "document": "files/InFalsusChartExt/Patches/StoryReplayNativeRoutePatch.md",
     "sha256": "454149C6FCF1722EAAD7811F77C34048D39C064682D27AED42235736FDA5A39C",
     "lines": 389
+  },
+  {
+    "source": "InFalsusChartExt/Features/Background/VideoBackgroundRuntime.cs",
+    "document": "files/InFalsusChartExt/Features/Background/VideoBackgroundRuntime.md",
+    "sha256": "8C9B68B7C479AB4BA44576C6464FEFAFEC55337A91A45E5B1CA533D7D9F35CD3",
+    "lines": 107
   }
 ]

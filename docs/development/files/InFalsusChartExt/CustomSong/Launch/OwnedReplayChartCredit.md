@@ -1,8 +1,8 @@
 # OwnedReplayChartCredit.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedReplayChartCredit.cs`
-> SHA256：`9722DD9EB45DA7555CE334E37044BC4013B73F29BBD42EACE8A03806689B1E98`
-> 代码行数：263
+> SHA256：`49087F93C396B50CB770A174CE5FE850F42E3C1DC2E1E63F2C26677ACBF14669`
+> 代码行数：273
 
 ## 本轮显示修订
 
@@ -11,3 +11,5 @@
 ## 片头画幅、内嵌音轨与重演界面
 
 真实目标 Start 前按预选档提交右栏文字，再沿同一曲绘动画父层和画师揭示更新。进入可交互状态后按实际难度刷新。
+
+同一个右侧署名栏使用自制谱作者配置或原版分档署名。切换难度重发当前档名字，空值隐藏。

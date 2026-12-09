@@ -23,6 +23,7 @@ namespace InFalsusChartExt
     {
         private readonly StorySongTransitionScene _scene;
         private readonly CustomSongPlan _song;
+        private readonly SongInfo _officialSong;
         private Constrained2D _donor;
         private Constrained2D _donorLabel;
         private Constrained2D _donorValue;
@@ -45,6 +46,12 @@ namespace InFalsusChartExt
             _song = song;
         }
 
+        internal OwnedReplayChartCredit(StorySongTransitionScene scene, SongInfo song)
+        {
+            _scene = scene;
+            _officialSong = song;
+        }
+
         internal void Prepare(ChartDifficultyFlag difficulty)
         {
             if (_scene == null) return;
@@ -53,12 +60,15 @@ namespace InFalsusChartExt
             _difficulty = difficulty;
             _language = language;
             string author = null;
-            foreach (var chart in _song.Charts)
-                if (chart.Difficulty == difficulty)
-                {
-                    author = chart.ChartDesigner(language);
-                    break;
-                }
+            if (_officialSong != null)
+                author = OwnedLoadingChartCredit.ReadOfficialAuthor(_officialSong, difficulty);
+            else
+                foreach (var chart in _song.Charts)
+                    if (chart.Difficulty == difficulty)
+                    {
+                        author = chart.ChartDesigner(language);
+                        break;
+                    }
             _hasAuthor = !string.IsNullOrWhiteSpace(author);
             if (!_hasAuthor)
             {

@@ -433,6 +433,25 @@ namespace InFalsusChartExt
                     ReleaseChartCredit(request);
                 }
             }
+            else if (OwnedLoadingChartCredit.IsSupportedBuild())
+            {
+                try
+                {
+                    var payload = StorySongTransitionScene._rT;
+                    if (PayloadBelongs(request, payload) &&
+                        OwnedLoadingChartCredit.FindOfficialSong(payload._LYA) is SongInfo officialSong)
+                    {
+                        request.ChartCredit = new OwnedReplayChartCredit(scene, officialSong);
+                        if (scene._oP())
+                            request.ChartCredit.Prepare(StorySongTransitionScene._OP());
+                    }
+                }
+                catch (Exception error)
+                {
+                    Fail("official replay chart credit preparation", error, true);
+                    ReleaseChartCredit(request);
+                }
+            }
             SafeLog("[ChartExt] original story challenge ready " +
                 $"request={request.Id} scene={request.TargetSceneName}");
         }
@@ -646,7 +665,7 @@ namespace InFalsusChartExt
                 }
                 catch (Exception error)
                 {
-                    Fail("custom replay chart credit", error, true);
+                    Fail("replay chart credit", error, true);
                     ReleaseChartCredit(request);
                 }
             }

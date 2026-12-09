@@ -1,5 +1,6 @@
 using System;
 using InFalsusChartExt.CustomSong.Discovery;
+using InFalsusChartExt.CustomSong.Install;
 using UnityEngine;
 using Object = UnityEngine.Object;
 #if MELONLOADER
@@ -33,6 +34,8 @@ namespace InFalsusChartExt
 
         private static OwnedLoadingChartCredit _current;
         private static bool _reportedFailure;
+        private static IntPtr _observedLayer;
+        private static int _observedPhase;
 
         private readonly long _requestId;
         private readonly ushort _songId;
@@ -59,15 +62,16 @@ namespace InFalsusChartExt
         private bool _retriedText;
         private bool _completed;
 
-        private OwnedLoadingChartCredit(CustomChartLaunchRequest request, TransitionLayer layer,
+        private OwnedLoadingChartCredit(long requestId, ushort songId, ChartDifficultyFlag difficulty,
+            string baseName, TransitionLayer layer,
             Constrained2D donor, Constrained2D container, Constrained2D backing,
             Constrained2D label, Constrained2D value, Material backingMaterial, Texture2D backingTexture,
             string caption, string author)
         {
-            _requestId = request.Id;
-            _songId = request.Chart.Song.RuntimeSongId;
-            _difficulty = request.Chart.Difficulty;
-            _baseName = request.Chart.Song.BaseName;
+            _requestId = requestId;
+            _songId = songId;
+            _difficulty = difficulty;
+            _baseName = baseName;
             _layer = layer;
             _donor = donor;
             _container = container;
@@ -90,10 +94,7 @@ namespace InFalsusChartExt
             Clear();
             try
             {
-                var build = BuildProfile.Current;
-                if (!string.Equals(build.GameAssemblyHash, GameHash, StringComparison.OrdinalIgnoreCase) ||
-                    !string.Equals(build.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase) ||
-                    layer == null || (int)layer._A != Idle ||
+                if (!IsSupportedBuild() || layer == null || (int)layer._A != Idle ||
                     request.Phase != CustomChartLaunchPhase.Submitted)
                     return;
 
@@ -105,7 +106,8 @@ namespace InFalsusChartExt
 
                 // The authored credit is a single line. Parse and preserve the existing author metadata.
                 author = author.Trim().Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
-                _current = Create(layer, request, caption, author);
+                _current = Create(layer, request.Id, request.Chart.Song.RuntimeSongId,
+                    request.Chart.Difficulty, request.Chart.Song.BaseName, caption, author);
             }
             catch (Exception error)
             {
@@ -113,8 +115,8 @@ namespace InFalsusChartExt
             }
         }
 
-        private static OwnedLoadingChartCredit Create(TransitionLayer layer, CustomChartLaunchRequest request,
-            string caption, string author)
+        private static OwnedLoadingChartCredit Create(TransitionLayer layer, long requestId,
+            ushort songId, ChartDifficultyFlag difficulty, string baseName, string caption, string author)
         {
             var donor = layer.illustratorContainer;
             var names = layer.illustratorName;
@@ -203,7 +205,7 @@ namespace InFalsusChartExt
                 DetachTextRenderState(value);
                 clone.transform.SetParent(parent, false);
 
-                var credit = new OwnedLoadingChartCredit(request, layer, donor,
+                var credit = new OwnedLoadingChartCredit(requestId, songId, difficulty, baseName, layer, donor,
                     container, backing, label, value, mirroredMaterial, mirroredTexture, caption, author);
                 clone = null;
                 mirroredMaterial = null;
@@ -286,14 +288,82 @@ namespace InFalsusChartExt
             node.GetComponent<MeshRenderer>().sharedMaterial = null;
         }
 
+        internal static bool IsSupportedBuild()
+        {
+            var build = BuildProfile.Current;
+            return string.Equals(build.GameAssemblyHash, GameHash, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(build.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static SongInfo FindOfficialSong(SongInfo song)
+        {
+            if (song == null || string.IsNullOrEmpty(song.BaseName))
+                return null;
+            var songs = SongLibraryInstaller.OfficialBaseline?.Songs;
+            ushort id = song.Id.Value;
+            if (songs == null || id >= songs.Length)
+                return null;
+            var original = songs[id];
+            return original != null && original.Id.Value == id &&
+                string.Equals(original.BaseName, song.BaseName, StringComparison.Ordinal)
+                ? original : null;
+        }
+
+        internal static string ReadOfficialAuthor(SongInfo song, ChartDifficultyFlag difficulty)
+        {
+            var charts = song.ChartInfos;
+            if (charts == null || difficulty == 0)
+                return null;
+            for (int i = 0; i < charts.Length; i++)
+            {
+                var chart = charts[i];
+                if (!chart.Available || chart.Difficulty != difficulty)
+                    continue;
+                string author = chart.DisplayChartDesigner?.Trim();
+                if (string.IsNullOrEmpty(author))
+                    return null;
+                const string placeholder = "ChartDesigner";
+                if (author.Length == placeholder.Length + 1 &&
+                    author.StartsWith(placeholder, StringComparison.OrdinalIgnoreCase) &&
+                    author[placeholder.Length] is >= '1' and <= '4')
+                    return null;
+                return author.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
+            }
+            return null;
+        }
+
         internal static void Tick()
         {
-            var credit = _current;
-            if (credit == null)
+            if (!IsSupportedBuild())
                 return;
             try
             {
-                if (!credit.Update())
+                var layer = TransitionLayer._zB;
+                IntPtr identity = layer == null ? IntPtr.Zero : layer.Pointer;
+                int phase = identity == IntPtr.Zero ? Idle : (int)layer._A;
+                bool entered = phase == Entering &&
+                    (_observedLayer != identity || _observedPhase == Idle);
+                _observedLayer = identity;
+                _observedPhase = phase;
+
+                if (_current != null && !_current.Update())
+                    Clear();
+                if (!entered || _current != null)
+                    return;
+
+                var payload = GameScene._dN;
+                if (payload == null)
+                    return;
+                var song = FindOfficialSong(payload._LYA);
+                if (song == null)
+                    return;
+                string author = ReadOfficialAuthor(song, payload._mYA);
+                if (author == null)
+                    return;
+                string caption = ExtensionLocalization.Get(ExtensionLocalization.Key.LoadingChartDesigner,
+                    ExtensionLocalization.CurrentLanguage);
+                _current = Create(layer, 0, song.Id.Value, payload._mYA, song.BaseName, caption, author);
+                if (_current != null && !_current.Update())
                     Clear();
             }
             catch (Exception error)

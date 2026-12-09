@@ -1,8 +1,8 @@
 # OwnedLoadingChartCredit.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.cs`
-> SHA256：`C61FBFD45BAA0E329493F341E97E3441F94EB1F6B1B389A3A8311EEBF92F699F`
-> 代码行数：464
+> SHA256：`0D60A0BF6A74D8FFCE2E2D475B6B63F866F3376643D18AFFD15B9AFAC503C147`
+> 代码行数：534
 
 ## 1.0.0 自制加载谱师
 
@@ -25,3 +25,5 @@
 ## 本轮显示修订
 
 镜像布局、文字对齐与背板图复制是可复用的视觉步骤。加载层的独立状态和退出逻辑仍由此类持有。
+
+在原加载层进入动画时读取当前原曲与难度，沿现有右侧署名栏显示。自制曲继续由自己的启动请求提供署名。

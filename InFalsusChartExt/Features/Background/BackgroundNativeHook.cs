@@ -29,6 +29,7 @@ namespace InFalsusChartExt
         private static readonly LiaFn _liaDetourDelegate = LiaDetour;
         private static IntPtr _armedReference;
         private static Texture _armedTexture;
+        private static VideoBackgroundRuntime _armedVideo;
         private static int _installErrors;
         private static int _loadLogs;
 
@@ -92,6 +93,7 @@ namespace InFalsusChartExt
         {
             _armedReference = IntPtr.Zero;
             _armedTexture = null;
+            _armedVideo = null;
         }
 
         internal static void Dispose()
@@ -114,8 +116,7 @@ namespace InFalsusChartExt
             _umaHook = null;
             _liaTrampoline = null;
             _umaTrampoline = null;
-            _armedReference = IntPtr.Zero;
-            _armedTexture = null;
+            ResetForChartSwitch();
             Installed = false;
         }
 
@@ -124,13 +125,13 @@ namespace InFalsusChartExt
             IntPtr reference = _umaTrampoline(backgrounds, background, methodInfo);
             try
             {
-                _armedReference = IntPtr.Zero;
-                _armedTexture = null;
+                ResetForChartSwitch();
                 if (reference == IntPtr.Zero) return reference;
-                Texture texture = BackgroundSkin.NativeTextureForCurrentChart();
-                if (texture == null || texture.Pointer == IntPtr.Zero) return reference;
+                Texture texture = BackgroundSkin.NativeTextureForCurrentChart(out var video);
+                if (texture == null && video == null) return reference;
                 _armedReference = reference;
                 _armedTexture = texture;
+                _armedVideo = video;
                 ;
             }
             catch (Exception e)
@@ -145,14 +146,11 @@ namespace InFalsusChartExt
         {
             bool claimed =
                 reference != IntPtr.Zero &&
-                reference == _armedReference &&
-                _armedTexture != null;
+                reference == _armedReference;
             Texture texture = claimed ? _armedTexture : null;
+            VideoBackgroundRuntime video = claimed ? _armedVideo : null;
             if (claimed)
-            {
-                _armedReference = IntPtr.Zero;
-                _armedTexture = null;
-            }
+                ResetForChartSwitch();
 
             // Claim before entering the loader so a nested load cannot steal
             // this one-shot handshake.
@@ -162,8 +160,7 @@ namespace InFalsusChartExt
                 if (!claimed || gameMaterial == IntPtr.Zero)
                     return gameMaterial;
 
-                if (texture == null || texture.Pointer == IntPtr.Zero) return gameMaterial;
-                IntPtr clone = BackgroundSkin.CloneNativeBackground(gameMaterial, texture);
+                IntPtr clone = BackgroundSkin.CloneNativeBackground(gameMaterial, texture, video);
                 return clone == IntPtr.Zero ? gameMaterial : clone;
             }
             catch (Exception e)
