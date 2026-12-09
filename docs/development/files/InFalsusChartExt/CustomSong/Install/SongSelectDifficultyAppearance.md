@@ -1,7 +1,7 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`E329A4826338C76F34B457F735FE3A7601D58FB13E7BA7095AD6EA0D2973B7F0`
+> SHA256：`CC783816B47D9438AA7D7EB7C4CDEBA67347976216CBEA7D91B4973875C1BFF0`
 > 代码行数：623
 
 ## 选曲页名称与小卡浅色
@@ -55,3 +55,7 @@
 ## 75b00d8 实机修订
 
 正选与知识锁定的同位底板由四槽原对象确认，覆盖名称和数字背后的同一底板。文字、数字分别用原色。底板跟随曲目和槽位归属，同曲重新选择不重复解绑。
+
+## 本轮显示修订
+
+歌曲小卡梯形内的独立等级节点沿原 _KrA 发布字色，已验收的右上短名继续沿现有方式。

@@ -18,18 +18,20 @@ namespace InFalsusChartExt
         private readonly Constrained2D _rating;
         private readonly Constrained2D _label;
         private readonly string _value;
+        private readonly Color? _color;
 
-        private DifficultyPageLabel(Constrained2D rating, Constrained2D label, string value)
+        private DifficultyPageLabel(Constrained2D rating, Constrained2D label, string value, Color? color)
         {
             _rating = rating;
             _label = label;
             _value = value;
+            _color = color;
         }
 
-        internal bool Matches(Constrained2D rating, string value) =>
-            _label != null && _rating == rating && _value == value;
+        internal bool Matches(Constrained2D rating, string value, Color? color) =>
+            _label != null && _rating == rating && _value == value && _color == color;
 
-        internal static DifficultyPageLabel Create(Constrained2D rating, string value, bool results)
+        internal static DifficultyPageLabel Create(Constrained2D rating, string value, bool results, Color? color)
         {
             if (string.IsNullOrEmpty(value) || rating == null || rating._i == null ||
                 rating._d != Constrained2DType.FastText || rating.transform.childCount != 0 ||
@@ -62,8 +64,9 @@ namespace InFalsusChartExt
                 layout.zPosition = 0f;
                 layout.parentAlignment = Constrained2DAlignment.Center;
                 layout.renderableScale = Vector2.one;
-                layout.color = Color.white;
+                layout.color = color ?? Color.white;
                 label.constrained2DTransform = layout;
+                if (color.HasValue) text.SetTextColor(color.Value);
                 text.SetAlignment(AlignmentOptions.Left);
                 text.SetFontSize(results ? 3.8f : 2f);
                 text.textParameters = TextParameters.CreateDirectString(value);
@@ -78,7 +81,7 @@ namespace InFalsusChartExt
                     float scale = available / measured;
                     label._crA(scale, scale);
                 }
-                var owned = new DifficultyPageLabel(rating, label, value);
+                var owned = new DifficultyPageLabel(rating, label, value, color);
                 clone = null;
                 return owned;
             }

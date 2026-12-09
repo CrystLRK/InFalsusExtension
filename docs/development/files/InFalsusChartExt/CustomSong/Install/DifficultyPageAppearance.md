@@ -1,8 +1,8 @@
 # DifficultyPageAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.cs`
-> SHA256：`AAE22B598755F4B7ED2515A16ED6C11D2699AA784C81D499C4BD13CB94735D82`
-> 代码行数：437
+> SHA256：`C96D5409FB26D7323290EFB382E91916C90393A03577E9C572119CBBB8B50552`
+> 代码行数：453
 
 ## 当前难度主题色
 
@@ -29,3 +29,7 @@
 ## c886927 实机修订
 
 仅自制谱正常入场和重开在 _qk 返回后，从目标 SongInfoContainer.difficultyNameText 更新短名。沿用原文字、字库与颜色节点，短名和徽记颜色各自可独立使用。场景结束释放徽记和文字覆盖，文本仍属于这一局或清理时仍持扩展展示值才还原。原曲及其他文本走原版。
+
+## 本轮显示修订
+
+曲包卡片短名和原等级数字均使用主题浅色。色值跟随原 _qc 卡片重绑回收。

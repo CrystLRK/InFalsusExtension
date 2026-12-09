@@ -127,7 +127,10 @@ namespace InFalsusChartExt
             try
             {
                 if (Decorations.TryGetValue(owner.GetInstanceID(), out var decoration))
+                {
                     decoration.DisposeFrame();
+                    decoration.DisposeRating();
+                }
             }
             catch (Exception error) { Warn(error); }
         }
@@ -290,7 +293,7 @@ namespace InFalsusChartExt
             int language = CustomSongSchema.LanguageIndex((int)Strings.GetCurrentLocalization());
             string value = source.Chart.Appearance.ReadName(language, abbreviated: !results);
             var rgb = source.Chart.Appearance.TitleColor;
-            if (value == null && (frame == null || original == null || !rgb.HasValue))
+            if (value == null && (!rgb.HasValue || (results && (frame == null || original == null))))
             {
                 ClearDecoration(id);
                 return;
@@ -315,6 +318,8 @@ namespace InFalsusChartExt
                 Decorations[id] = owned = new Decoration(rating, scene.handle, results);
             }
             owned.Source = source;
+            if (!results && rgb.HasValue && owned.RatingColor.Node == null)
+                owned.RatingColor = DifficultyFrameMaterials.TintRatingText(rating, rgb.Value);
             owned.SetLabel(value);
 
             if (!rgb.HasValue || owned.Frame?.Matches(frame, original, rgb.Value) != true)
@@ -326,7 +331,8 @@ namespace InFalsusChartExt
                 }
                 catch (Exception error) { Warn(error); }
             }
-            if (owned.Label == null && owned.Frame == null) Decorations.Remove(id);
+            if (owned.Label == null && owned.Frame == null && owned.RatingColor.Node == null)
+                Decorations.Remove(id);
         }
 
         private static void OnUnloaded(Scene scene)
@@ -356,6 +362,7 @@ namespace InFalsusChartExt
             catch (Exception error) { Warn(error); }
             try { owned.DisposeFrame(); }
             catch (Exception error) { Warn(error); }
+            owned.DisposeRating();
         }
 
         private sealed class Decoration
@@ -366,6 +373,7 @@ namespace InFalsusChartExt
             internal CaptionSource Source;
             internal DifficultyPageLabel Label;
             internal DifficultyFrameMaterials.Binding Frame;
+            internal DifficultyFrameMaterials.ColorBinding RatingColor;
 
             internal Decoration(Constrained2D rating, int scene, bool results)
             {
@@ -400,11 +408,13 @@ namespace InFalsusChartExt
 
             internal void SetLabel(string value)
             {
-                if (Label?.Matches(Rating, value) == true) return;
+                Color? color = !_results && Source.Chart.Appearance.TitleColor is DifficultyTitleRgb rgb
+                    ? DifficultyFrameMaterials.ThemeTextColor(rgb, 1f) : null;
+                if (Label?.Matches(Rating, value, color) == true) return;
                 DisposeLabel();
                 try
                 {
-                    if (value != null) Label = DifficultyPageLabel.Create(Rating, value, _results);
+                    if (value != null) Label = DifficultyPageLabel.Create(Rating, value, _results, color);
                 }
                 catch (Exception error) { Warn(error); }
             }
@@ -421,6 +431,12 @@ namespace InFalsusChartExt
                 var frame = Frame;
                 Frame = null;
                 frame?.Dispose();
+            }
+
+            internal void DisposeRating()
+            {
+                RatingColor.Dispose();
+                RatingColor = default;
             }
         }
 

@@ -1,8 +1,8 @@
 # DifficultyFrameMaterials.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs`
-> SHA256：`E8844A875F3936284B9CB008F89F0903DBF730787D6B54BA0962F3D2418ECCB2`
-> 代码行数：572
+> SHA256：`B39605AA5B53CFD4BBB4BB9572F089ADC3D02CC06A1DDA3C34C34A136C34DE90`
+> 代码行数：641
 
 ## 选曲页名称与小卡浅色
 
@@ -45,3 +45,7 @@
 ## 75b00d8 实机修订
 
 右上难度底板的私有材质作为相应 C2D 的纹理源，由原版生成遮罩、顺序和材质。已核对构建的待写材质指针只读用于归属检查，清理经原 C2D 请求归还。Renderer 归还前保留资源。其它消费者沿用原属性块。
+
+## 本轮显示修订
+
+曲包与选曲卡片数字使用原 FastText 平面色发布，保留透明度。重演私有材质复用现有色域和有界纹理池，每份副本持有明确租约。

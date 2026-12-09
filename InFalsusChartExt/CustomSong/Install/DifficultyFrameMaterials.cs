@@ -85,6 +85,56 @@ namespace InFalsusChartExt
             return Queue(node, original, source, paletteSlot, rgb, neutral, bindSpriteSource);
         }
 
+        internal MaterialCopy CopyLayer(Material original, int slot, DifficultyTitleRgb rgb)
+        {
+            if (original == null || original.shader == null || original.shader.name != Shader ||
+                (uint)slot >= PackFrames.Length)
+                return null;
+            var source = original.GetTexture(MainTexture)?.TryCast<Texture2D>();
+            if (source == null || source.mipmapCount != 1 ||
+                (long)source.width * source.height * 4 > _textureBudget)
+                return null;
+            var key = new TextureKey(source.GetInstanceID(), slot, true, rgb);
+            var entry = Acquire(source, key);
+            if (entry == null) return null;
+            Material material = null;
+            try
+            {
+                material = new Material(original) { name = "IFCE Rehearsal " + original.name };
+                material.SetTexture(MainTexture, entry.Texture);
+                return new MaterialCopy(this, key, material);
+            }
+            catch
+            {
+                if (material != null) Object.Destroy(material);
+                Release(key);
+                throw;
+            }
+        }
+
+        internal sealed class MaterialCopy : IDisposable
+        {
+            private readonly DifficultyFrameMaterials _owner;
+            private readonly TextureKey _key;
+            internal Material Material { get; private set; }
+
+            internal MaterialCopy(DifficultyFrameMaterials owner, TextureKey key, Material material)
+            {
+                _owner = owner;
+                _key = key;
+                Material = material;
+            }
+
+            public void Dispose()
+            {
+                var material = Material;
+                Material = null;
+                if (material is null) return;
+                try { Object.Destroy(material); }
+                finally { _owner.Release(_key); }
+            }
+        }
+
         internal static ColorBinding TintColor(Constrained2D node, DifficultyTitleRgb rgb, bool keepBrightness = false)
         {
             if (node == null || node._d is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice))
@@ -104,6 +154,22 @@ namespace InFalsusChartExt
             if (node == null || node._d != Constrained2DType.FastText)
                 return default;
             return ApplyLocalTint(node, SelectedNameColor(theme), keepBrightness: false);
+        }
+
+        internal static Color ThemeTextColor(DifficultyTitleRgb theme, float alpha)
+        {
+            var pale = SelectedNameColor(theme);
+            return new Color(pale.Red / 255f, pale.Green / 255f, pale.Blue / 255f, alpha);
+        }
+
+        internal static ColorBinding TintRatingText(Constrained2D node, DifficultyTitleRgb theme)
+        {
+            if (node == null || node._d != Constrained2DType.FastText || node.constrained2DTransform.disableColor)
+                return default;
+            var original = node._E;
+            var tint = ThemeTextColor(theme, original.a);
+            node._KrA(tint);
+            return new ColorBinding(node, original, tint, Rating: true);
         }
 
         private static DifficultyTitleRgb SelectedNameColor(DifficultyTitleRgb theme)
@@ -128,7 +194,7 @@ namespace InFalsusChartExt
             return new ColorBinding(node, original, tint);
         }
 
-        internal readonly record struct ColorBinding(Constrained2D Node, Color Original, Color Tint)
+        internal readonly record struct ColorBinding(Constrained2D Node, Color Original, Color Tint, bool Rating = false)
         {
             internal void Dispose()
             {
@@ -137,7 +203,10 @@ namespace InFalsusChartExt
                     if (Node == null) return;
                     var current = Node._E;
                     if (current.r == Tint.r && current.g == Tint.g && current.b == Tint.b)
-                        Node._grA(Original.r, Original.g, Original.b);
+                    {
+                        if (Rating) Node._KrA(new Color(Original.r, Original.g, Original.b, current.a));
+                        else Node._grA(Original.r, Original.g, Original.b);
+                    }
                 }
                 catch (Exception error) { Warn(error); }
             }

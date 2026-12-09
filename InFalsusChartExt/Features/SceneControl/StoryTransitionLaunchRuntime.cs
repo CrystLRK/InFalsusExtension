@@ -57,6 +57,8 @@ namespace InFalsusChartExt
             internal SongSelectScene CustomSource;
             internal _nG CustomPayload;
             internal OwnedCustomReplayIntro CustomIntro;
+            internal OwnedReplayDifficultyAppearance DifficultyAppearance;
+            internal OwnedReplayChartCredit ChartCredit;
             internal UnityAction<Scene, LoadSceneMode> CustomSceneLoaded;
             internal ChartDifficultyFlag Difficulty;
             internal CoreScene Core;
@@ -371,6 +373,20 @@ namespace InFalsusChartExt
             request.TargetSceneName = targetScene.name;
             SetOwner(request, scene, StoryReplayReturnSource.Challenge);
             request.CustomIntro?.ConfirmLoaded(scene);
+            if (request.CustomSongName != null)
+            {
+                try
+                {
+                    if (CustomSongRuntime.TryGetSongByRuntimeId(request.SongId, out var song) &&
+                        song.BaseName == request.CustomSongName &&
+                        PayloadBelongs(request, StorySongTransitionScene._rT))
+                    {
+                        request.ChartCredit = new OwnedReplayChartCredit(scene, song);
+                        request.DifficultyAppearance = OwnedReplayDifficultyAppearance.Bind(scene, song);
+                    }
+                }
+                catch (Exception error) { Fail("custom replay difficulty appearance", error, true); }
+            }
             SafeLog("[ChartExt] original story challenge ready " +
                 $"request={request.Id} scene={request.TargetSceneName}");
         }
@@ -480,6 +496,7 @@ namespace InFalsusChartExt
             }
             if (string.Equals(sceneName, request.TargetSceneName, StringComparison.Ordinal))
             {
+                ReleaseAppearance(request);
                 request.CustomIntro?.Dispose();
                 request.CustomIntro = null;
                 request.Target = null;
@@ -560,6 +577,19 @@ namespace InFalsusChartExt
                     ClearRequest("custom replay return submission failed");
                 }
                 return;
+            }
+            if (request?.ChartCredit != null && request.OwnerKind == StoryReplayReturnSource.Challenge &&
+                !request.Returning)
+            {
+                try
+                {
+                    if (IsLiveOwner(request)) request.ChartCredit.Tick();
+                }
+                catch (Exception error)
+                {
+                    Fail("custom replay chart credit", error, true);
+                    ReleaseChartCredit(request);
+                }
             }
             if (request is null || !request.Unlinked || request.LabelApplied ||
                 request.Returning || request.Target is null)
@@ -878,6 +908,7 @@ namespace InFalsusChartExt
             if (request is not null)
             {
                 UnsubscribeCustomScene(request);
+                ReleaseAppearance(request);
                 request.CustomIntro?.Dispose();
                 request.CustomIntro = null;
                 request.CustomSource = null;
@@ -888,6 +919,23 @@ namespace InFalsusChartExt
                 SafeLog("[ChartExt] story replay request released " +
                     $"request={request.Id} reason={reason}");
             }
+        }
+
+        private static void ReleaseAppearance(ReplayRequest request)
+        {
+            ReleaseChartCredit(request);
+            var difficulty = request.DifficultyAppearance;
+            request.DifficultyAppearance = null;
+            try { difficulty?.Dispose(); }
+            catch (Exception error) { Fail("custom replay difficulty disposal", error, true); }
+        }
+
+        private static void ReleaseChartCredit(ReplayRequest request)
+        {
+            var credit = request.ChartCredit;
+            request.ChartCredit = null;
+            try { credit?.Dispose(); }
+            catch (Exception error) { Fail("custom replay chart credit disposal", error, true); }
         }
 
         internal static void Reset()

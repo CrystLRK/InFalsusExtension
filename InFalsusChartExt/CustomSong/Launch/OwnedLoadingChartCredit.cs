@@ -222,7 +222,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static Texture2D MirrorTexture(Texture2D source)
+        internal static Texture2D MirrorTexture(Texture2D source)
         {
             var oldTarget = RenderTexture.active;
             bool oldSrgb = GL.sRGBWrite;
@@ -254,7 +254,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void MirrorLayout(Constrained2D node, bool hideContainer = false)
+        internal static void MirrorLayout(Constrained2D node, bool hideContainer = false)
         {
             // Read back and write the clone's own serialized value. Its component references
             // were remapped by Instantiate and never copied from the live source's native state.
@@ -280,7 +280,7 @@ namespace InFalsusChartExt
             node.constrained2DTransform = layout;
         }
 
-        private static void DetachTextRenderState(Constrained2D node)
+        internal static void DetachTextRenderState(Constrained2D node)
         {
             node.GetComponent<MeshFilter>().sharedMesh = null;
             node.GetComponent<MeshRenderer>().sharedMaterial = null;
@@ -367,7 +367,7 @@ namespace InFalsusChartExt
             return true;
         }
 
-        private static bool IsTextReady(Text text, MeshFilter filter, string value)
+        internal static bool IsTextReady(Text text, MeshFilter filter, string value)
         {
             if (text == null || !text.isActiveAndEnabled || filter == null) return false;
             var mesh = filter.sharedMesh;
@@ -376,6 +376,14 @@ namespace InFalsusChartExt
         }
 
         private static void PrepareText(Text text, string value)
+        {
+            MirrorTextAlignment(text);
+            var fallback = SongTitleFontFallback.SelectForText(text, value);
+            if (fallback != null) text.SetFontFamilyAsset(fallback);
+            SubmitText(text, value);
+        }
+
+        internal static void MirrorTextAlignment(Text text)
         {
             var alignment = text.Alignment switch
             {
@@ -389,12 +397,9 @@ namespace InFalsusChartExt
             };
             text.SetAlignment(alignment, Text.UpdateType.DontUpdateMesh);
             text.SetMaxVisibleCharacters(int.MaxValue, Text.UpdateType.DontUpdateMesh);
-            var fallback = SongTitleFontFallback.SelectForText(text, value);
-            if (fallback != null) text.SetFontFamilyAsset(fallback);
-            SubmitText(text, value);
         }
 
-        private static void SubmitText(Text text, string value)
+        internal static void SubmitText(Text text, string value)
         {
             var parameters = TextParameters.CreateDirectString(value);
             text.SetText(ref parameters);

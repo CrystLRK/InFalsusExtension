@@ -204,7 +204,7 @@ namespace InFalsusChartExt.CustomSong.Install
                         var rating = card.difficultyLevel;
                         if (rating != null && rating.gameObject.name == "Rating" &&
                             rating.transform.IsChildOf(card.transform))
-                            boundCard = boundCard with { Rating = DifficultyFrameMaterials.TintDifficultyText(rating, rgb) };
+                            boundCard = boundCard with { Rating = DifficultyFrameMaterials.TintRatingText(rating, rgb) };
                         if (binding != null || boundCard.Rating.Node != null)
                             SmallCards.Add(card.GetInstanceID(), boundCard);
                     }

@@ -1,8 +1,8 @@
 # OwnedLoadingChartCredit.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.cs`
-> SHA256：`64DE76F110080D9148070229E179A72CCE53AC628F92D88AC4B82D0025BEB2D9`
-> 代码行数：459
+> SHA256：`C61FBFD45BAA0E329493F341E97E3441F94EB1F6B1B389A3A8311EEBF92F699F`
+> 代码行数：464
 
 ## 1.0.0 自制加载谱师
 
@@ -21,3 +21,7 @@
 右侧标题通过 ExtensionLocalization.LoadingChartDesigner 按当前游戏语言取得，作者来自歌曲的多语署名。按两行的原始位置和字体样式分别准备，核对 FastText 的文本和网格，必要时在下一帧补一次提交，三层随后共用加载淡入。
 
 两行使用原 FastText.SetText 的直接文本参数入口，保留实际字符串供网格就绪检查，并通过原版当前语言的排版路径。
+
+## 本轮显示修订
+
+镜像布局、文字对齐与背板图复制是可复用的视觉步骤。加载层的独立状态和退出逻辑仍由此类持有。
