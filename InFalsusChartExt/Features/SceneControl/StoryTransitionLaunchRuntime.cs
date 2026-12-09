@@ -330,9 +330,24 @@ namespace InFalsusChartExt
                     }
                 }
                 catch (Exception error) { Fail("custom replay title preparation", error, true); }
+                try { PrepareCustomChartCredit(request, target); }
+                catch (Exception error)
+                {
+                    Fail("custom replay chart credit preparation", error, true);
+                    ReleaseChartCredit(request);
+                }
                 request.CustomIntro?.Attach(scene, target);
             }
             catch (Exception error) { Fail("custom replay scene setup", error, true); }
+        }
+
+        private static void PrepareCustomChartCredit(ReplayRequest request, StorySongTransitionScene target)
+        {
+            if (request.ChartCredit != null ||
+                !CustomSongRuntime.TryGetSongByRuntimeId(request.SongId, out var song) ||
+                song.BaseName != request.CustomSongName) return;
+            request.ChartCredit = new OwnedReplayChartCredit(target, song);
+            request.ChartCredit.Prepare(request.Difficulty);
         }
 
         private static void UnsubscribeCustomScene(ReplayRequest request)
@@ -403,11 +418,20 @@ namespace InFalsusChartExt
                         song.BaseName == request.CustomSongName &&
                         PayloadBelongs(request, StorySongTransitionScene._rT))
                     {
-                        request.ChartCredit = new OwnedReplayChartCredit(scene, song);
                         request.DifficultyAppearance = OwnedReplayDifficultyAppearance.Bind(scene, song);
                     }
                 }
                 catch (Exception error) { Fail("custom replay difficulty appearance", error, true); }
+                try
+                {
+                    if (PayloadBelongs(request, StorySongTransitionScene._rT))
+                        PrepareCustomChartCredit(request, scene);
+                }
+                catch (Exception error)
+                {
+                    Fail("custom replay chart credit preparation", error, true);
+                    ReleaseChartCredit(request);
+                }
             }
             SafeLog("[ChartExt] original story challenge ready " +
                 $"request={request.Id} scene={request.TargetSceneName}");
@@ -601,6 +625,18 @@ namespace InFalsusChartExt
                 return;
             }
             RefreshReadyCustomTitle(request);
+            if (request?.DifficultyAppearance != null && request.OwnerKind == StoryReplayReturnSource.Challenge &&
+                !request.Returning && IsLiveOwner(request))
+            {
+                try { request.DifficultyAppearance.RefreshRatings(); }
+                catch (Exception error)
+                {
+                    var appearance = request.DifficultyAppearance;
+                    request.DifficultyAppearance = null;
+                    appearance.Dispose();
+                    Fail("custom replay rating label", error, true);
+                }
+            }
             if (request?.ChartCredit != null && request.OwnerKind == StoryReplayReturnSource.Challenge &&
                 !request.Returning)
             {

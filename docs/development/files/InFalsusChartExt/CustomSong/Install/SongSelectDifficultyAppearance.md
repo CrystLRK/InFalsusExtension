@@ -1,8 +1,8 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`98BA67B352C310D0FEC9A957A040E070905A93AE976AE24200C165821FC521D5`
-> 代码行数：631
+> SHA256：`8DB2F2FD7D7A545501744D6F83DEB016EE2FA573060E9DF919CD211D0663A37D`
+> 代码行数：650
 
 ## 选曲页名称与小卡浅色
 
@@ -63,3 +63,7 @@
 ## 大卡数字与重演补字
 
 选曲刷新核对大卡绑定的当前曲目与档位，仅给 difficultyNumbers[0] 的前景数字应用主题浅色，沿现有选曲释放回收。
+
+## 片头画幅、内嵌音轨与重演界面
+
+同一自制难度槽绑定真实序列化的等级数字前景，为选中和未选中数字发布原主题浅色。随同一入口回收，不改独立阴影节点。

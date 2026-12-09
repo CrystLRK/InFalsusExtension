@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Threading;
+using InFalsusChartExt.CustomSong.Audio;
 using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
@@ -12,11 +13,13 @@ using UnityEngine.SceneManagement;
 using UnityEngine.Video;
 #if MELONLOADER
 using Il2Cpp_g;
+using Il2CppLowiro.UI.Projection;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.UI.Common;
 #elif BEPINEX
 using _g;
+using Lowiro.UI.Projection;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
@@ -38,6 +41,7 @@ namespace InFalsusChartExt
         private IDisposable _lease;
         private GameObject _root;
         private VideoPlayer _player;
+        private OwnedRehearsalAudio _audio;
         private VideoPlayer.EventHandler _end;
         private VideoPlayer.ErrorEventHandler _error;
         private StorySongTransitionScene _target;
@@ -45,6 +49,8 @@ namespace InFalsusChartExt
         private Material _originalMaterial;
         private Material _movieMaterial;
         private float _originalOpacity;
+        private Vector2 _originalSurfaceSize;
+        private bool _surfaceResized;
         private int _finished;
         private bool _disposed;
         private bool _mediaReleased;
@@ -83,9 +89,7 @@ namespace InFalsusChartExt
                 player.source = VideoSource.Url;
                 player.isLooping = false;
                 player.renderMode = VideoRenderMode.APIOnly;
-                player.audioOutputMode = VideoAudioOutputMode.Direct;
-                player.controlledAudioTrackCount = 1;
-                player.EnableAudioTrack(0, true);
+                player.audioOutputMode = VideoAudioOutputMode.None;
                 player.url = new Uri(path).AbsoluteUri;
                 intro._end = DelegateSupport.ConvertDelegate<VideoPlayer.EventHandler>(
                     new Action<VideoPlayer>(p => intro.EndPlayback(p, null)));
@@ -94,6 +98,8 @@ namespace InFalsusChartExt
                 player.add_loopPointReached(intro._end);
                 player.add_errorReceived(intro._error);
                 player.Prepare();
+                try { intro._audio = OwnedRehearsalAudio.Prepare(path, generation.Acquire); }
+                catch (Exception error) { Log(error.Message); }
                 return intro;
             }
             catch (Exception error)
@@ -106,9 +112,10 @@ namespace InFalsusChartExt
 
         internal bool Preparing()
         {
-            if (Ready || Volatile.Read(ref _finished) != 0) return false;
+            if (Volatile.Read(ref _finished) != 0) return false;
+            if (Ready && _audio?.Preparing != true) return false;
             if (Time.realtimeSinceStartupAsDouble < _prepareDeadline) return true;
-            Log("本地片头准备超时，进入原版普通过渡");
+            if (!Ready) Log("本地片头准备超时，进入原版普通过渡");
             return false;
         }
 
@@ -177,6 +184,7 @@ namespace InFalsusChartExt
             _surface = surface;
             _originalMaterial = surface._H;
             _originalOpacity = surface._E.a;
+            _originalSurfaceSize = surface.constrained2DTransform.sizeInPixels;
             if (_originalMaterial == null)
             {
                 Log("原版视频输出材质未就绪，交回原版普通过渡");
@@ -295,6 +303,12 @@ namespace InFalsusChartExt
             {
                 if (!Ready || _surface == null) return false;
                 _movieMaterial = new Material(_originalMaterial) { name = "IFCE Owned Rehearsal Video Output" };
+                try
+                {
+                    string issue = _audio?.OpenPaused();
+                    if (issue != null) Log(issue);
+                }
+                catch (Exception error) { Log(error.Message); ReleaseAudio(); }
                 _player.Play();
                 _movieDeadline = Time.realtimeSinceStartupAsDouble + Timeout;
                 return true;
@@ -316,10 +330,18 @@ namespace InFalsusChartExt
                 if (!_frameBound &&
                     _player.texture is Texture frame && frame != null && _player.frame >= 0)
                 {
+                    var projection = ProjectionValues.CameraPixelSize;
+                    if (!float.IsFinite(projection.x) || !float.IsFinite(projection.y) ||
+                        projection.x <= 0 || projection.y <= 0)
+                        return Time.realtimeSinceStartupAsDouble < _movieDeadline;
+                    _surface._YQA(new Vector2(projection.x, projection.y));
+                    _surfaceResized = true;
                     _movieMaterial.mainTexture = frame;
                     _surface._irA(_movieMaterial, false);
                     _surface._jrA(1);
                     _frameBound = true;
+                    try { _audio?.Start(_player.time); }
+                    catch (Exception error) { Log(error.Message); ReleaseAudio(); }
                     Log("本地片头首帧已交给原版视频输出");
                 }
                 double time = _player.time;
@@ -389,6 +411,7 @@ namespace InFalsusChartExt
         {
             if (_mediaReleased) return;
             _mediaReleased = true;
+            ReleaseAudio();
             try
             {
                 if (_claimed && _target != null)
@@ -396,8 +419,9 @@ namespace InFalsusChartExt
                     _target._uT = false;
                     _target._UT = false;
                 }
-                if (_frameBound && _surface != null)
+                if (_surfaceResized && _surface != null)
                 {
+                    _surface._YQA(_originalSurfaceSize);
                     _surface._irA(_originalMaterial, false);
                     _surface._jrA(_originalOpacity);
                 }
@@ -420,6 +444,14 @@ namespace InFalsusChartExt
             _root = null;
             _player = null;
             _movieMaterial = null;
+        }
+
+        private void ReleaseAudio()
+        {
+            var audio = _audio;
+            _audio = null;
+            try { audio?.Dispose(); }
+            catch (Exception error) { Log(error.Message); }
         }
 
         public void Dispose()

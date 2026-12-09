@@ -1,8 +1,8 @@
 # StoryTransitionLaunchRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs`
-> SHA256：`154A7E89C361D53251B49FF675108A35D7C48580DDFE3F34920DB50E1293E906`
-> 代码行数：1027
+> SHA256：`00CCB7D11623661EA2CFC22071902A9754A207C10D291D1FD2299D4A299D4A96`
+> 代码行数：1063
 
 ## 自制谱原生重演接入
 
@@ -22,3 +22,7 @@
 
 自制重演请求在同一场景归属检查中准备标题及片头，原已就绪标记保护较晚的字体补救。卸载或取消只归还本请求的字体引用。
 场景观察注册失败时，原版重演加载仍继续，标题可在真实场景就绪后按当前曲目补字。
+
+## 片头画幅、内嵌音轨与重演界面
+
+从已核验的目标 sceneLoaded 提前准备右栏，保留已加载回调补偿。当前自制请求在原重演难度刷新时局部发布角标，退场统一释放。

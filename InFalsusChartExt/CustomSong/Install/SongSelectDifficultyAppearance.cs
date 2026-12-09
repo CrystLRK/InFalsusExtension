@@ -305,7 +305,7 @@ namespace InFalsusChartExt.CustomSong.Install
                         var chart = song.Charts[i];
                         if (chart.Slot != slot || chart.Difficulty != button.difficulty || chart.Appearance == null)
                             continue;
-                        Bind(slot, control, sideCar, chart.Appearance);
+                        Bind(slot, control, sideCar, chart.Appearance, button.difficultyNumberTextC2D);
                         break;
                     }
                 }
@@ -410,7 +410,8 @@ namespace InFalsusChartExt.CustomSong.Install
                 _bracket = _cardBacking = _songInfo = _largeRating = default;
             }
 
-            private void Bind(int slot, UIButton control, UIButtonSimpleStatesSideCar sideCar, DifficultyAppearance style)
+            private void Bind(int slot, UIButton control, UIButtonSimpleStatesSideCar sideCar, DifficultyAppearance style,
+                Il2CppReferenceArray<Constrained2D> rating)
             {
                 string shortName = style.ReadName(Language, abbreviated: true);
                 var rgb = style.TitleColor;
@@ -421,7 +422,8 @@ namespace InFalsusChartExt.CustomSong.Install
                 var selected = FindLabel(sideCar.selectedObjects, control.transform, key);
                 var hover = FindLabel(sideCar.activeHoverObjects, control.transform, key);
                 if (!rgb.HasValue && (!ordinary.IsAlive || !selected.IsAlive || ordinary.Text == selected.Text)) return;
-                var binding = new SlotBinding(control, sideCar, key, ordinary, selected, hover, shortName, rgb, _materials, slot);
+                var binding = new SlotBinding(control, sideCar, key, ordinary, selected, hover, shortName, rgb, _materials, slot,
+                    rating);
                 _slots[slot] = binding;
                 try { binding.Apply(); }
                 catch (Exception error)
@@ -488,6 +490,8 @@ namespace InFalsusChartExt.CustomSong.Install
             private readonly Strings.Key _key;
             private readonly Label[] _labels;
             private readonly DifficultyFrameMaterials.ColorBinding[] _labelColors;
+            private readonly Il2CppReferenceArray<Constrained2D> _rating;
+            private readonly DifficultyFrameMaterials.ColorBinding[] _ratingColors;
             private readonly Family[] _originalFamilies, _fallbackFamilies;
             private readonly DifficultyFrameMaterials _materials;
             private readonly int _slot;
@@ -498,13 +502,17 @@ namespace InFalsusChartExt.CustomSong.Install
 
             internal SlotBinding(UIButton control, UIButtonSimpleStatesSideCar sideCar, Strings.Key key,
                 Label ordinary, Label selected, Label hover, string name, DifficultyTitleRgb? rgb,
-                DifficultyFrameMaterials materials, int slot)
+                DifficultyFrameMaterials materials, int slot, Il2CppReferenceArray<Constrained2D> rating)
             {
                 _control = control;
                 _sideCar = sideCar;
                 _key = key;
                 _materials = materials;
                 _slot = slot;
+                _rating = rating;
+                _ratingColors = rgb.HasValue && rating != null
+                    ? new DifficultyFrameMaterials.ColorBinding[rating.Length]
+                    : Array.Empty<DifficultyFrameMaterials.ColorBinding>();
                 if (!ordinary.IsAlive || !selected.IsAlive || ordinary.Text == selected.Text)
                     _labels = Array.Empty<Label>();
                 else if (hover.IsAlive && hover.Text != selected.Text && hover.Text != ordinary.Text)
@@ -552,6 +560,12 @@ namespace InFalsusChartExt.CustomSong.Install
                 }
                 if (_themeColor is DifficultyTitleRgb rgb)
                 {
+                    for (int i = 0; i < _ratingColors.Length; i++)
+                    {
+                        var node = _rating[i];
+                        if (node != null && node.transform.IsChildOf(_control.transform))
+                            _ratingColors[i] = DifficultyFrameMaterials.TintRatingText(node, rgb);
+                    }
                     BindBacking(ref _backing, SelectedBackings[_slot], rgb);
                     if (_slot >= 2)
                         BindBacking(ref _lockedBacking, SelectedBackings[_slot] + "-forbiddenknowledge", rgb);
@@ -565,6 +579,11 @@ namespace InFalsusChartExt.CustomSong.Install
                 {
                     _labelColors[i].Dispose();
                     _labelColors[i] = default;
+                }
+                for (int i = 0; i < _ratingColors.Length; i++)
+                {
+                    _ratingColors[i].Dispose();
+                    _ratingColors[i] = default;
                 }
             }
 

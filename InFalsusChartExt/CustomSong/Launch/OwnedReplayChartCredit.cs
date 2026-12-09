@@ -37,6 +37,7 @@ namespace InFalsusChartExt
         private int _language = -1;
         private int _submittedFrame;
         private bool _fitted;
+        private bool _hasAuthor;
 
         internal OwnedReplayChartCredit(StorySongTransitionScene scene, CustomSongPlan song)
         {
@@ -44,44 +45,42 @@ namespace InFalsusChartExt
             _song = song;
         }
 
-        internal void Tick()
+        internal void Prepare(ChartDifficultyFlag difficulty)
         {
-            if (_scene == null || !_scene._oP())
+            if (_scene == null) return;
+            int language = ExtensionLocalization.CurrentLanguage;
+            if (_difficulty == difficulty && _language == language) return;
+            _difficulty = difficulty;
+            _language = language;
+            string author = null;
+            foreach (var chart in _song.Charts)
+                if (chart.Difficulty == difficulty)
+                {
+                    author = chart.ChartDesigner(language);
+                    break;
+                }
+            _hasAuthor = !string.IsNullOrWhiteSpace(author);
+            if (!_hasAuthor)
             {
                 Show(false);
-                _language = -1;
                 return;
             }
-            var difficulty = StorySongTransitionScene._OP();
-            int language = ExtensionLocalization.CurrentLanguage;
-            if (_difficulty != difficulty || _language != language)
-            {
-                _difficulty = difficulty;
-                _language = language;
-                string author = null;
-                foreach (var chart in _song.Charts)
-                    if (chart.Difficulty == difficulty)
-                    {
-                        author = chart.ChartDesigner(language);
-                        break;
-                    }
-                if (string.IsNullOrWhiteSpace(author))
-                {
-                    Show(false);
-                    return;
-                }
-                if (_root == null) Create();
-                if (_root == null) return;
+            if (_root == null) Create();
+            if (_root == null) return;
 
-                Show(true);
-                _root._jrA(0f);
-                _label.Set(ExtensionLocalization.Get(ExtensionLocalization.Key.LoadingChartDesigner, language));
-                _value.Set(author.Trim().Replace('\r', ' ').Replace('\n', ' '));
-                _fitted = false;
-                _submittedFrame = Time.frameCount;
-            }
+            Show(true);
+            _root._jrA(0f);
+            _label.Set(ExtensionLocalization.Get(ExtensionLocalization.Key.LoadingChartDesigner, language));
+            _value.Set(author.Trim().Replace('\r', ' ').Replace('\n', ' '));
+            _fitted = false;
+            _submittedFrame = Time.frameCount;
+        }
 
-            if (_root == null || !_root.gameObject.activeSelf) return;
+        internal void Tick()
+        {
+            if (_scene == null) return;
+            if (_scene._oP()) Prepare(StorySongTransitionScene._OP());
+            if (!_hasAuthor || _root == null || !_root.gameObject.activeInHierarchy) return;
             if (!_fitted)
             {
                 if (_submittedFrame == Time.frameCount || !_label.IsReady() || !_value.IsReady()) return;
@@ -91,11 +90,13 @@ namespace InFalsusChartExt
                 _fitted = true;
             }
 
-            bool donorVisible = _donor.gameObject.activeSelf;
-            _root._jrA(donorVisible ? _donor._E.a : 1f);
-            _label.Node._jrA(_donorLabel._E.a);
-            _value.Node._jrA(_donorValue._E.a);
-            _backing._jrA(_donorBacking._E.a);
+            // Start deactivates the three donor leaves when illustrator credit
+            // is absent. Both columns otherwise share the jacket animation parent.
+            bool donorHasCredit = _donorValue.gameObject.activeSelf;
+            _root._jrA(donorHasCredit ? (_donor.gameObject.activeSelf ? _donor._E.a : 0f) : 1f);
+            _label.Node._jrA(donorHasCredit ? _donorLabel._E.a : 1f);
+            _value.Node._jrA(donorHasCredit ? _donorValue._E.a : 1f);
+            _backing._jrA(donorHasCredit ? _donorBacking._E.a : 1f);
         }
 
         private void Show(bool visible)

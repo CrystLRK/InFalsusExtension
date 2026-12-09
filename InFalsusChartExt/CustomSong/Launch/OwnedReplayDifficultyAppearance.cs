@@ -9,11 +9,19 @@ using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Common;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
+using Il2Cppifapp.Game.UI.Common;
+using Il2CppStr;
+using Text = Il2CppFastText.FastText;
+using Family = Il2CppFastText.Data.FastTextFontFamily;
 #elif BEPINEX
 using ifapp.Game;
 using ifapp.Game.Common;
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
+using ifapp.Game.UI.Common;
+using Str;
+using Text = FastText.FastText;
+using Family = FastText.Data.FastTextFontFamily;
 #endif
 
 namespace InFalsusChartExt
@@ -26,6 +34,7 @@ namespace InFalsusChartExt
         private readonly DifficultyFrameMaterials _materials = new(cacheSources: false);
         private readonly List<DifficultyFrameMaterials.MaterialCopy> _copies = new();
         private readonly List<Action> _restore = new();
+        private readonly List<RatingLabel> _ratingLabels = new();
         private CommonAssets _actionAssets;
 
         private OwnedReplayDifficultyAppearance(StorySongTransitionScene scene, CustomSongPlan song)
@@ -39,44 +48,102 @@ namespace InFalsusChartExt
             var buttons = scene.difficultyButtons;
             if (buttons == null || buttons.Length != Slots) return null;
             var colors = new DifficultyTitleRgb?[Slots];
-            bool found = false;
-            foreach (var chart in song.Charts)
-            {
-                if ((uint)chart.Slot >= Slots || chart.Appearance?.TitleColor is not DifficultyTitleRgb theme ||
-                    (int)chart.Difficulty != 1 << chart.Slot)
-                    continue;
-                colors[chart.Slot] = theme;
-                found = true;
-            }
-            if (!found) return null;
-
             var owned = new OwnedReplayDifficultyAppearance(scene, song);
             try
             {
                 int handle = scene.gameObject.scene.handle;
-                for (int slot = 0; slot < Slots; slot++)
+                foreach (var chart in song.Charts)
                 {
+                    int slot = chart.Slot;
+                    if ((uint)slot >= Slots || (int)chart.Difficulty != 1 << slot) continue;
                     var button = buttons[slot];
-                    if (colors[slot] is not DifficultyTitleRgb theme || button == null ||
-                        button.gameObject.scene.handle != handle)
-                        continue;
-                    owned.BindButton(button, slot, theme);
+                    if (button == null || button.gameObject.scene.handle != handle) continue;
+                    owned.BindRating(button, chart, handle);
+                    if (chart.Appearance?.TitleColor is DifficultyTitleRgb theme)
+                    {
+                        colors[slot] = theme;
+                        owned.BindButton(button, slot, theme);
+                    }
                 }
                 var action = scene.mainActionButton;
                 if (action != null && action.gameObject.scene.handle == handle)
                     owned.BindAction(action, colors);
-                if (owned._restore.Count == 0)
+                if (owned._restore.Count == 0 && owned._ratingLabels.Count == 0)
                 {
                     owned.Dispose();
                     return null;
                 }
                 owned.Refresh();
+                owned.RefreshRatings();
                 return owned;
             }
             catch
             {
                 owned.Dispose();
                 throw;
+            }
+        }
+
+        private void BindRating(SongTransitionDifficultyButton button, CustomChartPlan chart, int sceneHandle)
+        {
+            string value = chart.LevelSectionIndicator;
+            if (string.IsNullOrWhiteSpace(value) || value == chart.Rating.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
+                button.ratingText == null) return;
+            foreach (var node in button.ratingText)
+            {
+                if (node == null || node.gameObject.scene.handle != sceneHandle ||
+                    !node.transform.IsChildOf(button.transform)) continue;
+                var text = node.GetComponent<Text>();
+                if (text != null) _ratingLabels.Add(new RatingLabel(text, node, chart.Rating, value));
+            }
+        }
+
+        internal void RefreshRatings()
+        {
+            foreach (var label in _ratingLabels) label.Apply();
+        }
+
+        private sealed class RatingLabel
+        {
+            private readonly Text _text;
+            private readonly Constrained2D _node;
+            private readonly int _rating;
+            private readonly string _value;
+            private readonly Family _originalFamily;
+            private Family _fallbackFamily;
+            private bool _fontResolved;
+
+            internal RatingLabel(Text text, Constrained2D node, int rating, string value)
+            {
+                _text = text;
+                _node = node;
+                _rating = rating;
+                _value = value;
+                _originalFamily = text.FontFamilyAsset;
+            }
+
+            internal void Apply()
+            {
+                if (_text == null || _node == null) return;
+                var current = _text.textParameters;
+                if (current.Key != Strings.Key.Int || current.Layout != TextParameters.ParameterLayout.Int ||
+                    current.Param0_Int != _rating) return;
+                if (!_fontResolved)
+                {
+                    _fallbackFamily = SongTitleFontFallback.SelectForText(_text, _value);
+                    _fontResolved = true;
+                }
+                if (_fallbackFamily != null && _text.FontFamilyAsset != _fallbackFamily)
+                    _text.SetFontFamilyAsset(_fallbackFamily);
+                OwnedLoadingChartCredit.SubmitText(_text, _value);
+                _text.EnsureDirtyFlagsProcessed();
+                _node._qQA();
+            }
+
+            internal void RestoreFont()
+            {
+                if (_text != null && _fallbackFamily != null && _text.FontFamilyAsset == _fallbackFamily)
+                    _text.SetFontFamilyAsset(_originalFamily);
             }
         }
 
@@ -210,7 +277,7 @@ namespace InFalsusChartExt
 
         public void Dispose()
         {
-            if (_restore.Count > 0)
+            if (_restore.Count > 0 || _ratingLabels.Count > 0)
             {
                 foreach (var restore in _restore)
                 {
@@ -218,6 +285,12 @@ namespace InFalsusChartExt
                     catch (Exception error) { Report(error); }
                 }
                 _restore.Clear();
+                foreach (var label in _ratingLabels)
+                {
+                    try { label.RestoreFont(); }
+                    catch (Exception error) { Report(error); }
+                }
+                _ratingLabels.Clear();
                 try { Refresh(); }
                 catch (Exception error) { Report(error); }
             }

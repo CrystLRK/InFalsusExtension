@@ -11,6 +11,16 @@ namespace InFalsusChartExt.CustomSong.Audio
             out IntPtr system);
 
         [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+        internal delegate int CreateSound(
+            IntPtr system, IntPtr data, uint mode, IntPtr info, out IntPtr sound);
+
+        private static CreateSound _createSound;
+
+        internal static int CreatePcmSound(IntPtr system, IntPtr data, uint mode, IntPtr info, out IntPtr sound) =>
+            (_createSound ??= Resolve<CreateSound>("FMOD5_System_CreateSound", "FMOD_System_CreateSound"))(
+                system, data, mode, info, out sound);
+
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)]
         internal delegate int ChannelGetGroup(
             IntPtr channel,
             out IntPtr channelGroup);

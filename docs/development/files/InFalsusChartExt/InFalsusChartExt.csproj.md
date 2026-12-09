@@ -1,8 +1,8 @@
 # InFalsusChartExt.csproj
 
 > 源码：`InFalsusExtension/InFalsusChartExt/InFalsusChartExt.csproj`
-> SHA256：`D2D09C90922932838915FC0FE7E7E441F9AA2E5E0D9A74C1DF76DE55629510A1`
-> 代码行数：171
+> SHA256：`67B6FED55ACFD41D2634BAEF4B3BB7869FA62AC3FE265302BE15B34D88FE7B45`
+> 代码行数：175
 
 ## 当前职责与入口
 
@@ -24,3 +24,7 @@ SETCOLOR使用glow-fill-alpha-v2：作者Alpha覆写基础填充；glow关闭移
 ## 2026-12-08 分组透明度
 
 两种加载器嵌入相同的 Hold 与 SkyArea 透明度 Shader 包，原颜色 Shader 包保留。两个资源只由已命中当前 Steam 版本、D3D11 和目标绘制合同的独立输出加载。
+
+## 片头画幅、内嵌音轨与重演界面
+
+双加载器按各自现有互操作程序集引用 Lowiro.UI.Projection 与 Unity.Mathematics，使用真实画布尺寸，发行包不新增程序集。
