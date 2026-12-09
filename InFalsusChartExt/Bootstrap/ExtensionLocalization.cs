@@ -17,7 +17,7 @@ namespace InFalsusChartExt
         // Locale order is shared with authored multilingual chart metadata.
         private static readonly string[] LoadingChartDesigner =
         {
-            "谱师", "譜師", "Chart Designer", "譜面制作者", "채보 제작자",
+            "谱面设计", "譜師", "Chart Designer", "譜面制作者", "채보 제작자",
         };
 
         internal static int CurrentLanguage => CustomSongSchema.LanguageIndex((int)Strings.GetCurrentLocalization());

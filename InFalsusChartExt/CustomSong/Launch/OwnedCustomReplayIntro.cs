@@ -33,6 +33,7 @@ namespace InFalsusChartExt
     internal sealed class OwnedCustomReplayIntro : IDisposable
     {
         private const double Timeout = 8;
+        private const double SkipEdgeSeconds = 2.5;
         private const int NativeRevealWait = 6;
         private const string SceneName = "StorySongTransitionScene";
         private const string SceneGuid = "68f68491d98d243489a916de6ed67fb5";
@@ -345,7 +346,11 @@ namespace InFalsusChartExt
                     Log("本地片头首帧已交给原版视频输出");
                 }
                 double time = _player.time;
-                _target._uT = _target._vT && time > 2.5 && time < _player.length - 2.5;
+                double length = _player.length;
+                _target._uT = _frameBound && double.IsFinite(time) && time >= 0 &&
+                    double.IsFinite(length) && length > 0 && time < length &&
+                    (length <= 2 * SkipEdgeSeconds ||
+                     time > SkipEdgeSeconds && time < length - SkipEdgeSeconds);
                 if (Time.realtimeSinceStartupAsDouble < _movieDeadline) return true;
                 Log("本地片头停止推进，继续原难度页");
                 return false;

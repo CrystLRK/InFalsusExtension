@@ -335,10 +335,10 @@ namespace InFalsusChartExt
 
         private static void OnSongSelectLoaded(SongSelectScene scene)
         {
-            // Complete ordinary GameScene/ResultsScene -> SongSelect callback.
-            // Both original callbacks start the same _nN coroutine.
+            // The ordinary return callbacks start the _oc reveal coroutine.
+            // _eVA uses that coroutine without moving the song selection.
             if (scene != null)
-                scene._nN();
+                scene._eVA();
         }
 
         internal static void Uninstall()

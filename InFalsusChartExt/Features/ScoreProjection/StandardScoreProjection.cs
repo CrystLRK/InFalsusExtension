@@ -24,7 +24,8 @@ namespace InFalsusChartExt
         {
             projectedScore = 0;
             int total = snapshot.CompiledRecordCount;
-            if (total <= 0 || snapshot.ScoreRecordCount != total ||
+            int initialTotal = snapshot.ScoreRecordCount;
+            if (total <= 0 || initialTotal <= 0 ||
                 snapshot.ExactEarly < 0 || snapshot.ExactLate < 0 ||
                 snapshot.NearEarly < 0 || snapshot.NearLate < 0 ||
                 snapshot.Shiny < 0 || snapshot.Miss < 0)
@@ -36,20 +37,23 @@ namespace InFalsusChartExt
             if (processed > total || processed != snapshot.ProcessedRecordCount)
                 return false;
 
-            long current = Calculate(total, processed, exact, near, snapshot.Shiny, snapshot.Miss);
+            long current = Calculate(total, initialTotal, processed, exact, near, snapshot.Shiny, snapshot.Miss);
             if (current != snapshot.NativeScore)
                 return false;
 
             long remaining = total - processed;
             projectedScore = remaining == 0
                 ? current
-                : Calculate(total, total, exact, near, snapshot.Shiny + remaining, snapshot.Miss);
+                : Calculate(total, initialTotal, total, exact, near, snapshot.Shiny + remaining, snapshot.Miss);
             return true;
         }
 
-        private static long Calculate(int total, long processed, long exact, long near, long shiny, long miss)
+        private static long Calculate(
+            int total, int initialTotal, long processed, long exact, long near, long shiny, long miss)
         {
-            if (processed == total && near == 0 && miss == 0)
+            // _Tz keeps the initialization count for this special case after
+            // a timing group rebuild changes the live judgment slice.
+            if (processed == initialTotal && near == 0 && miss == 0)
                 return BaseScore + shiny;
 
             // Match the divisions and operation order in _VD._Tz.
