@@ -599,7 +599,7 @@ skynote(time_ms, center_num, denominator, width_num)
 
 ## 歌曲配置中的难度外观
 
-歌曲目录的 if 可写 difficulty_style。数组依次对应 MIN、EVO、ULT、FBD。每槽用 null 沿用原样，也可单独设置 name、short_name、color。name 与 short_name 接受单行文本或使用 sc、tc、en、ja、ko 的多语对象。color 使用 #RRGGBB，适用于该谱档的难度主题装饰，保留原界面透明度动画、难度字样及等级数字的原色。省略的字段沿用游戏原值。
+歌曲目录的 if 可写 difficulty_style。数组依次对应 MIN、EVO、ULT、FBD。每槽用 null 沿用原样，也可单独设置 name、short_name、color。name 与 short_name 接受单行文本或使用 sc、tc、en、ja、ko 的多语对象。color 使用 #RRGGBB，适用于该谱档的难度主题装饰，保留原界面透明度动画和等级数字原色。选曲页右上角当前选中的档位同时设置 `short_name` 和 `color` 时，难度短名会使用从主题色算出的浅色。省略的字段沿用游戏原值。
 
 ~~~json
 {

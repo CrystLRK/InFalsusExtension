@@ -1,12 +1,16 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`9EEF4DFDFB936ABAD27E0460B62E01C009153E209B5614D55F9824EDCE899621`
-> 代码行数：584
+> SHA256：`61E7ED3829B41BDE1CF544D7E61046A24B05BB5CD809F1EBC1A2AAA901678E39`
+> 代码行数：606
+
+## 选曲页选中名称浅色
+
+既有选曲绑定只在当前实际选中的自制档同时提供缩写和主题色时，给右上角 SelectedText 应用从主题色算出的浅色。原生选曲前、重绑和恢复时清理本次 RGB 绑定，原 C2D 保留 Alpha 生命周期。其它档位名称、等级数字及普通曲保持各自原色。
 
 ## 当前难度主题色
 
-四档标签只设置文字和所需字体，保留不同状态的原文字颜色。当前曲的大卡 frame、brackets、Backing 和 selectedSongInfo 均按原对象职责获取颜色。后两者使用原 C2D 局部 RGB，原白色衬底纹理不再复制。曲目、档位及库换绑前归还本次控制的 RGB 和已绑定纹理，普通曲、锁定态及小卡复用走已有门禁。
+四档标签继续用原文字和字体绑定，选中的自定义名称可按主题色计算浅色。当前曲的大卡 frame、brackets、Backing 和 selectedSongInfo 均按原对象职责获取颜色。后两者使用原 C2D 局部 RGB，原白色衬底纹理不再复制。曲目、档位及库换绑前归还本次控制的 RGB 和已绑定纹理，普通曲、锁定态及小卡复用走已有门禁。
 
 其余段落为历史记录。
 

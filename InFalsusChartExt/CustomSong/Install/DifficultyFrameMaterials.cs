@@ -99,6 +99,25 @@ namespace InFalsusChartExt
             return ApplyLocalTint(node, rgb, keepBrightness: true);
         }
 
+        internal static ColorBinding TintSelectedName(Constrained2D node, DifficultyTitleRgb theme)
+        {
+            if (node == null || node._d != Constrained2DType.FastText || node.gameObject.name != "SelectedText")
+                return default;
+            return ApplyLocalTint(node, SelectedNameColor(theme), keepBrightness: false);
+        }
+
+        private static DifficultyTitleRgb SelectedNameColor(DifficultyTitleRgb theme)
+        {
+            int peak = Math.Max(theme.Red, Math.Max(theme.Green, theme.Blue));
+            return peak == 0 ? new DifficultyTitleRgb(255, 255, 255) :
+                new DifficultyTitleRgb(LightenChannel(theme.Red, peak),
+                    LightenChannel(theme.Green, peak), LightenChannel(theme.Blue, peak));
+        }
+
+        // Round the normalized theme at 25% over white using integer arithmetic.
+        private static byte LightenChannel(byte channel, int peak) =>
+            (byte)((255 * (3 * peak + channel) + 2 * peak) / (4 * peak));
+
         private static ColorBinding ApplyLocalTint(Constrained2D node, DifficultyTitleRgb rgb, bool keepBrightness)
         {
             if (node.constrained2DTransform.disableColor) return default;

@@ -1,8 +1,12 @@
 # DifficultyFrameMaterials.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs`
-> SHA256：`288A9502B01A394B4EAB1A1ED3CAED28C5E3FB6012A3823603418A127D1749DD`
-> 代码行数：553
+> SHA256：`097BF1831934D06892A49CD5464A165691F6284692250BDCACA7CBD5480FFE05`
+> 代码行数：572
+
+## 选曲页选中名称浅色
+
+已有局部 RGB 绑定为选曲页 SelectedText 增加单独入口。公式将主题 RGB 按最高通道等比提亮，再混入 75% 白，黑色得到白。每通道用整数运算四舍五入。绑定复用 C2D 的 RGB 设置和恢复，目标当前 RGB 仍为扩展拥有值时才还原。
 
 ## 当前难度主题色
 
