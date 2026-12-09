@@ -126,7 +126,7 @@ namespace InFalsusChartExt
             {
                 _armedReference = IntPtr.Zero;
                 _armedTexture = null;
-                if (!BackgroundSkin.Enabled || reference == IntPtr.Zero) return reference;
+                if (reference == IntPtr.Zero) return reference;
                 Texture texture = BackgroundSkin.NativeTextureForCurrentChart();
                 if (texture == null || texture.Pointer == IntPtr.Zero) return reference;
                 _armedReference = reference;
@@ -144,7 +144,6 @@ namespace InFalsusChartExt
         private static IntPtr LiaDetour(IntPtr owner, IntPtr reference, IntPtr methodInfo)
         {
             bool claimed =
-                BackgroundSkin.Enabled &&
                 reference != IntPtr.Zero &&
                 reference == _armedReference &&
                 _armedTexture != null;

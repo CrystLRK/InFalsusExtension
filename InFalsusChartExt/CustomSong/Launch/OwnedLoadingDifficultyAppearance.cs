@@ -27,11 +27,24 @@ namespace InFalsusChartExt
         private static readonly DifficultyFrameMaterials Materials = new(41 * 1024 * 1024, cacheSources: false);
         private static readonly List<DifficultyFrameMaterials.Binding> Frames = new();
         private static readonly List<LabelState> Labels = new();
-        private static DifficultyFrameMaterials.ColorBinding _backgroundGlow, _titleShadow;
+        private static DifficultyFrameMaterials.ColorBinding _backgroundGlow;
+        private static TitleColorBinding _titleForeground, _titleShadow;
         private static TransitionLayer _layer;
         private static bool _started;
         private readonly record struct LabelState(Text Text, Family OriginalFamily, Family Fallback,
             TextParameters Original, string Title);
+
+        private readonly record struct TitleColorBinding(Constrained2D Node, Color Original, Color Published)
+        {
+            internal void Restore()
+            {
+                if (Node == null) return;
+                var current = Node._E;
+                if (current.r != Published.r || current.g != Published.g || current.b != Published.b) return;
+                var restore = new Color(Original.r, Original.g, Original.b, current.a);
+                Node._FrA(ref restore);
+            }
+        }
 
         internal static void Apply(TransitionLayer layer, DifficultyAppearance style, int slot)
         {
@@ -68,13 +81,33 @@ namespace InFalsusChartExt
                 _backgroundGlow = DifficultyFrameMaterials.TintColor(elements.BackgroundGlow, rgb, keepBrightness: true);
                 var titleLayers = elements.DifficultyTextValue;
                 if (titleLayers != null && titleLayers.Length == 2)
-                    _titleShadow = DifficultyFrameMaterials.TintLoadingTitleShadow(titleLayers[1], rgb);
+                {
+                    ApplyTitleColor(ref _titleForeground, titleLayers[0], "DifficultyValue", rgb, shadow: false);
+                    ApplyTitleColor(ref _titleShadow, titleLayers[1], "DifficultyValueShadow", rgb, shadow: true);
+                }
             }
             catch (Exception error)
             {
                 Clear();
                 ChartExtMod.Log.Warning("[CustomSong] loading difficulty appearance: " + error.Message);
             }
+        }
+
+        private static void ApplyTitleColor(ref TitleColorBinding binding, Constrained2D node, string name,
+            DifficultyTitleRgb theme, bool shadow)
+        {
+            if (node == null || node.gameObject.name != name || node._d != Constrained2DType.FastText ||
+                node.constrained2DTransform.disableColor) return;
+            var original = node._E;
+            var published = DifficultyFrameMaterials.ThemeTextColor(theme, original.a);
+            if (shadow)
+            {
+                int peak = Math.Max(theme.Red, Math.Max(theme.Green, theme.Blue));
+                float scale = peak == 0 ? 0f : Mathf.Max(original.r, Mathf.Max(original.g, original.b)) / peak;
+                published = new Color(theme.Red * scale, theme.Green * scale, theme.Blue * scale, original.a);
+            }
+            binding = new TitleColorBinding(node, original, published);
+            node._FrA(ref published);
         }
 
         private static void Tint(Constrained2D node, Il2CppReferenceArray<Material> originals,
@@ -101,8 +134,9 @@ namespace InFalsusChartExt
             _layer = null;
             _started = false;
             _backgroundGlow.Dispose();
-            _titleShadow.Dispose();
-            _backgroundGlow = _titleShadow = default;
+            _backgroundGlow = default;
+            RestoreTitleColor(ref _titleForeground);
+            RestoreTitleColor(ref _titleShadow);
             foreach (var frame in Frames) frame.Dispose();
             Frames.Clear();
             Materials.ClearSources();
@@ -125,6 +159,13 @@ namespace InFalsusChartExt
                 catch (Exception error) { ChartExtMod.Log.Warning("[CustomSong] restoring loading title: " + error.Message); }
             }
             Labels.Clear();
+        }
+
+        private static void RestoreTitleColor(ref TitleColorBinding binding)
+        {
+            try { binding.Restore(); }
+            catch (Exception error) { ChartExtMod.Log.Warning("[CustomSong] restoring loading title color: " + error.Message); }
+            finally { binding = default; }
         }
     }
 }

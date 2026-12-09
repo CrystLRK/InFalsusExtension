@@ -590,8 +590,8 @@
   {
     "source": "InFalsusChartExt/Features/Autoplay/AutoplaySettingsOverlay.cs",
     "document": "files/InFalsusChartExt/Features/Autoplay/AutoplaySettingsOverlay.md",
-    "sha256": "3F6242101E044AB51C2CBAC6796CCDE86E4D52AEAA411065D670BD5AB6C023BD",
-    "lines": 592
+    "sha256": "7264A752211750DC4942AA031513156BC7E7AFD6BDA2453C11444419F56D8FBF",
+    "lines": 589
   },
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibrarySceneHandleField.cs",
@@ -938,8 +938,8 @@
   {
     "source": "InFalsusChartExt/Bootstrap/OptionsOverlay.cs",
     "document": "files/InFalsusChartExt/Bootstrap/OptionsOverlay.md",
-    "sha256": "200464BA5BB7836F05A4EC70C49F10762C516C1CF0CB471DAC1C6BEA264ACBAA",
-    "lines": 163
+    "sha256": "109D7762BAF45FA00CDDA3AFD0FAD9820341F7E6F421DADD011AB4E0666A8F40",
+    "lines": 150
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/ArcVisualRuntime.cs",
@@ -1117,15 +1117,15 @@
   },
   {
     "source": "InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs",
-    "sha256": "B39605AA5B53CFD4BBB4BB9572F089ADC3D02CC06A1DDA3C34C34A136C34DE90",
-    "lines": 641,
+    "sha256": "A8662CA29967B524FCE034B3DC695963A1CFD7BF6EF60B71F9C48A6A5E12EDEB",
+    "lines": 634,
     "document": "files/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.md"
   },
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedLoadingDifficultyAppearance.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedLoadingDifficultyAppearance.md",
-    "sha256": "F4704366B511D4A1F19D5618B34746C5CB8C665F29F3DF064B76D1417662125A",
-    "lines": 130
+    "sha256": "E1F854DF5933468F3E75379D47E7676DE1E22D330C0C4ECB5F102B88555AF19A",
+    "lines": 171
   },
   {
     "source": "InFalsusChartExt/Bootstrap/ExtensionLocalization.cs",
@@ -1174,5 +1174,17 @@
     "document": "files/InFalsusChartExt/CustomSong/Audio/RehearsalPcmDecoder.md",
     "sha256": "3682ACBFBB3FB846EAB6DE4D79C6ED26738051996F558D163984557B29C44215",
     "lines": 189
+  },
+  {
+    "source": "InFalsusChartExt/Features/Background/BackgroundNativeHook.cs",
+    "document": "files/InFalsusChartExt/Features/Background/BackgroundNativeHook.md",
+    "sha256": "8C89AD1FE0AD5BE2E36B34FE13AD14410E787F608937581B24AF4379F0F8DD2B",
+    "lines": 178
+  },
+  {
+    "source": "InFalsusChartExt/Features/Background/BackgroundSkin.cs",
+    "document": "files/InFalsusChartExt/Features/Background/BackgroundSkin.md",
+    "sha256": "B6C797513D3E9D8C2B18F6022EF8461B29CED0B58F37F42D75CA81AC8DC09869",
+    "lines": 1123
   }
 ]

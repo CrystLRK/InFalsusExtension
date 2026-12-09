@@ -142,13 +142,6 @@ namespace InFalsusChartExt
             return ApplyLocalTint(node, rgb, keepBrightness);
         }
 
-        internal static ColorBinding TintLoadingTitleShadow(Constrained2D node, DifficultyTitleRgb rgb)
-        {
-            if (node == null || node._d != Constrained2DType.FastText || node.gameObject.name != "DifficultyValueShadow")
-                return default;
-            return ApplyLocalTint(node, rgb, keepBrightness: true);
-        }
-
         internal static ColorBinding TintDifficultyText(Constrained2D node, DifficultyTitleRgb theme)
         {
             if (node == null || node._d != Constrained2DType.FastText)

@@ -26,7 +26,7 @@ namespace InFalsusChartExt
         private static RuntimeCanvasUi.CanvasButton _reload;
         private static Text _reloadStatus;
         private static Text _rangeStatus;
-        private static RuntimeCanvasUi.CanvasButton _background, _score, _record, _replays, _reloadBackground;
+        private static RuntimeCanvasUi.CanvasButton _score, _record, _replays, _reloadBackground;
         private static PluginConfigEntry<bool> _storyReplayEntry;
         private static PluginConfigCategory _storyReplayCategory;
         private static bool _failed;
@@ -153,7 +153,7 @@ namespace InFalsusChartExt
                 _root = canvas.gameObject;
                 RectTransform panel = RuntimeCanvasUi.CreatePanel(
                     canvas.transform,
-                    new Vector2(370f, 742f),
+                    new Vector2(370f, 698f),
                     new Vector2(-24f, 0f),
                     new Color(0f, 0f, 0f, 0.84f),
                     new Vector2(1f, 0.5f),
@@ -218,16 +218,14 @@ namespace InFalsusChartExt
                     "重载自制谱", new Vector2(334f, 38f), new Vector2(18f, -348f), Reload);
                 _reloadStatus = RuntimeCanvasUi.CreateText(panel, "", 15,
                     new Vector2(330f, 64f), new Vector2(18f, -389f));
-                _background = RuntimeCanvasUi.CreateButton(panel, "", new Vector2(334f, 38f),
-                    new Vector2(18f, -459f), OptionsOverlay.ToggleBackground);
                 _score = RuntimeCanvasUi.CreateButton(panel, "", new Vector2(334f, 38f),
-                    new Vector2(18f, -503f), OptionsOverlay.ToggleProjectedScore);
+                    new Vector2(18f, -459f), OptionsOverlay.ToggleProjectedScore);
                 _record = RuntimeCanvasUi.CreateButton(panel, "", new Vector2(334f, 38f),
-                    new Vector2(18f, -547f), OptionsOverlay.ToggleReplayRecording);
+                    new Vector2(18f, -503f), OptionsOverlay.ToggleReplayRecording);
                 _replays = RuntimeCanvasUi.CreateButton(panel, "本地回放", new Vector2(334f, 38f),
-                    new Vector2(18f, -591f), ReplayLibraryOverlay.Open);
+                    new Vector2(18f, -547f), ReplayLibraryOverlay.Open);
                 _reloadBackground = RuntimeCanvasUi.CreateButton(panel, "重新载入背景贴图", new Vector2(334f, 38f),
-                    new Vector2(18f, -635f), BackgroundSkin.Reload);
+                    new Vector2(18f, -591f), BackgroundSkin.Reload);
                 RefreshReload();
                 RefreshOptions();
                 Refresh();
@@ -272,8 +270,7 @@ namespace InFalsusChartExt
 
         private static void RefreshOptions()
         {
-            if (_background == null || _reloadBackground == null) return;
-            SetOption(_background, BackgroundSkin.Enabled ? "自定义谱面背景贴图：开启" : "自定义谱面背景贴图：关闭");
+            if (_reloadBackground == null) return;
             SetOption(_score, StandardScoreHud.Enabled ? "显示可达终局分：开启" : "显示可达终局分：关闭");
             SetOption(_record, ReplayRecordingPreference.Current?.Enabled == true
                 ? "自动保存本地回放：开启" : "自动保存本地回放：关闭",
@@ -452,7 +449,7 @@ namespace InFalsusChartExt
                 Reload();
                 return true;
             }
-            if (ClickOption(_background, position) || ClickOption(_score, position) ||
+            if (ClickOption(_score, position) ||
                 ClickOption(_record, position) || ClickOption(_replays, position) ||
                 ClickOption(_reloadBackground, position))
             {

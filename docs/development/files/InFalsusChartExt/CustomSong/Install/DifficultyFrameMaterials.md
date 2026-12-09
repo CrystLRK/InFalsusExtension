@@ -1,8 +1,8 @@
 # DifficultyFrameMaterials.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs`
-> SHA256：`B39605AA5B53CFD4BBB4BB9572F089ADC3D02CC06A1DDA3C34C34A136C34DE90`
-> 代码行数：641
+> SHA256：`A8662CA29967B524FCE034B3DC695963A1CFD7BF6EF60B71F9C48A6A5E12EDEB`
+> 代码行数：634
 
 ## 选曲页名称与小卡浅色
 
@@ -49,3 +49,7 @@
 ## 本轮显示修订
 
 曲包与选曲卡片数字使用原 FastText 平面色发布，保留透明度。重演私有材质复用现有色域和有界纹理池，每份副本持有明确租约。
+
+## 背景默认加载与加载难度字色
+
+加载页两个文字节点的独立颜色绑定由 OwnedLoadingDifficultyAppearance 持有。通用主题浅色公式与其他精确色入口继续共用。

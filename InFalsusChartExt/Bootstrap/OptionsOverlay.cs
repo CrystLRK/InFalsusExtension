@@ -11,7 +11,6 @@ namespace InFalsusChartExt
         private static bool _initialized;
         private static PluginConfigCategory _category;
         private static PluginConfigEntry<bool> _autoplaySaveScoresEntry;
-        private static PluginConfigEntry<bool> _backgroundEntry;
         private static PluginConfigEntry<bool> _hideGroupColorDebugEntry;
         private static PluginConfigEntry<bool> _skyMergeAuthoredEntry;
         private static PluginConfigEntry<bool> _skySharedBranchJudgementEntry;
@@ -35,8 +34,6 @@ namespace InFalsusChartExt
                     "Autoplay 保存成绩",
                     "默认关闭：AUTOPLAY 对局不写原生/自制谱最佳成绩。"
                     + "开启后按普通对局写入成绩。修改后需重启游戏。");
-                _backgroundEntry = _category.Bind("CustomBackground", true,
-                    "自定义谱面背景", "使用谱面同级 background.png / <谱名>.background.png");
                 _hideGroupColorDebugEntry = _category.Bind(
                     "HideGroupSkyColorDebug", false,
                     "Hidegroup SkyArea 蓝色调试",
@@ -79,7 +76,6 @@ namespace InFalsusChartExt
                 // AUTO / GROUND ONLY are session-only. A previous session
                 // must never auto-enable them on the next launch.
                 AutoplayRuntime.Mode = AutoplayMode.Off;
-                BackgroundSkin.Enabled = _backgroundEntry.Value;
                 HideGroupSkyColorRuntime.DebugColorEnabled =
                     _hideGroupColorDebugEntry.Value;
                 SkyBlockPolicy.MergeAcrossAuthoredGroups =
@@ -109,15 +105,6 @@ namespace InFalsusChartExt
 
         internal static bool CanRecordReplay =>
             ReplayPlayerCapture.Available && ReplayRecordingPreference.Current != null;
-
-        internal static void ToggleBackground()
-        {
-            if (_backgroundEntry == null) return;
-            bool enabled = !BackgroundSkin.Enabled;
-            BackgroundSkin.SetEnabled(enabled);
-            _backgroundEntry.Value = enabled;
-            _category.Save();
-        }
 
         internal static void ToggleProjectedScore()
         {

@@ -25,7 +25,6 @@ namespace InFalsusChartExt
     /// </summary>
     internal static class BackgroundSkin
     {
-        internal static bool Enabled = true;
 
         private static readonly int OutputQuadOffset =
             NativeLayoutCatalog.Background.OutputQuad;
@@ -83,28 +82,6 @@ namespace InFalsusChartExt
             _lastMaterial = IntPtr.Zero;
             _lastMaterialViewPtr = IntPtr.Zero;
             _lastMaterialView = null;
-        }
-
-        internal static void SetEnabled(bool enabled)
-        {
-            if (Enabled == enabled) return;
-            Enabled = enabled;
-            if (!enabled)
-            {
-                RestoreAppliedBackground();
-                ReleaseCustomTexture();
-                ResetFindState();
-                _lastMaterial = IntPtr.Zero;
-                _lastMaterialViewPtr = IntPtr.Zero;
-                _lastMaterialView = null;
-            }
-            else
-            {
-                _lastMaterial = IntPtr.Zero;
-                _lastMaterialViewPtr = IntPtr.Zero;
-                _lastMaterialView = null;
-                ResetFindState();
-            }
         }
 
         internal static void DisposeForSceneUnload()
@@ -203,7 +180,6 @@ namespace InFalsusChartExt
         {
             if (!BuildProfile.Supports(NativeCapability.Background))
                 return;
-            if (!Enabled) return;
             int generation = ChartExtState.ChartGeneration;
             string chartKey = ChartExtState.LastChartName;
             string backgroundPath =
@@ -550,7 +526,6 @@ namespace InFalsusChartExt
         {
             if (!BuildProfile.Supports(NativeCapability.Background))
                 return;
-            if (!Enabled) return;
             if (_baseMaterial != material.Pointer ||
                 (_baseTexture == null && _texture == null))
             {
@@ -1046,7 +1021,6 @@ namespace InFalsusChartExt
 
         internal static Texture NativeTextureForCurrentChart()
         {
-            if (!Enabled) return null;
             try
             {
                 string path = ResolveBackgroundPath(

@@ -1,8 +1,8 @@
 # OwnedLoadingDifficultyAppearance.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedLoadingDifficultyAppearance.cs`
-> SHA256：`F4704366B511D4A1F19D5618B34746C5CB8C665F29F3DF064B76D1417662125A`
-> 代码行数：130
+> SHA256：`E1F854DF5933468F3E75379D47E7676DE1E22D330C0C4ECB5F102B88555AF19A`
+> 代码行数：171
 
 ## 当前难度主题色
 
@@ -21,3 +21,7 @@ LoadingTransition 在原难度显示准备后读取本档长名和标题颜色�
 ## c886927 实机修订
 
 原 _lA 的 DifficultyValue 与 DifficultyValueShadow 是独立节点；在真实谱档上只给第二层阴影写主题 RGB，清理随加载请求，原字形前景和等级文字继续使用原色。
+
+## 背景默认加载与加载难度字色
+
+真实 DifficultyValue 与 DifficultyValueShadow 分别沿原层 _FrA 发布前景主题浅色和原峰值的主题影色。保持原时序透明度，退出仅在颜色仍属于当次发布时还原 RGB。无自定义主题和原生曲不进入两节点绑定。
