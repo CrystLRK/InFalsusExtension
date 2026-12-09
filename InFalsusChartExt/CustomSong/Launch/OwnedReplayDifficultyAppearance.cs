@@ -10,7 +10,6 @@ using Il2Cppifapp.Game.Common;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.UI.Common;
-using Il2CppStr;
 using Text = Il2CppFastText.FastText;
 using Family = Il2CppFastText.Data.FastTextFontFamily;
 #elif BEPINEX
@@ -19,7 +18,6 @@ using ifapp.Game.Common;
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
 using ifapp.Game.UI.Common;
-using Str;
 using Text = FastText.FastText;
 using Family = FastText.Data.FastTextFontFamily;
 #endif
@@ -107,7 +105,7 @@ namespace InFalsusChartExt
         {
             private readonly Text _text;
             private readonly Constrained2D _node;
-            private readonly int _rating;
+            private readonly string _rating;
             private readonly string _value;
             private readonly Family _originalFamily;
             private Family _fallbackFamily;
@@ -117,7 +115,7 @@ namespace InFalsusChartExt
             {
                 _text = text;
                 _node = node;
-                _rating = rating;
+                _rating = rating.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 _value = value;
                 _originalFamily = text.FontFamilyAsset;
             }
@@ -126,8 +124,9 @@ namespace InFalsusChartExt
             {
                 if (_text == null || _node == null) return;
                 var current = _text.textParameters;
-                if (current.Key != Strings.Key.Int || current.Layout != TextParameters.ParameterLayout.Int ||
-                    current.Param0_Int != _rating) return;
+                // The game's generic SetText<int> publishes rendered text and
+                // leaves a blank direct-string parameter as its placeholder.
+                if (!string.IsNullOrEmpty(current.Param0_String) || _text.GetText() != _rating) return;
                 if (!_fontResolved)
                 {
                     _fallbackFamily = SongTitleFontFallback.SelectForText(_text, _value);

@@ -1,8 +1,8 @@
 # OwnedReplayDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedReplayDifficultyAppearance.cs`
-> SHA256：`047891334BD3957A53AE35EF66C72E663E0A0534EFF52BE5D1B885CE6695EADE`
-> 代码行数：306
+> SHA256：`AD820D809270678814B7F384069E47CF69FC9F364C5BF40D4273DB0962169EB5`
+> 代码行数：305
 
 ## 本轮显示修订
 
@@ -10,4 +10,4 @@
 
 ## 片头画幅、内嵌音轨与重演界面
 
-对每档原 ratingText 的前景及阴影，只有原版刚发布同档整数时才改为现有 if.sp。换档刷新后可在同场景申请重新发布，无须改等级数据或依赖自定义主题。
+对每档原 ratingText 的前景及阴影，只有原版泛型 SetText<int> 刚把同档整数写入渲染缓冲时才改为现有 if.sp。换档刷新后可在同场景申请重新发布，无须改等级数据或依赖自定义主题。
