@@ -1,10 +1,14 @@
 # DifficultyFrameMaterials.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs`
-> SHA256：`097BF1831934D06892A49CD5464A165691F6284692250BDCACA7CBD5480FFE05`
+> SHA256：`E8844A875F3936284B9CB008F89F0903DBF730787D6B54BA0962F3D2418ECCB2`
 > 代码行数：572
 
-## 选曲页选中名称浅色
+## 选曲页名称与小卡浅色
+
+选曲名称各状态和歌曲卡片梯形数字都复用同一个已确认 FastText 节点的局部 RGB 绑定。浅色公式和 Alpha 归属保持。小卡调用方以实际 difficultyLevel/Rating 和所属卡片为门禁。
+
+## 选曲页选中名称浅色（上一版）
 
 已有局部 RGB 绑定为选曲页 SelectedText 增加单独入口。公式将主题 RGB 按最高通道等比提亮，再混入 75% 白，黑色得到白。每通道用整数运算四舍五入。绑定复用 C2D 的 RGB 设置和恢复，目标当前 RGB 仍为扩展拥有值时才还原。
 

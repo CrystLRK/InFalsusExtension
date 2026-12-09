@@ -1,10 +1,14 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`61E7ED3829B41BDE1CF544D7E61046A24B05BB5CD809F1EBC1A2AAA901678E39`
-> 代码行数：606
+> SHA256：`E329A4826338C76F34B457F735FE3A7601D58FB13E7BA7095AD6EA0D2973B7F0`
+> 代码行数：623
 
-## 选曲页选中名称浅色
+## 选曲页名称与小卡浅色
+
+自制谱有短名和主题色时，右上原普通、悬停、选中名称共用主题浅色公式。沿原选档、换曲和还原流程归还本次 RGB。歌曲小卡梯形数字使用 SmallSongCard 的真实 difficultyLevel/Rating，原小卡重绑前归还局部 RGB，底板和等级数值沿原路径。普通曲沿原绑定。
+
+## 选曲页选中名称浅色（上一版）
 
 既有选曲绑定只在当前实际选中的自制档同时提供缩写和主题色时，给右上角 SelectedText 应用从主题色算出的浅色。原生选曲前、重绑和恢复时清理本次 RGB 绑定，原 C2D 保留 Alpha 生命周期。其它档位名称、等级数字及普通曲保持各自原色。
 

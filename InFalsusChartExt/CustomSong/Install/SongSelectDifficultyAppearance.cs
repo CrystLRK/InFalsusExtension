@@ -42,7 +42,15 @@ namespace InFalsusChartExt.CustomSong.Install
         };
         private static readonly DifficultyFrameMaterials SmallMaterials = new();
         private static readonly Dictionary<int, SmallCardBinding> SmallCards = new();
-        private readonly record struct SmallCardBinding(int Handle, DifficultyFrameMaterials.Binding Layer);
+        private readonly record struct SmallCardBinding(int Handle, DifficultyFrameMaterials.Binding Layer,
+            DifficultyFrameMaterials.ColorBinding Rating)
+        {
+            internal void Dispose()
+            {
+                try { Layer?.Dispose(); }
+                finally { Rating.Dispose(); }
+            }
+        }
 
         private static SceneBinding _active;
         private static UnityAction<Scene> _unloaded;
@@ -101,7 +109,7 @@ namespace InFalsusChartExt.CustomSong.Install
             catch (Exception error) { Warn(error); }
             _active?.Restore();
             _active = null;
-            foreach (var binding in SmallCards.Values) binding.Layer.Dispose();
+            foreach (var binding in SmallCards.Values) binding.Dispose();
             SmallCards.Clear();
             SmallMaterials.ClearSources();
         }
@@ -116,7 +124,7 @@ namespace InFalsusChartExt.CustomSong.Install
             foreach (var pair in SmallCards)
             {
                 if (pair.Value.Handle != scene.handle) continue;
-                pair.Value.Layer.Dispose();
+                pair.Value.Dispose();
                 SmallCards.Remove(pair.Key);
             }
             if (SmallCards.Count == 0) SmallMaterials.ClearSources();
@@ -167,7 +175,7 @@ namespace InFalsusChartExt.CustomSong.Install
             try
             {
                 if (SmallCards.Count != 0 && card != null && SmallCards.Remove(card.GetInstanceID(), out var prior))
-                    prior.Layer.Dispose();
+                    prior.Dispose();
             }
             catch (Exception error) { Warn(error); }
         }
@@ -190,8 +198,21 @@ namespace InFalsusChartExt.CustomSong.Install
                     EnsureUnload();
                     var binding = SmallMaterials.BindSmallCard(card.difficultyBacking,
                         card.gameResultAssets?._sn(chart.Difficulty), chart.Slot, rgb);
-                    if (binding != null)
-                        SmallCards.Add(card.GetInstanceID(), new SmallCardBinding(scene.handle, binding));
+                    var boundCard = new SmallCardBinding(scene.handle, binding, default);
+                    try
+                    {
+                        var rating = card.difficultyLevel;
+                        if (rating != null && rating.gameObject.name == "Rating" &&
+                            rating.transform.IsChildOf(card.transform))
+                            boundCard = boundCard with { Rating = DifficultyFrameMaterials.TintDifficultyText(rating, rgb) };
+                        if (binding != null || boundCard.Rating.Node != null)
+                            SmallCards.Add(card.GetInstanceID(), boundCard);
+                    }
+                    catch
+                    {
+                        boundCard.Dispose();
+                        throw;
+                    }
                     return;
                 }
             }
@@ -233,7 +254,6 @@ namespace InFalsusChartExt.CustomSong.Install
             private CustomChartPlan _accentChart;
             private CustomChartPlan _playChart;
             private DifficultyFrameMaterials.ColorBinding _bracket, _cardBacking, _songInfo;
-            private DifficultyFrameMaterials.ColorBinding _selectedNameColor;
             internal SongSelectScene Scene { get; }
             internal ushort SongId { get; }
             internal int Language { get; }
@@ -256,7 +276,6 @@ namespace InFalsusChartExt.CustomSong.Install
 
             internal void Refresh(CustomSongPlan song)
             {
-                ClearSelectedNameColor();
                 var buttons = Scene.difficultyButtons;
                 if (buttons == null || buttons.Length != _slots.Length)
                 {
@@ -291,8 +310,6 @@ namespace InFalsusChartExt.CustomSong.Install
                     }
                 }
                 var current = FindChart(song);
-                if (current != null && (uint)current.Slot < (uint)_slots.Length)
-                    _selectedNameColor = _slots[current.Slot]?.TintSelectedName() ?? default;
                 RefreshAccents(current);
                 RefreshPlayMaterials(current, Scene.songSelectPlayButton);
             }
@@ -362,15 +379,9 @@ namespace InFalsusChartExt.CustomSong.Install
 
             internal void ClearSelectionAccents()
             {
-                ClearSelectedNameColor();
+                foreach (var slot in _slots) slot?.ClearLabelColors();
                 ClearAccents();
                 ClearPlayMaterials();
-            }
-
-            private void ClearSelectedNameColor()
-            {
-                _selectedNameColor.Dispose();
-                _selectedNameColor = default;
             }
 
             internal void ClearPlayMaterials()
@@ -414,7 +425,6 @@ namespace InFalsusChartExt.CustomSong.Install
 
             internal bool Restore()
             {
-                ClearSelectedNameColor();
                 ClearAccents();
                 ClearPlayMaterials();
                 bool restored = true;
@@ -469,7 +479,7 @@ namespace InFalsusChartExt.CustomSong.Install
             private readonly UIButtonSimpleStatesSideCar _sideCar;
             private readonly Strings.Key _key;
             private readonly Label[] _labels;
-            private readonly Label _selectedLabel;
+            private readonly DifficultyFrameMaterials.ColorBinding[] _labelColors;
             private readonly Family[] _originalFamilies, _fallbackFamilies;
             private readonly DifficultyFrameMaterials _materials;
             private readonly int _slot;
@@ -493,7 +503,9 @@ namespace InFalsusChartExt.CustomSong.Install
                     _labels = new[] { ordinary, selected, hover };
                 else
                     _labels = new[] { ordinary, selected };
-                _selectedLabel = _labels.Length > 0 ? selected : default;
+                _labelColors = name != null && rgb.HasValue && _labels.Length != 0
+                    ? new DifficultyFrameMaterials.ColorBinding[_labels.Length]
+                    : Array.Empty<DifficultyFrameMaterials.ColorBinding>();
                 _originalFamilies = new Family[_labels.Length];
                 _fallbackFamilies = new Family[_labels.Length];
                 for (int i = 0; i < _labels.Length; i++)
@@ -512,6 +524,7 @@ namespace InFalsusChartExt.CustomSong.Install
 
             internal void Apply()
             {
+                ClearLabelColors();
                 for (int i = 0; _name != null && i < _labels.Length; i++)
                 {
                     Label label = _labels[i];
@@ -526,6 +539,8 @@ namespace InFalsusChartExt.CustomSong.Install
                         var display = TextParameters.CreateDirectString(_name);
                         label.Text.SetText(ref display);
                     }
+                    if (i < _labelColors.Length && _themeColor is DifficultyTitleRgb theme)
+                        _labelColors[i] = DifficultyFrameMaterials.TintDifficultyText(label.Node, theme);
                 }
                 if (_themeColor is DifficultyTitleRgb rgb)
                 {
@@ -536,12 +551,13 @@ namespace InFalsusChartExt.CustomSong.Install
                 _applied = true;
             }
 
-            internal DifficultyFrameMaterials.ColorBinding TintSelectedName()
+            internal void ClearLabelColors()
             {
-                if (_name == null || !_selectedLabel.IsAlive || (int)_control._F != 2 ||
-                    _themeColor is not DifficultyTitleRgb theme)
-                    return default;
-                return DifficultyFrameMaterials.TintSelectedName(_selectedLabel.Node, theme);
+                for (int i = 0; i < _labelColors.Length; i++)
+                {
+                    _labelColors[i].Dispose();
+                    _labelColors[i] = default;
+                }
             }
 
             private void BindBacking(ref DifficultyFrameMaterials.Binding binding, string name, DifficultyTitleRgb rgb)
@@ -574,6 +590,7 @@ namespace InFalsusChartExt.CustomSong.Install
             internal bool Restore()
             {
                 _applied = false;
+                ClearLabelColors();
                 ClearMaterial();
                 bool restored = true;
                 for (int i = 0; i < _labels.Length; i++)
