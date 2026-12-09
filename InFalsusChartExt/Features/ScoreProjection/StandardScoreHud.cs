@@ -162,8 +162,9 @@ namespace InFalsusChartExt
         private static bool TryGetContext(out ScoreContainer hud)
         {
             hud = null;
-            if (AutoplayRuntime.Enabled || AutoplayScoreGuard.UsedAutoplayThisChart ||
-                (byte)Il2Cpp_E._VD._a != 2)
+            // This reads the live score for either manual or simulated input.
+            // Autoplay's record and save protection owns its own lifecycle.
+            if ((byte)Il2Cpp_E._VD._a != 2)
                 return false;
 
             var scene = GameScene._xn;

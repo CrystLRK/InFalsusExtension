@@ -1,8 +1,8 @@
 # DifficultyPageAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.cs`
-> SHA256：`C1E9235B2D68BA8DDD0F40326FB30C12154FAAE846BCEC4F21969CB9848DBAD0`
-> 代码行数：390
+> SHA256：`AAE22B598755F4B7ED2515A16ED6C11D2699AA784C81D499C4BD13CB94735D82`
+> 代码行数：437
 
 ## 当前难度主题色
 
@@ -25,3 +25,7 @@
 ## 4fc930a 实机反馈修订
 
 曲包和成绩页在现有原生重绑前释放本扩展控制的边框覆盖。标签仍由各自所属曲目和槽位维护。
+
+## c886927 实机修订
+
+仅自制谱正常入场和重开在 _qk 返回后，从目标 SongInfoContainer.difficultyNameText 更新短名。沿用原文字、字库与颜色节点，短名和徽记颜色各自可独立使用。场景结束释放徽记和文字覆盖，文本仍属于这一局或清理时仍持扩展展示值才还原。原曲及其他文本走原版。

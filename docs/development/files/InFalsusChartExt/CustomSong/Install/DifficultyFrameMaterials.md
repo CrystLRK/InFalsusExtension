@@ -1,8 +1,8 @@
 # DifficultyFrameMaterials.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs`
-> SHA256：`A33699406F308C2E3F7FAA008C1605C271C1C3C34F7661BDC15A0734D8619A80`
-> 代码行数：473
+> SHA256：`FB364A002D42A74D5E0E4E0BFE1E7494A2D33AE6CA0E41D381CB4C5F6F32D9AF`
+> 代码行数：484
 
 ## 当前难度主题色
 
@@ -25,3 +25,7 @@
 ## 0591d3d 实机反馈修订
 
 选中态和悬停节点从原版实际发布的材质取源。隐藏节点继续等原版提交，发布后读回 Renderer 私有属性块确认拥有的纹理。这一读回也用于判断原版重绑后是否需要重新应用。预算与解除覆盖后的释放顺序沿用。
+
+## c886927 实机修订
+
+加载页文字阴影明确限定为原 DifficultyValueShadow FastText 节点，应用局部 RGB，保持透明度和原始亮度比例，正常文字继续使用原前景。既有独立属性块路径保持。

@@ -86,10 +86,21 @@ namespace InFalsusChartExt
 
         internal static ColorBinding TintColor(Constrained2D node, DifficultyTitleRgb rgb, bool keepBrightness = false)
         {
-            if (node == null || node._d is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice) ||
-                node.constrained2DTransform.disableColor)
+            if (node == null || node._d is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice))
                 return default;
+            return ApplyLocalTint(node, rgb, keepBrightness);
+        }
 
+        internal static ColorBinding TintLoadingTitleShadow(Constrained2D node, DifficultyTitleRgb rgb)
+        {
+            if (node == null || node._d != Constrained2DType.FastText || node.gameObject.name != "DifficultyValueShadow")
+                return default;
+            return ApplyLocalTint(node, rgb, keepBrightness: true);
+        }
+
+        private static ColorBinding ApplyLocalTint(Constrained2D node, DifficultyTitleRgb rgb, bool keepBrightness)
+        {
+            if (node.constrained2DTransform.disableColor) return default;
             var original = node._E;
             float scale = (keepBrightness ? Mathf.Max(original.r, Mathf.Max(original.g, original.b)) : 1f) / 255f;
             var tint = new Color(rgb.Red * scale, rgb.Green * scale, rgb.Blue * scale);

@@ -27,7 +27,7 @@ namespace InFalsusChartExt
         private static readonly DifficultyFrameMaterials Materials = new(41 * 1024 * 1024, cacheSources: false);
         private static readonly List<DifficultyFrameMaterials.Binding> Frames = new();
         private static readonly List<LabelState> Labels = new();
-        private static DifficultyFrameMaterials.ColorBinding _backgroundGlow;
+        private static DifficultyFrameMaterials.ColorBinding _backgroundGlow, _titleShadow;
         private static TransitionLayer _layer;
         private static bool _started;
         private readonly record struct LabelState(Text Text, Family OriginalFamily, Family Fallback,
@@ -66,6 +66,9 @@ namespace InFalsusChartExt
                 Tint(elements.JacketFrame, elements.DifficultyToJacketFrame, slot, rgb, "JacketFrame");
                 Tint(elements.BackgroundLines, elements.DifficultyToBackgroundLines, slot, rgb, "bg-linedetails");
                 _backgroundGlow = DifficultyFrameMaterials.TintColor(elements.BackgroundGlow, rgb, keepBrightness: true);
+                var titleLayers = elements.DifficultyTextValue;
+                if (titleLayers != null && titleLayers.Length == 2)
+                    _titleShadow = DifficultyFrameMaterials.TintLoadingTitleShadow(titleLayers[1], rgb);
             }
             catch (Exception error)
             {
@@ -98,7 +101,8 @@ namespace InFalsusChartExt
             _layer = null;
             _started = false;
             _backgroundGlow.Dispose();
-            _backgroundGlow = default;
+            _titleShadow.Dispose();
+            _backgroundGlow = _titleShadow = default;
             foreach (var frame in Frames) frame.Dispose();
             Frames.Clear();
             Materials.ClearSources();

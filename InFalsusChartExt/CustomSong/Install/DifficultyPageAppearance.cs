@@ -13,12 +13,16 @@ using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.UI.Common;
 using Il2CppStr;
+using Text = Il2CppFastText.FastText;
+using Family = Il2CppFastText.Data.FastTextFontFamily;
 #elif BEPINEX
 using ifapp.Game;
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
 using ifapp.Game.UI.Common;
 using Str;
+using Text = FastText.FastText;
+using Family = FastText.Data.FastTextFontFamily;
 #endif
 
 namespace InFalsusChartExt
@@ -30,6 +34,7 @@ namespace InFalsusChartExt
         private static readonly Dictionary<int, Decoration> Decorations = new();
         private static readonly DifficultyFrameMaterials Frames = new();
         private static readonly DifficultyFrameMaterials GameplayMaterials = new();
+        private static readonly List<GameplayLabel> GameplayLabels = new();
         private static DifficultyFrameMaterials.Binding _gameplayBadge;
         private static int _gameplayScene;
         private static UnityAction<Scene> _unloaded;
@@ -184,19 +189,41 @@ namespace InFalsusChartExt
         internal static void ApplyGameplay(GameScene target, CustomChartPlan chart)
         {
             ClearGameplay();
-            if (chart?.Appearance?.TitleColor is not DifficultyTitleRgb rgb) return;
+            var style = chart?.Appearance;
+            if (style == null) return;
             try
             {
                 if (target == null || !IsSupported()) return;
                 var hud = target.songInfoContainer;
-                var badge = hud?.difficultyBacking;
-                var bases = hud?.difficultyBackingMaterials;
                 var scene = target.gameObject.scene;
-                if (badge == null || !scene.IsValid() || badge.gameObject.scene.handle != scene.handle ||
-                    bases == null || (uint)chart.Slot >= bases.Length) return;
+                if (hud == null || !scene.IsValid() || hud.gameObject.scene.handle != scene.handle) return;
 
                 EnsureUnload();
                 _gameplayScene = scene.handle;
+                var labels = hud.difficultyNameText;
+                if (style.HasShortName && labels != null)
+                {
+                    int language = CustomSongSchema.LanguageIndex((int)Strings.GetCurrentLocalization());
+                    string shortName = style.ReadName(language, abbreviated: true);
+                    for (int i = 0; shortName != null && i < labels.Length; i++)
+                    {
+                        var label = labels[i];
+                        if (label == null || label.gameObject.scene.handle != scene.handle) continue;
+                        var fallback = SongTitleFontFallback.SelectForText(label, shortName);
+                        GameplayLabels.Add(new GameplayLabel(label, label.textParameters,
+                            label.FontFamilyAsset, fallback, shortName));
+                        if (fallback != null) label.SetFontFamilyAsset(fallback);
+                        var display = TextParameters.CreateDirectString(shortName);
+                        label.SetText(ref display);
+                    }
+                }
+
+                if (style.TitleColor is not DifficultyTitleRgb rgb) return;
+                var badge = hud.difficultyBacking;
+                var bases = hud.difficultyBackingMaterials;
+                if (badge == null || badge.gameObject.scene.handle != scene.handle ||
+                    bases == null || (uint)chart.Slot >= bases.Length) return;
+
                 _gameplayBadge = GameplayMaterials.BindLayer(badge, bases[chart.Slot], chart.Slot, rgb, neutral: true);
             }
             catch (Exception error) { ClearGameplay(); Warn(error); }
@@ -208,7 +235,27 @@ namespace InFalsusChartExt
             _gameplayBadge = null;
             _gameplayScene = 0;
             GameplayMaterials.ClearSources();
+            foreach (var saved in GameplayLabels)
+            {
+                try
+                {
+                    var text = saved.Text;
+                    if (text == null) continue;
+                    if (saved.Fallback != null && text.FontFamilyAsset == saved.Fallback)
+                        text.SetFontFamilyAsset(saved.OriginalFamily);
+                    var current = text.textParameters;
+                    if (current.Key != Strings.Key.NONE || current.Layout != TextParameters.ParameterLayout.DirectString ||
+                        current.Param0_String != saved.Name) continue;
+                    var original = saved.Original;
+                    text.SetText(ref original);
+                }
+                catch (Exception error) { Warn(error); }
+            }
+            GameplayLabels.Clear();
         }
+
+        private readonly record struct GameplayLabel(Text Text, TextParameters Original, Family OriginalFamily,
+            Family Fallback, string Name);
 
         private static bool IsSupported()
         {

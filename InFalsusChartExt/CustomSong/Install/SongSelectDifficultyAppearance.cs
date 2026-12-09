@@ -391,7 +391,7 @@ namespace InFalsusChartExt.CustomSong.Install
                 var ordinary = FindLabel(sideCar.activeObjects, control.transform, key);
                 var selected = FindLabel(sideCar.selectedObjects, control.transform, key);
                 var hover = FindLabel(sideCar.activeHoverObjects, control.transform, key);
-                if (!ordinary.IsAlive || !selected.IsAlive || ordinary.Text == selected.Text) return;
+                if (!rgb.HasValue && (!ordinary.IsAlive || !selected.IsAlive || ordinary.Text == selected.Text)) return;
                 var binding = new SlotBinding(control, sideCar, key, ordinary, selected, hover, shortName, rgb, _materials, slot);
                 _slots[slot] = binding;
                 try { binding.Apply(); }
@@ -475,8 +475,12 @@ namespace InFalsusChartExt.CustomSong.Install
                 _key = key;
                 _materials = materials;
                 _slot = slot;
-                _labels = hover.IsAlive && hover.Text != selected.Text && hover.Text != ordinary.Text
-                    ? new[] { ordinary, selected, hover } : new[] { ordinary, selected };
+                if (!ordinary.IsAlive || !selected.IsAlive || ordinary.Text == selected.Text)
+                    _labels = Array.Empty<Label>();
+                else if (hover.IsAlive && hover.Text != selected.Text && hover.Text != ordinary.Text)
+                    _labels = new[] { ordinary, selected, hover };
+                else
+                    _labels = new[] { ordinary, selected };
                 _originalFamilies = new Family[_labels.Length];
                 _fallbackFamilies = new Family[_labels.Length];
                 for (int i = 0; i < _labels.Length; i++)
@@ -528,9 +532,12 @@ namespace InFalsusChartExt.CustomSong.Install
                     if (go == null || go.transform.parent != _control.transform || go.name != SelectedBackings[_slot])
                         continue;
                     var node = go.GetComponent<Constrained2D>();
-                    var original = node?._H;
+                    if (node == null) return;
+                    // The selected/hover/pressed states share this authored sprite.
+                    // Its renderer can publish after the selected state first becomes visible.
+                    var original = node.constrained2DTransform.renderableTargetMaterial;
                     if (original != null && original.name == SelectedBackings[_slot])
-                        _backing = _materials.BindLayer(node, original, _slot, rgb, neutral: true);
+                        _backing = _materials.BindLayer(node, original, _slot, rgb);
                     return;
                 }
             }

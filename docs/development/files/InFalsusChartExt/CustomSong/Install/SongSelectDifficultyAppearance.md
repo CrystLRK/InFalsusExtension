@@ -1,8 +1,8 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`1D292E67B7CDA92BE64D5502D2ED45CF1EF732A9292DB0D76AF0C9553B1FFBE8`
-> 代码行数：576
+> SHA256：`A197CD438F6466AF4AEED81128B038DE44E37AFA882E5F7CBAFB19CE0D1B3D99`
+> 代码行数：583
 
 ## 当前难度主题色
 
@@ -35,3 +35,7 @@
 右上槽识别普通可用状态 1 与选中状态 2。文字与选中方块的配色独立；普通和选中两份原文字由当前曲档绑定。开始按钮同大卡/三角分开，在自身原版 _Yl 重绑之前只解除自己的扩展纹理，之后按当前曲档重排。现有低频刷新检查有效选曲及渲染对象。
 
 短名以原 FastText.SetText 的直接文本参数提交，参数读回可检测原文重置，并让回收只撤销当前自定义文字。
+
+## c886927 实机修订
+
+选中底光来自当前四槽对应的原底图，在首次选中、悬停和按下共用的真实 SideCar 节点上，按预制原材质排队。即使原文字节点当前不齐也可绑定这张底光。最终提交核对原版宿主和实际 Renderer 原资源；文字只应用本地化短名，保持原字色，原通用未选/锁定层与青色箍角阴影保持。
