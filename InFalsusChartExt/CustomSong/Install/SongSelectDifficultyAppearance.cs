@@ -537,7 +537,7 @@ namespace InFalsusChartExt.CustomSong.Install
                     // Its renderer can publish after the selected state first becomes visible.
                     var original = node.constrained2DTransform.renderableTargetMaterial;
                     if (original != null && original.name == SelectedBackings[_slot])
-                        _backing = _materials.BindLayer(node, original, _slot, rgb);
+                        _backing = _materials.BindLayer(node, original, _slot, rgb, usePrivateMaterial: true);
                     return;
                 }
             }

@@ -38,21 +38,20 @@ namespace InFalsusChartExt
         private GameObject _display;
         private RawImage _surface;
         private AspectRatioFitter _aspect;
-        private GameObject _banner;
+        private OwnedRehearsalBanner _banner;
         private RuntimeCanvasUi.CanvasButton _skip, _cancel;
         private VideoPlayer.EventHandler _finished;
         private VideoPlayer.ErrorEventHandler _error;
         private IDisposable _lease;
         private _Cg _audioController;
         private (IntPtr channel, IntPtr sound) _audioHandles;
-        private bool _inputOwned, _playing, _audioPaused;
+        private bool _inputOwned, _playing, _audioPaused, _bannerRequested;
         private long _lastFrame = -1;
         private double _deadline;
-        private double _bannerEnd;
         private int _signal;
         internal string Problem { get; private set; }
         internal bool OwnsInput => _inputOwned;
-        internal bool HasPreparedVideo => _playing || _bannerEnd != 0;
+        internal bool HasPreparedVideo => _playing || _bannerRequested;
 
         internal OwnedCustomAnomalyVideo(InputReceiver source, CustomChartLaunchRequest request, string path,
             Func<bool> targetMatches, Action<bool> resume, CustomLibraryGeneration generation, bool results)
@@ -93,14 +92,15 @@ namespace InFalsusChartExt
                 }
                 else if (!_playing && _player.isPrepared)
                 {
-                    if (_bannerEnd == 0 && !_results)
+                    if (!_bannerRequested && !_results)
                     {
-                        _banner.SetActive(true);
-                        _bannerEnd = now + OwnedCustomRehearsalSelection.BannerSeconds;
-                        return End.Pending;
+                        _bannerRequested = true;
+                        _banner = OwnedRehearsalBanner.TryBegin(boss: true);
+                        if (_banner != null) _display.SetActive(false);
                     }
-                    if (now < _bannerEnd) return End.Pending;
-                    _banner.SetActive(false);
+                    if (_banner != null && !_banner.Finished()) return End.Pending;
+                    _banner = null;
+                    _display.SetActive(true);
                     PauseSourceAudio();
                     _player.Play();
                     _playing = true;
@@ -166,15 +166,6 @@ namespace InFalsusChartExt
             _aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             _surface.enabled = false;
             _surface.raycastTarget = false;
-            var banner = RuntimeCanvasUi.CreatePanel(panel, new Vector2(680f, 76f), new Vector2(0f, -36f),
-                new Color(0.73f, 0.06f, 0.15f, 0.98f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
-            string title = InFalsusChartExt.CustomSong.Discovery.CustomSongSchema.Language(
-                Request.Chart.Song.Titles, InFalsusChartExt.CustomSong.Discovery.CustomSongSchema.LanguageIndex(
-                    (int)Il2CppStr.Strings.GetCurrentLocalization())) ?? Request.Chart.Song.Config.Id;
-            RuntimeCanvasUi.CreateText(banner, title, 19, new Vector2(644f, 64f),
-                new Vector2(18f, -6f), TextAnchor.MiddleCenter);
-            _banner = banner.gameObject;
-            _banner.SetActive(false);
             _skip = VideoButton(panel, "Skip", -238f, () => Signal(End.Continue));
             _cancel = VideoButton(panel, "Cancel", -119f, () => Signal(End.Cancel));
         }
@@ -194,7 +185,7 @@ namespace InFalsusChartExt
         internal void OnGUI()
         {
             var current = Event.current;
-            if (!_inputOwned || _display == null || Volatile.Read(ref _signal) != 0 ||
+            if (!_inputOwned || _display == null || !_display.activeInHierarchy || Volatile.Read(ref _signal) != 0 ||
                 current == null || current.type != EventType.MouseDown || current.button != 0) return;
             var point = new Vector2(current.mousePosition.x, Screen.height - current.mousePosition.y);
             if (HasPreparedVideo && RectTransformUtility.RectangleContainsScreenPoint(_skip.Rect, point))
@@ -256,6 +247,7 @@ namespace InFalsusChartExt
             _finished = null; _error = null;
             if (_display != null) Cleanup(() => UnityEngine.Object.Destroy(_display));
             _display = null; _surface = null; _aspect = null; _skip = null; _cancel = null;
+            Cleanup(() => _banner?.Dispose());
             _banner = null;
             if (root != null) Cleanup(() => UnityEngine.Object.Destroy(root));
             Cleanup(() =>

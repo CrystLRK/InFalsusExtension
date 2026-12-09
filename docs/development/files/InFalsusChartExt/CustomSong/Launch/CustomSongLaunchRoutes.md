@@ -1,8 +1,8 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`C89B6A9C6798B8C492D9754FE6B69AF6B0C2DCBAAC2CEAAFDB9A3732CA949A00`
-> 代码行数：433
+> SHA256：`B0BA3E462A0A60B3905451364AD3F9590941EF57C5D15B6EC981F05AD0CD0967`
+> 代码行数：432
 
 ## 1.0.0 自制加载谱师
 
@@ -31,3 +31,7 @@
 ## 2026-12-08 实机反馈修订
 
 自制谱首次重演开始请求按现选曲的预选槽读取影片，结束/跳过/失败后关闭该预选请求并恢复选曲的难度选择控件；第二次开始使用实际选槽重新准备。已存在的结果再玩保持原入口。额外层随当前源、曲目和已发布谱库代次退场。
+
+## 8adddba 实机修订
+
+自制重演沿已安装请求所有权串联原入场横幅、本地片头与原选曲控件。主线程收束停止中的原横幅场景请求，预选档语义、最终选档、ONLY_ANOMALY 和原游戏路由照旧。

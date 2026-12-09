@@ -1,7 +1,7 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`A197CD438F6466AF4AEED81128B038DE44E37AFA882E5F7CBAFB19CE0D1B3D99`
+> SHA256：`E753EA37466637C2E54C699870E4C38A696C5AA673E03134BBB4EB0020098437`
 > 代码行数：583
 
 ## 当前难度主题色
@@ -39,3 +39,7 @@
 ## c886927 实机修订
 
 选中底光来自当前四槽对应的原底图，在首次选中、悬停和按下共用的真实 SideCar 节点上，按预制原材质排队。即使原文字节点当前不齐也可绑定这张底光。最终提交核对原版宿主和实际 Renderer 原资源；文字只应用本地化短名，保持原字色，原通用未选/锁定层与青色箍角阴影保持。
+
+## 8adddba 实机修订
+
+四档选中底图沿已证对象和模板，在原 C2D 输出就绪后对其专用 Renderer 使用可回收的原材质副本。保留原渲染队列和遮罩、字色、槽索引。其他着色调用仍使用既有属性块。

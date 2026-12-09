@@ -108,7 +108,7 @@ namespace InFalsusChartExt
                 var source=new SongSelectScene(pointer);
                 if(source._rr==null || source._Rr<0 || source._Rr>=source._rr.Count) return false;
                 SongInfo song=source._rr[source._Rr]._WEb;
-                if(!CustomSongRuntime.TryGetSongByRuntimeId(song.Id.Value,out var custom)) return false;
+                if(!CustomSongRuntime.TryGetSongByRuntimeId(song.Id.Value,out _)) return false;
                 owned=true;
                 if(!IsReady) throw new InvalidOperationException("自制谱加载能力未就绪");
                 bool choosingDifficulty = _rehearsalSelection?.IsCurrent(source, song.Id.Value) == true;
@@ -130,14 +130,12 @@ namespace InFalsusChartExt
                     var intro = _pending;
                     ushort songId = song.Id.Value;
                     var difficulty = source._Sr;
-                    string title = CustomSongSchema.Language(custom.Titles, CustomSongSchema.LanguageIndex(
-                        (int)Strings.GetCurrentLocalization())) ?? custom.Config.Id;
                     void FinishIntro(bool played)
                     {
                         intro.Cancel();
                         if (_owner == owner && source._sr.Value == songId)
                             _rehearsalSelection = new OwnedCustomRehearsalSelection(source, songId,
-                                intro.LibraryGeneration, title, showNormalBanner: !played);
+                                intro.LibraryGeneration, showNormalBanner: !played);
                     }
                     if (!TryPlayAnomaly(source, intro,
                         () => source._sr.Value == songId && source._Sr == difficulty, FinishIntro))
@@ -314,6 +312,7 @@ namespace InFalsusChartExt
         }
         internal static void Tick()
         {
+            OwnedRehearsalBanner.RetireDisposed();
             if (_rehearsalSelection != null && !_rehearsalSelection.Tick())
                 CloseRehearsalSelection();
             if (_video != null)

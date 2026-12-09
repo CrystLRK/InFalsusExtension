@@ -252,7 +252,7 @@ namespace InFalsusChartExt
                     if (pixels > PixelBudget - _pixels)
                         throw new InvalidDataException("portrait pixel budget exceeded");
                     texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                    if (!ImageConversion.LoadImage(texture, png, true) ||
+                    if (!ScreenImageDecode.LoadImage(texture, png, markNonReadable: true) ||
                         texture.width != width || texture.height != height)
                         throw new InvalidDataException("portrait PNG failed to decode");
                     texture.name = "Ifce.StaticPortrait." + Roles[index].role;

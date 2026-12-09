@@ -190,6 +190,7 @@ namespace InFalsusChartExt
             int buildIndex,
             string sceneName)
         {
+            if (OwnedRehearsalBanner.OwnsScene(sceneName)) return;
             StoryTransitionLaunchRuntime.OnSceneLoaded(sceneName);
             StartupLoadingScreen.OnSceneLoaded(sceneName);
             if (!string.IsNullOrWhiteSpace(sceneName) &&
@@ -207,6 +208,7 @@ namespace InFalsusChartExt
             int buildIndex,
             string sceneName)
         {
+            if (OwnedRehearsalBanner.OwnsScene(sceneName)) return;
             StandardScoreHud.Dispose();
             StoryTransitionLaunchRuntime.OnSceneUnloaded(sceneName);
             ModPackCardCapacity.Prune();

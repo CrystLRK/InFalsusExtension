@@ -70,7 +70,7 @@ namespace InFalsusChartExt
         }
 
         internal Binding BindLayer(Constrained2D node, Material original, int paletteSlot, DifficultyTitleRgb rgb,
-            bool neutral = false)
+            bool neutral = false, bool usePrivateMaterial = false)
         {
             if (node == null || (uint)paletteSlot >= PackFrames.Length ||
                 node._d is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice) ||
@@ -81,7 +81,7 @@ namespace InFalsusChartExt
                 source.mipmapCount != 1 ||
                 (long)source.width * source.height * 4 > _textureBudget)
                 return null;
-            return Queue(node, original, source, paletteSlot, rgb, neutral);
+            return Queue(node, original, source, paletteSlot, rgb, neutral, usePrivateMaterial);
         }
 
         internal static ColorBinding TintColor(Constrained2D node, DifficultyTitleRgb rgb, bool keepBrightness = false)
@@ -124,7 +124,7 @@ namespace InFalsusChartExt
         }
 
         private Binding Queue(Constrained2D node, Material original, Texture2D source, int slot,
-            DifficultyTitleRgb rgb, bool neutral)
+            DifficultyTitleRgb rgb, bool neutral, bool usePrivateMaterial = false)
         {
             if (Retiring.Count >= 128) return null;
             if (Pending.Count >= 256)
@@ -135,7 +135,7 @@ namespace InFalsusChartExt
             var renderer = node.GetComponent<MeshRenderer>();
             if (renderer == null) return null;
             var binding = new Binding(this, node, renderer, original, source,
-                new TextureKey(source.GetInstanceID(), slot, neutral, rgb));
+                new TextureKey(source.GetInstanceID(), slot, neutral, rgb), usePrivateMaterial);
             Pending.Add(binding);
             return binding;
         }
@@ -371,13 +371,15 @@ namespace InFalsusChartExt
             private readonly Material _original;
             private readonly Texture2D _source;
             private readonly TextureKey _key;
+            private readonly bool _usePrivateMaterial;
             private Entry _entry;
+            private Material _nativeMaterial, _privateMaterial;
             private int _wait = 8;
             private bool _pending = true;
             private bool _disposed;
 
             internal Binding(DifficultyFrameMaterials owner, Constrained2D node, MeshRenderer renderer,
-                Material original, Texture2D source, TextureKey key)
+                Material original, Texture2D source, TextureKey key, bool usePrivateMaterial)
             {
                 _owner = owner;
                 _node = node;
@@ -385,6 +387,7 @@ namespace InFalsusChartExt
                 _original = original;
                 _source = source;
                 _key = key;
+                _usePrivateMaterial = usePrivateMaterial;
             }
 
             internal bool Matches(Constrained2D node, Material original, DifficultyTitleRgb rgb) =>
@@ -396,7 +399,11 @@ namespace InFalsusChartExt
                 {
                     if (_disposed || _node == null || _renderer == null) return false;
                     if (_pending) return true;
-                    try { return _entry != null && HasOriginalLayer() && HasOwnTexture(); }
+                    try
+                    {
+                        return _entry != null && (_usePrivateMaterial
+                            ? HasOwnMaterial() : HasOriginalLayer() && HasOwnTexture());
+                    }
                     catch (Exception error) { Warn(error); return false; }
                 }
             }
@@ -417,13 +424,27 @@ namespace InFalsusChartExt
                         if (!_renderer.gameObject.activeInHierarchy || --_wait > 0)
                             return false;
                         _pending = false;
+                        if (_usePrivateMaterial)
+                            Warn(new InvalidOperationException(
+                                $"Selected difficulty sprite {_node.name} did not publish its original texture"));
                         return true;
                     }
                     _pending = false;
-                    if (_renderer.HasPropertyBlock()) return true;
+                    if (!_usePrivateMaterial && _renderer.HasPropertyBlock()) return true;
 
                     _entry = _owner.Acquire(_source, _key);
                     if (_entry == null) return true;
+                    if (_usePrivateMaterial)
+                    {
+                        // Use the active, already configured C2D material to
+                        // retain its render queue, mask and state keywords.
+                        _nativeMaterial = _renderer.sharedMaterial;
+                        _privateMaterial = new Material(_nativeMaterial);
+                        _privateMaterial.SetTexture(MainTexture, _entry.Texture);
+                        _renderer.sharedMaterial = _privateMaterial;
+                        if (!HasOwnMaterial()) Dispose();
+                        return true;
+                    }
                     _properties ??= new MaterialPropertyBlock();
                     _properties.Clear();
                     _properties.SetTexture(MainTexture, _entry.Texture);
@@ -455,6 +476,10 @@ namespace InFalsusChartExt
                 finally { _properties.Clear(); }
             }
 
+            private bool HasOwnMaterial() =>
+                _node._H == _original && _privateMaterial != null && _renderer.sharedMaterial == _privateMaterial &&
+                _privateMaterial.GetTexture(MainTexture) == _entry.Texture;
+
             internal void Dispose()
             {
                 if (_disposed) return;
@@ -467,7 +492,14 @@ namespace InFalsusChartExt
                 if (_entry == null) return true;
                 try
                 {
-                    if (_renderer != null && HasOwnTexture())
+                    if (_usePrivateMaterial)
+                    {
+                        if (_renderer != null && _privateMaterial != null && _renderer.sharedMaterial == _privateMaterial)
+                            _renderer.sharedMaterial = _nativeMaterial;
+                        if (_privateMaterial != null) Object.Destroy(_privateMaterial);
+                        _privateMaterial = _nativeMaterial = null;
+                    }
+                    else if (_renderer != null && HasOwnTexture())
                         _renderer.SetPropertyBlock(null);
                     _owner.Release(_key);
                     _entry = null;

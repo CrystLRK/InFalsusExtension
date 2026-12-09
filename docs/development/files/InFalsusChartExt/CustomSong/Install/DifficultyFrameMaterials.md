@@ -1,8 +1,8 @@
 # DifficultyFrameMaterials.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs`
-> SHA256：`FB364A002D42A74D5E0E4E0BFE1E7494A2D33AE6CA0E41D381CB4C5F6F32D9AF`
-> 代码行数：484
+> SHA256：`169659F807486F2D2F4878437D4194C878B5145172DFE44DF33E46605FC6A7EB`
+> 代码行数：516
 
 ## 当前难度主题色
 
@@ -29,3 +29,7 @@
 ## c886927 实机修订
 
 加载页文字阴影明确限定为原 DifficultyValueShadow FastText 节点，应用局部 RGB，保持透明度和原始亮度比例，正常文字继续使用原前景。既有独立属性块路径保持。
+
+## 8adddba 实机修订
+
+仅显式请求的选中底图可用已发布 Renderer 材质的私有副本，替换其 MainTex 并读回。版本核对包含原模板、Shader 和源贴图。退出只在 Renderer 仍持当前副本时归还捕获的原已发布材质，随后释放副本及纹理引用。不扫描其他材质或触碰共享资源。
