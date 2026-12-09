@@ -143,9 +143,8 @@ namespace InFalsusChartExt
                 manager._HPA?.Pointer == request.Pointer && current.InternalOp?.Pointer == outer?.Pointer;
         }
 
-        internal void Attach(Scene scene)
+        internal static StorySongTransitionScene FindSceneController(Scene scene)
         {
-            if (!Ready) return;
             var roots = new Il2CppSystem.Collections.Generic.List<GameObject>();
             scene.GetRootGameObjects(roots);
             StorySongTransitionScene target = null;
@@ -153,9 +152,15 @@ namespace InFalsusChartExt
             {
                 var candidate = roots[i]?.GetComponent<StorySongTransitionScene>();
                 if (candidate == null) continue;
-                if (target != null) return;
+                if (target != null) return null;
                 target = candidate;
             }
+            return target != null && target.gameObject.scene.handle == scene.handle ? target : null;
+        }
+
+        internal void Attach(Scene scene, StorySongTransitionScene target)
+        {
+            if (!Ready) return;
             if (target == null || !target.enabled || target.didStart ||
                 target.bossIntroBgaPlayer == null || target.gameObject.scene.handle != scene.handle) return;
 

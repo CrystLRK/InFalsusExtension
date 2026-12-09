@@ -253,7 +253,7 @@ namespace InFalsusChartExt.CustomSong.Install
             private readonly List<DifficultyFrameMaterials.Binding> _playAccents = new();
             private CustomChartPlan _accentChart;
             private CustomChartPlan _playChart;
-            private DifficultyFrameMaterials.ColorBinding _bracket, _cardBacking, _songInfo;
+            private DifficultyFrameMaterials.ColorBinding _bracket, _cardBacking, _songInfo, _largeRating;
             internal SongSelectScene Scene { get; }
             internal ushort SongId { get; }
             internal int Language { get; }
@@ -341,6 +341,13 @@ namespace InFalsusChartExt.CustomSong.Install
                     _bracket = DifficultyFrameMaterials.TintColor(card.brackets, rgb);
                     _cardBacking = DifficultyFrameMaterials.TintColor(card.backing, rgb);
                     _songInfo = DifficultyFrameMaterials.TintColor(card.selectedSongInfo, rgb);
+                    var selection = card._A;
+                    var numbers = card.difficultyNumbers;
+                    if (selection != null && selection._A.Value == SongId && selection._e == current.Difficulty &&
+                        string.Equals(selection._a.BaseName, current.Song.BaseName, StringComparison.Ordinal) &&
+                        numbers != null && numbers.Length == 2 && numbers[0] != null &&
+                        numbers[0] != numbers[1] && numbers[0].transform.parent == card.transform)
+                        _largeRating = DifficultyFrameMaterials.TintRatingText(numbers[0], rgb);
                 }
                 var bar = Scene.difficultyBarContainer;
                 var marker = bar?.targetNotchContainer;
@@ -399,7 +406,8 @@ namespace InFalsusChartExt.CustomSong.Install
                 _bracket.Dispose();
                 _cardBacking.Dispose();
                 _songInfo.Dispose();
-                _bracket = _cardBacking = _songInfo = default;
+                _largeRating.Dispose();
+                _bracket = _cardBacking = _songInfo = _largeRating = default;
             }
 
             private void Bind(int slot, UIButton control, UIButtonSimpleStatesSideCar sideCar, DifficultyAppearance style)

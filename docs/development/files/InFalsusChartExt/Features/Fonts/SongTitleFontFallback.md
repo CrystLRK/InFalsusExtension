@@ -1,8 +1,8 @@
 # SongTitleFontFallback.cs
 
 > 源码：InFalsusChartExt/Features/Fonts/SongTitleFontFallback.cs
-> SHA256：`480AA96A3E4BB6AACECF4398B2168DBD9BEAEE9A53FE0483B8AD413BE3C658B1`
-> 代码行数：384
+> SHA256：`C91B70409473528EDC887F89E9640D4ED1662B6F8BAC09DE757FB9C7C95E8AEE`
+> 代码行数：425
 
 Steam 1.0.7 的选曲大卡 _OS 及小卡 _tS 在原生布局前，为已发布自制曲解析当前语言的 SongTitle。沿 CustomSong 的整标题覆盖判定，有一个或多个需要字形的字符在原活动 face 缺失，且 Source Han Sans SC 覆盖全部需要字形的字符时，仅在当前标题绑定使用自有 OFL 字体。FastText 以该字体整形整标题，已有字符的字形和宽度也可能随之变化。原方法继续发布文本、测量、颜色、裁切和滚动。Finalizer 退役临时卡片字段，原卡在正常重绑时重新给标题写家族。
 
@@ -15,3 +15,7 @@ Steam 1.0.7 的选曲大卡 _OS 及小卡 _tS 在原生布局前，为已发布�
 ## 4fc930a 实机反馈修订
 
 撤销针对 GameScene 局内 SongInfoContainer._qCA 的值类型 Harmony 接入，改由合法自制载入及重开以实际 SongId 临时提供备用字体。
+
+## 大卡数字与重演补字
+
+重演复用现有字形覆盖与私有字体。在原 Start 前准备两份局部字体引用；早期场景未命中时，按已发布的动态标题或直接字符串核对两节点，然后保留原 TextParameters 重提该字形。

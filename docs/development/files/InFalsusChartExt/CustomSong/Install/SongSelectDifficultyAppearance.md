@@ -1,8 +1,8 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`CC783816B47D9438AA7D7EB7C4CDEBA67347976216CBEA7D91B4973875C1BFF0`
-> 代码行数：623
+> SHA256：`98BA67B352C310D0FEC9A957A040E070905A93AE976AE24200C165821FC521D5`
+> 代码行数：631
 
 ## 选曲页名称与小卡浅色
 
@@ -59,3 +59,7 @@
 ## 本轮显示修订
 
 歌曲小卡梯形内的独立等级节点沿原 _KrA 发布字色，已验收的右上短名继续沿现有方式。
+
+## 大卡数字与重演补字
+
+选曲刷新核对大卡绑定的当前曲目与档位，仅给 difficultyNumbers[0] 的前景数字应用主题浅色，沿现有选曲释放回收。

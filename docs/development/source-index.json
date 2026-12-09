@@ -134,8 +134,8 @@
   {
     "source": "InFalsusChartExt/Features/Fonts/SongTitleFontFallback.cs",
     "document": "files/InFalsusChartExt/Features/Fonts/SongTitleFontFallback.md",
-    "sha256": "480AA96A3E4BB6AACECF4398B2168DBD9BEAEE9A53FE0483B8AD413BE3C658B1",
-    "lines": 384
+    "sha256": "C91B70409473528EDC887F89E9640D4ED1662B6F8BAC09DE757FB9C7C95E8AEE",
+    "lines": 425
   },
   {
     "source": "InFalsusChartExt/Features/Practice/IIndependentChartVisit.cs",
@@ -578,8 +578,8 @@
   {
     "source": "InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.md",
-    "sha256": "78250CB8DA13F85EEFD8E057594198148A2B0829F5D983731DE5CC9F76D4E940",
-    "lines": 974
+    "sha256": "154A7E89C361D53251B49FF675108A35D7C48580DDFE3F34920DB50E1293E906",
+    "lines": 1027
   },
   {
     "source": "InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs",
@@ -1093,8 +1093,8 @@
   },
   {
     "source": "InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs",
-    "sha256": "CC783816B47D9438AA7D7EB7C4CDEBA67347976216CBEA7D91B4973875C1BFF0",
-    "lines": 623,
+    "sha256": "98BA67B352C310D0FEC9A957A040E070905A93AE976AE24200C165821FC521D5",
+    "lines": 631,
     "document": "files/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.md"
   },
   {
@@ -1142,8 +1142,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedCustomReplayIntro.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedCustomReplayIntro.md",
-    "sha256": "8D8D19B9B34409997D52C82EC876653BEE953D4C05D3F87C4FF5BECBB4D54241",
-    "lines": 433
+    "sha256": "206E80CA229F4F396F763BB125E81928A6A790812928D3182DD6C8AB9B2AC574",
+    "lines": 438
   },
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedReplayChartCredit.cs",

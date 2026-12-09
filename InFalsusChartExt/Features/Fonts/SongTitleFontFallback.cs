@@ -270,6 +270,47 @@ namespace InFalsusChartExt
             catch (Exception error) { Report(error); return null; }
         }
 
+        internal static TitleFamilies PrepareRehearsalTitle(StorySongTransitionScene scene, SongId song) =>
+            TitleFamilies.Begin(song, scene.songTitle, scene.defaultSongFontFamily, scene.tokonagiFontFamily,
+                family => { if (scene != null) scene.defaultSongFontFamily = family; },
+                family => { if (scene != null) scene.tokonagiFontFamily = family; });
+
+        internal static TitleFamilies ApplyReadyRehearsalTitle(StorySongTransitionScene scene, SongId song)
+        {
+            var nodes = scene.songTitle;
+            if (nodes == null || nodes.Length != 2 || !TryResolveTitle(song, out var content, out _)) return null;
+            var title = nodes[0]?._i;
+            var shadow = nodes[1]?._i;
+            if (title == null || shadow == null || title == shadow ||
+                title.FontFamilyAsset != shadow.FontFamilyAsset ||
+                !DisplaysTitle(title, content) || !DisplaysTitle(shadow, content))
+                return null;
+            return TitleFamilies.Begin(song, nodes, title.FontFamilyAsset, null, family =>
+            {
+                ApplyTitleFamily(title, family);
+                ApplyTitleFamily(shadow, family);
+            }, null);
+        }
+
+        private static bool DisplaysTitle(TitleText text, string title)
+        {
+            var parameters = text.textParameters;
+            return parameters.Layout switch
+            {
+                TextParameters.ParameterLayout.DynamicString => parameters.Param0_RuntimeDynamicString.CreateString() == title,
+                TextParameters.ParameterLayout.DirectString => parameters.Param0_String == title,
+                _ => false,
+            };
+        }
+
+        private static void ApplyTitleFamily(TitleText text, Family family)
+        {
+            if (text == null) return;
+            var originalText = text.textParameters;
+            text.SetFontFamilyAsset(family);
+            text.SetText(ref originalText);
+        }
+
         [HarmonyPatch(typeof(ResultsScene), "Start")]
         private static class ResultsTitle
         {

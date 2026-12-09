@@ -59,6 +59,9 @@ namespace InFalsusChartExt
             internal OwnedCustomReplayIntro CustomIntro;
             internal OwnedReplayDifficultyAppearance DifficultyAppearance;
             internal OwnedReplayChartCredit ChartCredit;
+            internal SongTitleFontFallback.TitleFamilies TitleFonts;
+            internal StorySongTransitionScene TitleOwner;
+            internal bool ReadyTitleChecked;
             internal UnityAction<Scene, LoadSceneMode> CustomSceneLoaded;
             internal ChartDifficultyFlag Difficulty;
             internal CoreScene Core;
@@ -284,23 +287,16 @@ namespace InFalsusChartExt
         {
             try
             {
-                if (request.CustomIntro != null)
+                try
                 {
                     request.CustomSceneLoaded = DelegateSupport.ConvertDelegate<UnityAction<Scene, LoadSceneMode>>(
-                        new Action<Scene, LoadSceneMode>((scene, mode) =>
-                        {
-                            if (!ReferenceEquals(_current, request) || mode != LoadSceneMode.Additive) return;
-                            try
-                            {
-                                var payload = StorySongTransitionScene._rT;
-                                if (!PayloadBelongs(request, payload) || payload._mYA != request.Difficulty ||
-                                    !OwnedCustomReplayIntro.MatchesNativeLoad(scene)) return;
-                                UnsubscribeCustomScene(request);
-                                request.CustomIntro.Attach(scene);
-                            }
-                            catch (Exception error) { Fail("custom replay intro attach", error, true); }
-                        }));
+                        new Action<Scene, LoadSceneMode>((scene, mode) => OnCustomSceneLoaded(request, scene, mode)));
                     SceneManager.add_sceneLoaded(request.CustomSceneLoaded);
+                }
+                catch (Exception error)
+                {
+                    UnsubscribeCustomScene(request);
+                    Fail("observe custom replay scene", error, true);
                 }
                 var payload = request.CustomPayload;
                 StorySongTransitionScene._pP(ref payload, request.Difficulty);
@@ -312,6 +308,31 @@ namespace InFalsusChartExt
                 if (ReferenceEquals(_current, request)) ClearRequest("custom replay scene submission failed");
                 throw;
             }
+        }
+
+        private static void OnCustomSceneLoaded(ReplayRequest request, Scene scene, LoadSceneMode mode)
+        {
+            if (!ReferenceEquals(_current, request) || mode != LoadSceneMode.Additive) return;
+            try
+            {
+                var payload = StorySongTransitionScene._rT;
+                if (!PayloadBelongs(request, payload) || payload._mYA != request.Difficulty ||
+                    !OwnedCustomReplayIntro.MatchesNativeLoad(scene)) return;
+                var target = OwnedCustomReplayIntro.FindSceneController(scene);
+                if (target == null) return;
+                UnsubscribeCustomScene(request);
+                try
+                {
+                    if (!target.didStart)
+                    {
+                        request.TitleFonts = SongTitleFontFallback.PrepareRehearsalTitle(target, payload._LYA.Id);
+                        if (request.TitleFonts != null) request.TitleOwner = target;
+                    }
+                }
+                catch (Exception error) { Fail("custom replay title preparation", error, true); }
+                request.CustomIntro?.Attach(scene, target);
+            }
+            catch (Exception error) { Fail("custom replay scene setup", error, true); }
         }
 
         private static void UnsubscribeCustomScene(ReplayRequest request)
@@ -372,6 +393,7 @@ namespace InFalsusChartExt
             request.TargetSceneHandle = targetScene.handle;
             request.TargetSceneName = targetScene.name;
             SetOwner(request, scene, StoryReplayReturnSource.Challenge);
+            if (request.TitleFonts != null && request.TitleOwner != scene) ReleaseTitle(request);
             request.CustomIntro?.ConfirmLoaded(scene);
             if (request.CustomSongName != null)
             {
@@ -578,6 +600,7 @@ namespace InFalsusChartExt
                 }
                 return;
             }
+            RefreshReadyCustomTitle(request);
             if (request?.ChartCredit != null && request.OwnerKind == StoryReplayReturnSource.Challenge &&
                 !request.Returning)
             {
@@ -609,6 +632,27 @@ namespace InFalsusChartExt
                     $"request={request.Id}");
             }
             catch (Exception error) { Fail("manual button", error); }
+        }
+
+        private static void RefreshReadyCustomTitle(ReplayRequest request)
+        {
+            if (request?.CustomSongName == null || request.ReadyTitleChecked || request.TitleFonts != null ||
+                request.Returning || request.OwnerKind != StoryReplayReturnSource.Challenge) return;
+            try
+            {
+                var target = request.Target;
+                if (target == null || !target._oP() || !IsLiveOwner(request)) return;
+                request.ReadyTitleChecked = true;
+                var payload = StorySongTransitionScene._rT;
+                if (!PayloadBelongs(request, payload)) return;
+                request.TitleFonts = SongTitleFontFallback.ApplyReadyRehearsalTitle(target, payload._LYA.Id);
+                if (request.TitleFonts != null) request.TitleOwner = target;
+            }
+            catch (Exception error)
+            {
+                request.ReadyTitleChecked = true;
+                Fail("custom replay ready title", error, true);
+            }
         }
 
         internal static bool TryHandleChallengePlay(IntPtr instance)
@@ -923,11 +967,20 @@ namespace InFalsusChartExt
 
         private static void ReleaseAppearance(ReplayRequest request)
         {
+            ReleaseTitle(request);
             ReleaseChartCredit(request);
             var difficulty = request.DifficultyAppearance;
             request.DifficultyAppearance = null;
             try { difficulty?.Dispose(); }
             catch (Exception error) { Fail("custom replay difficulty disposal", error, true); }
+        }
+
+        private static void ReleaseTitle(ReplayRequest request)
+        {
+            var titleFonts = request.TitleFonts;
+            request.TitleFonts = null;
+            request.TitleOwner = null;
+            titleFonts?.Dispose();
         }
 
         private static void ReleaseChartCredit(ReplayRequest request)
