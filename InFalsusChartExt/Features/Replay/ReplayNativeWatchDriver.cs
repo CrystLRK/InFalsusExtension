@@ -42,6 +42,7 @@ namespace InFalsusChartExt
         internal double ChartTimeMs => _judge._c * 1000d;
         internal bool IsRestoring => _restoring;
         internal bool UsesLocatedClock => _seekClock != null;
+        internal bool HasCompleted => _next == _recording.Events.Length;
 
         internal ReplayNativeWatchDriver(GameScene scene, ReplayRecordedGame recording, double sensitivity)
         {
@@ -197,6 +198,16 @@ namespace InFalsusChartExt
         internal int ConsumedEvents => _next;
 
         internal void FreezeDrawInput() => CaptureDrawInput(ReadInputArray(), Il2Cpp_k._sg._A);
+
+        internal void HoldAtEnd(double chartTimeMs)
+        {
+            if (_next < _recording.Events.Length - 1)
+                throw new InvalidOperationException("Replay completion preceded recorded input.");
+            _next = _recording.Events.Length;
+            _judge._c = chartTimeMs / 1000d;
+            _sustainMask = 0;
+            FreezeDrawInput();
+        }
 
         private void CaptureDrawInput(IntPtr array, double clock)
         {

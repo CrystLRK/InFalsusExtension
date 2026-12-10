@@ -7,13 +7,13 @@ using UnityEngine.InputSystem.LowLevel;
 
 namespace InFalsusChartExt
 {
-    /// <summary>Collects pointer gestures across all InputSystem updates in one game frame.</summary>
+    /// <summary>Collects replay controls across all InputSystem updates in one game frame.</summary>
     internal sealed class ReplayWatchPointer : IDisposable
     {
-        internal enum Control { None, Exit, Expand, Timeline, Play }
+        internal enum Control { None, Exit, Expand, Timeline, Play, BackFive, ForwardFive }
 
         internal readonly record struct Frame(
-            Control Click, Vector2? TimelinePosition, bool TimelineStarted, bool TimelineEnded);
+            Control Click, Vector2? TimelinePosition, bool DragInProgress, bool TogglePlayback);
 
         private readonly Func<Vector2, Control> _hit;
         private readonly Il2CppSystem.Action<InputEventPtr, InputDevice> _listener;
@@ -22,7 +22,7 @@ namespace InFalsusChartExt
         private int _lastEdgeFrame = -1;
         private Control _captured, _click;
         private Vector2? _timelinePosition;
-        private bool _timelineStarted, _timelineEnded;
+        private bool _togglePlayback;
         private Exception _failure;
 
         internal ReplayWatchPointer(Func<Vector2, Control> hit)
@@ -50,7 +50,7 @@ namespace InFalsusChartExt
             if (!Application.isFocused ||
                 (_device is int id && InputSystem.GetDeviceById(id) == null))
                 Cancel();
-            var frame = new Frame(_click, _timelinePosition, _timelineStarted, _timelineEnded);
+            var frame = new Frame(_click, _timelinePosition, _captured == Control.Timeline, _togglePlayback);
             ClearFrame();
             return frame;
         }
@@ -64,7 +64,16 @@ namespace InFalsusChartExt
             try
             {
                 var mouse = device.TryCast<Mouse>();
-                if (mouse == null || (_device is int held && held != mouse.deviceId))
+                if (mouse == null)
+                {
+                    if (device.TryCast<Keyboard>() is { } keyboard &&
+                        keyboard.spaceKey is { } space &&
+                        space.ReadValueFromEvent(inputEvent, out float keyValue) &&
+                        float.IsFinite(keyValue) && space.IsValueConsideredPressed(keyValue) && !space.isPressed)
+                        _togglePlayback = true;
+                    return;
+                }
+                if (_device is int held && held != mouse.deviceId)
                     return;
 
                 var button = mouse.leftButton;
@@ -87,8 +96,6 @@ namespace InFalsusChartExt
                     _device = mouse.deviceId;
                     _lastEdgeFrame = Time.frameCount;
                     _captured = hasPosition ? _hit(position) : Control.None;
-                    if (_captured == Control.Timeline)
-                        _timelineStarted = true;
                 }
 
                 if (_captured == Control.Timeline && hasPosition)
@@ -97,9 +104,8 @@ namespace InFalsusChartExt
                     return;
 
                 _lastEdgeFrame = Time.frameCount;
-                if (_captured == Control.Timeline)
-                    _timelineEnded = true;
-                else if (hasPosition && _captured != Control.None && _captured == _hit(position))
+                if (_captured != Control.Timeline && hasPosition &&
+                    _captured != Control.None && _captured == _hit(position))
                     _click = _captured;
                 _device = null;
                 _captured = Control.None;
@@ -115,7 +121,7 @@ namespace InFalsusChartExt
         {
             _click = Control.None;
             _timelinePosition = null;
-            _timelineStarted = _timelineEnded = false;
+            _togglePlayback = false;
         }
 
         private void Cancel()

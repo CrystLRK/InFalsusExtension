@@ -25,9 +25,11 @@ namespace InFalsusChartExt
 {
     internal sealed partial class ReplayNativeWatch
     {
+        private const string ReplayEndedNotice = "回放已结束";
+
         private enum SeekStep
         {
-            Playing, Paused, PrepareReplacement, Unload, Load, Bind, Restore, Present, Schedule
+            Playing, Paused, Ended, PrepareReplacement, Unload, Load, Bind, Restore, Present, Schedule
         }
 
         private ReplaySeekTimeline _timeline;
@@ -39,7 +41,7 @@ namespace InFalsusChartExt
         private int _seekLimit;
         private int _scheduleRetries;
         private int _previewTrackFrame = -1, _previewBucketsFrame = -1;
-        private bool _previewOwnsOutput;
+        private bool _previewOwnsOutput, _previewRequested;
         private double _failedPreviewMs = double.NaN;
         private CustomChartPlan _replayChart;
         private ValidatedCustomChartBlueprint _replayBlueprint;
@@ -57,9 +59,16 @@ namespace InFalsusChartExt
 
         private double DurationMs => (_timeline ??= new ReplaySeekTimeline(_game)).DurationMs;
         private double PositionMs => _seekStep == SeekStep.Playing ? _driver?.ChartTimeMs ?? 0d : _selectedMs;
-        private bool CanMoveTimeline => (_seekStep == SeekStep.Playing || _seekStep == SeekStep.Paused) && DurationMs > 0d;
-        private bool CanResumeTimeline => _seekStep == SeekStep.Paused && _seekAudio != null;
+        private bool CanMoveTimeline => (_seekStep is SeekStep.Playing or SeekStep.Paused or SeekStep.Ended) && DurationMs > 0d;
+        private bool CanResumeTimeline => _seekStep == SeekStep.Paused && (_seekAudio != null || _selectedMs < _frozenMs);
         private bool IsTransferringReplay => _seekStep >= SeekStep.PrepareReplacement;
+        private ReplayWatchView.Playback ControlState => _seekStep switch
+        {
+            SeekStep.Playing => ReplayWatchView.Playback.Playing,
+            SeekStep.Paused => ReplayWatchView.Playback.Paused,
+            SeekStep.Ended => ReplayWatchView.Playback.Ended,
+            _ => ReplayWatchView.Playback.Seeking
+        };
 
         internal static void OnApplicationFocus(bool focus)
         {
@@ -87,15 +96,21 @@ namespace InFalsusChartExt
             watch._previewTrackFrame = watch._previewBucketsFrame = -1;
             try
             {
-                if (watch._seekStep is SeekStep.Present or SeekStep.Schedule)
+                if ((watch._seekStep is SeekStep.Present or SeekStep.Schedule or SeekStep.Ended) ||
+                    (watch._seekStep == SeekStep.Paused && !watch._previewRequested))
                 {
                     watch._driver.RebaseDrawInput();
                     return;
                 }
-                if (watch._seekPreview?.Owns(track) == true &&
-                    (watch._failedPreviewMs == watch._selectedMs
-                        ? watch._seekPreview.HasDisplayedFrame
-                        : watch._seekPreview.Prepare()))
+                if (!watch._previewRequested)
+                    return;
+                bool failedTarget = watch._failedPreviewMs == watch._selectedMs;
+                if (!failedTarget)
+                    watch._seekPreview ??= new ReplaySeekPreview(track);
+                if (watch._seekPreview?.Owns(track) != true)
+                    return;
+                watch._seekPreview.Select(watch._selectedMs);
+                if (failedTarget ? watch._seekPreview.HasDisplayedFrame : watch._seekPreview.Prepare())
                 {
                     if (!watch._previewOwnsOutput)
                         NegativeSpeedVisualRuntime.ReleaseReplayMirrors();
@@ -190,22 +205,39 @@ namespace InFalsusChartExt
                     _seekAudio = ReplaySeekAudio.TryCapture(_replayChart != null);
                 ObserveVideoPhase();
             }
-            if (CanMoveTimeline && controls.TimelineRatio is double ratio)
+            bool seek = controls.TimelineRatio.HasValue || controls.StepMs != 0;
+            if (CanMoveTimeline && seek)
             {
+                double target = controls.TimelineRatio is double ratio
+                    ? Math.Clamp(ratio, 0d, 1d) * DurationMs
+                    : Math.Clamp(PositionMs + controls.StepMs, 0d, DurationMs);
                 if (_seekStep == SeekStep.Playing && !PauseTimeline())
                     return false;
-                _selectedMs = Math.Clamp(ratio, 0d, 1d) * DurationMs;
-                _seekPreview?.Select(_selectedMs);
-            }
-            if (controls.Play && CanResumeTimeline)
-            {
-                try { SubmitTimelinePosition(); }
-                catch (Exception error)
+                if (_seekStep != SeekStep.Ended || target < DurationMs)
                 {
-                    FailSeek(error);
-                    return true;
+                    if (_seekStep == SeekStep.Ended && _notice == ReplayEndedNotice)
+                        ShowNotice(null);
+                    _seekStep = SeekStep.Paused;
+                    _selectedMs = target;
+                    _previewRequested = true;
                 }
             }
+            if (controls.TogglePlayback && !controls.DragInProgress && !seek)
+            {
+                if (_seekStep == SeekStep.Playing)
+                    return PauseTimeline();
+                if (CanResumeTimeline)
+                {
+                    try { SubmitTimelinePosition(); }
+                    catch (Exception error)
+                    {
+                        FailSeek(error);
+                        return true;
+                    }
+                }
+            }
+            if (_seekStep == SeekStep.Ended)
+                return true;
             if (_seekStep != SeekStep.Playing)
             {
                 AdvanceSeek();
@@ -225,12 +257,12 @@ namespace InFalsusChartExt
             _seekStep = SeekStep.Paused;
             _seekDeadline = Time.realtimeSinceStartupAsDouble + 5d;
             _selectedMs = _frozenMs;
+            _previewRequested = false;
             try
             {
                 _driver.FreezeDrawInput();
                 _seekAudio.Pause(_frozenMs);
                 BackgroundSkin.CurrentReplayVideo?.PauseForReplay();
-                _seekPreview ??= new ReplaySeekPreview(_scene.track);
             }
             catch (Exception error)
             {
@@ -244,7 +276,18 @@ namespace InFalsusChartExt
 
         private void SubmitTimelinePosition()
         {
-            _seekLimit = _timeline.EventLimit(_selectedMs);
+            if (_driver.HasCompleted && _selectedMs == DurationMs)
+            {
+                HoldPlaybackAtEnd(audioAlreadyPaused: true);
+                return;
+            }
+            _seekLimit = _selectedMs == _frozenMs && _selectedMs < DurationMs
+                ? _driver.ConsumedEvents : _timeline.EventLimit(_selectedMs);
+            if (_videoBeforeStart)
+            {
+                _seekVideo?.ClearReplaySeek(play: false);
+                _seekVideo = null;
+            }
             _framePresented = _restored = _videoQueued = _videoBeforeStart = false;
             _scheduleRetries = 0;
             _seekDeadline = Time.realtimeSinceStartupAsDouble + 45d;
@@ -272,8 +315,6 @@ namespace InFalsusChartExt
         {
             try
             {
-                if (IsTransferringReplay && _view?.ReadControls(_input?.IsCurrent == true).Exit == true)
-                    _exitRequested = true;
                 double now = Time.realtimeSinceStartupAsDouble;
                 if (_seekStep == SeekStep.Paused)
                 {
@@ -285,10 +326,10 @@ namespace InFalsusChartExt
                     }
                     return;
                 }
-                if (_seekStep == SeekStep.Playing)
+                if (_seekStep is SeekStep.Playing or SeekStep.Ended)
                     return;
                 if (now >= _seekDeadline)
-                    throw new TimeoutException("The replay seek did not reach a complete field and audio state.");
+                    throw new TimeoutException($"The replay seek timed out during {_seekStep}.");
 
                 switch (_seekStep)
                 {
@@ -337,6 +378,11 @@ namespace InFalsusChartExt
                         return;
                     case SeekStep.Present:
                         if (!_framePresented) return;
+                        if (_selectedMs >= DurationMs)
+                        {
+                            HoldPlaybackAtEnd(audioAlreadyPaused: true);
+                            return;
+                        }
                         _seekAudio.Schedule();
                         _seekStep = SeekStep.Schedule;
                         return;
@@ -461,7 +507,31 @@ namespace InFalsusChartExt
                 _exitRequested = true;
                 return;
             }
-            FinishPlayback(true, null);
+            FinishPlayback(_driver?.HasCompleted != true, null);
+        }
+
+        private void HoldPlaybackAtEnd(bool audioAlreadyPaused = false)
+        {
+            double end = DurationMs;
+            _driver.HoldAtEnd(end);
+            _seekStep = SeekStep.Ended;
+            _frozenMs = _selectedMs = end;
+            _seekDeadline = 0d;
+            _previewRequested = false;
+            try
+            {
+                if (!audioAlreadyPaused)
+                    _seekAudio?.Pause(end);
+            }
+            catch (Exception error) { LogStartFailure("pause music at replay end", error); }
+            try
+            {
+                _seekVideo?.ClearReplaySeek(play: false);
+                _seekVideo = null;
+                BackgroundSkin.CurrentReplayVideo?.PauseForReplay();
+            }
+            catch (Exception error) { LogStartFailure("pause background at replay end", error); }
+            ShowNotice(ReplayEndedNotice);
         }
 
         private void FailSeek(Exception error)
@@ -541,6 +611,7 @@ namespace InFalsusChartExt
             RetireReplacement();
             _previewTrackFrame = _previewBucketsFrame = -1;
             _previewOwnsOutput = false;
+            _previewRequested = false;
             _failedPreviewMs = double.NaN;
             _seekStep = SeekStep.Playing;
         }

@@ -611,6 +611,7 @@ namespace InFalsusChartExt
 
             scene.enabled = false;
             _driver = new ReplayNativeWatchDriver(scene, _game, _sensitivity);
+            _cursorReady = false;
         }
 
         private static void LogStartFailure(string stage, Exception error) =>
@@ -680,23 +681,30 @@ namespace InFalsusChartExt
                 if (watch._driver == null || !watch.IsReady)
                 {
                     if (watch.IsTransferringReplay)
-                        watch.AdvanceSeek();
+                    {
+                        if (_view?.ReadControls(watch._input?.IsCurrent == true).Exit == true)
+                            watch.ExitFromControls();
+                        if (!watch._showingResults)
+                            watch.AdvanceSeek();
+                    }
                     return;
                 }
-                if (!watch._cursorReady)
+                watch.EnsureInput();
+                bool ownsInput = watch._input?.IsCurrent == true;
+                if (ownsInput && !watch._cursorReady && OwnsActiveGame && !watch._scene.enabled)
                 {
                     UnlockCursor();
                     watch._cursorReady = true;
+                    ChartExtMod.Log.Msg($"[Replay] cursor prepared for scene {watch._scene.gameObject.scene.handle}.");
                 }
-                watch.EnsureInput();
-                var controls = _view?.ReadControls(watch._input?.IsCurrent == true) ?? default;
+                var controls = _view?.ReadControls(ownsInput && watch._cursorReady) ?? default;
                 if (Keyboard.current?.escapeKey.wasPressedThisFrame == true ||
                     controls.Exit)
                     watch.ExitFromControls();
                 else if (watch.UpdateTimeline(controls))
                     return;
                 else if (watch._driver.Tick())
-                    watch.FinishPlayback(false, null);
+                    watch.HoldPlaybackAtEnd();
             }
             catch (Exception error)
             {
@@ -895,10 +903,13 @@ namespace InFalsusChartExt
                 }
                 _view ??= new ReplayWatchView();
                 _view.Refresh(playing || transferring,
-                    (playing || transferring) && watch._input?.IsCurrent == true,
-                    transferring ? notice ?? "正在定位回放…" : notice,
+                    (playing || transferring) && watch._input?.IsCurrent == true &&
+                        (watch._cursorReady || transferring),
+                    notice,
                     watch?.PositionMs ?? 0d, watch?.DurationMs ?? 0d,
-                    playing && watch.CanMoveTimeline, playing && watch.CanResumeTimeline);
+                    playing && watch.CanMoveTimeline,
+                    playing && (watch._seekStep == SeekStep.Playing || watch.CanResumeTimeline),
+                    watch?.ControlState ?? ReplayWatchView.Playback.Paused);
             }
             catch (Exception error)
             {

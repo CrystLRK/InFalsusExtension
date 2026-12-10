@@ -44,8 +44,8 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayWatchView.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayWatchView.md",
-    "sha256": "5465DCCD03215144DF43930DE64A5F2B796146B95D10B50CFFAE864910755CFE",
-    "lines": 184
+    "sha256": "97E923B5D2DE850A69705424924E28AD0D1FCC16AE97AFEE5D017B4C6B9552D9",
+    "lines": 231
   },
   {
     "source": "InFalsusChartExt/Bootstrap/RuntimeCanvasUi.cs",
@@ -80,14 +80,14 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNativeWatch.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayNativeWatch.md",
-    "sha256": "D73048BF5F83AC267BE0250ED8B6448ED1D05B47D7BCBCA69883FDA1B02672E4",
-    "lines": 936
+    "sha256": "3EB0D526F0DB59C6188E74222C5FA955F3B13BBE8192222C718C815F3DAF5EC1",
+    "lines": 947
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNativeWatchDriver.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayNativeWatchDriver.md",
-    "sha256": "87310900DC9450CE8B2CFE033D19C91FA918B5FAD141CDD2577A3BB05363FCE1",
-    "lines": 355
+    "sha256": "FB0208D966711DF3711C892176B9BE4CCDB7047220E64624D9BF0102718BC02E",
+    "lines": 366
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayPointerObservation.cs",
@@ -1322,8 +1322,8 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNativeWatch.Seek.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayNativeWatch.Seek.md",
-    "sha256": "A466FCBFB4D25AD04DC203825A7715257FC1F3574B2979A6F9BFA61790B12387",
-    "lines": 548
+    "sha256": "B43AE73F2DD91A66F40F456E9ACC15B5EB43E01E34FA49FEAF645D46F27D717F",
+    "lines": 619
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplaySeekAudio.cs",
@@ -1346,8 +1346,8 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayWatchPointer.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayWatchPointer.md",
-    "sha256": "59F009AA8B675529A3CB086D5CBE98B91A977C8FEB6779E9B8E5F92908992D41",
-    "lines": 137
+    "sha256": "D3A7D94C5A60CF8DDEFA3C890C542878569D3C0E9CA01D66FA984C45AC2316DC",
+    "lines": 143
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/HideGroupSkyColorRuntime.cs",

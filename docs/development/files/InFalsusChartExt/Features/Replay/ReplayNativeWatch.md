@@ -1,8 +1,8 @@
 # ReplayNativeWatch.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.cs`
-> SHA256：`D73048BF5F83AC267BE0250ED8B6448ED1D05B47D7BCBCA69883FDA1B02672E4`
-> 代码行数：936
+> SHA256：`3EB0D526F0DB59C6188E74222C5FA955F3B13BBE8192222C718C815F3DAF5EC1`
+> 代码行数：947
 
 设置导入和结算新按左 Shift 加重试共用冻结谱面匹配、原版场景加载和只读结算。关卡录制身份、实际曲档、判定版本和观看生命周期均按当前实例管理。
 
@@ -25,3 +25,6 @@
 ## 2026-12-10 回放定位与 SETCOLOR
 
 向当前回放实例交付按钮输入并维护跨场景定位、正常退场和晚到清理。
+## 回放控制栏与末尾停留（2026-12-10）
+
+新回放 driver 绑定时复位鼠标准备状态，在取得当前输入租约后对同一个 GameScene 重新解锁。原生结果的提交留给明确的退出或已有故障路径。
