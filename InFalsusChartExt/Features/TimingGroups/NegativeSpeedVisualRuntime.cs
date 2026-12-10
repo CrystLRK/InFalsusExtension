@@ -1529,6 +1529,17 @@ namespace InFalsusChartExt
                     lp + NativeLayoutCatalog.Runtime.ListCount, write);
         }
 
+        internal static void ReleaseReplayMirrors() => ClearSkyVisuals();
+
+        internal static void HideReplayOutput()
+        {
+            foreach (var entry in Entries.Values)
+            {
+                if (entry.Go != null) entry.Go.SetActive(false);
+                if (entry.Shadow != null) entry.Shadow.SetActive(false);
+            }
+        }
+
         internal static void ResetForChartSwitch()
         {
             RestoreSkyWarp();

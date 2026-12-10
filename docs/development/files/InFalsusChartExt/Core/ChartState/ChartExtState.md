@@ -1,8 +1,8 @@
 # ChartExtState
 
 > 源码：`InFalsusChartExt/Core/ChartState/ChartExtState.cs`
-> SHA256：`F621932A21378AE4541251402CD89E271109CEDF5BD2B10125BFD82270250305`
-> 代码行数：926
+> SHA256：`52CF4C3D460525322A329F8A2E5526912AA3095A69139DEF342C3A8B7049AC42`
+> 代码行数：951
 
 ## 1.0.0 分组透明度
 
@@ -15,3 +15,7 @@ Extension 1.0.0：在当前谱面发布后，HasGroupAlphaTarget(逻辑组 ID) �
 ## 2026-12-08 分组透明度
 
 HasGroupAlphaTargets 供 Track 跳过没有 Alpha 目标的普通 Hold 扫描。查询复用当前谱代时间线，主组及明文语义沿当前声明。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+按 COL 的可选样式槽读取原始色格式、独立边光、表面光纹和有符号时间，并随谱面快照保留。

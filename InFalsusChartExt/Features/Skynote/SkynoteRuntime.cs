@@ -212,19 +212,24 @@ namespace InFalsusChartExt
             ReplaySkynoteCapture capture = null;
             try
             {
-                bool action = SkynoteInput.ReadAction();
+                bool replay = ReplayNativeWatch.OwnsActiveGame;
+                bool action;
+                if (replay)
+                {
+                    if (!ReplayNativeWatch.TryTakeSkynoteAction(judge, out action)) return;
+                }
+                else action = SkynoteInput.ReadAction();
                 if (!SkynoteInput.GameplayGate || judge == null ||
                     !BuildProfile.Supports(NativeCapability.BombJudge)) return;
-                bool autoplayEnabled = AutoplayRuntime.Enabled;
-                bool autoRequested = autoplayEnabled && !AutoplayRuntime.GroundOnly;
-                if (!autoRequested && !SkynoteInput.Gate) return;
+                bool autoRequested = AutoplayRuntime.CanAutomateSky;
+                if (!replay && !autoRequested && !SkynoteInput.Gate) return;
                 var player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
                 var compiled = player?._ve;
                 if (compiled == null) return;
                 if (!_ready || _failed || !IsCurrent(player) || !ReferenceEquals(plan, _plan)) return;
                 if (_replayCapture?.Matches(judge.Pointer, _bindingSequence) == true)
                     capture = _replayCapture;
-                if (capture != null && autoplayEnabled)
+                if (capture != null && AutoplayRuntime.Enabled)
                 {
                     CancelReplayCapture();
                     capture = null;
@@ -234,7 +239,7 @@ namespace InFalsusChartExt
                 float cursor = BitConverter.Int32BitsToSingle(Marshal.ReadInt32(
                     judge.Pointer + NativeLayoutCatalog.SkyJudge.CursorX));
                 bool auto = autoRequested && AutoplayScoreGuard.EnsureRunGuard();
-                if (!auto && !SkynoteInput.Gate) return;
+                if (!replay && !auto && !SkynoteInput.Gate) return;
                 if (!double.IsFinite(now) || (!auto && !float.IsFinite(cursor)))
                 {
                     capture?.Cancel();
@@ -250,6 +255,8 @@ namespace InFalsusChartExt
                 if (!SkynoteNativeBridge.EnsurePresentationQueue(judge)) return;
                 var track = Il2Cppifapp.Game.Scenes.Game.Track._a;
                 if (track == null) return;
+                if (!replay && action)
+                    ReplayPlayerCapture.ObserveSkynoteAction(judge, now);
                 while (_cursor < Due.Count && Due[_cursor].Note.TimeMs - SkynoteJudgment.WindowMs <= now)
                     Active.Add(Due[_cursor++]);
                 bool consumed = false;
@@ -325,7 +332,7 @@ namespace InFalsusChartExt
                         Marshal.WriteByte(note + NativeLayoutCatalog.Note.Consumed, 1);
                         binding.Done = true;
                         consumed = true;
-                        if (grade == 6)
+                        if (grade == 6 && !ReplayNativeWatch.IsRestoringInput(judge))
                         {
                             SkynoteNativeBridge.PlayHit(Marshal.ReadInt32(
                                 note + NativeLayoutCatalog.Note.LaneFirst));

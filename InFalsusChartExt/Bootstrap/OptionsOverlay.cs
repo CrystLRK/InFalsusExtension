@@ -131,20 +131,5 @@ namespace InFalsusChartExt
             ReplayLibraryOverlay.Tick(AutoplaySettingsOverlay.Visible);
         }
 
-        internal static void OnGUI()
-        {
-            if (!AutoplaySettingsOverlay.Visible || !ReplayLibraryOverlay.IsOpen) return;
-            int depth = GUI.depth;
-            try
-            {
-                GUI.depth = -900;
-                ReplayLibraryOverlay.Draw();
-            }
-            catch (Exception error)
-            {
-                if (_errors++ < 5) ChartExtMod.Log.Error("[Replay] " + error.Message);
-            }
-            finally { GUI.depth = depth; }
-        }
     }
 }

@@ -742,14 +742,12 @@ namespace InFalsusChartExt
             try
             {
                 var details = track.safeAreaColorDetails;
-                if (SkyColorRuntime.TryGetActiveColor(
-                        authoredGroup, nowMs,
-                        out uint rgba, out bool edgeGlow) &&
-                    track.safeAreaColorDetails != null)
+                bool colored = SkyColorRuntime.TryGetActiveColor(authoredGroup, nowMs, out var style);
+                if (colored && track.safeAreaColorDetails != null)
                 {
                     var tinted = SkyColorRuntime.GetClone(
                         track.safeAreaColorDetails.Pointer,
-                        rgba, edgeGlow);
+                        style);
                     if (tinted != null)
                         details = tinted;
                 }
@@ -758,10 +756,8 @@ namespace InFalsusChartExt
                 if (visual.ShadowArea != null)
                     visual.ShadowArea.colorDetails = details;
                 uint lineRgba = DefaultArcRgba;
-                if (SkyColorRuntime.TryGetActiveColor(
-                        authoredGroup, nowMs,
-                        out uint activeRgba, out _))
-                    lineRgba = activeRgba;
+                if (colored)
+                    lineRgba = style.HasAlpha ? style.Rgba : (style.Rgba & 0xFFFFFF00u) | (lineRgba & 0xFFu);
                 float alpha = visual.SupportsGroupAlpha
                     ? ChartExtState.GroupAlphaAt(timingGroup, nowMs)
                     : 1f;

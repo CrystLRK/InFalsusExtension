@@ -63,6 +63,7 @@ namespace InFalsusChartExt
         private const long PendingLifetime = 800;
         private const int PendingLimit = 12;
         private static SongInfo _currentSong;
+        private static SongSelectScene _selectionScene;
         private static SongInfoContainer _hud;
         private static TransitionLayer _transition;
         private static ResultsJacketContainer _results;
@@ -73,16 +74,28 @@ namespace InFalsusChartExt
         private static int _lastGuiFrame = -1;
         private static bool _lateInstalled;
 
-        internal static void ResetForScene()
+        internal static void ResetForScene() => ResetForScene(false);
+
+        internal static void ResetForChart() => ResetForScene(true);
+
+        private static void ResetForScene(bool preserveActiveSelection)
         {
-            var owners = new List<FontState>(Originals.Values);
-            foreach (FontState state in owners)
+            int? selectionHandle = preserveActiveSelection && _selectionScene != null &&
+                _selectionScene.gameObject.activeInHierarchy && _selectionScene.gameObject.scene.isLoaded
+                ? _selectionScene.gameObject.scene.handle : null;
+            if (!selectionHandle.HasValue)
+                _selectionScene = null;
+            foreach (var entry in new List<KeyValuePair<IntPtr, FontState>>(Originals))
             {
+                FontState state = entry.Value;
+                if (InSelectionScene(state.Owner, selectionHandle)) continue;
                 if (IsFontOwnerAlive(state)) RestoreFont(state.Owner);
-                else if (state.Owner is not null) Originals.Remove(state.Owner.Pointer);
+                else Originals.Remove(entry.Key);
             }
-            foreach (AppliedState state in new List<AppliedState>(Applied.Values))
+            foreach (var entry in new List<KeyValuePair<IntPtr, AppliedState>>(Applied))
             {
+                AppliedState state = entry.Value;
+                if (InSelectionScene(state.Owner, selectionHandle)) continue;
                 try
                 {
                     if (state.Owner != null && state.Owner.GetInstanceID() == state.InstanceId &&
@@ -93,8 +106,8 @@ namespace InFalsusChartExt
                     }
                 }
                 catch (Exception e) { Guard("scene label restore", e); }
+                Applied.Remove(entry.Key);
             }
-            Applied.Clear();
             Pending.Clear();
             _lastDonor = null;
             _hud = null;
@@ -104,9 +117,12 @@ namespace InFalsusChartExt
             // scene transition; the next selection overwrites it.
         }
 
+        private static bool InSelectionScene(Component owner, int? selectionHandle) =>
+            selectionHandle.HasValue && owner != null && owner.gameObject.scene.handle == selectionHandle;
+
         internal static void Tick()
         {
-            if (!_hasCurrent) return;
+            if (!_hasCurrent && !ReplayNativeWatch.HasDifficultyPresentation) return;
             try
             {
                 TickHud();
@@ -175,10 +191,10 @@ namespace InFalsusChartExt
                         }
                     }
                 }
-                if (_hud == null) return;
+                if (!TryPresentation(_hud, out var song, out int slot, out _, out _)) return;
                 ApplyTextArray(
                     _hud.difficultyLevelText,
-                    _currentSong, _currentSlot,
+                    song, slot,
                     DonorFromHud(_hud), true);
             }
             catch (Exception e)
@@ -214,11 +230,11 @@ namespace InFalsusChartExt
                         }
                     }
                 }
-                if (_transition == null) return;
+                if (!TryPresentation(_transition, out var song, out int slot, out _, out _)) return;
                 var elements = _transition.difficultyElements;
                 ApplyConstrainedArray(
                     elements.LevelTextValue,
-                    _currentSong, _currentSlot,
+                    song, slot,
                     DonorFromTransition(_transition), true);
             }
             catch (Exception e)
@@ -272,18 +288,18 @@ namespace InFalsusChartExt
                         }
                     }
                 }
-                if (_results == null) return;
+                if (!TryPresentation(_results, out var song, out int slot, out _, out _)) return;
                 Il2CppFastText.FastText donor =
                     DonorFromResults(_results);
                 ApplyConstrained(
                     _results.coloredDifficultyNumber,
-                    _currentSong, _currentSlot, donor, true);
+                    song, slot, donor, true);
                 ApplyConstrainedArray(
                     _results.textsC2d,
-                    _currentSong, _currentSlot, donor, true);
+                    song, slot, donor, true);
                 ApplyTextArray(
                     _results.texts,
-                    _currentSong, _currentSlot, donor);
+                    song, slot, donor);
             }
             catch (Exception e)
             {
@@ -291,7 +307,19 @@ namespace InFalsusChartExt
             }
         }
 
-        private static int SlotOf(ChartDifficultyFlag difficulty)
+        private static bool TryPresentation(Component component, out SongInfo song, out int slot,
+            out ChartDifficultyFlag difficulty, out bool replay)
+        {
+            if (ReplayNativeWatch.TryDifficultyPresentation(component, out replay, out song, out slot, out difficulty))
+                return true;
+            if (replay || component == null || !_hasCurrent)
+                return false;
+            song = _currentSong;
+            slot = _currentSlot;
+            return true;
+        }
+
+        internal static int SlotOf(ChartDifficultyFlag difficulty)
         {
             switch (difficulty)
             {
@@ -758,6 +786,7 @@ namespace InFalsusChartExt
             {
                 SongInfo song = scene._wr;
                 int slot = SlotOf(scene._Sr);
+                _selectionScene = scene;
                 _currentSong = song;
                 _currentSlot = slot;
                 _hasCurrent = true;
@@ -819,7 +848,7 @@ namespace InFalsusChartExt
                             __instance.difficultyNumbers,
                             _currentSong, _currentSlot,
                             DonorFromCard(__instance), true);
-                        ApplyPending(_currentSong, _currentSlot);
+                        ApplyPending(_currentSong);
                         return;
                     }
                     SongInfo song = selection._a;
@@ -830,7 +859,7 @@ namespace InFalsusChartExt
                     _currentSong = song;
                     _currentSlot = slot;
                     _hasCurrent = true;
-                    ApplyPending(song, slot);
+                    ApplyPending(song);
                 }
                 catch (Exception e)
                 {
@@ -896,8 +925,15 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void ApplyPending(SongInfo song, int slot)
+        private static void ApplyPending(SongInfo song)
         {
+            SongSelectScene scene = _selectionScene;
+            if (scene == null || scene._wr?.Id.Value != song?.Id.Value)
+                return;
+            var buttons = scene.difficultyButtons;
+            if (buttons == null)
+                return;
+            var donor = DonorFromCard(scene.largeSongCard);
             long now = Environment.TickCount64;
             for (int i = Pending.Count - 1; i >= 0; i--)
             {
@@ -909,14 +945,12 @@ namespace InFalsusChartExt
                 }
                 if (pending.Button == null) continue;
                 int pendingSlot = SlotOf(pending.Difficulty);
-                if (pendingSlot != slot) continue;
+                if ((uint)pendingSlot >= (uint)buttons.Length ||
+                    buttons[pendingSlot]?.Pointer != pending.Button.Pointer)
+                    continue;
                 SongChartInfo chart = ChartOf(song, pendingSlot);
                 if (chart == null || chart.Rating != pending.Level)
                     continue;
-                SongSelectScene scene = FindScene();
-                Il2CppFastText.FastText donor = scene != null
-                    ? DonorFromCard(scene.largeSongCard)
-                    : null;
                 ApplyTextArray(
                     pending.Button.difficultyNumberText,
                     song, pendingSlot, donor, true);
@@ -935,10 +969,10 @@ namespace InFalsusChartExt
             {
                 try
                 {
-                    if (!_hasCurrent) return;
+                    if (!TryPresentation(__instance, out var song, out int slot, out _, out _)) return;
                     ApplyTextArray(
                         __instance.difficultyLevelText,
-                        _currentSong, _currentSlot,
+                        song, slot,
                         DonorFromHud(__instance), true);
                 }
                 catch (Exception e)
@@ -956,11 +990,11 @@ namespace InFalsusChartExt
             {
                 try
                 {
-                    if (!_hasCurrent) return;
+                    if (!TryPresentation(__instance, out var song, out int slot, out _, out _)) return;
                     var elements = __instance.difficultyElements;
                     ApplyConstrainedArray(
                         elements.LevelTextValue,
-                        _currentSong, _currentSlot,
+                        song, slot,
                         DonorFromTransition(__instance), true);
                 }
                 catch (Exception e)
@@ -978,11 +1012,11 @@ namespace InFalsusChartExt
             {
                 try
                 {
-                    if (!_hasCurrent) return;
+                    if (!TryPresentation(__instance, out var song, out int slot, out _, out _)) return;
                     var elements = __instance.difficultyElements;
                     ApplyConstrainedArray(
                         elements.LevelTextValue,
-                        _currentSong, _currentSlot,
+                        song, slot,
                         DonorFromTransition(__instance), true);
                 }
                 catch (Exception e)
@@ -1002,18 +1036,22 @@ namespace InFalsusChartExt
             [HarmonyPostfix]
             private static void Postfix(ResultsJacketContainer __instance)
             {
-                DifficultyPageAppearance.RefreshResults(__instance);
                 try
                 {
-                    if (!_hasCurrent) return;
+                    bool apply = TryPresentation(__instance, out var song, out int slot, out var difficulty, out bool replay);
+                    if (!replay)
+                        DifficultyPageAppearance.RefreshResults(__instance);
+                    else if (apply)
+                        DifficultyPageAppearance.RefreshResults(__instance, song.Id.Value, difficulty);
+                    if (!apply) return;
                     Il2CppFastText.FastText donor =
                         DonorFromResults(__instance);
                     ApplyConstrained(
                         __instance.coloredDifficultyNumber,
-                        _currentSong, _currentSlot, donor, true);
+                        song, slot, donor, true);
                     ApplyTextArray(
                         __instance.texts,
-                        _currentSong, _currentSlot, donor);
+                        song, slot, donor);
                 }
                 catch (Exception e)
                 {
@@ -1179,21 +1217,5 @@ namespace InFalsusChartExt
             }
         }
 
-        private static SongSelectScene FindScene()
-        {
-            try
-            {
-                var scenes = UnityEngine.Object.FindObjectsOfType<
-                    SongSelectScene>();
-                if (scenes == null) return null;
-                for (int i = 0; i < scenes.Length; i++)
-                    if (scenes[i] != null &&
-                        scenes[i].Pointer != IntPtr.Zero &&
-                        scenes[i].gameObject.activeInHierarchy)
-                        return scenes[i];
-            }
-            catch { }
-            return null;
-        }
     }
 }

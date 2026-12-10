@@ -1,8 +1,8 @@
 # ChartPatches.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Patches/ChartPatches.cs`
-> SHA256：`991AA23BCBB9A508FE83D1A89A597278DDD947E8FA6FA643AFC7BC2CC84048B8`
-> 代码行数：1478
+> 源码：`InFalsusChartExt/Patches/ChartPatches.cs`
+> SHA256：`B9C15DDFA5DB9DBE967234C7116B1663F00AF5C449B4BDBBE2183E612A364C79`
+> 代码行数：1470
 
 ## 2026-12-01 当前三项统一修订
 
@@ -86,3 +86,7 @@ F02：既有compile Prefix仅增加自有编译序号观察，Postfix先完成Sk
 Consumes SCN 5 only inside the existing extension record branch. A malformed carrier is discarded in this non-custom transform path.
 
 兼容解析入口消费并忽略目标非法的 HIDEGROUP 和 Alpha 载体，生成隐藏目标索引时只收合法非主组。TRACKDISPLAY、SCREEN 和其它模式的载体沿原分流。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+受控谱面编译时统一读取 COL 样式和有符号时间。

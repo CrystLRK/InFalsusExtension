@@ -1,8 +1,8 @@
 # DifficultyPageAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.cs`
-> SHA256：`C96D5409FB26D7323290EFB382E91916C90393A03577E9C572119CBBB8B50552`
-> 代码行数：453
+> SHA256：`EFFCED21EC3C71D644FD63C6454A9FCBFE7A43FF85BBC38EEF0F5C4C80E9C6C5`
+> 代码行数：460
 
 ## 当前难度主题色
 
@@ -33,3 +33,7 @@
 ## 本轮显示修订
 
 曲包卡片短名和原等级数字均使用主题浅色。色值跟随原 _qc 卡片重绑回收。
+
+## 回放原生结果（2026-12-10）
+
+结果曲绘可以直接传入已验证的回放歌曲及难度。普通结算照原有静态结果来源取数据。

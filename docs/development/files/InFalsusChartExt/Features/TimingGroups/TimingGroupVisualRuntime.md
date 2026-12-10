@@ -1,8 +1,8 @@
 # TimingGroupVisualRuntime.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.cs`
-> SHA256：`DB9165E4542193BAA5DAFA0B460274B1DE44A6C2E800CBBF630EF8DD264D2841`
-> 代码行数：893
+> 源码：`InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.cs`
+> SHA256：`52FA1ABCAAB32F9E28FB9EB5133835A9C588D0D665656514C62932933DC69C0C`
+> 代码行数：902
 
 ## 当前职责与入口（四项修复）
 
@@ -37,3 +37,7 @@ F04失败边界自查：每track四类模板失败分别负缓存并必要提示
 具名组 Tap 的已有克隆在姿态提交中按 TGA 改变有符号飞行分量。中心及两侧分别使用现有原点，保留已有分组速度、近端裁切、朝向、材质和对象池生命周期。只改 Mod 克隆的最终平移。
 
 Extension 1.0.0：普通时间组 Tap 仍沿已有独立绘制对象提交。中央、左轨、右轨共用 OwnedTapAlpha 处理自有 Tap 材质，同一时间组值同时作用到本体和侧轨的两片引导。仅绑定显式 Alpha 目标，原判定入口和原生池没有新增分流。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+交给独立预览时隐藏当前自绘组内 Tap，下一正常回放帧再次发布。

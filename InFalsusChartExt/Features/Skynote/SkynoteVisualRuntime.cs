@@ -240,6 +240,13 @@ namespace InFalsusChartExt
             }
         }
 
+        internal static void HideReplayOutput()
+        {
+            foreach (var visual in Assigned.Values)
+                if (visual.Object != null) visual.Object.SetActive(false);
+            InvalidatePresentedPoses();
+        }
+
         internal static void ResetForChartSwitch()
         {
             try { ReleaseVisuals(); }

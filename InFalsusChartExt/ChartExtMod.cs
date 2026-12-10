@@ -152,9 +152,13 @@ namespace InFalsusChartExt
             SpecialScreenRuntime.WatchLifetime();
             StoryTransitionLaunchRuntime.Tick();
             NativeNoteSlotTable.Refresh();
+            ReplayNativeWatch.Tick();
             ReplayPlayerCapture.ObserveFrameEnd();
-            GameplayStateGuard.Tick();
-            AutoplayRuntime.Tick();
+            if (!ReplayNativeWatch.OwnsActiveGame)
+            {
+                GameplayStateGuard.Tick();
+                AutoplayRuntime.Tick();
+            }
             AutoplaySettingsOverlay.Tick();
             AudioOffsetRuntime.Tick();
             OptionsOverlay.Tick();
@@ -166,6 +170,7 @@ namespace InFalsusChartExt
 
         internal static void LateTick()
         {
+            ReplayLibraryOverlay.LateTick();
             ReplayPlayerCapture.ObserveFrameEnd();
             StandardScoreHud.LateTick();
         }
@@ -177,11 +182,11 @@ namespace InFalsusChartExt
             CustomSongLaunchNotice.OnGUI();
             CustomLibraryReloadCoordinator.OnGUI();
             SpecialLevelRuntime.OnGUI();
-            OptionsOverlay.OnGUI();
             AutoplayScoreGuard.OnGUI();
             DisplayModeRuntime.DrawWarning();
             StartupLoadingScreen.OnGUI();
             AutoplaySettingsOverlay.OnGUI();
+            ReplayLibraryOverlay.ReadPathTextEvent();
             CustomSongLaunchRoutes.DrawAnomaly();
             PracticeRuntime.OnGUI();
         }
@@ -218,6 +223,9 @@ namespace InFalsusChartExt
 
         internal static void OnApplicationFocus(bool focus)
         {
+            ReplayLibraryOverlay.OnApplicationFocus(focus);
+            ReplayNativeWatch.OnApplicationFocus(focus);
+            AutoplaySettingsOverlay.OnApplicationFocus(focus);
             PracticeRuntime.OnApplicationFocus(focus);
             DisplayModeRuntime.OnApplicationFocus(focus);
         }
@@ -225,6 +233,9 @@ namespace InFalsusChartExt
         internal static void OnApplicationQuit()
         {
             PracticeRuntime.Close();
+            ReplayLibraryOverlay.Shutdown();
+            AutoplaySettingsOverlay.Hide();
+            ReplayNativeWatch.Close();
             CustomSongLaunchRoutes.CancelAnomaly();
             SongSelectDifficultyAppearance.Dispose();
             DifficultyPageAppearance.Dispose();
@@ -236,6 +247,11 @@ namespace InFalsusChartExt
         internal static void Dispose()
         {
             PracticeRuntime.Close();
+            ReplayLibraryOverlay.Shutdown();
+            AutoplaySettingsOverlay.Hide();
+            ReplayNativeWatch.Close();
+            ReplayResultWrites.Uninstall();
+            ReplayPlayerCapture.Stop();
             StandardScoreHud.Dispose();
             SongSelectDifficultyAppearance.Dispose();
             DifficultyPageAppearance.Dispose();

@@ -89,7 +89,7 @@ namespace InFalsusChartExt
             }
             Run("showtext", ShowTextRuntime.DisposeResources);
             Run("custom-prepared-bindings", CustomPreparedBindingScope.Clear);
-            Run("special-level", SpecialLevelRuntime.ResetForScene);
+            Run("special-level", SpecialLevelRuntime.ResetForChart);
             Run("bomb", BombSkinRuntime.DisposeForSceneUnload);
             Run("timing-group", TimingGroupRuntime.ResetForChartSwitch);
             Run("independent-visual-clock", IndependentVisualClock.ResetForChartSwitch);
@@ -126,6 +126,7 @@ namespace InFalsusChartExt
         internal static void DisposeForModUnload()
         {
             Dispose();
+            Run("special-level", SpecialLevelRuntime.ResetForScene);
             Run(
                 "story-transition",
                 StoryTransitionLaunchRuntime.Reset);

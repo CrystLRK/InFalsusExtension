@@ -24,6 +24,9 @@ namespace InFalsusChartExt
         private static int _errors;
 
         internal static void Apply(ResultsScene scene)
+            => Apply(scene, AutoplayScoreGuard.ResultLabel);
+
+        internal static void Apply(ResultsScene scene, string label)
         {
             if (scene is null)
                 return;
@@ -36,7 +39,7 @@ namespace InFalsusChartExt
                 IotaDropsContainer container =
                     scene.iotaDropsContainer;
                 if (container is not null)
-                    Apply(container);
+                    Apply(container, label);
             }
             catch (Exception exception)
             {
@@ -45,6 +48,9 @@ namespace InFalsusChartExt
         }
 
         internal static void Apply(IotaDropsContainer container)
+            => Apply(container, AutoplayScoreGuard.ResultLabel);
+
+        private static void Apply(IotaDropsContainer container, string label)
         {
             if (container is null)
                 return;
@@ -55,7 +61,7 @@ namespace InFalsusChartExt
                 Set(container.leftButton, false);
                 Set(container.rightButton, false);
                 HideCells(container);
-                WriteTexts(container);
+                WriteTexts(container, label);
             }
             catch (Exception exception)
             {
@@ -83,7 +89,7 @@ namespace InFalsusChartExt
         }
 
         private static void WriteTexts(
-            IotaDropsContainer container)
+            IotaDropsContainer container, string label)
         {
             var texts = container.encounterFailedTexts;
             if (texts is null)
@@ -94,7 +100,7 @@ namespace InFalsusChartExt
                 if (text is null)
                     continue;
                 text.SetTextNonLocalized(
-                    AutoplayScoreGuard.ResultLabel,
+                    label,
                     Il2CppFastText.FastText.UpdateType.Default);
             }
         }
@@ -233,7 +239,8 @@ namespace InFalsusChartExt
                 new[] { typeof(IotaInstance) });
 
         [HarmonyPrefix]
-        private static bool Prefix() =>
+        private static bool Prefix(IotaInventory __instance) =>
+            !ReplayResultWrites.ProtectInventory(__instance?.Pointer ?? IntPtr.Zero) &&
             !AutoplayScoreGuard.ResultScreenSuppression;
     }
 }

@@ -423,6 +423,14 @@ namespace InFalsusChartExt.CustomSong.Audio
             return false;
         }
 
+        internal static bool OwnsGameplaySound(IntPtr sound, IntPtr channel)
+        {
+            foreach (OwnedAudio owned in Owned)
+                if (!owned.Selection && owned.Sound == sound && owned.Channel == channel)
+                    return true;
+            return false;
+        }
+
         private static void Replace(Pending pending)
         {
             _Cg controller = pending.Controller;

@@ -80,6 +80,8 @@ namespace InFalsusChartExt
                     IntPtr channel = Marshal.ReadIntPtr(
                         state.Controller.Pointer + NativeChannelOffset);
                     if (channel == IntPtr.Zero) continue;
+                    if (ReplayNativeWatch.OwnsAudioOffset(state.Controller.Pointer, channel))
+                        continue;
 
                     UpdateChannel(state, channel, offset, nowMs, Environment.TickCount64);
                 }

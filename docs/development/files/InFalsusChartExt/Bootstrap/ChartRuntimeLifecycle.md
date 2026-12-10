@@ -1,8 +1,8 @@
 # ChartRuntimeLifecycle.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs`
-> SHA256：`F1213381CF344088E72E86B1BF935983C8AAF962FDF3B030909A01BC029E21B0`
-> 代码行数：151
+> 源码：`InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs`
+> SHA256：`555E164D7AC70B7E74D86E30A09A46692D88F17D94C41FEA6CDBAF8DE55F9D81`
+> 代码行数：152
 
 ## 现行职责（2026-12-01）
 
@@ -42,3 +42,11 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 新增完整热重载只读门禁：请求HasNativeOwnership包含hand-off/model/prepared，Routes.HasReloadBlocker保护非终态及仍有原生根的失败请求；Lifecycle.IsSceneCleanupPending暴露实际延迟清理状态。不主动取消正常请求/不修改原清理算法，按钮需等真实根与pending收束，不能只等三帧。无新扫描/状态改写，验证T01/T11/T12/T13。
 
 退场和换谱清理中央普通 Hold 自有画面，并归还即将回池的原目标渲染器。
+
+## 2026-12-10 回放修订
+
+谱面清理仅退役应范围内的等级控件，保留原选曲已完成的绑定。扩展卸载执行完整恢复。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+场景卸载后的延迟清理等待活跃轨道，回放换代使用同一曲谱发布入口。

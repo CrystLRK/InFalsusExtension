@@ -1,8 +1,8 @@
 # CustomSongLaunchRoutes.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`2BB541B3273369DC49BE4B818A38AEF51564F50F73F21A97AEB3485A815F1BDC`
-> 代码行数：422
+> 源码：`InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
+> SHA256：`C0841E091A2E47F4FEE6775BAB3BC2D4C9323A954F9D4E9CAC950CB659974120`
+> 代码行数：431
 
 ## 自制谱原生重演接入
 
@@ -43,3 +43,13 @@
 ## 75b00d8 实机修订
 
 异象片头按源曲、档位和代次校验，并在自制曲重演中一次性移交横幅给后续选难度。取消、过期或异常释放副本，结果页保持原重试交接。
+
+在已经存在的自制结算重试分流内识别该结算的新左 Shift 和已封存录制。命中时提交独立观看，普通重试继续原分支。播放期间参与现有热重载阻塞条件。
+
+自制结算已有重试路由只在结算实例确认左 Shift 并匹配当局完局记录时提交原生观看。观看期间由既有重载阻塞入口避免切换冻结谱库。
+
+已有实际重试分流先检查是否与本局回放请求匹配。其余官谱和自制谱重试沿各自原入口走。
+
+## 2026-12-10 回放修订
+
+独立自制谱启动状态供回放启动检查；曲库热重载仍合并活跃回放状态及独立启动。

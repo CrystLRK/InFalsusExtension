@@ -47,7 +47,10 @@ namespace InFalsusChartExt
         private static bool _gameSubmitted,_storyLoaded;
         private static StorySongTransitionScene _storyScene;
         private static string _label;
-        internal static bool HasReloadBlocker => _pending != null && (!_pending.IsTerminal || _pending.HasNativeOwnership);
+        internal static bool HasPendingChartLaunch =>
+            _pending != null && (!_pending.IsTerminal || _pending.HasNativeOwnership);
+        internal static bool HasReloadBlocker =>
+            ReplayNativeWatch.BlocksHotReload || HasPendingChartLaunch;
         internal static bool IsReady => StoryTransitionPlayNativePatch.IsInstalled &&
             _resultsHook?.IsHooked==true && _restartHook?.IsHooked==true && _loadHook?.IsHooked==true;
 
@@ -181,6 +184,12 @@ namespace InFalsusChartExt
         }
         private static void Results(IntPtr pointer,IntPtr method)
         {
+            try
+            {
+                if (pointer != IntPtr.Zero && ReplayNativeWatch.TryRetry(new ResultsScene(pointer)))
+                    return;
+            }
+            catch (Exception error) { SafeLog(error); }
             if(!OwnsStaticPayload(_resultPayloadField)) { _resultsOriginal(pointer,method); return; }
             bool owned=false;
             try

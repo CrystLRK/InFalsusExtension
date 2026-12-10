@@ -1,13 +1,16 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Il2CppInterop.Runtime;
 using InFalsusChartExt.CustomSong.Discovery;
 using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
 using Il2Cppifapp.Game;
+using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
 #elif BEPINEX
 using ifapp.Game;
+using ifapp.Game.Data;
 using ifapp.Game.Scenes;
 #endif
 
@@ -27,36 +30,42 @@ namespace InFalsusChartExt
         private static ReplayPlayerCapture _current;
         private static ReplayAutoRecording<ReplayConsumedInput> _writer;
         private static Task<string> _publication;
+        private static (IntPtr Scene, IntPtr Compiled, int Generation) _officialExamined;
 
         private readonly GameScene _scene;
         private readonly ChartRuntimeFrame _frame;
         private readonly CustomLibraryGeneration _library;
         private readonly CustomChartPlan _chart;
+        private readonly ReplayOfficialChart _official;
         private readonly IntPtr _player, _compiled;
         private readonly int _ownerThread = Environment.CurrentManagedThreadId;
         private IntPtr _judge;
         private IDisposable _subscription;
         private IReplayPlayerAttempt<ReplayConsumedInput> _attempt;
+        private ReplayVersionTwoGroundCapture _versionTwo;
+        private ReplayPointerObservation _pointerObservation;
+        private bool _allowVersionOne;
         private ulong _completionTick;
         private bool _canComplete;
 
-        private ReplayPlayerCapture(GameScene scene, ChartRuntimeFrame frame, CustomLibraryGeneration library,
-            CustomChartLaunchRequest request, IntPtr player, IntPtr compiled)
+        private ReplayPlayerCapture(GameScene scene, ChartRuntimeFrame frame, IntPtr player, IntPtr compiled,
+            CustomLibraryGeneration library = null, CustomChartPlan chart = null, ReplayOfficialChart official = null)
         {
             _scene = scene;
             _frame = frame;
             _library = library;
-            _chart = request.Chart;
-            LaunchId = request.Id;
+            _chart = chart;
+            _official = official;
             _player = player;
             _compiled = compiled;
         }
 
-        internal long LaunchId { get; }
         internal ChartRuntimeFrame Frame => _frame;
+        internal ReplayOfficialChart Official => _official;
         internal ValidatedCustomChartBlueprint Blueprint =>
-            _library.Library.TryGet(_chart.LogicalChartKey, out var chart) ? chart : null;
+            _library != null && _library.Library.TryGet(_chart.LogicalChartKey, out var chart) ? chart : null;
         internal static bool Available => _source != null;
+        internal bool HasVersionTwo => _versionTwo != null;
 
         internal static void BindSource(IReplayPlayerSource source)
         {
@@ -77,6 +86,7 @@ namespace InFalsusChartExt
 
         internal static void OnCustomChartInstalled(GameScene target, CustomChartLaunchRequest request)
         {
+            ReplayNativeWatch.ForgetRetry();
             if (_source == null)
                 return;
 
@@ -99,23 +109,62 @@ namespace InFalsusChartExt
                     compiled == null || player.gameObject.Pointer != target.gameObject.Pointer)
                     return;
 
-                var capture = new ReplayPlayerCapture(target, frame, library, request,
-                    player.Pointer, compiled.Pointer);
-                _current = capture;
-                var subscription = _source.Attach(target, capture);
-                if (ReferenceEquals(_current, capture) && subscription != null)
-                    capture._subscription = subscription;
-                else
-                {
-                    subscription?.Dispose();
-                    capture.Abort();
-                }
+                Arm(new ReplayPlayerCapture(target, frame, player.Pointer, compiled.Pointer, library, request.Chart));
             }
             catch (Exception error)
             {
                 Stop();
                 ChartExtMod.Log.Warning("[Replay] Cannot observe player attempt: " + error.Message);
             }
+        }
+
+        private static void Arm(ReplayPlayerCapture capture)
+        {
+            _current = capture;
+            var subscription = _source.Attach(capture._scene, capture);
+            if (!ReferenceEquals(_current, capture) || subscription == null)
+            {
+                subscription?.Dispose();
+                capture.Abort();
+                return;
+            }
+            capture._subscription = subscription;
+            try { capture._pointerObservation = ReplayPointerObservation.TryAttach(capture._scene); }
+            catch (Exception error)
+            {
+                ChartExtMod.Log.Warning("[Replay] Cannot observe pointer: " + error.Message);
+            }
+        }
+
+        private static void TryArmOfficial()
+        {
+            var scene = GameScene._xn;
+            if (scene == null)
+            {
+                _officialExamined = default;
+                return;
+            }
+            if (_source == null || _current != null || !scene.isActiveAndEnabled ||
+                ReplayNativeWatch.BlocksHotReload || ReplayRecordingPreference.Current?.Enabled != true ||
+                AutoplayRuntime.Enabled || AutoplayScoreGuard.UsedAutoplayThisChart)
+                return;
+
+            var payload = GameScene._dN;
+            var frame = ChartRuntimeContext.Current;
+            var player = LogicalNotePlayer._Qe;
+            var compiled = player?._ve;
+            if (payload == null || frame == null || !ChartRuntimeContext.IsActive || player == null ||
+                compiled == null || compiled._Dd <= 0 || GameScene._DN == null ||
+                player.gameObject.Pointer != scene.gameObject.Pointer ||
+                CustomSongRuntime.TryGetSongByRuntimeId(payload._LYA.Id.Value, out _))
+                return;
+            var owner = (scene.Pointer, compiled.Pointer, frame.Generation);
+            if (_officialExamined == owner || TimingGroupRuntime.IsPauseLayerActive())
+                return;
+            _officialExamined = owner;
+            ReplayNativeWatch.ForgetRetry();
+            if (ReplayOfficialChart.TryForRecording(payload, frame, out var chart))
+                Arm(new ReplayPlayerCapture(scene, frame, player.Pointer, compiled.Pointer, official: chart));
         }
 
         internal static bool TryGetNativeInputReceiptSink(IntPtr judge, out ReplayPlayerCapture capture,
@@ -135,9 +184,9 @@ namespace InFalsusChartExt
 
         // The source calls this once immediately before the first accepted
         // gameplay phase, after native input initialization and access checks.
-        internal bool TryBegin(string extensionRulesSha256, ReadOnlySpan<byte> gameplayParameters)
+        internal bool TryBegin(string extensionRulesSha256, ReadOnlySpan<byte> gameplayParameters, bool allowVersionOne)
         {
-            if (!OwnsSession() || _attempt != null)
+            if (!OwnsSession() || _attempt != null || _publication is { IsCompleted: false })
                 return false;
             var judge = GameScene._DN;
             var mode = judge._wEA;
@@ -146,9 +195,14 @@ namespace InFalsusChartExt
             if (!profile.CoreAbiValidated || (byte)Il2Cpp_E._VD._a != 2 ||
                 TimingGroupRuntime.IsPauseLayerActive() || mode == null ||
                 IL2CPP.il2cpp_object_get_class(mode.Pointer) != Il2CppClassPointerStore<Il2Cpp_E._xe>.NativeClassPtr ||
-                score == null || (byte)score._bCb != 3 || score._aCb ||
-                !ReplayVersions.TryForCustom(_library, _chart, profile.GameAssemblyHash, profile.MetadataHash,
-                    extensionRulesSha256, out var identity))
+                score == null || (byte)score._bCb != 3 || score._aCb)
+            {
+                Abort();
+                return false;
+            }
+            var identity = _official?.Target.Version ?? default;
+            if (_official == null && !ReplayVersions.TryForCustom(_library, _chart, profile.GameAssemblyHash,
+                profile.MetadataHash, extensionRulesSha256, out identity))
             {
                 Abort();
                 return false;
@@ -157,13 +211,62 @@ namespace InFalsusChartExt
             _judge = judge.Pointer;
             _writer ??= new ReplayAutoRecording<ReplayConsumedInput>(ReplayLibrary.DirectoryPath, ReplayConsumedInputCodec.Instance);
             _attempt = _writer.BeginPlayerAttempt(true, identity, gameplayParameters);
-            if (_attempt == null || (_frame.Skynotes?.NativeIds.Count > 0 &&
+            if (_attempt == null || (allowVersionOne && _frame.Skynotes?.NativeIds.Count > 0 &&
                 !SkynoteRuntime.TryAttachReplayCapture(_frame, judge, _writer, _attempt)))
             {
                 Abort();
                 return false;
             }
-            return true;
+            if (_pointerObservation != null && double.IsFinite(judge._vEA) && judge._vEA > 0)
+            {
+                var target = _official?.Target ?? new ReplayTarget(ReplaySongSource.Custom, _chart.Song.Config.Id,
+                    (byte)_chart.Slot, ReplayVersions.WithJudgmentVersion(identity.ChartSha256,
+                        profile.GameAssemblyHash, profile.MetadataHash, ReplayVersions.VersionTwoRulesSha256));
+                _versionTwo = new ReplayVersionTwoGroundCapture(target, gameplayParameters, judge._vEA);
+            }
+            _allowVersionOne = allowVersionOne;
+            return allowVersionOne || _versionTwo != null;
+        }
+
+        internal void ObserveVersionTwo(in ReplayNativeInputReceipt receipt)
+        {
+            if (_versionTwo != null && !_versionTwo.Observe(receipt))
+                _versionTwo = null;
+        }
+
+        internal static void ObserveSkynoteAction(Il2Cpp_E._VD judge, double chartTimeMs)
+        {
+            var capture = _current;
+            if (capture?._versionTwo != null && judge != null && capture._judge == judge.Pointer &&
+                capture._ownerThread == Environment.CurrentManagedThreadId &&
+                !capture._versionTwo.ObserveSkynoteAction(chartTimeMs))
+                capture._versionTwo = null;
+        }
+
+        internal static void ObservePointer(ReplayPointerInputReceiver receiver, float displacement, double seconds)
+        {
+            var capture = _current;
+            if (capture?._versionTwo == null || capture._pointerObservation?.Matches(receiver) != true)
+                return;
+
+            try
+            {
+                if (capture._ownerThread != Environment.CurrentManagedThreadId || !capture.OwnsSession() ||
+                    (byte)Il2Cpp_E._VD._a != 2 || TimingGroupRuntime.IsPauseLayerActive())
+                    return;
+                var judge = GameScene._DN;
+                float raw = BitConverter.Int32BitsToSingle(
+                    Marshal.ReadInt32(judge.Pointer, NativeLayoutCatalog.SkyJudge.CursorRaw));
+                float limited = BitConverter.Int32BitsToSingle(
+                    Marshal.ReadInt32(judge.Pointer, NativeLayoutCatalog.SkyJudge.CursorX));
+                if (!capture._versionTwo.ObservePointer(displacement, seconds, judge._vEA, raw, limited))
+                    capture._versionTwo = null;
+            }
+            catch (Exception error)
+            {
+                capture._versionTwo = null;
+                ChartExtMod.Log.Warning("[Replay] Pointer observation closed: " + error.Message);
+            }
         }
 
         internal bool Consumed(double chartTimeMs, ReplayInputPhase phase, ReplayConsumedInput input)
@@ -183,10 +286,15 @@ namespace InFalsusChartExt
                 _attempt?.Suspend();
         }
 
-        internal void ResumeAfterInputReset(double chartTimeMs)
+        internal bool ResumeAfterInputReset(double chartTimeMs)
         {
-            if (!OwnsSession() || _attempt?.TryResumeAfterInputReset(chartTimeMs) != true)
-                Abort();
+            if (OwnsSession() && _attempt?.TryResumeAfterInputReset(chartTimeMs) == true)
+            {
+                _versionTwo?.Resume();
+                return true;
+            }
+            Abort();
+            return false;
         }
 
         internal void ObserveBeforeForcedCount(ulong tick, in ReplayCompletionSample sample)
@@ -199,11 +307,46 @@ namespace InFalsusChartExt
         {
             if (!ReferenceEquals(_current, this))
                 return;
-            if (OwnsSession() && _canComplete && tick == _completionTick && end == ReplayRunEnd.Natural &&
-                _writer.TryFinish(_attempt, end, out Task<string> publication))
-                _publication = publication;
+            if (OwnsSession() && _canComplete && tick == _completionTick && end == ReplayRunEnd.Natural)
+            {
+                DateTime completedUtc = DateTime.UtcNow;
+                if (!TryPublishVersionTwo(completedUtc) && _allowVersionOne)
+                {
+                    string songId = _official?.Target.SongId ?? _chart.Song.Config.Id;
+                    if (_writer.TryFinish(_attempt, end, songId, completedUtc, out Task<string> publication))
+                        _publication = publication;
+                }
+            }
             Abort();
         }
+
+        private bool TryPublishVersionTwo(DateTime completedUtc)
+        {
+            if (_versionTwo == null || _scene._jo is not { } owner || owner.Pointer == IntPtr.Zero ||
+                ResultsScene._qrA?.Pointer != owner.Pointer)
+                return false;
+
+            GameResultV4 result = ResultsScene._gq;
+            if (result.SongId.Value != (_official?.RuntimeSongId ?? _chart.Song.RuntimeSongId) ||
+                result.Difficulty != (_official?.Difficulty ?? _chart.Difficulty))
+                return false;
+            var recorded = _versionTwo.Finish(new ReplayResultSummary(result.PlayerScore, result.MaxCombo,
+                (byte)result.Lamp, (byte)result.CalculatedResultClear, result.CalculatedPaceValue,
+                ReadJudgments(result.TapCounts), ReadJudgments(result.HoldCounts),
+                ReadJudgments(result.SkyAreaCounts), ReadJudgments(result.FlickCounts)));
+            if (recorded == null)
+                return false;
+
+            ReplayNativeWatch.Remember(recorded, owner.Pointer, result);
+            string directory = ReplayLibrary.DirectoryPath;
+            _publication = Task.Run(() => ReplayFile.PublishAutomatic(directory, recorded.Target.SongId, completedUtc,
+                path => ReplayFile.WriteVersionTwo(path, recorded)));
+            return true;
+        }
+
+        private static ReplayJudgments ReadJudgments(JudgementTypeCount counts) => new(
+            counts.None, counts.Miss, counts.NearEarly, counts.NearLate,
+            counts.PerfectEarly, counts.PerfectLate, counts.Shiny);
 
         internal void Abort()
         {
@@ -226,8 +369,9 @@ namespace InFalsusChartExt
         }
 
         private bool StillInstalled() =>
-            _scene != null && _scene.gameObject.scene.isLoaded && !_library.Retired &&
-            ChartRuntimeContext.IsActive && ReferenceEquals(ChartRuntimeContext.Current, _frame);
+            _scene != null && _scene.gameObject.scene.isLoaded &&
+            ChartRuntimeContext.IsActive && ReferenceEquals(ChartRuntimeContext.Current, _frame) &&
+            (_official != null ? _official.Matches(GameScene._dN) : !_library.Retired);
 
         internal static void ObserveFrameEnd()
         {
@@ -262,6 +406,12 @@ namespace InFalsusChartExt
                 if (publication.IsFaulted)
                     ChartExtMod.Log.Warning("[Replay] " + publication.Exception.GetBaseException().Message);
             }
+            try { TryArmOfficial(); }
+            catch (Exception error)
+            {
+                Stop();
+                ChartExtMod.Log.Warning("[Replay] Cannot observe official attempt: " + error.Message);
+            }
         }
 
         internal static void Stop()
@@ -271,6 +421,8 @@ namespace InFalsusChartExt
             if (capture == null)
                 return;
             _writer?.AbortAttempt(capture._attempt);
+            try { capture._pointerObservation?.Dispose(); }
+            catch (Exception error) { ChartExtMod.Log.Warning("[Replay] " + error.Message); }
             try { capture._subscription?.Dispose(); }
             catch (Exception error) { ChartExtMod.Log.Warning("[Replay] " + error.Message); }
             finally { capture._subscription = null; }

@@ -323,6 +323,12 @@ namespace InFalsusChartExt
             return Ranges.Count > 0;
         }
 
+        internal static void HideReplayOutput()
+        {
+            foreach (long id in Entries.Keys)
+                Hide(id);
+        }
+
         internal static void ResetForChartSwitch()
         {
             DestroyAll();
@@ -762,9 +768,9 @@ namespace InFalsusChartExt
             int leftEase = (flags & 8) != 0 ? 1 : (flags & 16) != 0 ? 2 : 0;
             int rightEase = (flags & 64) != 0 ? 1 : (flags & 128) != 0 ? 2 : 0;
             var colors = entry.BaseColorDetails ?? track.safeAreaColorDetails;
-            if (SkyColorRuntime.TryGetActiveColor(info.Group, nowMs, out uint rgba, out bool edgeGlow) &&
+            if (SkyColorRuntime.TryGetActiveColor(info.Group, nowMs, out var style) &&
                 track.safeAreaColorDetails != null)
-                colors = SkyColorRuntime.GetClone(track.safeAreaColorDetails.Pointer, rgba, edgeGlow) ?? colors;
+                colors = SkyColorRuntime.GetClone(track.safeAreaColorDetails.Pointer, style) ?? colors;
             bool angled = GroupPointFlight.TryGetAxis(info.TimingGroup, out Vector3 axis);
             Vector3 shadowAxis = new Vector3(axis.x, 0f, axis.z);
             entry.BandMesh.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,

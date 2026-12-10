@@ -63,7 +63,8 @@ namespace InFalsusChartExt
 
         internal static PreparedLoadDelegate PrepareLoad<TFromScene>(DataAccess access, Il2Cpp_K._NH settings,
             _nG initialPayload, CustomChartLaunchRequest request,
-            Action<Exception> failure) where TFromScene : MonoBehaviour
+            Action<Exception> failure, Action<GameScene> bindReplay = null, Action<GameScene> trackReplayScene = null)
+            where TFromScene : MonoBehaviour
         {
             if (!Matches(request,initialPayload))
                 throw new InvalidOperationException("Custom final target/blueprint generation mismatch");
@@ -81,12 +82,16 @@ namespace InFalsusChartExt
                     try
                     {
                         if (target==null || !Matches(request,GameScene._dN)) throw new InvalidOperationException("Custom loaded scene target changed");
+                        trackReplayScene?.Invoke(target);
                         CustomSongRuntime.Select(request.Chart);
                         request.Install(installedGeneration);
                         using (SongTitleFontFallback.PrepareGameplayTitle(target, GameScene._dN._LYA.Id))
                             target._qk(key,request.Model);
                         SkynoteRuntime.RequireReady();
-                        ReplayPlayerCapture.OnCustomChartInstalled(target, request);
+                        if (bindReplay == null)
+                            ReplayPlayerCapture.OnCustomChartInstalled(target, request);
+                        else
+                            bindReplay(target);
                         DifficultyPageAppearance.ApplyGameplay(target, request.Chart);
                     }
                     catch(Exception error) { OwnedLoadingChartCredit.Abort(request.Id); request.Fail(); Notify(failure,error); }
@@ -96,6 +101,8 @@ namespace InFalsusChartExt
                 {
                     try
                     {
+                        if (bindReplay != null)
+                            ReplayNativeWatch.CompleteCustomLoadingDifficulty(request);
                         if (request.Phase==CustomChartLaunchPhase.Installed)
                         {
                             if (target==null) throw new InvalidOperationException("Custom completion scene missing");
@@ -125,6 +132,8 @@ namespace InFalsusChartExt
             settings._vNA().TryGetResult(ref song,difficulty,out GameResultV4 best);
             var layer = TransitionLayer._zB;
             OwnedLoadingDifficultyAppearance.Clear();
+            if (bindReplay != null)
+                ReplayNativeWatch.BindCustomLoadingDifficulty(request, layer);
             using (SongTitleFontFallback.PrepareLoadingTitle(layer, song.Id))
             {
                 if (snapshot._HYA.Value<=0 || ((byte)flags & 2)!=0)

@@ -1,0 +1,137 @@
+using System;
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace InFalsusChartExt
+{
+    /// <summary>Collects pointer gestures across all InputSystem updates in one game frame.</summary>
+    internal sealed class ReplayWatchPointer : IDisposable
+    {
+        internal enum Control { None, Exit, Expand, Timeline, Play }
+
+        internal readonly record struct Frame(
+            Control Click, Vector2? TimelinePosition, bool TimelineStarted, bool TimelineEnded);
+
+        private readonly Func<Vector2, Control> _hit;
+        private readonly Il2CppSystem.Action<InputEventPtr, InputDevice> _listener;
+        private bool _available, _registered;
+        private int? _device;
+        private int _lastEdgeFrame = -1;
+        private Control _captured, _click;
+        private Vector2? _timelinePosition;
+        private bool _timelineStarted, _timelineEnded;
+        private Exception _failure;
+
+        internal ReplayWatchPointer(Func<Vector2, Control> hit)
+        {
+            _hit = hit;
+            _listener = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<InputEventPtr, InputDevice>>(
+                new Action<InputEventPtr, InputDevice>(OnEvent));
+            InputSystem.onEvent += _listener;
+            _registered = true;
+        }
+
+        internal bool InFlight => _device.HasValue || _lastEdgeFrame == Time.frameCount;
+
+        internal void SetAvailable(bool available)
+        {
+            _available = available;
+            if (!available)
+                Cancel();
+        }
+
+        internal Frame Read()
+        {
+            if (_failure != null)
+                throw new InvalidOperationException("The replay control pointer listener failed.", _failure);
+            if (!Application.isFocused ||
+                (_device is int id && InputSystem.GetDeviceById(id) == null))
+                Cancel();
+            var frame = new Frame(_click, _timelinePosition, _timelineStarted, _timelineEnded);
+            ClearFrame();
+            return frame;
+        }
+
+        private void OnEvent(InputEventPtr inputEvent, InputDevice device)
+        {
+            if (!_available || !Application.isFocused || device == null || !inputEvent.valid ||
+                (!inputEvent.IsA<StateEvent>() && !inputEvent.IsA<DeltaStateEvent>()))
+                return;
+
+            try
+            {
+                var mouse = device.TryCast<Mouse>();
+                if (mouse == null || (_device is int held && held != mouse.deviceId))
+                    return;
+
+                var button = mouse.leftButton;
+                bool readButton = button.ReadValueFromEvent(inputEvent, out float value) && float.IsFinite(value);
+                bool pressed = readButton && button.IsValueConsideredPressed(value);
+                bool down = readButton && pressed && !button.isPressed;
+                bool up = readButton && !pressed && button.isPressed;
+                if (!down && !_device.HasValue)
+                    return;
+
+                bool hasPosition = mouse.position.ReadValueFromEvent(inputEvent, out Vector2 position);
+                if (!hasPosition && (down || up))
+                {
+                    position = mouse.position.ReadValue();
+                    hasPosition = true;
+                }
+                hasPosition &= float.IsFinite(position.x) && float.IsFinite(position.y);
+                if (down)
+                {
+                    _device = mouse.deviceId;
+                    _lastEdgeFrame = Time.frameCount;
+                    _captured = hasPosition ? _hit(position) : Control.None;
+                    if (_captured == Control.Timeline)
+                        _timelineStarted = true;
+                }
+
+                if (_captured == Control.Timeline && hasPosition)
+                    _timelinePosition = position;
+                if (!up)
+                    return;
+
+                _lastEdgeFrame = Time.frameCount;
+                if (_captured == Control.Timeline)
+                    _timelineEnded = true;
+                else if (hasPosition && _captured != Control.None && _captured == _hit(position))
+                    _click = _captured;
+                _device = null;
+                _captured = Control.None;
+            }
+            catch (Exception error)
+            {
+                _failure = error;
+                SetAvailable(false);
+            }
+        }
+
+        private void ClearFrame()
+        {
+            _click = Control.None;
+            _timelinePosition = null;
+            _timelineStarted = _timelineEnded = false;
+        }
+
+        private void Cancel()
+        {
+            _device = null;
+            _captured = Control.None;
+            ClearFrame();
+        }
+
+        public void Dispose()
+        {
+            SetAvailable(false);
+            if (!_registered)
+                return;
+            InputSystem.onEvent -= _listener;
+            _registered = false;
+        }
+    }
+}

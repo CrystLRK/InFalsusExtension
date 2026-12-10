@@ -1,7 +1,7 @@
 # CustomSnapshotSchema.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomSnapshotSchema.cs`
-> SHA256：`DC68DD11E3759FC3ED2749025EAE1DC117017DC0D898D28258B548F07E90CC8D`
+> 源码：`InFalsusChartExt/CustomSong/Launch/CustomSnapshotSchema.cs`
+> SHA256：`EE8AAD4B54B9C234B392BF78F61D48F67ADC9F636EECC5770F2ECB6F948035BE`
 > 代码行数：46
 
 ## Skynote 当前实现（2026-11-29）
@@ -20,3 +20,7 @@
 ## 2026-11-30 本轮变更
 
 交付前按仓库文本合同规范化换行并重新绑定源码SHA/行数，逻辑不变；此前各项结论保留，待最终构建与冻结输入核对。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+缩写快照中的 SETCOLOR 色格式和两个独立显示开关一同往返。

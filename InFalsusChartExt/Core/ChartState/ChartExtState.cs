@@ -180,9 +180,31 @@ namespace InFalsusChartExt
             public long SkyGroupId;
             public uint Rgba;
             public bool EdgeGlow;
+            public bool Glow;
+            public bool HasAlpha;
+            public bool Legacy;
             /// <summary>0 = authored SkyArea group, 1 = line() group.</summary>
             public int Mode;
             public int SourceOrder;
+
+            internal static SkyColorEntry Decode(Icp1Codec.Note note, int order)
+            {
+                int alphaMode = note.Pairs[4];
+                bool legacy = alphaMode == 0;
+                bool edgeGlow = note.Pairs[0] != 0;
+                return new SkyColorEntry
+                {
+                    TimeMs = unchecked((int)note.StartMs),
+                    SkyGroupId = unchecked((uint)note.Group),
+                    Rgba = note.EndMs,
+                    EdgeGlow = edgeGlow,
+                    Glow = legacy ? edgeGlow : note.Pairs[2] != 1,
+                    HasAlpha = alphaMode != 1,
+                    Legacy = legacy,
+                    Mode = (int)(note.Flags & 0xFF),
+                    SourceOrder = order,
+                };
+            }
         }
         internal static readonly List<SkyColorEntry> SkyColorEvents =
             new List<SkyColorEntry>();
@@ -735,6 +757,9 @@ namespace InFalsusChartExt
                     SkyGroupId = item.SkyGroupId,
                     Rgba = item.Rgba,
                     EdgeGlow = item.EdgeGlow,
+                    Glow = item.Glow,
+                    HasAlpha = item.HasAlpha,
+                    Legacy = item.Legacy,
                     Mode = item.Mode,
                     SourceOrder = item.SourceOrder,
                 });

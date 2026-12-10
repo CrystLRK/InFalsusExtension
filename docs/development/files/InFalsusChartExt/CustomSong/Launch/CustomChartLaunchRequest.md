@@ -1,8 +1,8 @@
 # CustomChartLaunchRequest.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs`
-> SHA256：`0F9C139D41D736C47CEE470124D0DDF018B32EBA81F850D0E0110CB630810074`
-> 代码行数：133
+> 源码：`InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs`
+> SHA256：`0D995571964FA45704CB55F11EB6443716E8F3367202D627C52794BB75C85C3B`
+> 代码行数：136
 
 ## 1.0.0 自制谱异象片头
 
@@ -41,3 +41,7 @@ F02/T04-T05；14请求生命周期与47绑定检查。本轮只引用已核当�
 ## 2026-11-30 四项修复实施
 
 F02：现有Install后登记本请求实际_R和native key，绑定来源持有原生列表根至本谱退役，request完成释放不使来源消失；不移动_install/_qk顺序。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+回放倒退可在旧局内以现有原生模型分批方式准备独立的新谱请求。

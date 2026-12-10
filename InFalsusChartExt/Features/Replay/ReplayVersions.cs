@@ -14,6 +14,11 @@ namespace InFalsusChartExt
         internal static string LocalRulesSha256 { get; } = Convert.ToHexString(
             SHA256.HashData(typeof(ReplayVersions).Module.ModuleVersionId.ToByteArray()));
 
+        // Advance this revision when the replay input or judgment contract changes.
+        // The two loaders ship the same v2 replay rules.
+        internal static string VersionTwoRulesSha256 { get; } = Convert.ToHexString(
+            SHA256.HashData("IFCE replay input judgment v2 revision 1"u8));
+
         // Resolve the selected difficulty from the caller's frozen generation.
         // Startup fallback without a frozen audio identity cannot certify a match.
         internal static bool TryForCustom(CustomLibraryGeneration generation, CustomChartPlan chart,
@@ -61,17 +66,24 @@ namespace InFalsusChartExt
                 version.AppendData(Encoding.UTF8.GetBytes(blueprint.ParserKey));
                 string chartSha256 = Convert.ToHexString(version.GetHashAndReset());
 
-                version.AppendData("IFCE replay judgment v1"u8);
-                AppendDigest(version, gameAssemblySha256);
-                AppendDigest(version, metadataSha256);
-                AppendDigest(version, extensionRulesSha256);
-                identity = new ReplayFileIdentity(chartSha256, Convert.ToHexString(version.GetHashAndReset()));
+                identity = WithJudgmentVersion(chartSha256, gameAssemblySha256, metadataSha256, extensionRulesSha256);
                 return true;
             }
             catch (FormatException)
             {
                 return false;
             }
+        }
+
+        internal static ReplayFileIdentity WithJudgmentVersion(string chartSha256, string gameAssemblySha256,
+            string metadataSha256, string extensionRulesSha256)
+        {
+            using var version = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            version.AppendData("IFCE replay judgment v1"u8);
+            AppendDigest(version, gameAssemblySha256);
+            AppendDigest(version, metadataSha256);
+            AppendDigest(version, extensionRulesSha256);
+            return new ReplayFileIdentity(chartSha256, Convert.ToHexString(version.GetHashAndReset()));
         }
 
         private static string FindDigest(CustomLibraryInputSnapshot inputs, string path)

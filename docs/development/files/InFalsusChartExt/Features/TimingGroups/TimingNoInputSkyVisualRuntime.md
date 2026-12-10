@@ -1,9 +1,8 @@
 # TimingNoInputSkyVisualRuntime.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs`
-> SHA256：`778396AD3FF75C0BB8A8850108350FF1D66B8FFC66A9AB013C7771631A627D65`
-> 代码行数：1077
-
+> 源码：`InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs`
+> SHA256：`8E388E4BC1A6CB63A50F2FFA5E2AFB97CE6B8EF19A0B7ED9826E7C802E5EDDEC`
+> 代码行数：1083
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -18,3 +17,7 @@ UpdateEntry 仅给独立 BandMesh 传入有符号尾缘资格，ShadowMesh 沿�
 ## 2026-12-08 分组透明度
 
 纯视觉 SkyArea 从显式目标组单独取同次 Alpha。颜色、原飞行与括号形状照常更新，本体与地影、括号共同淡化。没有可用通道时保持原可见样式，零值抑制自有提交。退场随现有 Entry 释放。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+独立天空使用新的颜色样式，预览期间只归还实际可见的天区、括号和影子。

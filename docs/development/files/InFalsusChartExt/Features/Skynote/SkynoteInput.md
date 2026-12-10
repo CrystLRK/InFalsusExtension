@@ -1,8 +1,8 @@
 # SkynoteInput.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteInput.cs`
-> SHA256：`4AAAE286418C8270A4CA220ADBB7B5DA2F57CF1A82606C6C7BF8FDBD38F5D487`
-> 代码行数：106
+> SHA256：99EF1AE354B7630CB67EC5E0B86449F78F7286E8C931BE3F39A4D854878E84CE
+> 代码行数：108
 
 ## 现行职责（2026-12-01 直接材质Shader引用）
 
@@ -25,3 +25,7 @@
 - internal static bool ReadAction()
 - internal static void Suppress()
 - internal static void Stop()
+
+设备动作另受 ENGINE 天空输入归属门禁，既在读取 InputSystem 事件时检查，也在消费缓存动作时检查。GROUND ONLY 的左键与滚轮保持；不修改 Unity 全局输入事件和菜单。
+
+观看局拒绝设备左键和滚轮进入游玩动作，保留独立程序输入。

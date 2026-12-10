@@ -68,16 +68,9 @@ namespace InFalsusChartExt
                     bool hidden =
                         controlled &&
                         SceneControlRuntime.IsNoteHidden(id);
-                    uint rgba = 0;
-                    bool edgeGlow = true;
-                    if (!hidden &&
-                        ChartExtState.SkyAreaGroupById.TryGetValue(
-                            id, out long skyGroup))
-                    {
-                        SkyColorRuntime.TryGetActiveColor(
-                            skyGroup, now,
-                            out rgba, out edgeGlow);
-                    }
+                    SkyColorRuntime.Style style = default;
+                    bool colored = !hidden && ChartExtState.SkyAreaGroupById.TryGetValue(id, out long skyGroup) &&
+                        SkyColorRuntime.TryGetActiveColor(skyGroup, now, out style);
                     IntPtr desired = source;
                     if (hidden)
                     {
@@ -86,10 +79,9 @@ namespace InFalsusChartExt
                         if (clone != null && clone.Pointer != IntPtr.Zero)
                             desired = clone.Pointer;
                     }
-                    else if (rgba != 0)
+                    else if (colored)
                     {
-                        var clone = SkyColorRuntime.GetClone(
-                            source, rgba, edgeGlow);
+                        var clone = SkyColorRuntime.GetClone(source, style);
                         if (clone != null && clone.Pointer != IntPtr.Zero)
                             desired = clone.Pointer;
                     }

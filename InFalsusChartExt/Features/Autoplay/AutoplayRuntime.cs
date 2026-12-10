@@ -59,6 +59,7 @@ namespace InFalsusChartExt
             set
             {
                 if (_enabled == value) return;
+                bool engineOwnedSkyInput = EngineOwnsSkyInput;
                 _enabled = value;
                 if (!_enabled)
                 {
@@ -71,6 +72,7 @@ namespace InFalsusChartExt
                         ? AutoplayMode.Engine
                         : AutoplayMode.Auto;
                 }
+                SyncSkyInputOwner(engineOwnedSkyInput);
                 ResetCursors();
                 try { ChartExtMod.Log.Msg($"[ChartExt] autoplay {(_enabled ? "ON" : "OFF")}"); } catch { }
             }
@@ -87,6 +89,7 @@ namespace InFalsusChartExt
             set
             {
                 if (_mode == value) return;
+                bool engineOwnedSkyInput = EngineOwnsSkyInput;
                 _mode = value;
                 if (_mode == AutoplayMode.Off)
                 {
@@ -99,6 +102,7 @@ namespace InFalsusChartExt
                         _mode == AutoplayMode.Engine;
                     _enabled = true;
                 }
+                SyncSkyInputOwner(engineOwnedSkyInput);
                 ResetCursors();
                 try
                 {
@@ -111,6 +115,9 @@ namespace InFalsusChartExt
 
         internal static bool GroundOnly => _range == AutoplayRange.Ground;
         internal static bool SkyOnly => _range == AutoplayRange.Sky;
+        internal static bool EngineOwnsSkyInput => _mode == AutoplayMode.Engine && !GroundOnly;
+        internal static bool CanAutomateSky => _enabled && !GroundOnly && !ReplayNativeWatch.OwnsActiveGame &&
+            (!EngineOwnsSkyInput || EngineMouseInputLease.OwnsCurrentInput);
 
         internal static bool HasPendingGroundInput =>
             RdAutoplayRuntime.HasPendingGroundInput ||
@@ -129,7 +136,9 @@ namespace InFalsusChartExt
                 Mode = AutoplayMode.Auto;
 
             bool wasGroundOnly = GroundOnly;
+            bool engineOwnedSkyInput = EngineOwnsSkyInput;
             _range = next;
+            SyncSkyInputOwner(engineOwnedSkyInput);
             if (changesSkyOnly)
             {
                 AutoplayEngineInput.DiscardGroundSchedule();
@@ -164,6 +173,15 @@ namespace InFalsusChartExt
             RdAutoplayRuntime.ReleaseAll();
         }
 
+        private static void SyncSkyInputOwner(bool engineOwnedSkyInput)
+        {
+            if (engineOwnedSkyInput == EngineOwnsSkyInput)
+                return;
+            SkynoteInput.Suppress();
+            if (engineOwnedSkyInput)
+                EngineMouseInputLease.Release();
+        }
+
         internal static bool AllowsOutcomeType(int type) => _range switch
         {
             AutoplayRange.Ground => type == 1 || type == 2,
@@ -174,11 +192,15 @@ namespace InFalsusChartExt
         /// <summary>每帧维护时间游标（跳过已远离的条目；时钟回退时归零自愈）。</summary>
         internal static void Tick()
         {
-            if (!BuildProfile.Supports(NativeCapability.Autoplay))
-                return;
-            if (!_enabled) return;
             try
             {
+                if (!BuildProfile.Supports(NativeCapability.Autoplay))
+                {
+                    EngineMouseInputLease.Release();
+                    return;
+                }
+                if (!_enabled) return;
+                EngineMouseInputLease.Sync();
                 if (!AutoplayScoreGuard.EnsureRunGuard())
                 {
                     Enabled = false;
@@ -187,12 +209,15 @@ namespace InFalsusChartExt
             }
             catch (Exception e)
             {
+                if (EngineOwnsSkyInput)
+                    Enabled = false;
                 if (_errors < 10) { _errors++; ChartExtMod.Log.Error("[ChartExt] autoplay tick failed: " + e); }
             }
         }
 
         internal static void ResetForChartSwitch()
         {
+            EngineMouseInputLease.Release();
             ResetCursors();
             AutoplayEngineInput.ResetForChartSwitch();
             RdAutoplayRuntime.ResetForChartSwitch();
@@ -206,7 +231,7 @@ namespace InFalsusChartExt
         {
             if (!BuildProfile.Supports(NativeCapability.Autoplay))
                 return;
-            if (!_enabled)
+            if (!_enabled || (EngineOwnsSkyInput && !EngineMouseInputLease.OwnsCurrentInput))
                 return;
             try
             {
@@ -304,7 +329,8 @@ namespace InFalsusChartExt
         {
             if (!BuildProfile.Supports(NativeCapability.Autoplay))
                 return;
-            if (!_enabled) return;
+            if (!_enabled || (EngineOwnsSkyInput && !EngineMouseInputLease.OwnsCurrentInput))
+                return;
             try
             {
                 if (!AutoplayScoreGuard.EnsureRunGuard())

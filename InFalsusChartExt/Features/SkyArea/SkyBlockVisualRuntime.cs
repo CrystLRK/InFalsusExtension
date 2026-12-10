@@ -339,6 +339,13 @@ namespace InFalsusChartExt
             }
         }
 
+        internal static void HideReplayOutput()
+        {
+            while (ActiveMembers.Count != 0)
+                ReleaseActiveAt(ActiveMembers.Count - 1);
+            _lineActive = false;
+        }
+
         internal static void ResetForChartSwitch()
         {
             DestroyAll();
@@ -1169,13 +1176,12 @@ namespace InFalsusChartExt
             if (SkyColorRuntime.TryGetActiveColor(
                     authoredGroup,
                     nowMs,
-                    out uint rgba,
-                    out bool edgeGlow) &&
+                    out var style) &&
                 track.safeAreaColorDetails != null)
             {
                 var tinted = SkyColorRuntime.GetClone(
                     track.safeAreaColorDetails.Pointer,
-                    rgba, edgeGlow);
+                    style);
                 if (tinted != null) details = tinted;
             }
             if (entry.BandArea != null)

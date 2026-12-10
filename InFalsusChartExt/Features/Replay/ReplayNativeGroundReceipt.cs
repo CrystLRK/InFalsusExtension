@@ -21,7 +21,8 @@ namespace InFalsusChartExt
     }
 
     internal readonly record struct ReplayNativeInputState(uint Pressed, uint Held, uint Consumed,
-        ReplayGroundEventTimes LastInputSeconds, float SkyCursor, float PositiveDirectionSum, float NegativeDirectionSum);
+        ReplayGroundEventTimes LastInputSeconds, float RawCursor, float SkyCursor, float PositiveDirectionSum,
+        float NegativeDirectionSum);
 
     internal readonly record struct ReplayGroundEventTimes(double Lane0, double Lane1, double Lane2,
         double Lane3, double Lane4, double Lane5)
@@ -111,14 +112,16 @@ namespace InFalsusChartExt
                 if (!TryReadState(judge.Pointer, out var array, out var positive, out var negative, out var after) ||
                     array != probe.InputArray || positive != probe.PositiveDirection ||
                     negative != probe.NegativeDirection || after.Pressed != probe.Before.Pressed ||
-                    after.Held != probe.Before.Held || after.LastInputSeconds != probe.Before.LastInputSeconds)
+                    after.Held != probe.Before.Held)
                 {
                     capture.Abort();
                     return;
                 }
 
-                sink.ObserveJudgeInput(new ReplayNativeInputReceipt(probe.ChartTimeMs, probe.EvaluationTimeSeconds,
-                    probe.GroundClockSeconds, probe.Before, after));
+                var receipt = new ReplayNativeInputReceipt(probe.ChartTimeMs, probe.EvaluationTimeSeconds,
+                    probe.GroundClockSeconds, probe.Before, after);
+                capture.ObserveVersionTwo(receipt);
+                sink.ObserveJudgeInput(receipt);
             }
             catch (Exception error)
             {
@@ -138,9 +141,10 @@ namespace InFalsusChartExt
                 return false;
 
             float cursor = ReadSingle(judge, NativeLayoutCatalog.SkyJudge.CursorX);
+            float rawCursor = ReadSingle(judge, NativeLayoutCatalog.SkyJudge.CursorRaw);
             float positiveSum = ReadSingle(positive, DirectionSumOffset);
             float negativeSum = ReadSingle(negative, DirectionSumOffset);
-            if (!float.IsFinite(cursor) || !float.IsFinite(positiveSum) || !float.IsFinite(negativeSum))
+            if (!float.IsFinite(cursor) || !float.IsFinite(rawCursor) || !float.IsFinite(positiveSum) || !float.IsFinite(negativeSum))
                 return false;
 
             uint pressed = 0, held = 0, consumed = 0;
@@ -163,7 +167,7 @@ namespace InFalsusChartExt
             }
 
             var eventTimes = new ReplayGroundEventTimes(times[0], times[1], times[2], times[3], times[4], times[5]);
-            state = new ReplayNativeInputState(pressed, held, consumed, eventTimes, cursor, positiveSum, negativeSum);
+            state = new ReplayNativeInputState(pressed, held, consumed, eventTimes, rawCursor, cursor, positiveSum, negativeSum);
             return true;
         }
 

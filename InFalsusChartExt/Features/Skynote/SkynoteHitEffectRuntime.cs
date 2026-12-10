@@ -296,6 +296,17 @@ namespace InFalsusChartExt
             _material = null;
             SkynoteHitGlowResources.Reset();
         }
+        internal static void HideReplayOutput()
+        {
+            ClearPending();
+            for (int i = 0; i < _created; i++)
+            {
+                var effect = Effects[i];
+                if (effect.Object != null) effect.Object.SetActive(false);
+                effect.Active = false;
+            }
+        }
+
         internal static void ResetForChartSwitch()
         {
             // Ordinary charts have no owner/resources; do not clear fixed arrays every frame.

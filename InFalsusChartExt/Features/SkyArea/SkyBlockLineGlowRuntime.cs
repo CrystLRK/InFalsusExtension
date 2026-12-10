@@ -126,6 +126,9 @@ namespace InFalsusChartExt
             }
         }
 
+        internal static void HideReplayOutput(Il2Cppifapp.Game.Scenes.Game.Track track) =>
+            ReleaseIfActive(track);
+
         internal static void ResetForChartSwitch()
         {
             try

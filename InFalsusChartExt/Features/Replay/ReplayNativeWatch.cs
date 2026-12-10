@@ -1,0 +1,936 @@
+#if BEPINEX
+extern alias GameCore;
+#endif
+using System;
+using System.Buffers.Binary;
+using Il2CppInterop.Runtime;
+using InFalsusChartExt.CustomSong.Discovery;
+using InFalsusChartExt.CustomSong.Lifecycle;
+using UnityEngine;
+using Keyboard = UnityEngine.InputSystem.Keyboard;
+#if MELONLOADER
+using Il2Cpp_b;
+using Il2Cpp_d;
+using Il2Cppifapp.Game.Data;
+using Il2Cppifapp.Game.Input;
+using Il2Cppifapp.Game.Scenes;
+using Il2Cppifapp.Game.Scenes.Game.UI;
+using Il2Cppifapp.Game.UI.Settings;
+using Il2Cppifapp.Game;
+using SceneFlags = Il2Cpp._K;
+using TransitionLayer = Il2Cpp.SongTransitionLayer;
+#elif BEPINEX
+using _b;
+using _d;
+using ifapp.Game;
+using ifapp.Game.Data;
+using ifapp.Game.Input;
+using ifapp.Game.Scenes;
+using ifapp.Game.Scenes.Game.UI;
+using ifapp.Game.UI.Settings;
+using SceneFlags = GameCore::_K;
+using TransitionLayer = global::SongTransitionLayer;
+#endif
+
+namespace InFalsusChartExt
+{
+    internal sealed partial class ReplayNativeWatch
+    {
+        private sealed class LastCompleted
+        {
+            internal readonly ReplayRecordedGame Game;
+            internal readonly IntPtr ResultOwner;
+            internal readonly ushort RuntimeSongId;
+            internal readonly ChartDifficultyFlag Difficulty;
+            internal readonly ulong PlayedAt;
+
+            internal LastCompleted(ReplayRecordedGame game, IntPtr resultOwner, GameResultV4 result)
+            {
+                Game = game;
+                ResultOwner = resultOwner;
+                RuntimeSongId = result.SongId.Value;
+                Difficulty = result.Difficulty;
+                PlayedAt = result.SecondsSinceEpochUtc;
+            }
+        }
+
+        private sealed class SettingsLaunch
+        {
+            internal readonly UiSettingsLayer Settings;
+            internal readonly InputReceiver Source;
+            internal readonly int SceneHandle;
+            internal readonly ReplayRecordedGame Game;
+            internal readonly double Deadline;
+
+            internal SettingsLaunch(UiSettingsLayer settings, InputReceiver source, ReplayRecordedGame game)
+            {
+                Settings = settings;
+                Source = source;
+                SceneHandle = source.gameObject.scene.handle;
+                Game = game;
+                Deadline = Time.realtimeSinceStartupAsDouble + 5.0;
+            }
+
+            internal bool SourceIsLoaded => Source != null && Source.gameObject.scene.isLoaded &&
+                Source.gameObject.scene.handle == SceneHandle;
+        }
+
+        private static ReplayNativeWatch _current;
+        private static SettingsLaunch _settingsLaunch;
+        private static LastCompleted _lastCompleted;
+        private static ResultsScene _retrySource;
+        private static bool _shiftReleased;
+        private static string _notice;
+        private static double _noticeUntil;
+        private static ReplayWatchView _view;
+        private static bool _viewFailed;
+
+        private readonly ReplayRecordedGame _game;
+        private readonly SongInfo _song;
+        private readonly ChartDifficultyFlag _difficulty;
+        private readonly double _sensitivity;
+        private readonly CustomChartLaunchRequest _request;
+        private GameScene _scene;
+        private IntPtr _hudOwner;
+        private TransitionLayer _loadingLayer;
+        private bool _loadingPresentation;
+        private ReplayNativeWatchDriver _driver;
+        private ReplayInputLease _input;
+        private Il2CppSystem.Action<GameScene> _officialLoaded, _officialCompleted;
+        private bool _officialLoadPending, _officialReady;
+        private Il2CppSystem.Action<SongSelectScene> _returned;
+        private ReplayNativeResults _results;
+        private ReplayNativeWatch _retrySourceWatch;
+        private bool _showingResults, _returning, _abortPending, _cursorReady;
+        private bool _earlyExit, _resultsFailed;
+        private bool _inputFailed;
+        private double _nextInputAttempt;
+        private double _transitionDeadline;
+        private bool IsReady => _request != null ? _request.Phase == CustomChartLaunchPhase.Completed : _officialReady;
+        private bool HasNativeLoad => _request?.HasNativeOwnership ?? _officialLoadPending;
+
+        private ReplayNativeWatch(ReplayRecordedGame game, SongInfo song, ChartDifficultyFlag difficulty,
+            double sensitivity, CustomChartLaunchRequest request)
+        {
+            _game = game;
+            _song = song;
+            _difficulty = difficulty;
+            _sensitivity = sensitivity;
+            _request = request;
+        }
+
+        internal static bool OwnsActiveGame => _current?._scene != null &&
+            GameScene._xn?.Pointer == _current._scene.Pointer;
+
+        internal static bool BlocksHotReload => _current != null || _retiredLoad != null || _retiredUnload != null;
+        internal static bool HasDifficultyPresentation => _current != null;
+
+        internal static void BindCustomLoadingDifficulty(CustomChartLaunchRequest request, TransitionLayer layer)
+        {
+            var watch = _current;
+            if (watch == null || !ReferenceEquals(watch._request, request))
+                return;
+            watch.BindLoadingDifficulty(layer);
+        }
+
+        internal static void CompleteCustomLoadingDifficulty(CustomChartLaunchRequest request)
+        {
+            var watch = _current;
+            if (watch != null && ReferenceEquals(watch._request, request))
+                watch._loadingPresentation = false;
+        }
+
+        private void BindLoadingDifficulty(TransitionLayer layer)
+        {
+            if (layer == null || !MatchesPayload(GameScene._dN))
+                throw new InvalidOperationException("Replay loading presentation has a different target.");
+            _loadingLayer = layer;
+            _loadingPresentation = true;
+        }
+
+        private bool MatchesPayload(_nG payload) => payload != null &&
+            payload._LYA.Id.Value == _song.Id.Value && payload._mYA == _difficulty &&
+            string.Equals(payload._LYA.BaseName, _song.BaseName, StringComparison.Ordinal);
+
+        internal static bool TryDifficultyPresentation(Component component, out bool owned,
+            out SongInfo song, out int slot, out ChartDifficultyFlag difficulty)
+        {
+            owned = false;
+            song = default;
+            slot = -1;
+            difficulty = default;
+            var watch = _current;
+            if (watch == null || component == null)
+                return false;
+
+            bool valid;
+            switch (component)
+            {
+                case TransitionLayer layer:
+                    owned = watch._loadingLayer != null && layer.Pointer == watch._loadingLayer.Pointer;
+                    valid = owned && watch._loadingPresentation;
+                    break;
+                case SongInfoContainer hud:
+                    var scene = watch._scene;
+                    owned = scene != null && watch._hudOwner == hud.Pointer &&
+                        scene.gameObject.scene.handle == hud.gameObject.scene.handle;
+                    valid = owned;
+                    break;
+                case ResultsJacketContainer jacket:
+                    owned = watch._results?.OwnsJacket(jacket) == true;
+                    valid = owned && watch._results.HasCurrentResult;
+                    break;
+                default:
+                    return false;
+            }
+
+            if (!valid || SpecialLevelRuntime.SlotOf(watch._difficulty) != watch._game.Target.DifficultySlot)
+                return false;
+            song = watch._song;
+            slot = watch._game.Target.DifficultySlot;
+            difficulty = watch._difficulty;
+            return true;
+        }
+
+        internal static bool OwnsJudge(Il2Cpp_E._VD judge) => _current?._driver?.Owns(judge) == true;
+
+        internal static bool TryTakeSkynoteAction(Il2Cpp_E._VD judge, out bool action)
+        {
+            action = false;
+            return _current?._driver?.TryTakeSkynoteAction(judge, out action) == true;
+        }
+
+        internal static void Remember(ReplayRecordedGame game, IntPtr resultOwner, GameResultV4 result)
+        {
+            _lastCompleted = new LastCompleted(game, resultOwner, result);
+        }
+
+        internal static void ForgetRetry()
+        {
+            _lastCompleted = null;
+            _retrySource = null;
+            _shiftReleased = false;
+        }
+
+        internal static void OnOriginalResultsReady(ResultsScene scene)
+        {
+            if (scene == null)
+            {
+                ForgetRetry();
+                return;
+            }
+            _retrySource = scene;
+            _shiftReleased = !IsLeftShiftPressed();
+        }
+
+        private static bool MatchesOriginalResult(LastCompleted last)
+        {
+            if (last.ResultOwner == IntPtr.Zero || ResultsScene._qrA?.Pointer != last.ResultOwner)
+                return false;
+            var result = ResultsScene._gq;
+            return result.SongId.Value == last.RuntimeSongId && result.Difficulty == last.Difficulty &&
+                result.SecondsSinceEpochUtc == last.PlayedAt;
+        }
+
+        private static bool IsLeftShiftPressed() => Keyboard.current?.leftShiftKey.isPressed == true;
+
+        internal static bool TryRetry(ResultsScene scene)
+        {
+            var result = ReplayNativeResults.ReadyOwner(scene);
+            if (result != null)
+            {
+                var watch = _current;
+                // Consume repeated clicks while the original scene is still unloading.
+                if (ReferenceEquals(watch?._results, result) && !CoreScene._C &&
+                    !TryStart(scene, watch._game, out string retryError, watch))
+                    ShowNotice(retryError);
+                return true;
+            }
+
+            var last = _lastCompleted;
+            if (last == null || !_shiftReleased || !IsLeftShiftPressed() || scene == null || _retrySource == null ||
+                scene.Pointer != _retrySource.Pointer || !MatchesOriginalResult(last))
+                return false;
+
+            if (!TryStart(scene, last.Game, out string error))
+                ShowNotice(error);
+            return true;
+        }
+
+        internal static bool TryStartFromLibrary(ReplayRecordedGame game, out string error)
+        {
+            error = "请从选曲页或结算页打开扩展设置并观看回放。";
+            var core = CoreScene._c;
+            var settings = core?.uiSettingsLayer;
+            if (_settingsLaunch != null || _current != null || core == null || CoreScene._C ||
+                settings == null || !settings.gameObject.activeInHierarchy || CustomSongLaunchRoutes.HasReloadBlocker)
+                return false;
+            var source = FindSettingsSource(core, settings);
+            if (source == null)
+                return false;
+
+            string stage = "validate imported replay";
+            try
+            {
+                if (!TryResolve(game, out _, out _, out var official, out _, out error))
+                    return false;
+                stage = "verify imported official chart access";
+                if (official != null && !official.TryGetPlayableSong(AccessFrom(source), out _))
+                {
+                    error = "当前存档无法开始该官谱难度。";
+                    return false;
+                }
+
+                stage = "close replay settings";
+                var pending = new SettingsLaunch(settings, source, game);
+                if (!pending.SourceIsLoaded)
+                {
+                    error = "打开设置的界面已离开。";
+                    return false;
+                }
+                _settingsLaunch = pending;
+                // This is the complete native _hG close sequence. The closing
+                // tween releases the menu input before the replay starts.
+                settings._iG();
+                settings._xI?.Invoke();
+                settings._xI = null;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                _settingsLaunch = null;
+                error = "启动回放失败，详见扩展日志。";
+                LogStartFailure(stage, exception);
+                return false;
+            }
+        }
+
+        private static InputReceiver FindSettingsSource(CoreScene core, UiSettingsLayer settings)
+        {
+            var input = InputManager.Instance;
+            var stack = input?.inputOwnershipStack;
+            int head = input?.inputOwnershipStackHead ?? -1;
+            if (stack == null || head >= stack.Length)
+                return null;
+            for (int i = head; i >= 0; i--)
+            {
+                var owner = stack[i]?.Owner;
+                if (owner == null || owner.Pointer == core.Pointer || owner.Pointer == settings.Pointer ||
+                    owner.transform.IsChildOf(settings.transform))
+                    continue;
+                return owner.TryCast<SongSelectScene>() ?? (InputReceiver)owner.TryCast<ResultsScene>();
+            }
+            return null;
+        }
+
+        private static void StartAfterSettingsCloses()
+        {
+            var pending = _settingsLaunch;
+            if (pending == null)
+                return;
+            var core = CoreScene._c;
+            if (!pending.SourceIsLoaded || core == null || core.uiSettingsLayer?.Pointer != pending.Settings.Pointer ||
+                Time.realtimeSinceStartupAsDouble >= pending.Deadline)
+            {
+                _settingsLaunch = null;
+                ShowNotice("设置关闭后未能回到原界面，已取消回放。");
+                return;
+            }
+            var input = InputManager.Instance;
+            if (pending.Settings.gameObject.activeInHierarchy || CoreScene._C ||
+                input?.GetCurrentInputReceiverHead()?.Pointer != pending.Source.Pointer)
+                return;
+
+            _settingsLaunch = null;
+            string error;
+            bool started = pending.Source switch
+            {
+                SongSelectScene selection => TryStart(selection, pending.Game, out error),
+                ResultsScene results => TryStart(results, pending.Game, out error),
+                _ => throw new InvalidOperationException("Unexpected replay settings source.")
+            };
+            if (!started)
+                ShowNotice(error);
+        }
+
+        private static bool TryStart<TFromScene>(TFromScene source, ReplayRecordedGame game, out string error,
+            ReplayNativeWatch previous = null)
+            where TFromScene : MonoBehaviour
+        {
+            error = null;
+            if (!ReferenceEquals(_current, previous) || source == null || GameScene._xn != null || CoreScene._c == null ||
+                !ReplayNativeGroundReceipt.SupportsCurrentProfile() || CustomSongLaunchRoutes.HasPendingChartLaunch ||
+                CustomLibraryReloadCoordinator.IsBusy)
+            {
+                error = "当前无法开始独立回放。";
+                return false;
+            }
+
+            ReplayNativeWatch watch = null;
+            string stage = "resolve replay identity";
+            try
+            {
+                if (!TryResolve(game, out var chart, out var blueprint, out var official, out double sensitivity, out error))
+                    return false;
+                stage = "read replay song catalog";
+                DataAccess access = AccessFrom(source);
+                if (access == null)
+                {
+                    error = "找不到当前界面的曲库。";
+                    return false;
+                }
+
+                SongInfo info;
+                if (official != null)
+                {
+                    if (!official.TryGetPlayableSong(access, out info))
+                    {
+                        error = "当前存档无法开始该官谱难度。";
+                        return false;
+                    }
+                }
+                else if (!TryGetInstalledSong(access, chart.Song.RuntimeSongId, chart.Song.BaseName, out info))
+                {
+                    error = "当前曲库里的曲目和回放不匹配。";
+                    return false;
+                }
+
+                stage = "prepare replay gameplay payload";
+                var payload = new _nG();
+                payload._eKA(info, official?.Difficulty ?? chart.Difficulty);
+                payload._gKA();
+                payload._iYA = (Il2Cpp_K._wh)3;
+                var request = official == null
+                    ? CustomChartLaunchRequest.Instantiate(source, chart, blueprint, anomalyEnabled: false)
+                    : null;
+                watch = new ReplayNativeWatch(game, info, official?.Difficulty ?? chart.Difficulty,
+                    sensitivity, request);
+                watch._replayChart = chart;
+                watch._replayBlueprint = blueprint;
+                watch._replayOfficial = official;
+                watch._retrySourceWatch = previous;
+                _viewFailed = false;
+                _current = watch;
+                stage = "submit replay gameplay transition";
+                if (official != null)
+                    watch.StartOfficial<TFromScene>(official, payload);
+                else
+                {
+                    var start = OwnedCustomSceneFlow.PrepareLoad<TFromScene>(access, Il2Cpp_K._NH._CEb, payload,
+                        request, watch.OnLoadFailed, watch.BindScene, watch.TrackLoadedScene);
+                    start(ref payload, (SceneFlags)0, blueprint.LibraryGeneration, null);
+                }
+                _retrySource = null;
+                _shiftReleased = false;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                if (watch != null && ReferenceEquals(_current, watch))
+                    watch.OnLoadFailed(stage, exception);
+                else
+                    LogStartFailure(stage, exception);
+                error = "启动回放失败，详见扩展日志。";
+                return false;
+            }
+        }
+
+        internal static bool TryGetInstalledSong(DataAccess access, ushort runtimeSongId, string baseName, out SongInfo song)
+        {
+            song = null;
+            var catalog = access?.SongData?.allSongInfo;
+            if (catalog == null || runtimeSongId >= catalog.Length)
+                return false;
+
+            // The array indexer boxes the inline SongInfo value before wrapping it.
+            var candidate = catalog[runtimeSongId];
+            if (candidate == null || candidate.Id.Value != runtimeSongId ||
+                !string.Equals(candidate.BaseName, baseName, StringComparison.Ordinal))
+                return false;
+
+            song = candidate;
+            return true;
+        }
+
+        private static DataAccess AccessFrom(MonoBehaviour source) => source switch
+        {
+            SongSelectScene select => select.dataAccess,
+            ResultsScene results => results.dataAccess,
+            _ => null
+        };
+
+        private static bool TryResolve(ReplayRecordedGame game, out CustomChartPlan chart,
+            out ValidatedCustomChartBlueprint blueprint, out ReplayOfficialChart official,
+            out double sensitivity, out string error)
+        {
+            chart = null;
+            blueprint = null;
+            official = null;
+            sensitivity = default;
+            if (game?.Target.Source == ReplaySongSource.Official)
+            {
+                error = "找不到录制时的官谱或难度。";
+                return ReplayOfficialChart.TryForPlayback(game.Target, out official) &&
+                    CheckPlaybackIdentity(game, official.Target, out sensitivity, out error);
+            }
+            error = "当前播放入口需要已安装的同 ID 自制谱和录制时的难度。";
+            var generation = CustomSongRuntime.Generations.Active;
+            if (game?.Target.Source != ReplaySongSource.Custom || generation == null || generation.Retired)
+                return false;
+
+            foreach (var pack in generation.Library.Plan.Packs)
+            foreach (var song in pack.Songs)
+            {
+                if (!string.Equals(song.Config.Id, game.Target.SongId, StringComparison.Ordinal))
+                    continue;
+                foreach (var candidate in song.Charts)
+                    if (candidate.Slot == game.Target.DifficultySlot)
+                    {
+                        if (chart != null)
+                            return false;
+                        chart = candidate;
+                    }
+            }
+            var profile = BuildProfile.Current;
+            if (chart == null || !CustomSongRuntime.TryGetValidatedChart(chart, out blueprint) ||
+                blueprint.LibraryGeneration != generation.Number ||
+                !ReplayVersions.TryForCustom(generation, chart, profile.GameAssemblyHash, profile.MetadataHash,
+                    ReplayVersions.VersionTwoRulesSha256, out var version))
+                return false;
+
+            var expected = new ReplayTarget(ReplaySongSource.Custom, chart.Song.Config.Id, (byte)chart.Slot, version);
+            return CheckPlaybackIdentity(game, expected, out sensitivity, out error);
+        }
+
+        private static bool CheckPlaybackIdentity(ReplayRecordedGame game, in ReplayTarget expected,
+            out double sensitivity, out string error)
+        {
+            sensitivity = default;
+            var parameters = game.GameplayParameters.Span;
+            var prefix = ReplayPrivateChartWatch.GroundParameters;
+            if (parameters.Length != prefix.Length + sizeof(double) || !parameters[..prefix.Length].SequenceEqual(prefix))
+            {
+                error = ReplayLibrary.Explain(ReplayReadStatus.IncompatibleGameplayParameters);
+                return false;
+            }
+            var status = game.Compare(expected, parameters);
+            if (status != ReplayReadStatus.Success)
+            {
+                error = ReplayLibrary.Explain(status);
+                return false;
+            }
+            sensitivity = BinaryPrimitives.ReadDoubleLittleEndian(parameters[prefix.Length..]);
+            if (!double.IsFinite(sensitivity) || sensitivity <= 0)
+            {
+                error = ReplayLibrary.Explain(ReplayReadStatus.IncompatibleGameplayParameters);
+                return false;
+            }
+            error = null;
+            return true;
+        }
+
+        private void StartOfficial<TFromScene>(ReplayOfficialChart chart, _nG payload)
+            where TFromScene : MonoBehaviour
+        {
+            var core = CoreScene._c;
+            var settings = Il2Cpp_K._NH._CEb;
+            var transition = TransitionLayer._zB;
+            if (core == null || settings == null || transition == null || !chart.Matches(payload))
+                throw new InvalidOperationException("Official replay load context changed.");
+
+            _officialLoaded = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameScene>>(
+                new Action<GameScene>(scene =>
+                {
+                    try
+                    {
+                        TrackLoadedScene(scene);
+                        if (!chart.Matches(GameScene._dN))
+                            throw new InvalidOperationException("Official replay loaded a different chart.");
+                        var model = _s._VA(chart.Key);
+                        scene._qk(chart.Key, model);
+                        BindScene(scene);
+                    }
+                    catch (Exception error) { OnLoadFailed("initialize official playback scene", error); }
+                }));
+            _officialCompleted = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameScene>>(
+                new Action<GameScene>(scene =>
+                {
+                    _officialLoadPending = false;
+                    _loadingPresentation = false;
+                    if (!ReferenceEquals(_current, this) || _abortPending)
+                        return;
+                    try
+                    {
+                        if (scene == null || scene.Pointer != _scene?.Pointer || _driver == null)
+                            throw new InvalidOperationException("Official replay did not bind its game scene.");
+                        scene._eVA();
+                        _officialReady = true;
+                    }
+                    catch (Exception error) { OnLoadFailed("complete official playback transition", error); }
+                }));
+
+            // The standard free-play branch of _wA uses its payload, best-result
+            // read, normal loading banner and the two instance callbacks.
+            GameScene._dN = OwnedCustomSceneFlow.CopyPayload(payload);
+            SongInfo song = payload._LYA;
+            UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_song_id", song.BaseName);
+            UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_song_diff_raw", ((byte)chart.Difficulty).ToString());
+            UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_encounter_id_raw", "0");
+            UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_visual_flags_raw", "0");
+            settings._vNA().TryGetResult(ref song, chart.Difficulty, out GameResultV4 best);
+            OwnedLoadingDifficultyAppearance.Clear();
+            BindLoadingDifficulty(transition);
+            transition._GA(ref song, chart.Difficulty, ref best, (SceneFlags)0);
+            _officialLoadPending = true;
+            _transitionDeadline = Time.realtimeSinceStartupAsDouble + 45.0;
+            try
+            {
+                core._Bj<TFromScene, GameScene>((_AB)6, null, _officialLoaded, _officialCompleted, null);
+                payload._IKA();
+            }
+            catch
+            {
+                _officialLoadPending = false;
+                throw;
+            }
+        }
+
+        private void TrackLoadedScene(GameScene scene)
+        {
+            if (!ReferenceEquals(this, _current) || scene == null || !MatchesPayload(GameScene._dN))
+                throw new InvalidOperationException("Replay scene arrived after its request was canceled.");
+            _scene = scene;
+            _retrySourceWatch = null;
+            _hudOwner = scene.songInfoContainer?.Pointer ?? IntPtr.Zero;
+        }
+
+        private void BindScene(GameScene scene)
+        {
+            if (!ReferenceEquals(this, _current) || scene == null || _scene?.Pointer != scene.Pointer)
+                throw new InvalidOperationException("Unexpected replay render scene.");
+
+            scene.enabled = false;
+            _driver = new ReplayNativeWatchDriver(scene, _game, _sensitivity);
+        }
+
+        private static void LogStartFailure(string stage, Exception error) =>
+            ChartExtMod.Log.Warning("[Replay] " + stage + " failed. " + error);
+
+        private void OnLoadFailed(Exception error) => OnLoadFailed("initialize custom playback scene", error);
+
+        private void OnLoadFailed(string stage, Exception error)
+        {
+            if (!ReferenceEquals(this, _current))
+                return;
+            LogStartFailure(stage, error);
+            _loadingPresentation = false;
+            if (_scene != null)
+            {
+                _scene.enabled = false;
+                _abortPending = true;
+            }
+            else
+            {
+                ShowNotice("回放加载失败，详见扩展日志。");
+                var source = _retrySourceWatch;
+                _retrySourceWatch = null;
+                _current = !HasNativeLoad && !CoreScene._C && source?._results?.LiveScene != null
+                    ? source : null;
+            }
+        }
+
+        internal static void Tick()
+        {
+            try { Advance(); }
+            finally { RefreshView(); }
+        }
+
+        private static void Advance()
+        {
+            AdvanceRetiredSeek();
+            if (_retrySource != null && !IsLeftShiftPressed())
+                _shiftReleased = true;
+            StartAfterSettingsCloses();
+
+            var watch = _current;
+            if (watch == null)
+                return;
+
+            if (watch._officialLoadPending && Time.realtimeSinceStartupAsDouble >= watch._transitionDeadline &&
+                !CoreScene._C)
+            {
+                watch._officialLoadPending = false;
+                watch.OnLoadFailed("wait for official playback scene", new TimeoutException("Official replay load did not complete."));
+            }
+
+            if (watch._showingResults)
+            {
+                watch.AdvanceResults();
+                return;
+            }
+
+            if (watch._abortPending && !watch.HasNativeLoad)
+            {
+                watch.FinishPlayback(true, "回放未能继续，正在尝试进入结算。");
+                return;
+            }
+
+            try
+            {
+                if (watch._driver == null || !watch.IsReady)
+                {
+                    if (watch.IsTransferringReplay)
+                        watch.AdvanceSeek();
+                    return;
+                }
+                if (!watch._cursorReady)
+                {
+                    UnlockCursor();
+                    watch._cursorReady = true;
+                }
+                watch.EnsureInput();
+                var controls = _view?.ReadControls(watch._input?.IsCurrent == true) ?? default;
+                if (Keyboard.current?.escapeKey.wasPressedThisFrame == true ||
+                    controls.Exit)
+                    watch.ExitFromControls();
+                else if (watch.UpdateTimeline(controls))
+                    return;
+                else if (watch._driver.Tick())
+                    watch.FinishPlayback(false, null);
+            }
+            catch (Exception error)
+            {
+                LogStartFailure("drive replay playback", error);
+                watch.FinishPlayback(true, "回放未能继续，正在尝试进入结算。");
+            }
+        }
+
+        private void FinishPlayback(bool early, string message)
+        {
+            if (_showingResults)
+                return;
+            RetireSeek();
+            if (!OwnsActiveGame)
+            {
+                ShowNotice("回放场景已离开。");
+                ReleaseInput();
+                _current = null;
+                return;
+            }
+            _showingResults = true;
+            _earlyExit = early;
+            _abortPending = false;
+            _driver = null;
+            _transitionDeadline = Time.realtimeSinceStartupAsDouble + 25;
+            if (!string.IsNullOrEmpty(message))
+                ShowNotice(message);
+        }
+
+        private void AdvanceResults()
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (_returning)
+            {
+                if (!CoreScene._C && now >= _transitionDeadline)
+                {
+                    ShowNotice("返回选曲超时，详见扩展日志。");
+                    EndWatch();
+                }
+                return;
+            }
+            var results = _results;
+            if (results?.Unloaded == true)
+            {
+                EndWatch();
+                return;
+            }
+            if (results?.FinishedStart == true)
+                return;
+
+            if (_view?.PointerInFlight == true || RuntimeCanvasUi.PrimaryClickInFlight())
+                return;
+            ReleaseInput();
+
+            if (_resultsFailed || results?.Failed == true || now >= _transitionDeadline)
+            {
+                if (!CoreScene._C)
+                    RecoverFromResults();
+                return;
+            }
+            if (results != null || CoreScene._C)
+                return;
+            if (!OwnsActiveGame)
+            {
+                EndWatch();
+                return;
+            }
+            if (!IsReady || (int)GameScene._Nk() != 3)
+                return;
+
+            try
+            {
+                _results = ReplayNativeResults.Begin(_scene, _song, _difficulty, _game.Result);
+                _transitionDeadline = now + 45;
+                _results.Submit(_earlyExit);
+            }
+            catch (Exception error)
+            {
+                _resultsFailed = true;
+                LogStartFailure("submit native replay results", error);
+            }
+        }
+
+        private void RecoverFromResults()
+        {
+            var core = CoreScene._c;
+            var resultScene = _results?.LiveScene;
+            if (core == null || (resultScene == null && !OwnsActiveGame))
+            {
+                ShowNotice("回放结算未能完成，详见扩展日志。");
+                EndWatch();
+                return;
+            }
+
+            _returning = true;
+            _transitionDeadline = Time.realtimeSinceStartupAsDouble + 30;
+            try
+            {
+                _returned = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<SongSelectScene>>(
+                    new Action<SongSelectScene>(OnReturned));
+                if (resultScene != null)
+                    core._Bj<ResultsScene, SongSelectScene>((_AB)0, null, _returned, null, null);
+                else
+                    core._Bj<GameScene, SongSelectScene>((_AB)0, null, _returned, null, null);
+                ShowNotice("回放结算未能完成，正在返回选曲。");
+            }
+            catch (Exception error)
+            {
+                LogStartFailure("recover native replay results", error);
+                ShowNotice("无法恢复回放结算，详见扩展日志。");
+                EndWatch();
+            }
+        }
+
+        private void EndWatch()
+        {
+            RetireSeek();
+            ReleaseInput();
+            RetireResults();
+            _driver = null;
+            _scene = null;
+            if (ReferenceEquals(_current, this))
+                _current = null;
+        }
+
+        private void EnsureInput()
+        {
+            if (_inputFailed || _input?.IsCurrent == true)
+                return;
+            if (Time.realtimeSinceStartupAsDouble < _nextInputAttempt)
+                return;
+            _nextInputAttempt = Time.realtimeSinceStartupAsDouble + .25;
+            ReleaseInput();
+            try { _input = ReplayInputLease.TakeForWatch(_scene); }
+            catch (Exception error)
+            {
+                _inputFailed = true;
+                LogStartFailure("own replay input", error);
+            }
+        }
+
+        private void ReleaseInput()
+        {
+            var lease = _input;
+            _input = null;
+            if (lease == null)
+                return;
+            try { lease.Dispose(); }
+            catch (Exception error) { LogStartFailure("release replay input", error); }
+        }
+
+        private static void UnlockCursor()
+        {
+#if MELONLOADER
+            Il2Cppifapp.Game.Input.InputManager.CursorLockMode = (Il2Cppifapp.Game.Input.InputManager.CursorMode)0;
+#else
+            ifapp.Game.Input.InputManager.CursorLockMode = (ifapp.Game.Input.InputManager.CursorMode)0;
+#endif
+        }
+
+        private void OnReturned(SongSelectScene scene)
+        {
+            if (!ReferenceEquals(this, _current))
+                return;
+            EndWatch();
+            try
+            {
+                if (scene != null)
+                    scene._eVA();
+            }
+            catch (Exception error) { LogStartFailure("restore song selection", error); }
+        }
+
+        private static void ShowNotice(string message)
+        {
+            _notice = message;
+            _noticeUntil = Time.realtimeSinceStartupAsDouble + 6.0;
+        }
+
+        private static void RefreshView()
+        {
+            var watch = _current;
+            bool showingResults = watch?._showingResults == true;
+            bool playing = watch?._scene != null && watch.IsReady && !showingResults;
+            bool transferring = watch?.IsTransferringReplay == true && !showingResults;
+            string notice = Time.realtimeSinceStartupAsDouble < _noticeUntil ? _notice : null;
+            if (_viewFailed)
+                return;
+            try
+            {
+                if (!playing && !transferring && notice == null)
+                {
+                    _view?.Dispose();
+                    _view = null;
+                    return;
+                }
+                _view ??= new ReplayWatchView();
+                _view.Refresh(playing || transferring,
+                    (playing || transferring) && watch._input?.IsCurrent == true,
+                    transferring ? notice ?? "正在定位回放…" : notice,
+                    watch?.PositionMs ?? 0d, watch?.DurationMs ?? 0d,
+                    playing && watch.CanMoveTimeline, playing && watch.CanResumeTimeline);
+            }
+            catch (Exception error)
+            {
+                _viewFailed = true;
+                LogStartFailure("display replay controls", error);
+                _view?.Dispose();
+                _view = null;
+            }
+        }
+
+        internal static void Close()
+        {
+            _settingsLaunch = null;
+            _current?.RetireSeek();
+            _current?.ReleaseInput();
+            _current?.RetireResults();
+            try { ReplayNativeResults.CloseActive(); }
+            catch (Exception error) { LogStartFailure("close remaining replay result", error); }
+            _current = null;
+            _notice = null;
+            _noticeUntil = 0;
+            try { _view?.Dispose(); }
+            catch (Exception error) { ChartExtMod.Log.Warning("[Replay] " + error.Message); }
+            finally { _view = null; _viewFailed = false; }
+        }
+
+        private void RetireResults()
+        {
+            var results = _results;
+            _results = null;
+            try { results?.Dispose(); }
+            catch (Exception error) { LogStartFailure("retire native replay results", error); }
+        }
+    }
+}

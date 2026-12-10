@@ -517,6 +517,15 @@ namespace InFalsusChartExt
             }
         }
 
+        internal static void HideReplayOutput()
+        {
+            foreach (var entry in Entries.Values)
+            {
+                if (entry.Go != null) entry.Go.SetActive(false);
+                entry.Visible = false;
+            }
+        }
+
         internal static void ResetForChartSwitch()
         {
             _chartKey = null;

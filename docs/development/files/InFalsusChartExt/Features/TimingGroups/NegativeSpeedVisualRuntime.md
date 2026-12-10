@@ -1,8 +1,8 @@
 # NegativeSpeedVisualRuntime
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs`
-> SHA256：`C084787E039968CA4CBDC774E29C0691DDCFE6784722E182F0C6B3C132037436`
-> 代码行数：1623
+> 源码：`InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs`
+> SHA256：`8A5AA81A5E2B0FB5DB5A566FA7DEFC2F1270B3A939359F6C5C9814BF1DD3CB47`
+> 代码行数：1634
 
 ## 所有权与生命周期
 
@@ -21,3 +21,7 @@
 ## 2026-12-08 分组透明度
 
 显式 Alpha 目标组的已有区间 Hold 完成姿态和按住外观更新后，统一提交组值给 OwnedHoldOpacity。入口和速度逻辑保持，独立材质随显示对象回收。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+归还预览移交时的镜像租约与独立可见对象，保留变速事件和编译槽。

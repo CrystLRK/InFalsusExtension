@@ -1,8 +1,8 @@
 # SpecialLevelRuntime.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`C5DD8BE40192028A714CDE0A87CF005BA18810AD8042653344715FFC5340CA22`
-> 代码行数：1199
+> 源码：`InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
+> SHA256：`48EABB20F24CACE9947B2C03556BD0CE4E719AFA6D7EE142AD34E1925651367C`
+> 代码行数：1221
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -19,3 +19,11 @@
 ## 4fc930a 实机反馈修订
 
 现有成绩夹克和曲包卡的原重绑入口，在执行游戏流程前只解开扩展拥有的难度材质覆盖。原难度显示数值与等级横幅保持原入口。
+
+## 回放原生结果（2026-12-10）
+
+曲绘原更新的后置装饰识别本次独立回放结果，避免按上次正式结算的静态结果着色。回放曲档由自有显示入口提供。
+
+## 2026-12-10 回放修订
+
+普通选择的补写按当前曲目和四个真实按钮分别匹配。局内延迟清理保留已绑定的当前选曲场景标签，扩展最终卸载完整恢复。

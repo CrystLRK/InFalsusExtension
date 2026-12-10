@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 
@@ -87,7 +86,7 @@ namespace InFalsusChartExt
             return _active.HasCompletionCandidate;
         }
 
-        internal bool TryFinish(IReplayPlayerAttempt<T> attempt, ReplayRunEnd confirmedEnd,
+        internal bool TryFinish(IReplayPlayerAttempt<T> attempt, ReplayRunEnd confirmedEnd, string songId, DateTime completedUtc,
             out Task<string> publication)
         {
             publication = null;
@@ -104,15 +103,12 @@ namespace InFalsusChartExt
             if (!active.Session.TryFinishNormally(out var save))
                 return false;
 
-            string time = DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmssfffffff'Z'", CultureInfo.InvariantCulture);
-            string path = Path.Combine(_directory, time + "-" + Guid.NewGuid().ToString("N") + ".replay");
-            publication = _publication = Task.Run(() =>
-            {
-                Directory.CreateDirectory(_directory);
-                if (!save.TryPublish(path))
-                    throw new InvalidOperationException("Replay was already published.");
-                return path;
-            });
+            publication = _publication = Task.Run(() => ReplayFile.PublishAutomatic(_directory, songId, completedUtc,
+                path =>
+                {
+                    if (!save.TryPublish(path))
+                        throw new InvalidOperationException("Replay was already published.");
+                }));
             return true;
         }
 

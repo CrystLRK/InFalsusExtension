@@ -219,15 +219,7 @@ namespace InFalsusChartExt
 
                     if (note.Type == 3 && containerMagic == ChartExtState.SetColorMagic)
                     {
-                        _state.SkyColorEvents.Add(new ChartExtState.SkyColorEntry
-                        {
-                            TimeMs = (int)note.StartMs,
-                            SkyGroupId = (long)((ulong)note.Group & 0xFFFFFFFF),
-                            Rgba = note.EndMs,
-                            EdgeGlow = note.Pairs.Length > 0 && note.Pairs[0] != 0,
-                            Mode = (int)(note.Flags & 0xFF),
-                            SourceOrder = currentNoteOrder,
-                        });
+                        _state.SkyColorEvents.Add(ChartExtState.SkyColorEntry.Decode(note, currentNoteOrder));
                         continue;
                     }
 

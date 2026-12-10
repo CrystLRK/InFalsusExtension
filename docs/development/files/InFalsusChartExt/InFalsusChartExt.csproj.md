@@ -1,8 +1,8 @@
 # InFalsusChartExt.csproj
 
-> 源码：`InFalsusExtension/InFalsusChartExt/InFalsusChartExt.csproj`
-> SHA256：`67B6FED55ACFD41D2634BAEF4B3BB7869FA62AC3FE265302BE15B34D88FE7B45`
-> 代码行数：175
+> 源码：`InFalsusChartExt/InFalsusChartExt.csproj`
+> SHA256：`10B030A885C326C0883F2DF322FB786D87F72D4EC1E3310F9DE93DF380315E95`
+> 代码行数：179
 
 ## 当前职责与入口
 
@@ -28,3 +28,11 @@ SETCOLOR使用glow-fill-alpha-v2：作者Alpha覆写基础填充；glow关闭移
 ## 片头画幅、内嵌音轨与重演界面
 
 双加载器按各自现有互操作程序集引用 Lowiro.UI.Projection 与 Unity.Mathematics，使用真实画布尺寸，发行包不新增程序集。
+
+## 回放与设置输入（2026-12-10）
+
+两加载器显式引用各自游戏包装的 PhysicsModule，以使用原生设置按钮的 BoxCollider 与投影核对。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+两加载器以安装版本已有的 Game.NativeTime 包装读取原生音频时钟。

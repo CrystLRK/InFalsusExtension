@@ -1,8 +1,8 @@
 # AutoplaySettingsOverlay.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Autoplay/AutoplaySettingsOverlay.cs`
-> SHA256：`7264A752211750DC4942AA031513156BC7E7AFD6BDA2453C11444419F56D8FBF`
-> 代码行数：589
+> SHA256：`BE06CB2E2F3421AE198974AC655147055936FDA809A3F123AE21A255E8C593DB`
+> 代码行数：640
 
 设置Gameplay页自有Canvas覆盖层：Attach/Sync/Hide绑定实际panel，Ensure创建模式/地面限制/剧情重演按钮，Refresh按语言更新标签，Tick/OnGUI与TryClick用原有输入去重，不修改原设置组件/存档模式。失败日志限次，不让附加UI带偏普通设置。
 
@@ -17,3 +17,11 @@
 ## 背景默认加载与加载难度字色
 
 移除自定义谱面背景开关的控件和点击路径，后续设置行上移。背景贴图重新载入仍是显式操作。
+
+## 回放计分与界面（2026-12-09）
+
+本地回放库打开期间由其 Canvas 处理点击。关闭列表的同一帧仍由回放库消费该次点击，避免设置按钮重复响应。
+
+## 回放与设置输入（2026-12-10）
+
+当前构建的按钮交给原生输入对象，旧鼠标帧轮询只用于没采用本次原生配置的版本。设置切换、失焦或卸载释放按钮。

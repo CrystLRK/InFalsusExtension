@@ -1,8 +1,8 @@
 # SkynoteHitEffectRuntime.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteHitEffectRuntime.cs`
-> SHA256：`2131E41F1A2580628FF8811F6BC6F89679A364D6D36902DD3BC66E8162B57F15`
-> 代码行数：317
+> 源码：`InFalsusChartExt/Features/Skynote/SkynoteHitEffectRuntime.cs`
+> SHA256：`E6A99B77144CD68F055F2A89FFE41404E457BFD3633AFAE4BEF29696A7BA7310`
+> 代码行数：328
 
 ## 现行职责（2026-12-01 直接材质Shader引用）
 
@@ -145,3 +145,7 @@ T05成功单发/队列失败无光效、256容量/超限、暂停/重进/重载�
 仅自有扩展路径；不改变正常原生判定/计分/材质/对象池。实际Unity表现待用户，双构建/模拟不代替实机。修改前像backups/console_skynote_finish_20261201/implementation-before。
 
 ## 历史（冲突时以现行职责为准）
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+预览接管时归还当前游标命中光和待播反馈，保留所用资源。

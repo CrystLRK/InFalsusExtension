@@ -42,7 +42,7 @@ namespace InFalsusChartExt
             if (!scene.IsValid() || !scene.isLoaded) throw new InvalidOperationException("Custom source scene is not loaded");
         }
         internal static CustomChartLaunchRequest Instantiate(Component source, CustomChartPlan chart, ValidatedCustomChartBlueprint blueprint,
-            bool anomalyEnabled)
+            bool anomalyEnabled, bool deferNativeModel = false)
         {
             if (source==null || chart==null || blueprint==null) throw new ArgumentNullException();
             if (!string.Equals(chart.LogicalChartKey,blueprint.LogicalKey,StringComparison.Ordinal) ||
@@ -53,12 +53,15 @@ namespace InFalsusChartExt
             {
                 CustomSnapshotRoot root=blueprint.Instantiate();
                 request._model=new OwnedNativeChartModel(root.Native);
-                request._model.Advance(int.MaxValue,double.PositiveInfinity);
+                if (!deferNativeModel)
+                    request._model.Advance(int.MaxValue,double.PositiveInfinity);
                 request._prepared=new PreparedCustomChartState(root,request.AnomalyEnabled);
                 return request;
             }
             catch { request.Fail(); throw; }
         }
+
+        internal bool AdvanceReplayModel() => _model != null && _model.Advance();
         internal bool SourceIsCurrent()
         {
             if (IsTerminal || _source==null) return false;

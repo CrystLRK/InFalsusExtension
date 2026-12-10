@@ -178,9 +178,7 @@ namespace InFalsusChartExt
                 SkyBandRange sweptRange =
                     new SkyBandRange(sweptLo, sweptHi);
                 RefreshActiveLayers(plan, now);
-                bool auto =
-                    AutoplayRuntime.Enabled &&
-                    !AutoplayRuntime.GroundOnly;
+                bool auto = AutoplayRuntime.CanAutomateSky;
                 EvaluateGroupStates(
                     now, cursorX, sweptRange,
                     cursorMoved, auto);
@@ -1119,6 +1117,8 @@ namespace InFalsusChartExt
                 independentActive &&
                 !_independentHoldActive;
             _independentHoldActive = independentActive;
+            if (ReplayNativeWatch.IsRestoringInput(judge))
+                return;
             SkyBlockFeedbackRuntime.SetSkyHoldActive(
                 independentActive, nativeActive);
             if (started && !nativeActive)

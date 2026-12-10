@@ -1,8 +1,8 @@
 # TrackPatches.01.TrackTickPatch.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs`
-> SHA256：`D443BD431459E948B5A27D0DFA592D626FBA2441A821B91AAA0D7D154065C6B1`
-> 代码行数：81
+> 源码：`InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs`
+> SHA256：`C8068A2132935EFF39D39960812D7A3F8B56669034A1FCED92F73EAC3834103A`
+> 代码行数：93
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -19,3 +19,7 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 Track.Update 前释放上一Hold 租约，原反馈与条体准备结束后接自有目标画面。
 
 现有前置释放上一帧的原生天空画面租约。后置第一步在还原 RuntimeLead 之前读取本帧原生天空及括号租约，接近末尾时使用当前颜色与材质提交目标组的独立输出。运行时未增加原生 Hook。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+在归属本回放的 Track 中交接音符预览，背景、文字、轨道和装饰仍使用当前阶段。

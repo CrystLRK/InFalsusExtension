@@ -90,6 +90,36 @@ namespace InFalsusChartExt.CustomSong.Audio
             out uint length,
             uint type);
 
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+        private delegate int ChannelDelay(IntPtr channel, out ulong start, out ulong end, out int stop);
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+        private delegate int ChannelGroupClock(IntPtr group, out ulong clock, out ulong parentClock);
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+        private delegate int SoftwareFormat(IntPtr system, out int rate, out int mode, out int rawSpeakers);
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+        private delegate int DspBufferSize(IntPtr system, out uint length, out int count);
+
+        private static ChannelDelay _delay;
+        private static ChannelGroupClock _groupClock;
+        private static SoftwareFormat _softwareFormat;
+        private static DspBufferSize _bufferSize;
+
+        internal static int GetDelay(IntPtr channel, out ulong start) =>
+            (_delay ??= Resolve<ChannelDelay>("FMOD5_Channel_GetDelay", "FMOD_Channel_GetDelay"))(
+                channel, out start, out _, out _);
+
+        internal static int GetGroupClock(IntPtr group, out ulong clock) =>
+            (_groupClock ??= Resolve<ChannelGroupClock>("FMOD5_ChannelGroup_GetDSPClock", "FMOD_ChannelGroup_GetDSPClock"))(
+                group, out clock, out _);
+
+        internal static int GetSampleRate(IntPtr system, out int rate) =>
+            (_softwareFormat ??= Resolve<SoftwareFormat>("FMOD5_System_GetSoftwareFormat", "FMOD_System_GetSoftwareFormat"))(
+                system, out rate, out _, out _);
+
+        internal static int GetDspBufferSize(IntPtr system, out uint length) =>
+            (_bufferSize ??= Resolve<DspBufferSize>("FMOD5_System_GetDSPBufferSize", "FMOD_System_GetDSPBufferSize"))(
+                system, out length, out _);
+
         private static IntPtr _module;
         private static SoundGetSystem _getSystem;
         private static ChannelGetGroup _getGroup;

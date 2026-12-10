@@ -17,6 +17,11 @@ namespace InFalsusChartExt
         [HarmonyPrefix]
         private static void Prefix(Il2Cpp_E._VD __instance, double __0, out ReplayNativeGroundReceipt.Probe __state)
         {
+            if (ReplayNativeWatch.OwnsJudge(__instance))
+            {
+                __state = default;
+                return;
+            }
             AutoplayRuntime.ApplyInputs(true);
             __state = ReplayNativeGroundReceipt.BeforeJudge(__instance, __0);
         }
@@ -24,6 +29,8 @@ namespace InFalsusChartExt
         [HarmonyPostfix]
         private static void Postfix(Il2Cpp_E._VD __instance, ReplayNativeGroundReceipt.Probe __state)
         {
+            if (ReplayNativeWatch.OwnsJudge(__instance))
+                return;
             ReplayNativeGroundReceipt.AfterJudge(__instance, __state);
             AutoplayRuntime.ApplyOutcomes();
         }

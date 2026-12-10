@@ -127,6 +127,20 @@ namespace InFalsusChartExt
             _sharedNow = 0;
         }
 
+        internal static void HideReplayOutput()
+        {
+            HidePool(CenterSinglePool);
+            HidePool(CenterSpanPool);
+            HidePool(SideLeftPool);
+            HidePool(SideRightPool);
+        }
+
+        private static void HidePool(VisualPool pool)
+        {
+            foreach (var slot in pool.Slots)
+                if (slot.Go != null) slot.Go.SetActive(false);
+        }
+
         internal static void ResetForChartSwitch()
         {
             ResetForNewTrack();

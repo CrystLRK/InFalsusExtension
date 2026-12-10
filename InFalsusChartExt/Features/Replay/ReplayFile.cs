@@ -1,8 +1,10 @@
 using System;
 using System.Buffers.Binary;
+using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace InFalsusChartExt
 {
@@ -39,7 +41,7 @@ namespace InFalsusChartExt
         Unreadable
     }
 
-    internal static class ReplayFile
+    internal static partial class ReplayFile
     {
         private static ReadOnlySpan<byte> Magic => "IFREPLAY"u8;
         private const ushort Version = 1;
@@ -57,6 +59,65 @@ namespace InFalsusChartExt
         private const int MaxDecodedBytes = 32 * 1024 * 1024;
         private const int MaxParametersBytes = 4096;
         private const int MaxPayloadSize = 64;
+        private const int MaxSongIdFileNameLength = 80;
+        private const int FileExistsError = unchecked((int)0x80070050);
+        private const int AlreadyExistsError = unchecked((int)0x800700B7);
+
+        internal static string PublishAutomatic(string directory, string songId, DateTime completedUtc,
+            Action<string> publish)
+        {
+            string time = completedUtc.ToString("yyyyMMdd'T'HHmmssfffffff'Z'", CultureInfo.InvariantCulture);
+            string stem = SongIdFileName(songId) + "_" + time;
+            Directory.CreateDirectory(directory);
+            for (int ordinal = 1; ; ordinal++)
+            {
+                string suffix = ordinal == 1 ? string.Empty : "_" + ordinal.ToString(CultureInfo.InvariantCulture);
+                string path = Path.Combine(directory, stem + suffix + ".replay");
+                try
+                {
+                    publish(path);
+                    return path;
+                }
+                catch (IOException error) when (ordinal < int.MaxValue &&
+                    error.HResult is FileExistsError or AlreadyExistsError && File.Exists(path))
+                {
+                    // The final move never overwrites a replay published by another writer.
+                }
+            }
+        }
+
+        private static string SongIdFileName(string songId)
+        {
+            var name = new StringBuilder(MaxSongIdFileNameLength);
+            Span<char> encoded = stackalloc char[2];
+            foreach (Rune rune in songId.EnumerateRunes())
+            {
+                if (Rune.IsControl(rune) || rune.Value is '<' or '>' or '"' or ':' or '/' or '\\' or '|' or '?' or '*')
+                {
+                    if (name.Length == MaxSongIdFileNameLength)
+                        break;
+                    name.Append('_');
+                    continue;
+                }
+                int length = rune.EncodeToUtf16(encoded);
+                if (name.Length + length > MaxSongIdFileNameLength)
+                    break;
+                name.Append(encoded[..length]);
+            }
+
+            string safe = name.ToString().Trim(' ', '.');
+            if (safe.Length == 0)
+                return "song";
+            // Windows reserves device names before the first dot as well.
+            int dot = safe.IndexOf('.');
+            string device = (dot < 0 ? safe : safe[..dot]).TrimEnd(' ').ToUpperInvariant();
+            if (device is "CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$" ||
+                (device.Length == 4 && (device.StartsWith("COM", StringComparison.Ordinal) ||
+                 device.StartsWith("LPT", StringComparison.Ordinal)) &&
+                 device[3] is >= '1' and <= '9' or '¹' or '²' or '³'))
+                return "_" + safe;
+            return safe;
+        }
 
         // Write only completed timelines. The caller owns the local directory
         // and chooses the name; an existing replay never gets overwritten.
@@ -112,6 +173,8 @@ namespace InFalsusChartExt
             importedPath = null;
             source = ReplayPath(source);
             var status = ReadEnvelope(source, null, codec, out _, out var envelope);
+            if (status == ReplayReadStatus.UnsupportedVersion)
+                status = ReadVersionTwo(source, false, out _, out envelope);
             if (status != ReplayReadStatus.Success)
                 return status;
 

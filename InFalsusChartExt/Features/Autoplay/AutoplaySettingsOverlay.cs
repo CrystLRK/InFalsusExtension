@@ -31,6 +31,9 @@ namespace InFalsusChartExt
         private static PluginConfigCategory _storyReplayCategory;
         private static bool _failed;
         private static bool _visible;
+        private static AutoplaySettingsPointer _nativePointer;
+        private static bool _nativePointerFailed;
+        private static RuntimeCanvasUi.CanvasButton[] _pointerButtons;
         private static int _clickFrame = -1;
         private static int _logs;
         private static int _errors;
@@ -45,6 +48,8 @@ namespace InFalsusChartExt
             (Il2CppStr.Strings.Localization)(-1);
 
         internal static bool Visible => _visible;
+        internal static Il2Cppifapp.Game.Input.InputReceiver ReplayLibraryInputSource =>
+            _visible && PageAlive() ? _panel : null;
 
         internal static void Attach(
             Il2Cppifapp.Game.UI.Settings
@@ -52,6 +57,8 @@ namespace InFalsusChartExt
         {
             if (panel is null || panel.Pointer == IntPtr.Zero)
                 return;
+            if (_panelPointer != panel.Pointer)
+                ReleaseNativePointer();
             _panelPointer = panel.Pointer;
             _panel = panel;
             Sync(panel);
@@ -103,7 +110,10 @@ namespace InFalsusChartExt
             }
             if (!_visible)
                 return;
-            HandleClicks();
+            if (AutoplaySettingsPointer.SupportsCurrentProfile)
+                HandleNativeClicks();
+            else
+                HandleClicks();
             RefreshReload();
             RefreshOptions();
             Refresh();
@@ -111,7 +121,7 @@ namespace InFalsusChartExt
 
         internal static void OnGUI()
         {
-            if (!_visible || _root is null || !_root.activeSelf)
+            if (!_visible || _root is null || !_root.activeSelf || AutoplaySettingsPointer.SupportsCurrentProfile)
                 return;
             Event current = Event.current;
             if (current is null ||
@@ -130,10 +140,49 @@ namespace InFalsusChartExt
             SetVisible(false);
         }
 
+        internal static void OnApplicationFocus(bool focus)
+        {
+            if (!focus)
+                ReleaseNativePointer();
+        }
+
+        private static void HandleNativeClicks()
+        {
+            if (_nativePointerFailed)
+                return;
+            try
+            {
+                if (_nativePointer != null && !_nativePointer.IsCurrent)
+                    ReleaseNativePointer();
+                _nativePointer ??= AutoplaySettingsPointer.TryCreate(_panel, _pointerButtons);
+                _nativePointer?.RefreshProjection();
+                _nativePointer?.Dispatch();
+            }
+            catch (Exception exception)
+            {
+                _nativePointerFailed = true;
+                ReleaseNativePointer();
+                TryLogError("[ChartExt] Autoplay settings input failed: " + exception);
+            }
+        }
+
+        private static void ReleaseNativePointer()
+        {
+            var pointer = _nativePointer;
+            _nativePointer = null;
+            try { pointer?.Dispose(); }
+            catch (Exception exception) { TryLogError("[ChartExt] Autoplay settings input release failed: " + exception); }
+        }
+
         private static void SetVisible(bool visible)
         {
             if (visible)
                 Ensure();
+            else
+            {
+                ReleaseNativePointer();
+                _nativePointerFailed = false;
+            }
             if (_root is null)
                 return;
             if (_root.activeSelf != visible)
@@ -226,6 +275,8 @@ namespace InFalsusChartExt
                     new Vector2(18f, -547f), ReplayLibraryOverlay.Open);
                 _reloadBackground = RuntimeCanvasUi.CreateButton(panel, "重新载入背景贴图", new Vector2(334f, 38f),
                     new Vector2(18f, -591f), BackgroundSkin.Reload);
+                _pointerButtons = new[] { _none, _auto, _engine, _ground, _sky, _storyReplay, _reload, _score,
+                    _record, _replays, _reloadBackground };
                 RefreshReload();
                 RefreshOptions();
                 Refresh();
@@ -405,7 +456,7 @@ namespace InFalsusChartExt
 
         private static bool TryClick(Vector2 position)
         {
-            if (_clickFrame == Time.frameCount || ReplayLibraryOverlay.IsOpen)
+            if (_clickFrame == Time.frameCount || ReplayLibraryOverlay.OwnsClick)
                 return false;
             if (Contains(_none, position))
             {

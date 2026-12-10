@@ -336,6 +336,12 @@ namespace InFalsusChartExt
             }
         }
 
+        internal static void HideReplayOutput()
+        {
+            foreach (var instance in Instances.Values)
+                instance.SetHidden(true);
+        }
+
         internal static void ResetForChartSwitch()
         {
             DisposeAll();

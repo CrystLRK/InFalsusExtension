@@ -1,8 +1,8 @@
 # CustomChartCompiler.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs`
-> SHA256：`16F45C37C3E2F21AFA659F7C7E3EF0C5C82E4A0A4F65B43FA7F0944AB764630D`
-> 代码行数：1061
+> 源码：`InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs`
+> SHA256：`E1F965B9849CCD5B992A34999D7830119B289C4F585FBD2E800811BF9E1AB40A`
+> 代码行数：1053
 
 ## 1.0.0 SCN mode 6
 
@@ -46,3 +46,7 @@ Skynote入口/计划提取、原生分区和启动冻结的完整接入。新标
 Validates SCN 5 against the restored ICP1 pairs and collects it in the custom snapshot event list. A malformed record is rejected before publication.
 
 自制谱编译仅剔除目标组不合法的 HIDEGROUP 和 Alpha 载体，生成隐藏目标索引时只收合法非主组。过滤记录不成为原生音符；非组模式照旧。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+自制谱编译时把 COL 元数据解码并保留源顺序，运行时可按默认色和正时间色查找。

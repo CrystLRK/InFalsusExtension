@@ -1,11 +1,15 @@
 # 普通 Bomb 自有姿态
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/Bomb/BombSkin.cs`
-> SHA256：`A1BB64EE52E35B2A156EADC98972A52B900CA699093CD6FD9B4F7F8F2F33A742`
-> 代码行数：909
+> 源码：`InFalsusChartExt/Features/Bomb/BombSkin.cs`
+> SHA256：`AD7AC2C3AA923CC4917EF38AFA4EF608175E6AA179C8C8839CFFF353637EF2A6`
+> 代码行数：923
 
 BombPlan 在现有判定载体之外拥有四套可见模板。CollectActive 先按原计划、判定终态和现有速度窗口选择请求，然后以原中心或侧轨锚及现有飞行距离调用 GroupPointFlight.Apply。只提交自有 Position，保留原角度、缩放、_ybA、材质、原选择/计分与回池。零角和零深沿原结果。原 span<0 的可见门仍由既有 Bomb 合同负责。
 
 热路径只给已经可见的 Bomb 增一次组姿态查询，使用值类型；无额外扫描、对象或材质创建。验证覆盖中心单/宽和双侧、非零组、零角/零深、同组与普通对象及退出重进。真实帧耗和像素纳入全版用户验收。
 
 普通 Bomb 在首次绘制 Alpha 目标组成员时绑定自己的透明输出。中央只绑定本体，侧轨额外复制模板上两片引导的材质。每次使用池项都传入该音符的当前时间组，供当前组淡化和恢复其它组原透明度；回收资源时销毁该池项拥有的引导材质。贴图、位置和原判定入口各自沿原有实现。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+回放暂停预览交接隐藏各池的活动实例，保留已有预制与池。

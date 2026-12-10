@@ -1,5 +1,11 @@
+using System;
 using HarmonyLib;
 using InFalsusChartExt.CustomSong.Scores;
+#if MELONLOADER
+using Il2Cppifapp.Game.Scenes;
+#elif BEPINEX
+using ifapp.Game.Scenes;
+#endif
 
 namespace InFalsusChartExt
 {
@@ -18,8 +24,25 @@ namespace InFalsusChartExt
         private static System.Reflection.MethodBase TargetMethod()
             => NativePatchTargetResolver.ResolveHarmony("resultsStart");
 
+        [HarmonyPriority(Priority.First)]
+        [HarmonyPrefix]
+        private static bool Prefix(ResultsScene __instance, out ReplayNativeResults __state)
+            => ReplayNativeResults.BeforeStart(__instance, out __state);
+
         [HarmonyPostfix]
-        private static void Postfix()
-            => CustomScoreRuntime.CaptureFinalResult();
+        private static void Postfix(ResultsScene __instance, ReplayNativeResults __state)
+        {
+            if (__state != null)
+            {
+                __state.AfterStart(__instance);
+                return;
+            }
+            CustomScoreRuntime.CaptureFinalResult();
+            ReplayNativeWatch.OnOriginalResultsReady(__instance);
+        }
+
+        [HarmonyFinalizer]
+        private static Exception Finalizer(Exception __exception, ReplayNativeResults __state)
+            => __state == null ? __exception : __state.EndStart(__exception);
     }
 }

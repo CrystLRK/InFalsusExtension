@@ -36,8 +36,12 @@ namespace InFalsusChartExt
 
         [HarmonyPrefix]
         private static bool Prefix(
+            Il2Cpp_K._NH __instance,
             Il2CppSystem.Action<Il2Cpp_K._rH> __0)
         {
+            if (ReplayResultWrites.ProtectSave(__instance?.Pointer ?? System.IntPtr.Zero,
+                __0?.Pointer ?? System.IntPtr.Zero))
+                return false;
             if (!AutoplayScoreGuard.FreezeActive)
                 return true;
             try

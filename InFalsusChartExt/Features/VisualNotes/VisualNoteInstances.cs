@@ -496,6 +496,7 @@ namespace InFalsusChartExt
         private MeshRenderer _middleRenderer;
         private MeshRenderer _backRenderer;
         private readonly SignedHoldVisualPath _path;
+        private readonly bool _previewWhole;
         private OwnedHoldContinuousMesh _front, _middle, _back;
         private CopiedHoldLayout _layout;
         private readonly OwnedHoldOpacity _opacity;
@@ -509,10 +510,12 @@ namespace InFalsusChartExt
         internal VisualHoldNoteInstance(
             VisualNoteDescriptor descriptor,
             in VisualTrackFrame frame,
-            SignedHoldVisualPath path)
+            SignedHoldVisualPath path,
+            bool previewWhole = false)
         {
             Descriptor = descriptor;
             _path = path ?? throw new ArgumentNullException(nameof(path));
+            _previewWhole = previewWhole;
             try
             {
                 int lane = VisualNoteObjectUtil.Lane(descriptor);
@@ -622,7 +625,7 @@ namespace InFalsusChartExt
             double total = _path.Length * Math.Abs(frame.Scale);
             if (!double.IsFinite(total) || total > float.MaxValue)
                 throw new InvalidOperationException("Owned Hold visual length is invalid");
-            double consumed = Descriptor.Lifetime == VisualNoteLifetime.NoClip ? 0 :
+            double consumed = _previewWhole || Descriptor.Lifetime == VisualNoteLifetime.NoClip ? 0 :
                 _path.ConsumedAt(frame.NowMs) * Math.Abs(frame.Scale);
             float progress = (float)Math.Clamp(consumed / Math.Max(total, _layout.FrontLength), 0, 1);
             _layout.SetVisual((float)total, (float)frame.DepthFactor, progress, false, width);

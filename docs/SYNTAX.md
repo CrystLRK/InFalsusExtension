@@ -412,35 +412,29 @@ showtext(time_ms, id, size)
 ```text
 setcolor(time_ms, skyarea_group, #RRGGBB)
 setcolor(time_ms, skyarea_group, #RRGGBBAA)
-setcolor(time_ms, skyarea_group, #RRGGBB[AA], glow)
+setcolor(time_ms, group, #RRGGBB[AA], edgeGlow=0, glow=1, skyarea)
 setcolor(time_ms, group, #RRGGBB[AA], line)
-setcolor(time_ms, group, #RRGGBB[AA], glow, line)
 ```
 
-- 从 `time_ms` 起修改对应 authored SkyArea group 的默认配色；
+- 负时间设定该组的出场默认色，非负时间从该时刻起替换它。多条指令按时间顺序生效，同刻以文件靠后的指令为准；
 - 默认按 `skyarea(...)` 最后一项 authored group 匹配；几何相连但组号不同的
   SkyArea 不会被这条语句合并；
-- 第四或第五个参数为 `line` 时，`group` 改为匹配 `line(...)` 的 groupId；
-- 六位颜色自动补 `FF` alpha；
-- 八位颜色的 alpha 直接覆写基础填充透明度，不再乘原色 alpha；
-- 多条语句按时间顺序生效，同一时刻以文件靠后的语句为准；
+- 目标类型写在最后。省略或写 `skyarea` 时匹配天空区，写 `line` 时匹配 `line(...)` 的 groupId；
+- 六位颜色继承目标原有透明度，八位颜色的 Alpha 显式覆盖基础填充透明度；
 - 原版离区变红和判定警告继续使用红色插值；
 - 共享判定线光带纹理不随该语句改色。
 
-`glow`：
-
-- `1/true/yes/on`：显示并使用 tint 后的边缘光纹；
-- `0/false/no/off`：移除边光与 Arch/Dot/Noise 表面光纹，仅保留目标色块和原几何边界/裁剪；
-- 省略时为 `1`。
-- 旧参数名 `edgeglow`/`edge_glow` 仅作为原位置参数的兼容称呼，和新 `glow` 采用同一语义；没有新增具名参数语法。
-- 语义代次 `glow-fill-alpha-v2`；Mod、编辑器和转换器需同代更新，旧生成物必须从可信源重新生成。
+- `edgeGlow=0` 仅隐藏天空区边缘光。`glow=0` 保留现有关闭表面光纹的效果。两项均为可选，默认开启，可以同时写。
+- 第四位裸写 `0` 或 `1` 时表示 `edgeGlow`。开关值也接受 `true/false`、`yes/no`、`on/off`。
+- 明文源重新打包后可表达这两项独立设置，也保留六位继承和八位显式的差别。
 
 示例：
 
 ```text
-setcolor(0, 10, #5FD4FF)
+setcolor(-1, 10, #5FD4FF)
 setcolor(2000, 10, #FF3050)
 setcolor(4000, 10, #3080FF, 0)
+setcolor(6000, 10, #3080FF80, edgeGlow=0, glow=1, skyarea)
 setcolor(0, 20, #FF3050, line)
 ```
 

@@ -135,7 +135,8 @@ namespace InFalsusChartExt
             catch (Exception error) { Warn(error); }
         }
 
-        internal static void RefreshResults(ResultsJacketContainer container)
+        internal static void RefreshResults(ResultsJacketContainer container, ushort? replaySongId = null,
+            ChartDifficultyFlag replayDifficulty = default)
         {
             var library = CustomSongRuntime.Installed;
             if (library == null && Decorations.Count == 0) return;
@@ -143,9 +144,15 @@ namespace InFalsusChartExt
             {
                 if (container == null || !IsSupported()) return;
                 int id = container.GetInstanceID();
-                // The only native _wm caller supplies both fields from this result.
-                var result = ResultsScene._gq;
-                if (!TryGetStyle(library, result.SongId.Value, result.Difficulty, out _, out var chart))
+                ushort songId = replaySongId.GetValueOrDefault();
+                var difficulty = replayDifficulty;
+                if (!replaySongId.HasValue)
+                {
+                    var result = ResultsScene._gq;
+                    songId = result.SongId.Value;
+                    difficulty = result.Difficulty;
+                }
+                if (!TryGetStyle(library, songId, difficulty, out _, out var chart))
                 {
                     ClearDecoration(id);
                     return;
@@ -168,8 +175,8 @@ namespace InFalsusChartExt
                 var frame = container.frame;
                 if (frame != null && frame.transform.parent != container.transform) frame = null;
                 var material = chart.Appearance.TitleColor.HasValue
-                    ? container.resultsSceneAssets?._SM(result.Difficulty) : null;
-                var source = new CaptionSource(library, container, result.SongId.Value, chart);
+                    ? container.resultsSceneAssets?._SM(difficulty) : null;
+                var source = new CaptionSource(library, container, songId, chart);
                 Decorate(id, node, frame, material, source, results: true);
             }
             catch (Exception error) { Warn(error); }

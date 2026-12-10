@@ -211,16 +211,15 @@ namespace InFalsusChartExt
                 _material.SetColor("_EdgeGlowColor", Color.Lerp(colors.EdgeGlowColorDefault, colors.EdgeGlowColorRed, blend));
                 _material.SetColor("_FrontBackColor", Color.Lerp(colors.FrontBackDefault, colors.FrontBackRed, blend));
             }
-            uint rgba = 0;
-            bool glow = true;
-            bool styled = colors != null && SkyColorRuntime.TryGetCloneStyle(colors.Pointer, out rgba, out glow);
+            SkyColorRuntime.Style style = default;
+            bool styled = colors != null && SkyColorRuntime.TryGetCloneStyle(colors.Pointer, out style);
             if (_signed)
             {
                 _material.SetVector("_IFEndpointWindows", _endpointWindows);
-                SkyColorMaterials.ApplySignedStyle(_material, styled, rgba, glow);
+                SkyColorMaterials.ApplySignedStyle(_material, styled, style);
             }
             else if (styled)
-                SkyColorMaterials.ApplyOwned(_material, rgba, glow);
+                SkyColorMaterials.ApplyOwned(_material, style.Rgba, style.Glow, style.HasAlpha);
             else SkyColorMaterials.RestoreOwned(_material);
         }
 

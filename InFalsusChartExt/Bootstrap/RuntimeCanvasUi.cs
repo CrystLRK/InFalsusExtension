@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using Mouse = UnityEngine.InputSystem.Mouse;
 
 namespace InFalsusChartExt
 {
@@ -218,6 +219,57 @@ namespace InFalsusChartExt
             internal RectTransform Rect;
             internal Text Label;
             internal Action OnClick;
+        }
+
+        internal static bool TryReadClick(out Vector2 position)
+        {
+            try
+            {
+                var mouse = Mouse.current;
+                if (mouse is not null && mouse.leftButton.wasPressedThisFrame)
+                {
+                    position = mouse.position.ReadValue();
+                    return true;
+                }
+            }
+            catch { }
+
+            try
+            {
+                if (UnityEngine.Input.GetMouseButtonDown(0))
+                {
+                    position = UnityEngine.Input.mousePosition;
+                    return true;
+                }
+            }
+            catch { }
+
+            position = default;
+            return false;
+        }
+
+        internal static bool Contains(CanvasButton button, Vector2 position) =>
+            button?.Rect != null && button.Rect.gameObject.activeInHierarchy &&
+            RectTransformUtility.RectangleContainsScreenPoint(button.Rect, position, null);
+
+        internal static bool PrimaryClickInFlight()
+        {
+            try
+            {
+                var mouse = Mouse.current;
+                if (mouse != null)
+                {
+                    var button = mouse.leftButton;
+                    return button.isPressed || button.wasPressedThisFrame || button.wasReleasedThisFrame;
+                }
+            }
+            catch { }
+
+            try
+            {
+                return Input.GetMouseButton(0) || Input.GetMouseButtonDown(0) || Input.GetMouseButtonUp(0);
+            }
+            catch { return false; }
         }
     }
 }

@@ -1,9 +1,8 @@
 # SkyBlockVisualRuntime.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs`
-> SHA256：`D3D1F8D50CA84636A87C97731E6898618C420C2C9944262663058EA5BDB27FA4`
-> 代码行数：1550
-
+> 源码：`InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs`
+> SHA256：`676D4701381EB00F1BDC187234369D46E8BD759FC3C3BB37C57F481F6E4E337B`
+> 代码行数：1556
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -26,3 +25,7 @@ UpdateEntry/UpdateOwnedMesh 仅给 SkyBlockMode.Normal 的 BandMesh 传入有符
 ## 2026-12-08 分组透明度
 
 已由扩展绘制的普通目标组成员，默认或有符号本体准备好后，使用同次作者谱时的 Alpha 更新本体、地影和当时可见括号。原连接、裁切、退役和判定沿既有入口。全透明只关闭该自有对象的提交。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+颜色样式由作者数据驱动，拖动时归还当前激活的天空段，保留曲内索引。

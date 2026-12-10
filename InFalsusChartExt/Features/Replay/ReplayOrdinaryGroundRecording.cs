@@ -20,18 +20,24 @@ namespace InFalsusChartExt
 
         public IDisposable Attach(GameScene scene, ReplayPlayerCapture capture)
         {
+            if (capture.Official is { } official)
+                return new Subscription(scene, capture, official.FirstNoteMs, false,
+                    armedBeforeJudging: (byte)Il2Cpp_E._VD._a != 2);
+
             var frame = capture.Frame;
             var chart = frame.NativeChart;
             var blueprint = capture.Blueprint;
-            if (chart == null || chart.Count == 0 || chart.Count != chart.TapCount + chart.HoldCount ||
-                chart.BombCount != 0 || frame.Bombs?.Count > 0 || frame.Skynotes?.NativeIds.Count > 0 ||
-                blueprint == null || !TryReadFirstGroundNote(blueprint, out double first))
+            if (chart == null || chart.Count == 0 ||
+                chart.Count != chart.TapCount + chart.HoldCount + chart.FlickCount + chart.SkyAreaCount ||
+                blueprint == null || !TryReadFirstNote(blueprint, out double first))
                 return null;
 
-            return new Subscription(scene, capture, first);
+            bool groundOnly = chart.Count == chart.TapCount + chart.HoldCount &&
+                chart.BombCount == 0 && !(frame.Bombs?.Count > 0) && !(frame.Skynotes?.NativeIds.Count > 0);
+            return new Subscription(scene, capture, first, groundOnly);
         }
 
-        private static bool TryReadFirstGroundNote(ValidatedCustomChartBlueprint blueprint, out double first)
+        private static bool TryReadFirstNote(ValidatedCustomChartBlueprint blueprint, out double first)
         {
             // Frozen native note layout used by PracticeAttemptChart.
             const int stride = 128;
@@ -42,10 +48,14 @@ namespace InFalsusChartExt
                 var note = native.Notes.AsSpan(i * stride, stride);
                 int side = BinaryPrimitives.ReadInt32LittleEndian(note[16..]);
                 int type = BinaryPrimitives.ReadInt32LittleEndian(note[20..]);
-                int lane = BinaryPrimitives.ReadInt32LittleEndian(note[120..]);
-                int last = BinaryPrimitives.ReadInt32LittleEndian(note[124..]);
-                if (side is < 1 or > 3 || type is not (1 or 2) ||
-                    lane < 0 || last < lane || last >= ReplayConsumedInput.GroundLaneCount)
+                if (type is 1 or 2)
+                {
+                    int lane = BinaryPrimitives.ReadInt32LittleEndian(note[120..]);
+                    int last = BinaryPrimitives.ReadInt32LittleEndian(note[124..]);
+                    if (side is < 1 or > 3 || lane < 0 || last < lane || last >= ReplayConsumedInput.GroundLaneCount)
+                        return false;
+                }
+                else if (type is not (4 or 5) || side != 4)
                     return false;
                 first = Math.Min(first, BinaryPrimitives.ReadInt32LittleEndian(note[24..]));
             }
@@ -57,17 +67,22 @@ namespace InFalsusChartExt
             private readonly GameScene _scene;
             private readonly ReplayPlayerCapture _capture;
             private readonly double _first;
+            private readonly bool _groundOnly;
+            private readonly bool _armedBeforeJudging;
             private readonly double[] _lastInput = new double[ReplayConsumedInput.GroundLaneCount];
             private ReplayNaturalGroundEnd.Candidate _terminal;
             private double _lastChartTime = double.NegativeInfinity;
             private ulong _tick;
-            private bool _started, _disposed;
+            private bool _started, _disposed, _paused;
 
-            internal Subscription(GameScene scene, ReplayPlayerCapture capture, double first)
+            internal Subscription(GameScene scene, ReplayPlayerCapture capture, double first, bool groundOnly,
+                bool armedBeforeJudging = false)
             {
                 _scene = scene;
                 _capture = capture;
                 _first = first;
+                _groundOnly = groundOnly;
+                _armedBeforeJudging = armedBeforeJudging;
             }
 
             public bool BeforeJudge(Il2Cpp_E._VD judge, double chartTimeMs)
@@ -76,17 +91,24 @@ namespace InFalsusChartExt
                 if (_disposed)
                     return false;
 
+                bool resumed = _paused;
+                if (resumed)
+                {
+                    _paused = false;
+                    if (_started && !_capture.ResumeAfterInputReset(chartTimeMs))
+                        return false;
+                }
                 if (!_started)
                 {
-                    if (chartTimeMs > _first - 150.0 || judge._Lz()?._CCb != 0 ||
-                        !_capture.TryBegin(ReplayVersions.LocalRulesSha256, ReplayPrivateChartWatch.GroundParameters))
+                    if ((!_armedBeforeJudging && chartTimeMs > _first - 150.0) || judge._Lz()?._CCb != 0 ||
+                        !_capture.TryBegin(ReplayVersions.LocalRulesSha256, ReplayPrivateChartWatch.GroundParameters, _groundOnly))
                     {
                         _capture.Abort();
                         return false;
                     }
                     _started = true;
                 }
-                if (chartTimeMs < _lastChartTime)
+                if (!resumed && chartTimeMs < _lastChartTime)
                 {
                     _capture.Abort();
                     return false;
@@ -101,6 +123,14 @@ namespace InFalsusChartExt
                 if (_disposed)
                     return;
                 _lastChartTime = receipt.ChartTimeMs;
+                if (!_groundOnly)
+                {
+                    if (_capture.HasVersionTwo)
+                        _tick++;
+                    else
+                        _capture.Abort();
+                    return;
+                }
                 for (int lane = 0; lane < _lastInput.Length; lane++)
                 {
                     double time = receipt.Before.LastInputSeconds.At(lane);
@@ -123,10 +153,13 @@ namespace InFalsusChartExt
                     return;
                 if (TimingGroupRuntime.IsPauseLayerActive())
                 {
-                    _capture.Abort();
+                    _terminal = default;
+                    if (!_paused && _started)
+                        _capture.Suspend();
+                    _paused = true;
                     return;
                 }
-                if (!_started || (byte)Il2Cpp_E._VD._NEA == 2)
+                if (!_started || _paused || (byte)Il2Cpp_E._VD._NEA == 2)
                     return;
 
                 if (_tick != 0 && ReplayNaturalGroundEnd.TryConfirm(_scene, GameScene._DN, _terminal))

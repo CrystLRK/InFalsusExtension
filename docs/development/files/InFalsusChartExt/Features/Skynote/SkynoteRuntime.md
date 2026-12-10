@@ -1,8 +1,8 @@
 # SkynoteRuntime.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs`
-> SHA256：`A441ED279DA59F2091C689B02F789FA44D1FFCE556DE45394CB69307E7F4542A`
-> 代码行数：398
+> 源码：`InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs`
+> SHA256：`D4381ECB71A403CBB4696DE2E11DA1C2E811CBC344DCA0F2D70AFE636237E9B5`
+> 代码行数：405
 
 ## 2026-12-08 自有判定录制观察
 
@@ -154,3 +154,11 @@ F02独立自查：不同Skynote还必须拥有不同record地址，防多个ID�
 ## 2026-11-30 当前记录池、完整中心与积分空间修订
 
 独立自查补强单记录失败隔离：ResolveCurrentRecord对坏slice返回常量错误而非每帧抛异常，编译失败仍原子拒绝；游玩仅该Binding一次有界提示并跳过，保留后续恢复机会，不阻断同帧其它有效Skynote。RecordErrorLogged随Binding切谱释放，缺键也走该边界。当前记录/入队/回滚与KeepAlive合同保持；避免坏对象持续异常分配。
+
+扩展自动天空使用统一的可用性判断。ENGINE 需确认本局设备接收器归属，录制排除仍按会话自动模式。
+
+人工局读取实际设备动作并在判定入口观察。观看局只读取当前录制求值的动作，继续使用既有命中计算。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+历史回放追赶仍发布判定状态，只跳过独立瞬态。

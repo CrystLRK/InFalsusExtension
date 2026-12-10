@@ -1,8 +1,8 @@
 # OwnedCustomSceneFlow.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs`
-> SHA256：`26898BD576F38234603B21430893A1EA9449135FC5CD8A1A3B35D835CB7439CD`
-> 代码行数：206
+> 源码：`InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs`
+> SHA256：`7E196876E2343E83898BD384C26CA59FEB337C005A3435527864B02E2C6E4D3B`
+> 代码行数：215
 
 ## 当前难度主题色
 
@@ -45,3 +45,9 @@ F02：仅自有开始/重开在原_qk返回后确认所需Skynote完整绑定就
 ## 4fc930a 实机反馈修订
 
 自制谱首次进入和重开都在已确认请求的 _qk 外沿有限作用域准备标题备用字体。加载页局部配色接收该请求的真实档位。
+
+显式 v2 请求在被加载的单个游玩场景中接入自己的判定驱动。普通起曲保留原调用链。
+
+## 2026-12-10 回放修订
+
+自制回放仅在提交原加载层前登记其曲档，完成回调结束该归属。普通自制谱不登记。

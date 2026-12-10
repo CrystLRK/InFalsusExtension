@@ -1,8 +1,8 @@
 # 具名平面 Flick 自有本体与地影
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/NegativeFlickVisualRuntime.cs`
-> SHA256：`BEB03CA6BE73E1BBFEADB1582BAA6A920845EF7BC6559594C9E608EB9CCB2F0E`
-> 代码行数：459
+> 源码：`InFalsusChartExt/Features/TimingGroups/NegativeFlickVisualRuntime.cs`
+> SHA256：`D1A6251A2C3B2FEADB5D0780B4A637D77A5A3D376C040A0A754472DB0E25E0F9`
+> 代码行数：465
 
 真实调用入口为已有 Hb Spawn 分派和 TrackTick 后置。普通平面目标从 warp 之前的 GroupSlot 取作者时刻。按同一组轴和同一帧深度，在原 NotesContainer 下复制 Track.flickNoteShadowPrefab；以 case 8 的地面原点及中心定位，只设根宽度乘 4 与 X/Z 飞行位移，保持子层、旋转和地面 Y。在同 slot 捕获后核 type/ID，并沿用 case 8 的已消耗／过线条件；沿既有 owner 显隐，过尾销毁，track 或谱代、编译代变更收束并重建。具名零角按原地影直线来向，三维载体及 NOINPUT/NOCLIP 各归既有所有者。
 
@@ -11,3 +11,7 @@
 ## 2026-12-08 分组透明度
 
 普通自绘 Flick 与独立地影的材质操作移到 OwnedFlickOpacity。已有实体和判定时间保持。普通所有者统一处理本体和地影，内部视觉实例不重复写 Alpha。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+回放预览隐藏当前活动 Flick 及影子，留待正常绘制帧重新发布。

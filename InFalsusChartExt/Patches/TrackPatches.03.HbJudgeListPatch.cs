@@ -181,6 +181,10 @@ namespace InFalsusChartExt
             {
                 if (_errorLogs < 20) { _errorLogs++; ChartExtMod.Log.Error("[ChartExt] hb strip failed: " + e); }
             }
+            finally
+            {
+                ReplayNativeWatch.FilterReplayTrackBuckets(__3);
+            }
         }
     }
 

@@ -19,10 +19,91 @@ namespace InFalsusChartExt
         private VideoPlayer.ErrorEventHandler _error;
         private string _failure;
         private bool _playRequested;
+        private VideoPlayer.EventHandler _seekCompleted;
+        private VideoPlayer.FrameReadyEventHandler _frameReady;
+        private bool _seekSeen, _targetFrameReady, _oldFrameEvents, _replaySeekActive;
 
         internal Texture PublishedTexture { get; set; }
         internal string Failure => Volatile.Read(ref _failure);
         internal bool TimedOut => Time.realtimeSinceStartupAsDouble >= _deadline;
+        internal string SourcePath => _path;
+
+        internal bool TryReadReplayPhase(out double sourceSeconds, out double length)
+        {
+            sourceSeconds = length = 0;
+            if (_player == null || !_player.isPrepared || _player.frame < 0 || PublishedTexture == null)
+                return false;
+            sourceSeconds = _player.time;
+            length = _player.length;
+            return double.IsFinite(sourceSeconds) && double.IsFinite(length) && length > 0d;
+        }
+
+        internal void PauseForReplay()
+        {
+            if (_player != null && _player.isPrepared)
+                _player.Pause();
+        }
+
+        internal bool QueueReplaySeek(double sourceSeconds, bool waitForStart)
+        {
+            if (_player == null || !_player.isPrepared)
+                return false;
+            if (!_player.canSetTime)
+                throw new InvalidOperationException("This replay background cannot be positioned.");
+            if (_replaySeekActive)
+                throw new InvalidOperationException("A replay background position is already pending.");
+            _replaySeekActive = true;
+            _player.Pause();
+            _playRequested = true;
+            if (waitForStart)
+            {
+                _seekSeen = _targetFrameReady = true;
+                return true;
+            }
+            double expected = sourceSeconds;
+            double tolerance = _player.frameRate > 0f ? 1d / _player.frameRate + .001d : .05d;
+            if (_player.frame >= 0 && _player.texture != null && Math.Abs(_player.time - expected) <= tolerance)
+            {
+                _seekSeen = _targetFrameReady = true;
+                return true;
+            }
+            _oldFrameEvents = _player.sendFrameReadyEvents;
+            _seekCompleted = DelegateSupport.ConvertDelegate<VideoPlayer.EventHandler>(
+                new Action<VideoPlayer>(video => { if (video.Pointer == _player?.Pointer) _seekSeen = true; }));
+            _frameReady = DelegateSupport.ConvertDelegate<VideoPlayer.FrameReadyEventHandler>(
+                new Action<VideoPlayer, long>((video, frame) =>
+                {
+                    if (!_seekSeen || video.Pointer != _player?.Pointer || frame < 0 ||
+                        video.texture == null || Math.Abs(video.time - expected) > tolerance)
+                        return;
+                    _targetFrameReady = true;
+                }));
+            _player.add_seekCompleted(_seekCompleted);
+            _player.add_frameReady(_frameReady);
+            _player.sendFrameReadyEvents = true;
+            _player.time = expected;
+            return true;
+        }
+
+        internal bool ReplayFrameReady => _replaySeekActive && _targetFrameReady;
+
+        internal void ClearReplaySeek(bool play)
+        {
+            var player = _player;
+            if (player != null)
+            {
+                if (_seekCompleted != null) player.remove_seekCompleted(_seekCompleted);
+                if (_frameReady != null)
+                {
+                    player.remove_frameReady(_frameReady);
+                    player.sendFrameReadyEvents = _oldFrameEvents;
+                }
+                if (play) player.Play();
+            }
+            _seekCompleted = null;
+            _frameReady = null;
+            _seekSeen = _targetFrameReady = _replaySeekActive = false;
+        }
 
         private VideoBackgroundRuntime(string path)
         {
@@ -93,6 +174,7 @@ namespace InFalsusChartExt
         {
             PublishedTexture = null;
             var player = _player;
+            try { ClearReplaySeek(play: false); } catch { }
             _player = null;
             if (player != null)
             {

@@ -1,9 +1,8 @@
 # VisualNoteInstances.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
-> SHA256：`61A5B13BB3EF2540F7918BF551F41E39CB9E98A793082D4310E4F70A5AA02F89`
-> 代码行数：817
-
+> 源码：`InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
+> SHA256：`2736F568A74F06712CBFD488DDCBB70599DDF304D280FC87594EE1CC49078962`
+> 代码行数：820
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -22,3 +21,7 @@
 ## 2026-12-08 分组透明度
 
 纯视觉与 3D Flick 已接共用输出函数。纯视觉 Hold 保留同一三片布局、原 UV 及既有角度，在三片网格准备完后只调用一次透明度输出。普通 Flick 的嵌套实例关闭重复写入，由其外层所有者统一处理地影。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+本回放的暂停 Hold 在原独立三片布局上固定无历史裁剪。

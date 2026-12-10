@@ -43,6 +43,8 @@ namespace InFalsusChartExt
         private static Texture2D _texture;
         private static Material _nativeMaterial;
         private static VideoBackgroundRuntime _video;
+        internal static VideoBackgroundRuntime CurrentReplayVideo =>
+            _video != null && _video.Matches(_resolvedBackgroundPath) ? _video : null;
         private static bool _nativeMaterialIsVideo;
         private static int _videoAttemptGeneration = -1;
         private static string _videoAttemptPath;

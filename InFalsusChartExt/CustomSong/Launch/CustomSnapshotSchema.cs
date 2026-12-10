@@ -22,7 +22,7 @@ namespace InFalsusChartExt
             [typeof(InFalsusChartExt.ChartExtState.SceneControlEntry)] = new[] { "DurationMs", "GroupId", "Mode", "ScreenAux0", "ScreenAux1", "ScreenAux2", "ScreenAux3", "ScreenAux4", "ScreenAux5", "ScreenEffect", "ScreenOperation", "ScreenStrength", "SourceOrder", "TimeMs", "Value" },
             [typeof(InFalsusChartExt.ChartExtState.ShowTextEntry)] = new[] { "Id", "Size", "SourceOrder", "TimeMs" },
             [typeof(InFalsusChartExt.ChartExtState.SideSlot)] = new[] { "EndMs", "Id", "Position", "Side", "StartMs" },
-            [typeof(InFalsusChartExt.ChartExtState.SkyColorEntry)] = new[] { "EdgeGlow", "Mode", "Rgba", "SkyGroupId", "SourceOrder", "TimeMs" },
+            [typeof(InFalsusChartExt.ChartExtState.SkyColorEntry)] = new[] { "EdgeGlow", "Glow", "HasAlpha", "Legacy", "Mode", "Rgba", "SkyGroupId", "SourceOrder", "TimeMs" },
             [typeof(InFalsusChartExt.ChartExtState.SpeedEvent)] = new[] { "Mult", "SourceOrder", "TimeMs" },
             [typeof(InFalsusChartExt.ChartExtState.TimingGroupAngle)] = new[] { "AngleX", "AngleY" },
             [typeof(InFalsusChartExt.ChartExtState.TrackMoveEntry)] = new[] { "AngXoy", "AngXoz", "AngYoz", "DurationMs", "Ease", "SourceOrder", "TimeMs", "X", "Y", "Z" },

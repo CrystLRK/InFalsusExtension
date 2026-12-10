@@ -1,6 +1,6 @@
 # LineVisualRuntime.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/Line/LineVisualRuntime.cs`
+> 源码：`InFalsusChartExt/Features/Line/LineVisualRuntime.cs`
 > SHA256：`8AFEF4E30297B2BF5D66D3ADCF52963957E2B03D1E7F8367FF59DD63B4C0DF3E`
 > 代码行数：1003
 
@@ -75,3 +75,7 @@ line自有丝带每谱缓存完整ContinuousVisualPath，极值准入包含折�
 组 Alpha 在已证实装 StenciledUnlitSprite、Sprites/Default 的 Line 最终自有属性块提交。先求当前作者配色，再以逻辑 timinggroup 和帧作者时刻采样，乘一次原 Alpha。发布的 D3D11 程序不写深度，零因子无贡献。缓存含因子，复用前重写。旧 Shader fallback 和 Arc 的共享颜色入口各走原办法；无新增资源或 renderer owner。GPU 实机待验。
 
 兼容 Arc 的现有共享材质提交支持带因子的最终 RGBA。只有调用者证实确是本模块已准入 Sprite 材质、且本体和投影均可成对变化时传非中性因子。当前 Line 继续独立逐对象更新缓存。
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+Line 读取同一颜色时间表，六位继承本体不透明度。

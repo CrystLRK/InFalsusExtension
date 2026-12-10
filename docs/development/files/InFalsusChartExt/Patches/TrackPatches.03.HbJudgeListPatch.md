@@ -1,8 +1,8 @@
 # TrackPatches.03.HbJudgeListPatch.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.03.HbJudgeListPatch.cs`
-> SHA256：`023A8C2C91DCB7E88A94DDB3F6BA18DF6A3A91CEE6AA85B7A401F2171A8226A9`
-> 代码行数：187
+> 源码：`InFalsusChartExt/Patches/TrackPatches.03.HbJudgeListPatch.cs`
+> SHA256：`2A852582E8C0809FDDDB6FA1554339AED7BD01763FCF30298B5908CE4559030C`
+> 代码行数：191
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -15,3 +15,7 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 - 第29行：`private static System.Reflection.MethodBase TargetMethod() =>`
 - 第38行：`private static void Prefix(`
 - 第83行：`private static void Postfix(`
+
+## 2026-12-10 回放定位与 SETCOLOR
+
+本回放预览成功准备时，只清 Track._QnA 的绘制长度，判定列表继续原流程。

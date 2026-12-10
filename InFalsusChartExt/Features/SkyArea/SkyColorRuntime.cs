@@ -26,10 +26,8 @@ namespace InFalsusChartExt
             Applied = new Dictionary<long, Il2Cppifapp.Game.Scenes.Game.SkySafeArea>();
         private static readonly Dictionary<long, IntPtr> OriginalDetails =
             new Dictionary<long, IntPtr>();
-        private static readonly Dictionary<long, uint> AppliedRgba =
-            new Dictionary<long, uint>();
-        private static readonly Dictionary<long, bool> AppliedEdgeGlow =
-            new Dictionary<long, bool>();
+        internal readonly record struct Style(uint Rgba, bool EdgeGlow, bool Glow, bool HasAlpha);
+        private static readonly Dictionary<long, Style> AppliedStyles = new();
         private static readonly Dictionary<long,
             Il2Cppifapp.Game.Scenes.Game.SkySafeArea>
             BombAreaApplied =
@@ -46,10 +44,8 @@ namespace InFalsusChartExt
         private static readonly Dictionary<long, uint>
             BombAreaAppliedRgba =
                 new Dictionary<long, uint>();
-        private static readonly Dictionary<(IntPtr Source, uint Rgba, bool EdgeGlow),
-            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails> Clones =
-            new Dictionary<(IntPtr, uint, bool),
-                Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails>();
+        private static readonly Dictionary<(IntPtr Source, Style Style),
+            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails> Clones = new();
         private static readonly Dictionary<long, List<long>> CandidateIdsByGroup =
             new Dictionary<long, List<long>>();
         private static readonly Dictionary<long,
@@ -58,18 +54,6 @@ namespace InFalsusChartExt
         private static readonly Dictionary<long,
             List<ChartExtState.SkyColorEntry>> LineColorEventsByGroup =
             new Dictionary<long, List<ChartExtState.SkyColorEntry>>();
-        private sealed class ColorState
-        {
-            public int Cursor;
-            public double LastNow = double.NaN;
-            public uint Rgba;
-            public bool EdgeGlow = true;
-            public bool HasColor;
-        }
-        private static readonly Dictionary<long, ColorState> ColorStates =
-            new Dictionary<long, ColorState>();
-        private static readonly Dictionary<long, ColorState> LineColorStates =
-            new Dictionary<long, ColorState>();
         private static readonly List<ColorZone> ActiveZones = new List<ColorZone>();
         private static readonly Dictionary<long, MeshRenderer> ZoneRenderers =
             new Dictionary<long, MeshRenderer>();
@@ -174,8 +158,7 @@ namespace InFalsusChartExt
             {
                 Applied.Clear();
                 OriginalDetails.Clear();
-                AppliedRgba.Clear();
-                AppliedEdgeGlow.Clear();
+                AppliedStyles.Clear();
                 OwnedAppliedRgba.Clear();
                 Clones.Clear();
                 CloneStyles.Clear();
@@ -186,10 +169,8 @@ namespace InFalsusChartExt
                 BombAreaAppliedRgba.Clear();
                 CandidateIdsByGroup.Clear();
                 ColorEventsByGroup.Clear();
-                ColorStates.Clear();
-                LineColorEventsByGroup.Clear();
-                LineColorStates.Clear();
-                ActiveZones.Clear();
+                    LineColorEventsByGroup.Clear();
+                    ActiveZones.Clear();
                 ZoneRenderers.Clear();
                 BracketRenderers.Clear();
                 BracketRendererPtrs.Clear();
@@ -229,7 +210,7 @@ namespace InFalsusChartExt
                 {
                     if (!TryGetActiveColor(
                             group.Key, nowMs,
-                            out uint rgba, out bool edgeGlow))
+                            out Style style))
                     {
                         foreach (long id in group.Value)
                             if (Applied.TryGetValue(id, out var old) && old != null && OriginalDetails.TryGetValue(id, out var source))
@@ -239,7 +220,7 @@ namespace InFalsusChartExt
                                 var current = FindSafeArea(track, id);
                                 if (current != null && current.Pointer == old.Pointer)
                                     Marshal.WriteIntPtr(old.Pointer + ColorDetailsOffset, source);
-                                Applied.Remove(id); OriginalDetails.Remove(id); AppliedRgba.Remove(id); AppliedEdgeGlow.Remove(id);
+                                Applied.Remove(id); OriginalDetails.Remove(id); AppliedStyles.Remove(id);
                             }
                         continue;
                     }
@@ -251,13 +232,10 @@ namespace InFalsusChartExt
                             FindSafeArea(track, id);
                         if (area == null || area.Pointer == IntPtr.Zero) continue;
                         if (!SceneControlRuntime.IsNoteHidden(id))
-                            AddActiveZone(id, group.Key, rgba, area);
-                        SkyColorMaterials.ApplyNative(id, area, rgba, edgeGlow);
-                        if (AppliedRgba.TryGetValue(id, out uint oldRgba) &&
-                            oldRgba == rgba &&
-                            AppliedEdgeGlow.TryGetValue(
-                                id, out bool oldEdgeGlow) &&
-                            oldEdgeGlow == edgeGlow &&
+                            AddActiveZone(id, group.Key, style.Rgba, area);
+                        SkyColorMaterials.ApplyNative(id, area, style.Rgba, style.Glow, style.HasAlpha);
+                        if (AppliedStyles.TryGetValue(id, out var oldStyle) &&
+                            oldStyle == style &&
                             Applied.TryGetValue(id, out var oldArea) &&
                             oldArea != null && oldArea.Pointer == area.Pointer)
                             continue;
@@ -270,18 +248,17 @@ namespace InFalsusChartExt
                             original = Marshal.ReadIntPtr(area.Pointer + ColorDetailsOffset);
                         if (original == IntPtr.Zero) continue;
 
-                        var clone = GetClone(original, rgba, edgeGlow);
+                        var clone = GetClone(original, style);
                         if (clone == null || clone.Pointer == IntPtr.Zero) continue;
                         Marshal.WriteIntPtr(area.Pointer + ColorDetailsOffset, clone.Pointer);
                         Applied[id] = area;
                         OriginalDetails[id] = original;
-                        AppliedRgba[id] = rgba;
-                        AppliedEdgeGlow[id] = edgeGlow;
+                        AppliedStyles[id] = style;
                         if (_logs < 12)
                         {
                             _logs++;
                             ChartExtMod.Log.Msg(
-                                $"[ChartExt] setcolor id={id} group={group.Key} rgba={rgba:X8}");
+                                $"[ChartExt] setcolor id={id} group={group.Key} rgba={style.Rgba:X8}");
                         }
                     }
                 }
@@ -563,9 +540,7 @@ namespace InFalsusChartExt
         {
             CandidateIdsByGroup.Clear();
             ColorEventsByGroup.Clear();
-            ColorStates.Clear();
             LineColorEventsByGroup.Clear();
-            LineColorStates.Clear();
             SkyBlockPlan blockPlan =
                 ChartRuntimeContext.IsActive
                     ? ChartRuntimeContext.Current?.SkyBlocks
@@ -618,81 +593,45 @@ namespace InFalsusChartExt
                 BuildCandidates();
         }
 
-        internal static bool TryGetActiveLineColor(
-            long group, double nowMs, out uint rgba)
+        private static ChartExtState.SkyColorEntry SelectStyle(
+            List<ChartExtState.SkyColorEntry> events, double time, bool line)
+        {
+            int low = 0;
+            int high = events.Count;
+            while (low < high)
+            {
+                int middle = low + (high - low) / 2;
+                var entry = events[middle];
+                if (entry.TimeMs < 0 || entry.TimeMs <= time)
+                    low = middle + 1;
+                else
+                    high = middle;
+            }
+            if (low > 0)
+                return events[low - 1];
+            return line && events.Count > 0 && events[0].Legacy ? events[0] : null;
+        }
+
+        internal static bool TryGetActiveLineColor(long group, double time, out uint rgba)
         {
             rgba = 0;
             EnsureColorData();
-            if (!LineColorEventsByGroup.TryGetValue(
-                    group, out List<ChartExtState.SkyColorEntry> events))
+            if (!LineColorEventsByGroup.TryGetValue(group, out var events) ||
+                SelectStyle(events, time, line: true) is not { } entry)
                 return false;
-            if (!LineColorStates.TryGetValue(group, out ColorState state))
-            {
-                state = new ColorState();
-                LineColorStates[group] = state;
-            }
-            if (!double.IsNaN(state.LastNow) &&
-                nowMs + 0.5 < state.LastNow)
-            {
-                state.Cursor = 0;
-                state.HasColor = false;
-                state.Rgba = 0;
-            }
-            if (!state.HasColor &&
-                events.Count > 0 &&
-                nowMs < events[0].TimeMs)
-            {
-                state.Rgba = events[0].Rgba;
-                state.HasColor = true;
-            }
-            while (state.Cursor < events.Count &&
-                   events[state.Cursor].TimeMs <= nowMs)
-            {
-                ChartExtState.SkyColorEntry entry =
-                    events[state.Cursor++];
-                state.Rgba = entry.Rgba;
-                state.HasColor = true;
-            }
-            state.LastNow = nowMs;
-            rgba = state.Rgba;
-            return state.HasColor;
+            rgba = entry.HasAlpha ? entry.Rgba : (entry.Rgba & 0xFFFFFF00u) | 0x7Du;
+            return true;
         }
 
-        internal static bool TryGetActiveColor(
-            long group, double nowMs,
-            out uint rgba, out bool edgeGlow)
+        internal static bool TryGetActiveColor(long group, double time, out Style style)
         {
-            rgba = 0;
-            edgeGlow = true;
-            if (!ColorEventsByGroup.TryGetValue(
-                    group, out List<ChartExtState.SkyColorEntry> events))
+            style = default;
+            EnsureColorData();
+            if (!ColorEventsByGroup.TryGetValue(group, out var events) ||
+                SelectStyle(events, time, line: false) is not { } entry)
                 return false;
-            if (!ColorStates.TryGetValue(group, out ColorState state))
-            {
-                state = new ColorState();
-                ColorStates[group] = state;
-            }
-            if (!double.IsNaN(state.LastNow) &&
-                nowMs + 0.5 < state.LastNow)
-            {
-                state.Cursor = 0;
-                state.HasColor = false;
-                state.Rgba = 0;
-                state.EdgeGlow = true;
-            }
-            while (state.Cursor < events.Count &&
-                   events[state.Cursor].TimeMs <= nowMs)
-            {
-                ChartExtState.SkyColorEntry entry =
-                    events[state.Cursor++];
-                state.Rgba = entry.Rgba;
-                state.EdgeGlow = entry.EdgeGlow;
-                state.HasColor = true;
-            }
-            state.LastNow = nowMs;
-            rgba = state.Rgba;
-            edgeGlow = state.EdgeGlow;
-            return state.HasColor && rgba != 0;
+            style = new Style(entry.Rgba, entry.EdgeGlow, entry.Glow, entry.HasAlpha);
+            return true;
         }
 
         internal static uint GetDefaultSkyAreaRgba(
@@ -728,17 +667,18 @@ namespace InFalsusChartExt
             }
         }
 
-        private static readonly Dictionary<long, (uint Rgba, bool Glow)> CloneStyles = new Dictionary<long, (uint, bool)>();
-        internal static bool TryGetCloneStyle(IntPtr pointer, out uint rgba, out bool glow)
-        {
-            if (CloneStyles.TryGetValue(pointer.ToInt64(), out var style)) { rgba = style.Rgba; glow = style.Glow; return true; }
-            rgba = 0; glow = true; return false;
-        }
+        private static readonly Dictionary<long, Style> CloneStyles = new();
+        internal static bool TryGetCloneStyle(IntPtr pointer, out Style style) =>
+            CloneStyles.TryGetValue(pointer.ToInt64(), out style);
 
         internal static Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails GetClone(
-            IntPtr source, uint rgba, bool edgeGlow)
+            IntPtr source, uint rgba, bool edgeGlow) =>
+            GetClone(source, new Style(rgba, edgeGlow, edgeGlow, true));
+
+        internal static Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails GetClone(
+            IntPtr source, Style style)
         {
-            var key = (source, rgba, edgeGlow);
+            var key = (source, style);
             if (Clones.TryGetValue(key, out var cached)) return cached;
             Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails clone =
                 null;
@@ -748,11 +688,10 @@ namespace InFalsusChartExt
                     new Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails(source);
                 clone = UnityEngine.Object.Instantiate(sourceObject);
                 if (clone == null || clone.Pointer == IntPtr.Zero) return null;
-                clone.name = $"IFCE_SkyColor_{rgba:X8}";
-                ApplyDefaultColors(
-                    source, clone.Pointer, rgba, edgeGlow, true);
+                clone.name = $"IFCE_SkyColor_{style.Rgba:X8}";
+                ApplyDefaultColors(source, clone.Pointer, style.Rgba, style.EdgeGlow, style.HasAlpha, authoredColor: true);
                 Clones[key] = clone;
-                CloneStyles[clone.Pointer.ToInt64()] = (rgba, edgeGlow);
+                CloneStyles[clone.Pointer.ToInt64()] = style;
                 return clone;
             }
             catch (Exception e)
@@ -944,12 +883,12 @@ namespace InFalsusChartExt
         }
 
         private static void ApplyDefaultColors(
-            IntPtr source, IntPtr target, uint rgba, bool edgeGlow, bool authoredColor = false)
+            IntPtr source, IntPtr target, uint rgba, bool edgeGlow, bool hasAlpha = true, bool authoredColor = false)
         {
             float tr = ((rgba >> 24) & 0xFF) / 255f;
             float tg = ((rgba >> 16) & 0xFF) / 255f;
             float tb = ((rgba >> 8) & 0xFF) / 255f;
-            float alphaScale = (rgba & 0xFF) / 255f;
+            float alphaScale = hasAlpha ? (rgba & 0xFF) / 255f : 1f;
             Marshal.Copy(
                 source + FirstDefaultColorOffset,
                 SourceColor, 0, 4);
@@ -976,7 +915,7 @@ namespace InFalsusChartExt
                 OutputColor[0] = tr * scale;
                 OutputColor[1] = tg * scale;
                 OutputColor[2] = tb * scale;
-                OutputColor[3] = authoredColor && i == 0 ? alphaScale : SourceColor[3] * alphaScale;
+                OutputColor[3] = authoredColor && hasAlpha && i == 0 ? alphaScale : SourceColor[3] * alphaScale;
                 Marshal.Copy(OutputColor, 0, target + offset, 4);
             }
         }
