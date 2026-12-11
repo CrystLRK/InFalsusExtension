@@ -697,14 +697,24 @@ namespace InFalsusChartExt
                     watch._cursorReady = true;
                     ChartExtMod.Log.Msg($"[Replay] cursor prepared for scene {watch._scene.gameObject.scene.handle}.");
                 }
+                bool editingSpeed = _view?.CapturesEscape == true;
                 var controls = _view?.ReadControls(ownsInput && watch._cursorReady) ?? default;
-                if (Keyboard.current?.escapeKey.wasPressedThisFrame == true ||
+                if ((!editingSpeed && Keyboard.current?.escapeKey.wasPressedThisFrame == true) ||
                     controls.Exit)
                     watch.ExitFromControls();
                 else if (watch.UpdateTimeline(controls))
                     return;
-                else if (watch._driver.Tick())
-                    watch.HoldPlaybackAtEnd();
+                else
+                {
+                    bool complete = watch._driver.Tick();
+                    if (complete) watch.HoldPlaybackAtEnd();
+                    else if (watch._rateAudio?.Underrun == true)
+                    {
+                        watch.PauseTimeline();
+                        ShowNotice("回放音频准备不及，暂停于最后已排程位置。");
+                    }
+                    else watch.ObserveRateVideo();
+                }
             }
             catch (Exception error)
             {
@@ -909,7 +919,8 @@ namespace InFalsusChartExt
                     watch?.PositionMs ?? 0d, watch?.DurationMs ?? 0d,
                     playing && watch.CanMoveTimeline,
                     playing && (watch._seekStep == SeekStep.Playing || watch.CanResumeTimeline),
-                    watch?.ControlState ?? ReplayWatchView.Playback.Paused);
+                    watch?.ControlState ?? ReplayWatchView.Playback.Paused,
+                    watch?._appliedRate ?? 1m, watch?._requestedRate ?? 1m);
             }
             catch (Exception error)
             {

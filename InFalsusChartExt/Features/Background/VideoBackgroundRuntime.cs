@@ -22,6 +22,8 @@ namespace InFalsusChartExt
         private VideoPlayer.EventHandler _seekCompleted;
         private VideoPlayer.FrameReadyEventHandler _frameReady;
         private bool _seekSeen, _targetFrameReady, _oldFrameEvents, _replaySeekActive;
+        private bool _rateChanged, _beforeSkip;
+        private float _beforeRate;
 
         internal Texture PublishedTexture { get; set; }
         internal string Failure => Volatile.Read(ref _failure);
@@ -38,13 +40,55 @@ namespace InFalsusChartExt
             return double.IsFinite(sourceSeconds) && double.IsFinite(length) && length > 0d;
         }
 
+        internal void ApplyReplayRate(float rate)
+        {
+            if (_player == null || !_player.isPrepared)
+                throw new InvalidOperationException("The replay video is not ready.");
+            if (rate == 1f && !_rateChanged) return;
+            if (!_player.canSetPlaybackSpeed) throw new InvalidOperationException("The replay video cannot change rate.");
+            if (!_rateChanged)
+            {
+                _beforeRate = _player.playbackSpeed;
+                _beforeSkip = _player.skipOnDrop;
+                _rateChanged = true;
+            }
+            _player.playbackSpeed = rate;
+            if (_player.canSetSkipOnDrop) _player.skipOnDrop = rate > 1f || _beforeSkip;
+            if (Math.Abs(_player.playbackSpeed - rate) > .001f)
+                throw new InvalidOperationException("The replay video declined the requested rate.");
+        }
+
+        internal bool MatchesReplayTime(double expected, double duration)
+        {
+            if (!TryReadReplayPhase(out double actual, out _) || duration <= 0d || Failure != null) return false;
+            double distance = Math.Abs(actual - expected % duration) % duration;
+            double margin = _player.frameRate > 0 ? Math.Max(.095, 3d / _player.frameRate) : .1;
+            return Math.Min(distance, duration - distance) <= margin;
+        }
+
+        internal void ResetReplayRate()
+        {
+            if (!_rateChanged) return;
+            _rateChanged = false;
+            try
+            {
+                if (_player == null || !_player.isPrepared) return;
+                _player.playbackSpeed = _beforeRate;
+                if (_player.canSetSkipOnDrop) _player.skipOnDrop = _beforeSkip;
+            }
+            catch (Exception error)
+            {
+                ChartExtMod.Log.Warning("[Replay] Could not release video playback rate: " + error.Message);
+            }
+        }
+
         internal void PauseForReplay()
         {
             if (_player != null && _player.isPrepared)
                 _player.Pause();
         }
 
-        internal bool QueueReplaySeek(double sourceSeconds, bool waitForStart)
+        internal bool QueueReplaySeek(double sourceSeconds)
         {
             if (_player == null || !_player.isPrepared)
                 return false;
@@ -55,11 +99,6 @@ namespace InFalsusChartExt
             _replaySeekActive = true;
             _player.Pause();
             _playRequested = true;
-            if (waitForStart)
-            {
-                _seekSeen = _targetFrameReady = true;
-                return true;
-            }
             double expected = sourceSeconds;
             double tolerance = _player.frameRate > 0f ? 1d / _player.frameRate + .001d : .05d;
             if (_player.frame >= 0 && _player.texture != null && Math.Abs(_player.time - expected) <= tolerance)
@@ -175,6 +214,7 @@ namespace InFalsusChartExt
             PublishedTexture = null;
             var player = _player;
             try { ClearReplaySeek(play: false); } catch { }
+            ResetReplayRate();
             _player = null;
             if (player != null)
             {

@@ -25,9 +25,10 @@ namespace InFalsusChartExt
         private ulong _oldDelay, _startDsp, _silenceFrames;
         private double _targetMs, _sourceMs;
         private bool _atEnd, _scheduled;
+        private readonly ReplayRateAudio.Output _rateOutput;
 
         private ReplaySeekAudio(_Dg worker, IntPtr controller, IntPtr sound, IntPtr channel,
-            IntPtr group, int sampleRate, uint buffer, uint length, double offsetMs)
+            IntPtr group, int sampleRate, uint buffer, uint length, double offsetMs, ReplayRateAudio.Output rateOutput)
         {
             _worker = worker;
             _controller = controller;
@@ -38,6 +39,7 @@ namespace InFalsusChartExt
             _buffer = buffer;
             _lengthMs = length;
             _offsetMs = offsetMs;
+            _rateOutput = rateOutput;
         }
 
         internal static ReplaySeekAudio TryCapture(bool custom)
@@ -60,8 +62,29 @@ namespace InFalsusChartExt
                 FmodExports.GetDspBufferSize(system, out uint buffer) != 0 || buffer == 0 ||
                 FmodExports.GetLength(sound, out uint length, TimeUnitMs) != 0 || length == 0)
                 return null;
+            ReplayRateAudio.Output output = default;
+            try
+            {
+                if (OperatingSystem.IsWindows() && ReplayRateFmod.GetVolume(channel, out float gain) == 0 &&
+                    float.IsFinite(gain) && ReplayRateFmod.GetPriority(channel, out int priority) == 0)
+                    output = new ReplayRateAudio.Output(system, group, rate, buffer, gain, priority);
+            }
+            catch (DllNotFoundException) { }
+            catch (EntryPointNotFoundException) { }
             return new ReplaySeekAudio(worker, owner, sound, channel, group, rate, buffer, length,
-                custom && ChartExtState.HasAudioOffset ? ChartExtState.AudioOffsetMs : 0);
+                custom && ChartExtState.HasAudioOffset ? ChartExtState.AudioOffsetMs : 0, output);
+        }
+
+        internal double OffsetMs => _offsetMs;
+        internal ReplayRateAudio.Output RateOutput
+        {
+            get
+            {
+                RequireCurrent();
+                if (_rateOutput.System == IntPtr.Zero)
+                    throw new InvalidOperationException("No audio output is bound to this replay.");
+                return _rateOutput;
+            }
         }
 
         internal bool IsCurrent =>

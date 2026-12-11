@@ -199,11 +199,14 @@ namespace InFalsusChartExt
 
         private bool UpdateTimeline(ReplayWatchView.Controls controls)
         {
+            UpdateRateRequest(controls.Rate);
             if (_seekStep == SeekStep.Playing)
             {
                 if (_seekAudio == null)
                     _seekAudio = ReplaySeekAudio.TryCapture(_replayChart != null);
                 ObserveVideoPhase();
+                if (_rateAudio != null && _seekAudio?.IsCurrent != true)
+                    throw new InvalidOperationException("The replay rate audio owner changed.");
             }
             bool seek = controls.TimelineRatio.HasValue || controls.StepMs != 0;
             if (CanMoveTimeline && seek)
@@ -236,6 +239,8 @@ namespace InFalsusChartExt
                     }
                 }
             }
+            if (!seek && !controls.DragInProgress && _seekStep == SeekStep.Playing && StartRateChange())
+                return true;
             if (_seekStep == SeekStep.Ended)
                 return true;
             if (_seekStep != SeekStep.Playing)
@@ -261,7 +266,8 @@ namespace InFalsusChartExt
             try
             {
                 _driver.FreezeDrawInput();
-                _seekAudio.Pause(_frozenMs);
+                if (_rateAudio == null) _seekAudio.Pause(_frozenMs);
+                else ReleaseRateAudio();
                 BackgroundSkin.CurrentReplayVideo?.PauseForReplay();
             }
             catch (Exception error)
@@ -281,6 +287,7 @@ namespace InFalsusChartExt
                 HoldPlaybackAtEnd(audioAlreadyPaused: true);
                 return;
             }
+            BeginRatePosition();
             _seekLimit = _selectedMs == _frozenMs && _selectedMs < DurationMs
                 ? _driver.ConsumedEvents : _timeline.EventLimit(_selectedMs);
             if (_videoBeforeStart)
@@ -307,8 +314,8 @@ namespace InFalsusChartExt
                 }
                 return;
             }
-            _seekAudio.Prepare(_selectedMs);
             _seekStep = SeekStep.Restore;
+            _seekAudio.Prepare(_selectedMs);
         }
 
         private void AdvanceSeek()
@@ -365,7 +372,7 @@ namespace InFalsusChartExt
                         }
                         if (!_restored)
                             _restored = _driver.RestoreThrough(_seekLimit, _selectedMs);
-                        if (!_restored || !_seekAudio.Prepared() || !PrepareReplayVideo())
+                        if (!_restored || !PrepareRateAudio() || !PrepareReplayVideo())
                             return;
                         if ((int)GameScene._Nk() == 1)
                             _scene._lN = (GameScene._nB)3;
@@ -383,22 +390,21 @@ namespace InFalsusChartExt
                             HoldPlaybackAtEnd(audioAlreadyPaused: true);
                             return;
                         }
-                        _seekAudio.Schedule();
+                        ScheduleRatePosition();
                         _seekStep = SeekStep.Schedule;
                         return;
                     case SeekStep.Schedule:
                         try
                         {
-                            if (!_seekAudio.AcceptSchedule() || !_seekAudio.TryGetTime(out _))
+                            if (!AcceptRatePosition())
                                 return;
                         }
-                        catch (InvalidOperationException) when (_scheduleRetries++ == 0 && _seekAudio.IsCurrent)
+                        catch (InvalidOperationException) when (_rateAudio == null && _scheduleRetries++ == 0 && _seekAudio.IsCurrent)
                         {
                             _seekAudio.Prepare(_selectedMs);
                             _seekStep = SeekStep.Restore;
                             return;
                         }
-                        _driver.UseSeekClock(_seekAudio);
                         _seekStep = SeekStep.Playing;
                         if (!_videoBeforeStart)
                         {
@@ -408,11 +414,15 @@ namespace InFalsusChartExt
                         return;
                 }
             }
-            catch (Exception error) { FailSeek(error); }
+            catch (Exception error) { if (!TryRecoverRate(error)) FailSeek(error); }
         }
 
         private void StartReplaySceneTransfer()
         {
+            _view?.CancelSpeedMenu();
+            ReleaseRateAudio();
+            _ratedVideo?.ResetReplayRate();
+            _ratedVideo = null;
             _oldReplayScene = _scene.gameObject.scene;
             _seekUnload = new OwnedCustomLibrarySceneUnload("GameScene", _oldReplayScene.handle);
             if (_input?.IsCurrent != true)
@@ -480,6 +490,18 @@ namespace InFalsusChartExt
 
         private bool PrepareReplayVideo()
         {
+            if (_videoPath == null && _expectedRateVideo != null)
+            {
+                var expected = BackgroundSkin.CurrentReplayVideo;
+                if (expected == null || !expected.TryReadReplayPhase(out double time, out double duration))
+                    return false;
+                if (!string.Equals(expected.SourcePath, _expectedRateVideo, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("The replay background does not match the requested video.");
+                _videoPath = expected.SourcePath;
+                _videoChartMs = _selectedMs;
+                _videoSourceSeconds = time;
+                _videoLength = duration;
+            }
             if (_videoPath == null)
                 return true;
             var video = BackgroundSkin.CurrentReplayVideo;
@@ -491,7 +513,7 @@ namespace InFalsusChartExt
             {
                 double source = _videoSourceSeconds + (_selectedMs - _videoChartMs) / 1000d;
                 _videoBeforeStart = source < 0d;
-                if (!video.QueueReplaySeek(Math.Max(0d, source) % _videoLength, _videoBeforeStart))
+                if (!video.QueueReplaySeek(Math.Max(0d, source) % _videoLength))
                     return false;
                 _seekVideo = video;
                 _videoQueued = true;
@@ -520,8 +542,8 @@ namespace InFalsusChartExt
             _previewRequested = false;
             try
             {
-                if (!audioAlreadyPaused)
-                    _seekAudio?.Pause(end);
+                if (_rateAudio != null) ReleaseRateAudio();
+                else if (!audioAlreadyPaused) _seekAudio?.Pause(end);
             }
             catch (Exception error) { LogStartFailure("pause music at replay end", error); }
             try
@@ -604,6 +626,10 @@ namespace InFalsusChartExt
 
         private void RetireSeek()
         {
+            ReleaseRateAudio();
+            _ratedVideo?.ResetReplayRate();
+            _ratedVideo = null;
+            _view?.CancelSpeedMenu();
             _seekPreview?.Dispose();
             _seekPreview = null;
             _seekVideo?.ClearReplaySeek(play: false);

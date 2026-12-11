@@ -4,12 +4,12 @@ using UnityEngine.UI;
 
 namespace InFalsusChartExt
 {
-    internal sealed class ReplayWatchView : IDisposable
+    internal sealed partial class ReplayWatchView : IDisposable
     {
         internal enum Playback { Playing, Paused, Seeking, Ended }
 
         internal readonly record struct Controls(
-            bool Exit, bool TogglePlayback, bool DragInProgress, double? TimelineRatio, int StepMs);
+            bool Exit, bool TogglePlayback, bool DragInProgress, double? TimelineRatio, int StepMs, decimal? Rate);
 
         private readonly GameObject _root;
         private RectTransform _panel, _notice, _timelinePanel, _timeline, _fill, _handle;
@@ -33,7 +33,12 @@ namespace InFalsusChartExt
 
             var frame = _pointer.Read();
             if (frame.Click == ReplayWatchPointer.Control.Expand)
+            {
                 _expanded = !_expanded;
+                if (!_expanded) CloseSpeed();
+            }
+            bool menuWasOpen = _speedOpen;
+            decimal? rate = ReadSpeedControls(frame);
             double? ratio = null;
             if (_timeline != null && frame.TimelinePosition is Vector2 position &&
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(_timeline, position, null, out var local))
@@ -44,18 +49,22 @@ namespace InFalsusChartExt
             }
             return new Controls(
                 frame.Click == ReplayWatchPointer.Control.Exit,
-                frame.TogglePlayback || frame.Click == ReplayWatchPointer.Control.Play,
+                !menuWasOpen && (frame.TogglePlayback || frame.Click == ReplayWatchPointer.Control.Play),
                 frame.DragInProgress,
                 ratio,
                 frame.Click == ReplayWatchPointer.Control.BackFive ? -5000 :
-                    frame.Click == ReplayWatchPointer.Control.ForwardFive ? 5000 : 0);
+                    frame.Click == ReplayWatchPointer.Control.ForwardFive ? 5000 : 0, rate);
         }
 
-        internal void SetInputAvailable(bool available) => _pointer?.SetAvailable(available);
+        internal void SetInputAvailable(bool available)
+        {
+            _pointer?.SetAvailable(available);
+            if (!available) CloseSpeed();
+        }
 
         internal void Refresh(
             bool visible, bool ownsInput, string notice, double timeMs, double durationMs,
-            bool timelineAvailable, bool playAvailable, Playback playback)
+            bool timelineAvailable, bool playAvailable, Playback playback, decimal activeRate, decimal requestedRate)
         {
             if (visible && _panel == null)
             {
@@ -80,6 +89,7 @@ namespace InFalsusChartExt
                 if (_timelinePanel == null)
                     CreateTimeline();
                 UpdateTimeline(timeMs, durationMs, playback);
+                RefreshSpeed(activeRate, requestedRate);
             }
             SetVisible(_timelinePanel, visible && _expanded);
             if (_expand != null)
@@ -144,6 +154,7 @@ namespace InFalsusChartExt
             var statusRect = _status.GetComponent<RectTransform>();
             statusRect.anchorMin = statusRect.anchorMax = statusRect.pivot = Vector2.one;
             statusRect.anchoredPosition = new Vector2(-12f, -37f);
+            CreateSpeedMenu();
         }
 
         private void UpdateTimeline(double timeMs, double durationMs, Playback playback)
@@ -187,6 +198,8 @@ namespace InFalsusChartExt
                 return ReplayWatchPointer.Control.Expand;
             if (_expanded && _timelinePanel != null && _timelinePanel.gameObject.activeInHierarchy)
             {
+                var speed = HitSpeed(position);
+                if (speed != ReplayWatchPointer.Control.None) return speed;
                 if (_playAvailable && RuntimeCanvasUi.Contains(_play, position))
                     return ReplayWatchPointer.Control.Play;
                 if (_timelineAvailable)

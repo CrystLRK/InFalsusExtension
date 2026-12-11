@@ -38,10 +38,11 @@ namespace InFalsusChartExt
         private readonly Il2Cpp_K._Sh[] _sustain = new Il2Cpp_K._Sh[3];
         private byte _sustainMask;
         private ReplaySeekAudio _seekClock;
+        private ReplayRateAudio _rateClock;
 
         internal double ChartTimeMs => _judge._c * 1000d;
         internal bool IsRestoring => _restoring;
-        internal bool UsesLocatedClock => _seekClock != null;
+        internal bool UsesLocatedClock => _seekClock != null || _rateClock != null;
         internal bool HasCompleted => _next == _recording.Events.Length;
 
         internal ReplayNativeWatchDriver(GameScene scene, ReplayRecordedGame recording, double sensitivity)
@@ -88,7 +89,11 @@ namespace InFalsusChartExt
 
             var audio = GameScene._nk();
             double horizon;
-            if (_seekClock != null)
+            if (_rateClock != null)
+            {
+                if (!_rateClock.TryGetTime(out horizon)) return false;
+            }
+            else if (_seekClock != null)
             {
                 if (!_seekClock.TryGetTime(out horizon))
                     return false;
@@ -175,6 +180,19 @@ namespace InFalsusChartExt
         internal void UseSeekClock(ReplaySeekAudio clock)
         {
             _seekClock = clock;
+            _rateClock = null;
+            ResetClock();
+        }
+
+        internal void UseRateClock(ReplayRateAudio clock)
+        {
+            _seekClock = null;
+            _rateClock = clock;
+            ResetClock();
+        }
+
+        private void ResetClock()
+        {
             _lastHorizon = double.NegativeInfinity;
             _deadline = Time.realtimeSinceStartupAsDouble + 30.0;
             var score = _judge._Lz();

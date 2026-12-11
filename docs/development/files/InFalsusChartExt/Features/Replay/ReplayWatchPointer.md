@@ -1,8 +1,8 @@
 # ReplayWatchPointer.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayWatchPointer.cs`
-> SHA256：`D3A7D94C5A60CF8DDEFA3C890C542878569D3C0E9CA01D66FA984C45AC2316DC`
-> 代码行数：143
+> SHA256：`C9F08A4DCCCF4191924554C615A6241BD23879F50991A58344F36CFDF8C9310E`
+> 代码行数：149
 
 
 
@@ -12,3 +12,7 @@
 ## 回放控制栏与末尾停留（2026-12-10）
 
 在现有原始输入订阅直接读取回放本局空格按下边沿。时间轴手势保留设备及捕获状态，±5 秒按钮沿同一控件按下与松手规则。
+
+## 2026-12-11 回放倍速
+
+复用原始事件监听，收集菜单鼠标命中和 Esc、Enter 的独立按键边沿。

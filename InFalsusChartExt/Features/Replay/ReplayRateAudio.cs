@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using InFalsusChartExt.CustomSong.Audio;
+using static InFalsusChartExt.ReplayRateFmod;
+
+namespace InFalsusChartExt
+{
+    internal sealed class ReplayRateAudio : IDisposable
+    {
+        private const int BlockFrames = 8192;
+        private const int InFlight = 3;
+        private static int _preparing;
+
+        internal readonly record struct Output(IntPtr System, IntPtr Parent, int Rate, uint Buffer, float Gain, int Priority);
+        private readonly record struct Block(short[] Pcm, int Frames, int Channels);
+        private readonly record struct Voice(IntPtr Sound, IntPtr Channel, ulong Start, ulong End);
+        private readonly Output _output;
+        private readonly double _rate, _target;
+        private readonly ulong _silence;
+        private readonly ConcurrentQueue<Block> _ready = new();
+        private readonly ConcurrentQueue<short[]> _free = new();
+        private readonly Queue<Voice> _voices = new(InFlight);
+        private readonly CancellationTokenSource _cancel = new();
+        private readonly SemaphoreSlim _needsBlock = new(InFlight);
+        private readonly Task _producer;
+        private IntPtr _group;
+        private ulong _origin, _next;
+        private int _readyCount;
+        private volatile bool _finished;
+        private Exception _error;
+        private bool _disposed, _faulted;
+
+        internal bool Underrun { get; private set; }
+
+        internal ReplayRateAudio(Output output, string path, ulong fileContext, IDisposable lease,
+            double target, double offset, double rate)
+        {
+            _output = output;
+            _target = target;
+            _rate = rate;
+            _silence = (ulong)Math.Round(Math.Max(0d, offset - target) * output.Rate / (1000d * rate));
+            try
+            {
+                Require(CreateGroup(output.System, "IFCE Replay Speed", out _group), "create replay group");
+                Require(AddGroup(output.Parent, _group, 1, IntPtr.Zero), "connect replay group");
+                var token = _cancel.Token;
+                _producer = Task.Run(() => Produce(path, fileContext, lease, Math.Max(0d, target - offset), token));
+            }
+            catch
+            {
+                lease?.Dispose();
+                Dispose();
+                throw;
+            }
+        }
+
+        private void Produce(string path, ulong context, IDisposable lease, double sourceMs, CancellationToken cancel)
+        {
+            bool claimed = false;
+            try
+            {
+                while (Interlocked.CompareExchange(ref _preparing, 1, 0) != 0)
+                {
+                    if (cancel.WaitHandle.WaitOne(10)) return;
+                }
+                claimed = true;
+                cancel.ThrowIfCancellationRequested();
+                using var decoder = new ReplayRateDecoder(_output.System, path, context, _output.Rate);
+                var stretch = new ReplayRateStretch(decoder, _output.Rate, (long)Math.Round(sourceMs * _output.Rate / 1000d), _rate);
+                while (stretch.Remaining > 0)
+                {
+                    _needsBlock.Wait(cancel);
+                    if (!_free.TryDequeue(out var samples)) samples = new short[BlockFrames * decoder.Channels];
+                    int frames = (int)Math.Min(BlockFrames, stretch.Remaining);
+                    stretch.Read(samples.AsSpan(0, frames * decoder.Channels), cancel);
+                    _ready.Enqueue(new Block(samples, frames, decoder.Channels));
+                    Interlocked.Increment(ref _readyCount);
+                }
+            }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
+            catch (Exception error) { Volatile.Write(ref _error, error); }
+            finally
+            {
+                try { lease?.Dispose(); }
+                finally
+                {
+                    if (claimed) Interlocked.Exchange(ref _preparing, 0);
+                    _finished = true;
+                }
+            }
+        }
+
+        internal bool Prepared
+        {
+            get
+            {
+                ThrowIfFailed();
+                return _finished || Volatile.Read(ref _readyCount) >= InFlight;
+            }
+        }
+
+        private ulong Clock()
+        {
+            Require(FmodExports.GetGroupClock(_group, out ulong clock), "read replay group clock");
+            return clock;
+        }
+
+        internal void Schedule()
+        {
+            ThrowIfFailed();
+            if (_origin != 0 || !Prepared) throw new InvalidOperationException("Replay audio is not ready to schedule.");
+            _origin = checked(Clock() + Math.Max(6ul * _output.Buffer, (ulong)_output.Rate / 10));
+            _next = checked(_origin + _silence);
+            Pump(Clock());
+        }
+
+        internal bool TryGetTime(out double ms)
+        {
+            ms = _target;
+            if (_disposed || _origin == 0) return false;
+            ulong now = Clock();
+            if (now < _origin) return false;
+            Pump(now);
+            ulong horizon = Underrun ? Math.Min(now, _next) : now;
+            ms += (horizon - _origin) * (1000d * _rate / _output.Rate);
+            return true;
+        }
+
+        private void Pump(ulong now)
+        {
+            while (_voices.TryPeek(out var voice) && now >= voice.End && now - voice.End >= _output.Buffer)
+                FmodExports.Release(_voices.Dequeue().Sound);
+
+            // Keep the last scheduled frame as a hard horizon if production misses the next slot.
+            if (Underrun) return;
+            if (_output.Gain > 0f && _voices.TryPeek(out var active) && now >= active.Start && now < active.End &&
+                now - active.Start >= _output.Buffer &&
+                IsVirtual(active.Channel, out int isVirtual) == 0 && isVirtual != 0)
+            {
+                Underrun = true;
+                return;
+            }
+            if (now >= _next && (!_finished || Volatile.Read(ref _readyCount) != 0))
+            {
+                Underrun = true;
+                return;
+            }
+            while (_voices.Count < InFlight && Volatile.Read(ref _readyCount) != 0 && _ready.TryDequeue(out var pcm))
+            {
+                Interlocked.Decrement(ref _readyCount);
+                if (checked(now + _output.Buffer) >= _next && now >= _origin)
+                {
+                    Underrun = true;
+                    return;
+                }
+                Arm(pcm);
+                _free.Enqueue(pcm.Pcm);
+                _needsBlock.Release();
+            }
+            if (_finished && _error != null) Underrun = true;
+        }
+
+        private unsafe void Arm(Block pcm)
+        {
+            var info = new SoundInfo
+            {
+                Size = 224,
+                Length = (uint)(pcm.Frames * pcm.Channels * sizeof(short)),
+                Channels = pcm.Channels,
+                Frequency = _output.Rate,
+                Format = 2,
+            };
+            IntPtr sound = IntPtr.Zero, channel = IntPtr.Zero;
+            try
+            {
+                fixed (short* data = pcm.Pcm)
+                    Require(FmodExports.CreatePcmSound(_output.System, (IntPtr)data, 0x1909u, (IntPtr)(&info), out sound),
+                        "create replay PCM block");
+                Require(FmodExports.Play(_output.System, sound, _group, true, out channel), "open replay PCM block");
+                Require(SetVolume(channel, _output.Gain), "apply replay BGM gain");
+                Require(SetPriority(channel, _output.Priority), "apply replay BGM priority");
+                ulong end = checked(_next + (uint)pcm.Frames);
+                Require(SetDelay(channel, _next, end, 1), "schedule replay PCM block");
+                Require(FmodExports.SetPaused(channel, false), "arm replay PCM block");
+                _voices.Enqueue(new Voice(sound, channel, _next, end));
+                _next = end;
+            }
+            catch
+            {
+                if (channel != IntPtr.Zero) FmodExports.Stop(channel);
+                if (sound != IntPtr.Zero) FmodExports.Release(sound);
+                _faulted = true;
+                throw;
+            }
+        }
+
+        private void ThrowIfFailed()
+        {
+            var error = Volatile.Read(ref _error);
+            if (error != null) throw new InvalidOperationException("Cannot prepare replay PCM.", error);
+            if (_disposed || _faulted) throw new InvalidOperationException("Replay PCM output is unavailable.");
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _cancel.Cancel();
+            if (_group != IntPtr.Zero) StopGroup(_group);
+            while (_voices.TryDequeue(out var voice)) FmodExports.Release(voice.Sound);
+            if (_group != IntPtr.Zero)
+            {
+                ReleaseGroup(_group);
+                _group = IntPtr.Zero;
+            }
+            if (_producer == null) DisposeProducerResources(null);
+            else _ = _producer.ContinueWith(DisposeProducerResources, CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }
+
+        private void DisposeProducerResources(Task _)
+        {
+            _cancel.Dispose();
+            _needsBlock.Dispose();
+            _ready.Clear();
+            _free.Clear();
+        }
+    }
+}

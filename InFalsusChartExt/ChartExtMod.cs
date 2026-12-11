@@ -187,6 +187,7 @@ namespace InFalsusChartExt
             StartupLoadingScreen.OnGUI();
             AutoplaySettingsOverlay.OnGUI();
             ReplayLibraryOverlay.ReadPathTextEvent();
+            ReplayNativeWatch.ReadSpeedTextEvent();
             CustomSongLaunchRoutes.DrawAnomaly();
             PracticeRuntime.OnGUI();
         }

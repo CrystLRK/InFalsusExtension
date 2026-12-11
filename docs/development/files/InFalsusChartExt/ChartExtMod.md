@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`70562BA6C67C707D1827D4DAA1B4AD1B7277B886B55B12813B1AB49C0F4BAB1E`
-> 代码行数：480
+> SHA256：`3F64987065B6FEBFB56F4239D44F670B19F85138BEFDCBBA85E206D21AC4F580`
+> 代码行数：481
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -103,3 +103,7 @@ MelonLoader 和 BepInEx 均公开 1.0.0 的实际插件版本。
 ## 2026-12-10 回放定位与 SETCOLOR
 
 回放观看的失焦清理接到现有应用焦点入口。
+
+## 2026-12-11 回放倍速
+
+从已有 OnGUI 生命周期分发回放数字文本输入，画面仍由回放 Canvas 绘制。

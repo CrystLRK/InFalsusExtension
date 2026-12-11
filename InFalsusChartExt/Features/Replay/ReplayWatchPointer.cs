@@ -10,10 +10,11 @@ namespace InFalsusChartExt
     /// <summary>Collects replay controls across all InputSystem updates in one game frame.</summary>
     internal sealed class ReplayWatchPointer : IDisposable
     {
-        internal enum Control { None, Exit, Expand, Timeline, Play, BackFive, ForwardFive }
+        internal enum Control { None, Exit, Expand, Timeline, Play, BackFive, ForwardFive, Speed, SpeedOutside, SpeedText,
+            Slower, Faster, ApplySpeed, MenuBackground }
 
         internal readonly record struct Frame(
-            Control Click, Vector2? TimelinePosition, bool DragInProgress, bool TogglePlayback);
+            Control Click, Vector2? TimelinePosition, bool DragInProgress, bool TogglePlayback, bool CancelEdit, bool CommitEdit);
 
         private readonly Func<Vector2, Control> _hit;
         private readonly Il2CppSystem.Action<InputEventPtr, InputDevice> _listener;
@@ -22,7 +23,7 @@ namespace InFalsusChartExt
         private int _lastEdgeFrame = -1;
         private Control _captured, _click;
         private Vector2? _timelinePosition;
-        private bool _togglePlayback;
+        private bool _togglePlayback, _cancelEdit, _commitEdit;
         private Exception _failure;
 
         internal ReplayWatchPointer(Func<Vector2, Control> hit)
@@ -50,7 +51,7 @@ namespace InFalsusChartExt
             if (!Application.isFocused ||
                 (_device is int id && InputSystem.GetDeviceById(id) == null))
                 Cancel();
-            var frame = new Frame(_click, _timelinePosition, _captured == Control.Timeline, _togglePlayback);
+            var frame = new Frame(_click, _timelinePosition, _captured == Control.Timeline, _togglePlayback, _cancelEdit, _commitEdit);
             ClearFrame();
             return frame;
         }
@@ -66,11 +67,12 @@ namespace InFalsusChartExt
                 var mouse = device.TryCast<Mouse>();
                 if (mouse == null)
                 {
-                    if (device.TryCast<Keyboard>() is { } keyboard &&
-                        keyboard.spaceKey is { } space &&
-                        space.ReadValueFromEvent(inputEvent, out float keyValue) &&
-                        float.IsFinite(keyValue) && space.IsValueConsideredPressed(keyValue) && !space.isPressed)
-                        _togglePlayback = true;
+                    if (device.TryCast<Keyboard>() is { } keyboard)
+                    {
+                        _togglePlayback |= Pressed(keyboard.spaceKey, inputEvent);
+                        _cancelEdit |= Pressed(keyboard.escapeKey, inputEvent);
+                        _commitEdit |= Pressed(keyboard.enterKey, inputEvent) || Pressed(keyboard.numpadEnterKey, inputEvent);
+                    }
                     return;
                 }
                 if (_device is int held && held != mouse.deviceId)
@@ -117,11 +119,15 @@ namespace InFalsusChartExt
             }
         }
 
+        private static bool Pressed(UnityEngine.InputSystem.Controls.KeyControl key, InputEventPtr inputEvent) =>
+            key != null && key.ReadValueFromEvent(inputEvent, out float value) &&
+            float.IsFinite(value) && key.IsValueConsideredPressed(value) && !key.isPressed;
+
         private void ClearFrame()
         {
             _click = Control.None;
             _timelinePosition = null;
-            _togglePlayback = false;
+            _togglePlayback = _cancelEdit = _commitEdit = false;
         }
 
         private void Cancel()
