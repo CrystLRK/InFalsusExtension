@@ -1,8 +1,8 @@
 # ReplayNativeWatch.Seek.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.Seek.cs`
-> SHA256：`F02387DEDEFAA177F8C1D7F2EECD1572F6BC25BF1CB98D1C8724ECA0248B30E8`
-> 代码行数：645
+> SHA256：`CE3D222E9E6331CC493065BE985CB3DCF76DAFB9987B6CEEAB2F436854526057`
+> 代码行数：684
 
 
 
@@ -24,3 +24,7 @@
 ## 2026-12-11 回放倍速的验收自查
 
 首次切速校验视频路径与当前曲档一致。位于视频起播点之前也先准备第零帧，随后按已有起播锚点恢复。
+
+## 2026-12-11 回放暂停声道交接
+
+回放冻结后等待首播收束，声道异常时从本局选择点用现有换场重建。退出前仍按本局观察和退役。

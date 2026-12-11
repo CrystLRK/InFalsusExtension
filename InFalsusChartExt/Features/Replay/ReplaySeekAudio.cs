@@ -4,11 +4,9 @@ using InFalsusChartExt.CustomSong.Audio;
 #if MELONLOADER
 using Il2Cpp_J;
 using Il2Cppifapp.Game.Scenes;
-using Il2Cppifapp.NativeTime;
 #elif BEPINEX
 using _J;
 using ifapp.Game.Scenes;
-using ifapp.NativeTime;
 #endif
 
 namespace InFalsusChartExt
@@ -17,18 +15,28 @@ namespace InFalsusChartExt
     internal sealed class ReplaySeekAudio
     {
         private const uint TimeUnitMs = 1;
+        private const int InvalidChannel = 30;
+        internal enum PauseResult { Pending, Paused, SourceEnded, Lost }
+
+        internal sealed class ChannelLostException : InvalidOperationException
+        {
+            internal ChannelLostException(string message) : base(message) { }
+        }
+
         private readonly _Dg _worker;
         private readonly IntPtr _controller, _channel, _sound, _group;
         private readonly int _sampleRate;
         private readonly uint _buffer;
         private readonly double _lengthMs, _offsetMs;
-        private ulong _oldDelay, _startDsp, _silenceFrames;
+        private ulong _startDsp, _silenceFrames;
         private double _targetMs, _sourceMs;
         private bool _atEnd, _scheduled;
+        private bool _waitingForNativeStart;
         private readonly ReplayRateAudio.Output _rateOutput;
 
         private ReplaySeekAudio(_Dg worker, IntPtr controller, IntPtr sound, IntPtr channel,
-            IntPtr group, int sampleRate, uint buffer, uint length, double offsetMs, ReplayRateAudio.Output rateOutput)
+            IntPtr group, int sampleRate, uint buffer, uint length, double offsetMs,
+            ReplayRateAudio.Output rateOutput, bool waitingForNativeStart)
         {
             _worker = worker;
             _controller = controller;
@@ -40,6 +48,7 @@ namespace InFalsusChartExt
             _lengthMs = length;
             _offsetMs = offsetMs;
             _rateOutput = rateOutput;
+            _waitingForNativeStart = waitingForNativeStart;
         }
 
         internal static ReplaySeekAudio TryCapture(bool custom)
@@ -72,7 +81,8 @@ namespace InFalsusChartExt
             catch (DllNotFoundException) { }
             catch (EntryPointNotFoundException) { }
             return new ReplaySeekAudio(worker, owner, sound, channel, group, rate, buffer, length,
-                custom && ChartExtState.HasAudioOffset ? ChartExtState.AudioOffsetMs : 0, output);
+                custom && ChartExtState.HasAudioOffset ? ChartExtState.AudioOffsetMs : 0, output,
+                (int)GameScene._Nk() == 3);
         }
 
         internal double OffsetMs => _offsetMs;
@@ -95,44 +105,63 @@ namespace InFalsusChartExt
         internal bool Owns(IntPtr controller, IntPtr channel) =>
             controller == _controller && channel == _channel && IsCurrent;
 
-        internal void Pause(double chartMs)
+        internal PauseResult Pause(double chartMs)
         {
-            RequireCurrent();
             _scheduled = false;
             _atEnd = chartMs - _offsetMs >= _lengthMs;
-            if (!_atEnd)
+            if (!IsCurrent)
+                return PauseResult.Lost;
+            if (_waitingForNativeStart)
             {
-                double source = FmodExports.GetPosition(_channel, out uint position, TimeUnitMs) == 0
-                    ? position : Math.Clamp(chartMs - _offsetMs, 0d, _lengthMs);
-                _worker._hiA(source / 1000d);
+                var audio = _worker._bvA;
+                // The native start writes these fields after setting delay and unpausing.
+                // A freshly rebuilt scene skips that native start and already has a paused channel.
+                if (audio == null || !audio._IwA || audio._jwA < 0)
+                    return PauseResult.Pending;
+                _waitingForNativeStart = false;
             }
-        }
 
-        internal bool Paused()
-        {
-            RequireCurrent();
-            return _atEnd || FmodExports.GetPaused(_channel, out int paused) == 0 && paused != 0;
+            int check = FmodExports.GetPaused(_channel, out int paused);
+            if (check == InvalidChannel && _atEnd)
+                return PauseResult.SourceEnded;
+            Require(check, "read pause state");
+            if (paused == 0)
+            {
+                int result = FmodExports.SetPaused(_channel, true);
+                if (result == InvalidChannel && _atEnd)
+                    return PauseResult.SourceEnded;
+                Require(result, "pause channel");
+                Require(FmodExports.GetPaused(_channel, out paused), "confirm channel pause");
+                if (paused == 0)
+                    throw new InvalidOperationException("Replay audio did not accept pause.");
+            }
+            return IsCurrent ? PauseResult.Paused : PauseResult.Lost;
         }
 
         internal void Prepare(double targetMs)
         {
-            RequireCurrent();
+            var pause = Pause(targetMs);
+            if (pause == PauseResult.Lost) throw new ChannelLostException("Replay audio handle is unavailable while preparing.");
+            if (pause == PauseResult.Pending) throw new InvalidOperationException("The replay's native audio start is pending.");
             _targetMs = targetMs;
             _sourceMs = Math.Max(0d, targetMs - _offsetMs);
-            _atEnd = _sourceMs >= _lengthMs;
             _silenceFrames = checked((ulong)Math.Round(Math.Max(0d, _offsetMs - targetMs) * _sampleRate / 1000d));
-            _scheduled = false;
             _startDsp = 0;
             if (!_atEnd)
-                _worker._hiA(_sourceMs / 1000d);
+                Require(FmodExports.SetPosition(_channel, (uint)Math.Round(Math.Min(_sourceMs, _lengthMs - 1d)), TimeUnitMs),
+                    "position paused channel");
         }
 
         internal bool Prepared()
         {
-            if (!Paused())
+            RequireCurrent();
+            if (_atEnd)
+                return true;
+            Require(FmodExports.GetPaused(_channel, out int paused), "confirm pause");
+            if (paused == 0)
                 return false;
-            return _atEnd || FmodExports.GetPosition(_channel, out uint position, TimeUnitMs) == 0 &&
-                Math.Abs(position - _sourceMs) < 2d;
+            Require(FmodExports.GetPosition(_channel, out uint position, TimeUnitMs), "confirm source position");
+            return Math.Abs(position - _sourceMs) < 2d;
         }
 
         internal void Schedule()
@@ -140,35 +169,24 @@ namespace InFalsusChartExt
             RequireCurrent();
             if (_scheduled)
                 throw new InvalidOperationException("Playback was already scheduled for this position.");
-            _scheduled = true;
             if (_atEnd)
             {
                 _startDsp = ReadClock();
+                _scheduled = true;
                 return;
             }
-            if (FmodExports.GetDelay(_channel, out _oldDelay) != 0)
-                throw new InvalidOperationException("Cannot read gameplay audio scheduling.");
-            double lead = Math.Max(.10, 4d * _buffer / _sampleRate) + (double)_silenceFrames / _sampleRate;
-            long timestamp = NativeStopwatch.GetTimestamp() + checked((long)Math.Ceiling(lead * NativeStopwatch.Frequency));
-            _worker._HiA(new _gg { _hwA = timestamp });
-        }
-
-        internal bool AcceptSchedule()
-        {
+            if (!Prepared())
+                throw new InvalidOperationException("Replay audio moved before it could be scheduled.");
+            ulong start = checked(ReadClock() + Math.Max(4ul * _buffer, (ulong)_sampleRate / 10));
+            ulong audibleStart = checked(start + _silenceFrames);
+            Require(ReplayRateFmod.SetDelay(_channel, audibleStart, 0, 1), "schedule channel");
+            Require(FmodExports.GetDelay(_channel, out ulong accepted), "confirm channel schedule");
+            if (accepted != audibleStart || ReadClock() >= start)
+                throw new InvalidOperationException("The gameplay audio schedule was not safely accepted.");
             RequireCurrent();
-            if (!_scheduled || _startDsp != 0)
-                return _scheduled;
-            if (FmodExports.GetDelay(_channel, out ulong accepted) != 0 ||
-                accepted == 0 || accepted == _oldDelay ||
-                FmodExports.GetPaused(_channel, out int paused) != 0 || paused != 0)
-                return false;
-            if (accepted < _silenceFrames || ReadClock() >= accepted)
-                throw new InvalidOperationException("The gameplay audio schedule was received too late.");
-            if (FmodExports.GetPosition(_channel, out uint position, TimeUnitMs) != 0 ||
-                Math.Abs(position - _sourceMs) >= 2d)
-                throw new InvalidOperationException("The gameplay audio worker changed the prepared source position.");
-            _startDsp = accepted - _silenceFrames;
-            return true;
+            Require(FmodExports.SetPaused(_channel, false), "resume channel");
+            _startDsp = start;
+            _scheduled = true;
         }
 
         internal bool TryGetTime(out double chartMs)
@@ -194,7 +212,15 @@ namespace InFalsusChartExt
         private void RequireCurrent()
         {
             if (!IsCurrent)
-                throw new InvalidOperationException("The replay gameplay audio owner changed.");
+                throw new ChannelLostException("The replay gameplay audio owner changed.");
+        }
+
+        private static void Require(int result, string operation)
+        {
+            if (result == InvalidChannel)
+                throw new ChannelLostException($"Replay FMOD {operation} returned {result} (invalid channel).");
+            if (result != 0)
+                throw new InvalidOperationException($"Replay FMOD {operation} returned {result}.");
         }
     }
 }

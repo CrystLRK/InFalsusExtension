@@ -39,7 +39,7 @@ namespace InFalsusChartExt
         private double _selectedMs, _frozenMs, _seekDeadline;
         private bool _restored, _framePresented, _exitRequested, _videoQueued, _videoBeforeStart;
         private int _seekLimit;
-        private int _scheduleRetries;
+        private bool _pausePending, _resumeAfterPause, _replaceAudioOnResume;
         private int _previewTrackFrame = -1, _previewBucketsFrame = -1;
         private bool _previewOwnsOutput, _previewRequested;
         private double _failedPreviewMs = double.NaN;
@@ -60,7 +60,7 @@ namespace InFalsusChartExt
         private double DurationMs => (_timeline ??= new ReplaySeekTimeline(_game)).DurationMs;
         private double PositionMs => _seekStep == SeekStep.Playing ? _driver?.ChartTimeMs ?? 0d : _selectedMs;
         private bool CanMoveTimeline => (_seekStep is SeekStep.Playing or SeekStep.Paused or SeekStep.Ended) && DurationMs > 0d;
-        private bool CanResumeTimeline => _seekStep == SeekStep.Paused && (_seekAudio != null || _selectedMs < _frozenMs);
+        private bool CanResumeTimeline => _seekStep == SeekStep.Paused;
         private bool IsTransferringReplay => _seekStep >= SeekStep.PrepareReplacement;
         private ReplayWatchView.Playback ControlState => _seekStep switch
         {
@@ -231,12 +231,7 @@ namespace InFalsusChartExt
                     return PauseTimeline();
                 if (CanResumeTimeline)
                 {
-                    try { SubmitTimelinePosition(); }
-                    catch (Exception error)
-                    {
-                        FailSeek(error);
-                        return true;
-                    }
+                    SubmitRatePosition();
                 }
             }
             if (!seek && !controls.DragInProgress && _seekStep == SeekStep.Playing && StartRateChange())
@@ -253,35 +248,59 @@ namespace InFalsusChartExt
 
         private bool PauseTimeline()
         {
-            if (_seekAudio == null)
-            {
-                ShowNotice("回放音轨尚未就绪。");
-                return false;
-            }
             _frozenMs = _driver.ChartTimeMs;
             _seekStep = SeekStep.Paused;
             _seekDeadline = Time.realtimeSinceStartupAsDouble + 5d;
             _selectedMs = _frozenMs;
             _previewRequested = false;
+            _pausePending = true;
             try
             {
                 _driver.FreezeDrawInput();
-                if (_rateAudio == null) _seekAudio.Pause(_frozenMs);
-                else ReleaseRateAudio();
+                ReleaseRateAudio();
                 BackgroundSkin.CurrentReplayVideo?.PauseForReplay();
+                ConfirmTimelinePause();
             }
             catch (Exception error)
             {
                 LogStartFailure("pause replay for positioning", error);
-                ShowNotice("无法暂停回放音轨，仍可退出回放。");
-                _seekAudio = null;
-                return true;
+                RequireReplacementAudio();
             }
             return true;
         }
 
+        private void ConfirmTimelinePause()
+        {
+            _seekAudio ??= ReplaySeekAudio.TryCapture(_replayChart != null);
+            var result = _seekAudio?.Pause(_frozenMs) ?? ReplaySeekAudio.PauseResult.Pending;
+            if (result == ReplaySeekAudio.PauseResult.Pending &&
+                Time.realtimeSinceStartupAsDouble < _seekDeadline)
+                return;
+            _pausePending = false;
+            _seekDeadline = 0d;
+            if (result is ReplaySeekAudio.PauseResult.Lost or ReplaySeekAudio.PauseResult.Pending)
+            {
+                ChartExtMod.Log.Warning($"[Replay] Cannot pause chart at {_frozenMs:F0} ms. Audio status: {result}.");
+                RequireReplacementAudio();
+            }
+        }
+
+        private void RequireReplacementAudio()
+        {
+            _pausePending = false;
+            _seekDeadline = 0d;
+            _replaceAudioOnResume = true;
+            ShowNotice("回放音轨已失效，继续播放时将从所选位置重新载入。");
+        }
+
         private void SubmitTimelinePosition()
         {
+            if (_pausePending)
+            {
+                _resumeAfterPause = true;
+                return;
+            }
+            _resumeAfterPause = false;
             if (_driver.HasCompleted && _selectedMs == DurationMs)
             {
                 HoldPlaybackAtEnd(audioAlreadyPaused: true);
@@ -296,9 +315,8 @@ namespace InFalsusChartExt
                 _seekVideo = null;
             }
             _framePresented = _restored = _videoQueued = _videoBeforeStart = false;
-            _scheduleRetries = 0;
             _seekDeadline = Time.realtimeSinceStartupAsDouble + 45d;
-            if (_seekLimit < _driver.ConsumedEvents || _selectedMs < _frozenMs)
+            if (_replaceAudioOnResume || _seekLimit < _driver.ConsumedEvents || _selectedMs < _frozenMs)
             {
                 _seekStep = SeekStep.PrepareReplacement;
                 _replacementPayload = OwnedCustomSceneFlow.CopyPayload(GameScene._dN);
@@ -325,12 +343,16 @@ namespace InFalsusChartExt
                 double now = Time.realtimeSinceStartupAsDouble;
                 if (_seekStep == SeekStep.Paused)
                 {
-                    if (_seekDeadline != 0d && (_seekAudio?.Paused() != false || now >= _seekDeadline))
+                    if (_pausePending)
                     {
-                        if (_seekAudio?.Paused() == false)
-                            ShowNotice("暂停回放音乐失败，详见扩展日志。");
-                        _seekDeadline = 0d;
+                        try { ConfirmTimelinePause(); }
+                        catch (Exception error)
+                        {
+                            LogStartFailure("confirm replay music pause", error);
+                            RequireReplacementAudio();
+                        }
                     }
+                    if (!_pausePending && _resumeAfterPause) SubmitTimelinePosition();
                     return;
                 }
                 if (_seekStep is SeekStep.Playing or SeekStep.Ended)
@@ -394,17 +416,7 @@ namespace InFalsusChartExt
                         _seekStep = SeekStep.Schedule;
                         return;
                     case SeekStep.Schedule:
-                        try
-                        {
-                            if (!AcceptRatePosition())
-                                return;
-                        }
-                        catch (InvalidOperationException) when (_rateAudio == null && _scheduleRetries++ == 0 && _seekAudio.IsCurrent)
-                        {
-                            _seekAudio.Prepare(_selectedMs);
-                            _seekStep = SeekStep.Restore;
-                            return;
-                        }
+                        if (!AcceptRatePosition()) return;
                         _seekStep = SeekStep.Playing;
                         if (!_videoBeforeStart)
                         {
@@ -414,7 +426,28 @@ namespace InFalsusChartExt
                         return;
                 }
             }
-            catch (Exception error) { if (!TryRecoverRate(error)) FailSeek(error); }
+            catch (Exception error)
+            {
+                if (!RetainAfterAudioLoss(error) && !TryRecoverRate(error)) FailSeek(error);
+            }
+        }
+
+        private bool RetainAfterAudioLoss(Exception error)
+        {
+            if (error is not ReplaySeekAudio.ChannelLostException || !OwnsActiveGame ||
+                _exitRequested || (int)GameScene._Nk() != 3)
+                return false;
+            LogStartFailure("replay audio lost during positioning", error);
+            ReleaseRateAudio();
+            _seekVideo?.ClearReplaySeek(play: false);
+            _seekVideo = null;
+            _videoBeforeStart = false;
+            _seekStep = SeekStep.Paused;
+            _previewRequested = false;
+            _resumeAfterPause = false;
+            _frozenMs = _driver.ChartTimeMs;
+            RequireReplacementAudio();
+            return true;
         }
 
         private void StartReplaySceneTransfer()
@@ -466,6 +499,7 @@ namespace InFalsusChartExt
             _seekLoad = null;
             _seekUnload = null;
             _replacementPayload = null;
+            _replaceAudioOnResume = false;
             _seekStep = SeekStep.Restore;
         }
 
@@ -543,7 +577,11 @@ namespace InFalsusChartExt
             try
             {
                 if (_rateAudio != null) ReleaseRateAudio();
-                else if (!audioAlreadyPaused) _seekAudio?.Pause(end);
+                else if (!audioAlreadyPaused && _seekAudio?.Pause(end) == ReplaySeekAudio.PauseResult.Lost)
+                {
+                    _replaceAudioOnResume = true;
+                    ChartExtMod.Log.Warning($"[Replay] Audio handle was lost at the replay end ({end:F0} ms).");
+                }
             }
             catch (Exception error) { LogStartFailure("pause music at replay end", error); }
             try
@@ -638,6 +676,7 @@ namespace InFalsusChartExt
             _previewTrackFrame = _previewBucketsFrame = -1;
             _previewOwnsOutput = false;
             _previewRequested = false;
+            _pausePending = _resumeAfterPause = _replaceAudioOnResume = false;
             _failedPreviewMs = double.NaN;
             _seekStep = SeekStep.Playing;
         }

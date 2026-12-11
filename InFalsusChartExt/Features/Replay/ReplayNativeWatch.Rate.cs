@@ -36,11 +36,6 @@ namespace InFalsusChartExt
                 _requestedRate = _appliedRate;
                 return false;
             }
-            if (_seekAudio == null)
-            {
-                _requestedRate = _appliedRate;
-                return true;
-            }
             _rateOnlyChange = true;
             SubmitRatePosition();
             return true;
@@ -119,7 +114,7 @@ namespace InFalsusChartExt
             }
             else
             {
-                if (!_seekAudio.AcceptSchedule() || !_seekAudio.TryGetTime(out _)) return false;
+                if (!_seekAudio.TryGetTime(out _)) return false;
                 _driver.UseSeekClock(_seekAudio);
             }
             if (_appliedRate != _startingRate)
@@ -173,7 +168,7 @@ namespace InFalsusChartExt
             try { SubmitTimelinePosition(); }
             catch (Exception error)
             {
-                if (!TryRecoverRate(error)) FailSeek(error);
+                if (!RetainAfterAudioLoss(error) && !TryRecoverRate(error)) FailSeek(error);
             }
         }
 
@@ -197,7 +192,7 @@ namespace InFalsusChartExt
                 return;
             }
             if (++_videoDrift < 3) return;
-            if (!PauseTimeline() || _seekAudio == null) return;
+            if (!PauseTimeline()) return;
             if (_restoredVideoRate)
             {
                 ShowNotice("背景视频恢复后仍未同步，回放已暂停。");
