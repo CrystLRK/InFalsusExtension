@@ -1169,7 +1169,7 @@ namespace InFalsusChartExt
             tr.localScale = entry.BaseScale;
             entry.Hold._cZ(
                 length,
-                (float)frame.DepthFactor,
+                (float)(PracticeRuntime.ScrollFor(frame.TypedTrack)?.Depth ?? frame.DepthFactor),
                 0f,
                 active,
                 width,

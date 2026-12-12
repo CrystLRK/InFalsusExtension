@@ -35,7 +35,7 @@ namespace InFalsusChartExt
                     if (_root != null && _root.activeSelf) _root.SetActive(false);
                     return;
                 }
-                if (_root == null) Build(scene.Pointer);
+                if (_root == null) Build(scene);
                 Put(0, counts.Shiny);
                 Put(1, counts.ExactEarly + counts.ExactLate);
                 Put(2, counts.NearEarly + counts.NearLate);
@@ -61,9 +61,51 @@ namespace InFalsusChartExt
             Last[index] = value;
         }
 
-        private static void Build(IntPtr owner)
+        // ResultsScene.TotalStats and the playfield prefabs share these four
+        // _MainTex references. Read them without spawning feedback animations.
+        private static bool TryLabel(GameScene scene, RectTransform panel, int row, float y)
         {
-            _owner = owner;
+            GameObject node = null;
+            try
+            {
+                var prefab = row switch
+                {
+                    0 => scene.exactPlusTextPrefab,
+                    1 => scene.exactTextPrefab,
+                    2 => scene.nearTextPrefab,
+                    _ => scene.missTextPrefab
+                };
+                var feedback = prefab == null ? null : prefab.GetComponent<JudgementText>();
+                var asset = feedback == null ? null : feedback.asset;
+                if (asset == null) return false;
+                var material = asset.constrained2DTransform.renderableTargetMaterial;
+                if (material == null || !material.HasProperty("_MainTex")) return false;
+                var texture = material.GetTexture("_MainTex");
+                if (texture == null || texture.width != 512 || texture.height != 512) return false;
+                node = new GameObject("Judgment grade");
+                var image = node.AddComponent<RawImage>();
+                image.raycastTarget = false;
+                image.texture = texture;
+                // Keep the glow. Each original uses the central 320 x 128 area.
+                image.uvRect = new Rect(96f / 512f, 192f / 512f, 320f / 512f, 128f / 512f);
+                var rect = node.GetComponent<RectTransform>();
+                rect.SetParent(panel, false);
+                rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+                rect.sizeDelta = new Vector2(85, 34);
+                rect.anchoredPosition = new Vector2(7, y + 1);
+                return true;
+            }
+            catch (Exception e)
+            {
+                if (node != null) UnityEngine.Object.Destroy(node);
+                ChartExtMod.Log.Warning("[Judgment grade] " + e.Message);
+                return false;
+            }
+        }
+
+        private static void Build(GameScene scene)
+        {
+            _owner = scene.Pointer;
             _generation = ChartExtState.CompileGeneration;
             Array.Fill(Last, -1);
             _root = RuntimeCanvasUi.CreateCanvas("IFCE_JudgmentDetails", 100).gameObject;
@@ -80,7 +122,8 @@ namespace InFalsusChartExt
                 float y = -29 - i * 34;
                 RuntimeCanvasUi.CreatePanel(panel,new Vector2(3,22),new Vector2(0,y-5),colors[i])
                     .GetComponent<Image>().raycastTarget = false;
-                RuntimeCanvasUi.CreateText(panel,labels[i],16,new Vector2(72,32),new Vector2(12,y)).color = colors[i];
+                if (!TryLabel(scene, panel, i, y))
+                    RuntimeCanvasUi.CreateText(panel,labels[i],16,new Vector2(72,32),new Vector2(12,y)).color = colors[i];
                 Values[i] = RuntimeCanvasUi.CreateText(panel,"",20,new Vector2(65,32),new Vector2(80,y),TextAnchor.MiddleRight);
             }
             for (int i = 0; i < 2; i++)

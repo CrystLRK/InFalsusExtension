@@ -35,6 +35,11 @@ namespace InFalsusChartExt
         internal static PracticeRateMetrics TrackMetrics(Il2Cppifapp.Game.Scenes.Game.Track track) =>
             _native?.TrackMetrics(track);
 
+        internal static PracticeScrollVisual ScrollFor(Il2Cppifapp.Game.Scenes.Game.Track track) =>
+            _native?.ScrollFor(track);
+        internal static void PresentScroll(Il2Cppifapp.Game.Scenes.Game.Track track) =>
+            _native?.PresentScroll(track);
+
         internal static PlaybackRange? LineRange(Il2Cppifapp.Game.Scenes.Game.Track track) =>
             _native?.LineRange(track);
 

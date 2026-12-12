@@ -26,6 +26,7 @@ namespace InFalsusChartExt
             Il2Cppifapp.Game.Scenes.Game.Track __instance, out long __state)
         {
             __state = PracticeRuntime.TrackMetrics(__instance) != null ? PracticeRateMetrics.Timestamp() : 0;
+            PracticeRuntime.ScrollFor(__instance)?.RestoreLanes();
             NativeSkyGroupVisualRuntime.BeginFrame(__instance);
             OrdinaryHoldVisualRuntime.BeginFrame(__instance);
             ReplayNativeWatch.PrepareTrackFrame(__instance);
@@ -67,6 +68,7 @@ namespace InFalsusChartExt
             TrackMoveRuntime.Tick(__instance);
             if (preview) presentation.PresentMeasureLines();
             SceneControlRuntime.Tick(__instance);
+            PracticeRuntime.PresentScroll(__instance);
             // Tick binds the screen owner and initializes the current chart timeline.
             if (preview) SceneScreenRuntime.Tick(presentation.PresentationMs);
             SkyColorRuntime.Tick(__instance);

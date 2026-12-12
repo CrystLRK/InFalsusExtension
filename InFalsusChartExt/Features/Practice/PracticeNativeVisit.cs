@@ -73,6 +73,18 @@ namespace InFalsusChartExt
         private bool _activeAutoplay, _keepScroll;
         private Il2Cppifapp.Game.Scenes.Game.Track _scaledTrack;
         private double _originalDepth, _appliedDepth;
+        private PracticeScrollVisual _scroll;
+
+        internal PracticeScrollVisual ScrollFor(Il2Cppifapp.Game.Scenes.Game.Track track) =>
+            _scroll != null && !_failed && _scroll.Matches(track) && _scene != null &&
+            _scene.track?.Pointer == track.Pointer && _phase != Phase.Closed ? _scroll : null;
+
+        internal void PresentScroll(Il2Cppifapp.Game.Scenes.Game.Track track)
+        {
+            var visual = ScrollFor(track);
+            if (visual != null && _frame?.OwnsAttempt == true && OwnsTrack(track))
+                visual.Present(track, _phase == Phase.Playing);
+        }
 
         private void BindScroll()
         {
@@ -90,10 +102,13 @@ namespace InFalsusChartExt
             track._RnA = adjusted;
             if (track._RnA != adjusted)
                 throw new InvalidOperationException("Cannot set the practice scroll speed.");
+            _scroll = new PracticeScrollVisual(track, original, _rate);
         }
 
         private void ReleaseScroll()
         {
+            _scroll?.Dispose();
+            _scroll = null;
             var track = _scaledTrack;
             _scaledTrack = null;
             if (track != null && OwnsTrack(track) && _frame?.OwnsAttempt == true &&

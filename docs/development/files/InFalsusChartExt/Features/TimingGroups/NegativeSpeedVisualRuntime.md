@@ -1,7 +1,7 @@
 # NegativeSpeedVisualRuntime
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs`
-> SHA256：`05F9C8A34E45F5F76D6733B9F70666926D37323F38DDE9433C9206F085EA6E7B`
+> SHA256：`25F9099443C0062307996C1F8789836A0E948F8B78D195D594742073FE94F11F`
 > 代码行数：1636
 
 ## 所有权与生命周期
@@ -29,3 +29,7 @@
 ## 2026-12-12 练习预览与继续原局
 
 IsIndependentSky 只读查询当前谱的独立天空区登记，供预览排除对应原生记录。沿用 RegisterIndependentSky 和切谱清空的生命周期，不按碰巧相同的编号排除独立物件。核验混合负速天空区只画一次。
+
+## 2026-12-12 练习控制四项反馈修订
+
+负速 Hold 保持既有端点、形状和按压逻辑。开启保持流速的变速练习只为独立 Hold 的纹样重复参数提供原始深度。

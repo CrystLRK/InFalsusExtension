@@ -323,7 +323,6 @@ namespace InFalsusChartExt
 
         private void UpdatePresentation(bool recordHistory)
         {
-            _scene.comboTextBackingObject.SetActive(false);
             if (recordHistory)
             {
                 _scene._jo._MK(_judge);

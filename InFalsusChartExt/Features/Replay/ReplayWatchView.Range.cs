@@ -62,15 +62,29 @@ namespace InFalsusChartExt
             _rangeCurrent = RuntimeCanvasUi.CreateText(_rangeMenu, "", 16, new Vector2(248,34), new Vector2(56,-92), TextAnchor.MiddleCenter);
             _rangeBounds = RuntimeCanvasUi.CreateText(_rangeMenu, "", 15, new Vector2(456,34), new Vector2(12,-49));
             _rangeError = RuntimeCanvasUi.CreateText(_rangeMenu, "", 15, new Vector2(456,54), new Vector2(12,-130));
-            try { _nameFont = Font.CreateDynamicFontFromOSFont("Microsoft YaHei",16); }
-            catch (Exception e) { ChartExtMod.Log.Warning("[Preset font] " + e.Message); }
+            try
+            {
+                // The single-name factory is an unstripped stub in both loaders.
+                _nameFont = new Font();
+                _nameFont.fontNames = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray(
+                    new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "SimSun", "Arial" });
+                if (!_nameFont.HasCharacter('谱') || !_nameFont.HasCharacter('练'))
+                    throw new InvalidOperationException("Missing CJK glyphs.");
+            }
+            catch (Exception e)
+            {
+                if (_nameFont != null) UnityEngine.Object.Destroy(_nameFont);
+                _nameFont = null;
+                _fontNotice = "未能载入中文字体，保留默认字体。";
+                ChartExtMod.Log.Warning("[Preset font] " + e.Message);
+            }
             foreach (var text in new[] { _rangeNameButton.Label, _rangeCurrent, _rangeBounds, _rangeError })
             {
                 text.supportRichText = false;
                 text.resizeTextForBestFit = true;
                 text.resizeTextMinSize = 10;
                 text.resizeTextMaxSize = 16;
-                if (_nameFont != null && _nameFont.HasCharacter('谱')) text.font = _nameFont;
+                if (_nameFont != null) text.font = _nameFont;
             }
             SetVisible(_rangeMenu,false);
             _practiceActions = RuntimeCanvasUi.CreatePanel(_settings.Rect, new Vector2(190,_practice ? 226 : 58),
@@ -200,6 +214,7 @@ namespace InFalsusChartExt
                 {
                     CloseSpeed();
                     _rangeOpen = true;
+                    _rangeIssue = _fontNotice;
                     ReadRangeEntries(_rangeName);
                     RefreshRangeMenu();
                     SetVisible(_rangeMenu, true);
@@ -315,6 +330,27 @@ namespace InFalsusChartExt
 
         private Keyboard _keyboard;
         private Font _nameFont;
+        private string _fontNotice;
+        private IMECompositionMode? _previousMode;
+        private bool _imeLogged, _imeReadBack;
+        private int _imeStart;
+
+        private void TraceIme(string stage)
+        {
+            try
+            {
+                ChartExtMod.Log.Msg($"[Preset IME] {stage} mode={UnityEngine.Input.imeCompositionMode} selected={Keyboard.current?.imeSelected?.isPressed}");
+            }
+            catch (Exception e) { ChartExtMod.Log.Warning("[Preset IME] " + e.Message); }
+        }
+
+        private void FirstInput(bool composition)
+        {
+            if (_imeLogged) return;
+            _imeLogged = true;
+            TraceIme(composition ? "composition" : "direct");
+        }
+
         private Il2CppSystem.Action<char> _typed;
         private Il2CppSystem.Action<IMECompositionString> _compose;
         private string _composition = "", _beforeName;
@@ -328,9 +364,15 @@ namespace InFalsusChartExt
             _beforeName = _rangeName;
             _editingRangeName = _selectRangeName = true;
             var keyboard = Keyboard.current;
-            if (keyboard == null) return;
+            if (keyboard == null)
+            {
+                _rangeIssue = "键盘不可用，可粘贴名称。";
+                return;
+            }
             try
             {
+                _imeLogged = _imeReadBack = false;
+                _imeStart = Time.frameCount;
                 _previousIme = keyboard.imeSelected?.isPressed == true;
                 _keyboard = keyboard;
                 _typed = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<char>>(new Action<char>(AcceptText));
@@ -338,15 +380,25 @@ namespace InFalsusChartExt
                     new Action<IMECompositionString>(Compose));
                 keyboard.add_onTextInput(_typed);
                 keyboard.add_onIMECompositionChange(_compose);
+                _previousMode = UnityEngine.Input.imeCompositionMode;
                 keyboard.SetIMEEnabled(true);
-                PositionCandidates();
+                UnityEngine.Input.imeCompositionMode = IMECompositionMode.On;
+                TraceIme("begin previous=" + _previousMode);
             }
             catch (Exception e)
             {
                 EndNameEdit();
                 _editingRangeName = _selectRangeName = true;
                 ReportRangeFailure("输入法不可用，可粘贴名称。", e);
+                return;
             }
+            TryPositionCandidates();
+        }
+
+        private void TryPositionCandidates()
+        {
+            try { PositionCandidates(); }
+            catch (Exception e) { ReportRangeFailure("输入法定位失败，可粘贴名称。", e); }
         }
 
         private void PositionCandidates()
@@ -362,6 +414,7 @@ namespace InFalsusChartExt
         private void Compose(IMECompositionString composition)
         {
             if (!_editingRangeName || !Application.isFocused) return;
+            if (composition.Count != 0) FirstInput(true);
             _composition = composition.Count == 0 ? "" : composition.ToString();
 
             _imeFrame = Time.frameCount;
@@ -372,6 +425,7 @@ namespace InFalsusChartExt
         {
             if (!_editingRangeName || !Application.isFocused || char.IsControl(ch) ||
                 _keyboard?.ctrlKey?.isPressed == true) return;
+            FirstInput(_composition.Length > 0);
             if (char.IsHighSurrogate(ch)) { _surrogate = ch; return; }
             if (char.IsLowSurrogate(ch) && _surrogate == 0) return;
             string part = char.IsLowSurrogate(ch) ? new string(new[] { _surrogate, ch }) : ch.ToString();
@@ -391,11 +445,23 @@ namespace InFalsusChartExt
                 RefreshRangeMenu();
                 return default;
             }
+            if (_keyboard != null && !_imeReadBack && Time.frameCount != _imeStart)
+            {
+                _imeReadBack = true;
+                try
+                {
+                    TraceIme("readback");
+                    if (UnityEngine.Input.imeCompositionMode != IMECompositionMode.On)
+                        UnityEngine.Input.imeCompositionMode = IMECompositionMode.On;
+                }
+                catch (Exception e) { ReportRangeFailure("输入法模式不可用，可粘贴名称。", e); }
+                TryPositionCandidates();
+            }
             if (_dirtyName)
             {
                 _dirtyName = false;
                 RefreshRangeMenu();
-                PositionCandidates();
+                TryPositionCandidates();
             }
             if (_composition.Length > 0 || _imeFrame == Time.frameCount)
                 return frame with { TogglePlayback = false, CommitEdit = false, CancelEdit = false };
@@ -423,6 +489,14 @@ namespace InFalsusChartExt
             catch (Exception e) { ChartExtMod.Log.Warning("[Preset] " + e.Message); }
             try { keyboard.SetIMEEnabled(_previousIme); }
             catch (Exception e) { ChartExtMod.Log.Warning("[Preset] " + e.Message); }
+            try
+            {
+                if (_previousMode.HasValue && UnityEngine.Input.imeCompositionMode == IMECompositionMode.On)
+                    UnityEngine.Input.imeCompositionMode = _previousMode.Value;
+            }
+            catch (Exception e) { ChartExtMod.Log.Warning("[Preset IME] restore: " + e.Message); }
+            _previousMode = null;
+            TraceIme("end");
             _typed = null;
             _compose = null;
         }

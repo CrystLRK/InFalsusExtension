@@ -1,8 +1,8 @@
 # PracticeNativeFrame.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeNativeFrame.cs`
-> SHA256：`ADE0147B2D2A09A819B9C10BAB3340896E451445EA7A500AABD303D925B4B5FA`
-> 代码行数：341
+> SHA256：`7E206FD12158CE9DE52438E718E2EAD5D6C823357D153A712755BF9E69851A93`
+> 代码行数：340
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
 
@@ -17,3 +17,7 @@
 ## 2026-12-12 练习与回放控制改版
 
 练习倍速按帧分别记录音频时钟、判定与反馈的用时。计时沿原执行顺序插入，不修改分值、音符或判定窗口。
+
+## 2026-12-12 练习控制四项反馈修订
+
+普通练习与调整后的练习都由 DrainFeedback 交给原生 _Mk 显示连击。UpdatePresentation 不再逐帧关掉连击父节点。二连显示及断连重置由游戏决定。

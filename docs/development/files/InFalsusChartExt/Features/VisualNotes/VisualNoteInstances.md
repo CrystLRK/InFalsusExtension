@@ -1,8 +1,8 @@
 # VisualNoteInstances.cs
 
 > 源码：`InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
-> SHA256：`2736F568A74F06712CBFD488DDCBB70599DDF304D280FC87594EE1CC49078962`
-> 代码行数：820
+> SHA256：`2BCD61B8760FFE41D5926F1838BB4508C0BE37CCC0F3ACB92FD6A3FCBDC335BD`
+> 代码行数：821
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -25,3 +25,7 @@
 ## 2026-12-10 回放定位与 SETCOLOR
 
 本回放的暂停 Hold 在原独立三片布局上固定无历史裁剪。
+
+## 2026-12-12 练习控制四项反馈修订
+
+独立绘制 Hold 的几何仍按现有路径和速度计算，仅将当前练习的原始轨道深度交给 SetVisual 计算纹距，非目标局沿用帧深度。

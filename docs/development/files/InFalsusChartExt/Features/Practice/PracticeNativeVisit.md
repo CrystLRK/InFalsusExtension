@@ -1,8 +1,8 @@
 # PracticeNativeVisit.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeNativeVisit.cs`
-> SHA256：`1E1CFCDBD3BD0B091AF66A5E14983F0B4226E8DCF2FE3E9DADAEAD64DFD9DEFE`
-> 代码行数：960
+> SHA256：`A84670A1B5282025A0E3369531A7F11DFFC0884456DE1B3E050BFA94A0611874`
+> 代码行数：975
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
 
@@ -25,3 +25,7 @@
 ## 2026-12-12 练习与回放控制改版
 
 把菜单草稿与当局参数分开。继续和循环沿用当局值，循环重新载入并预卷。从 A 开始才采用修改。镜像方向最多缓存两份整谱几何，首次获取后等转场结束再进选段。访问结束释放音频缓存。
+
+## 2026-12-12 练习控制四项反馈修订
+
+BindScroll 在当前练习启用保持流速且倍率不为 1 时保留原始深度，用于侧轨和 Hold 纹理。场景、轨道和代次须一致。暂停冻结相位，继续沿用当局参数。ReleaseGameControls 经 ReleaseScroll 还原并释放。

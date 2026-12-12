@@ -1,8 +1,8 @@
 # TrackPatches.01.TrackTickPatch.cs
 
 > 源码：`InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs`
-> SHA256：`8507DD7EA4083DA699C17189330C239296469B9D39AC9B0A24BAD970D1E2FB30`
-> 代码行数：114
+> SHA256：`A91B87D05617C80FEC8259FAEA00D8260B620789615F88D1058B7922CC7E472B`
+> 代码行数：116
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -39,3 +39,7 @@ Present 在预览时先按选时刷新小节线，再由 SceneControlRuntime.Tic
 ## 2026-12-12 练习区间、流速与可达分
 
 预览传入全曲视图，播放传入练习实例提供的区间。只有当前倍速练习记录本次轨道更新前后的耗时。
+
+## 2026-12-12 练习控制四项反馈修订
+
+沿用现有入口，在轨道更新前归还上次练习侧轨属性，SceneControl 更新后提交本局侧轨显示。原生 Hold 继续使用现有呈现阶段。未增加全局挂钩。

@@ -254,8 +254,8 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeRuntime.md",
-    "sha256": "F9DAD5570D75EA4F42FB3389EB076C00EC9A964A6673A55A4B6BC5F9AC3F4D5E",
-    "lines": 364
+    "sha256": "F42D3E8AAB0FBED191293050A96D1D63972196C1847B564D2F54966C1100AB66",
+    "lines": 369
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeVisit.cs",
@@ -337,8 +337,8 @@
   },
   {
     "source": "InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs",
-    "sha256": "8507DD7EA4083DA699C17189330C239296469B9D39AC9B0A24BAD970D1E2FB30",
-    "lines": 114,
+    "sha256": "A91B87D05617C80FEC8259FAEA00D8260B620789615F88D1058B7922CC7E472B",
+    "lines": 116,
     "document": "files/InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.md"
   },
   {
@@ -914,8 +914,8 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.md",
-    "sha256": "2736F568A74F06712CBFD488DDCBB70599DDF304D280FC87594EE1CC49078962",
-    "lines": 820
+    "sha256": "2BCD61B8760FFE41D5926F1838BB4508C0BE37CCC0F3ACB92FD6A3FCBDC335BD",
+    "lines": 821
   },
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.cs",
@@ -1177,15 +1177,15 @@
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs",
-    "sha256": "05F9C8A34E45F5F76D6733B9F70666926D37323F38DDE9433C9206F085EA6E7B",
+    "sha256": "25F9099443C0062307996C1F8789836A0E948F8B78D195D594742073FE94F11F",
     "lines": 1636,
     "document": "files/InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.md"
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.md",
-    "sha256": "6C6BF455CA257957404B2B95B22D24B15CE8BDCE039B38118B8E7DD22989A87B",
-    "lines": 622
+    "sha256": "F8FBB547F81AB9B42516286AA6D5752826593A638E1998B8DEA7057497AC1D61",
+    "lines": 700
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/OwnedHoldIntervalFlight.cs",
@@ -1418,8 +1418,8 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayWatchView.Range.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayWatchView.Range.md",
-    "sha256": "D8B84107A730CA1AA6B903793BF3EB305F248240C68633D3B82155AE5452DD17",
-    "lines": 497
+    "sha256": "443587B1117DC61502A70AA411B94A7E6FBDD0C9FF2D74A71A423FBECB78F870",
+    "lines": 571
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeNativeCompletion.cs",
@@ -1436,8 +1436,8 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeNativeFrame.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeNativeFrame.md",
-    "sha256": "ADE0147B2D2A09A819B9C10BAB3340896E451445EA7A500AABD303D925B4B5FA",
-    "lines": 341
+    "sha256": "7E206FD12158CE9DE52438E718E2EAD5D6C823357D153A712755BF9E69851A93",
+    "lines": 340
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeNativeInput.cs",
@@ -1466,8 +1466,8 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeNativeVisit.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeNativeVisit.md",
-    "sha256": "1E1CFCDBD3BD0B091AF66A5E14983F0B4226E8DCF2FE3E9DADAEAD64DFD9DEFE",
-    "lines": 960
+    "sha256": "A84670A1B5282025A0E3369531A7F11DFFC0884456DE1B3E050BFA94A0611874",
+    "lines": 975
   },
   {
     "source": "InFalsusChartExt/Patches/StoryTransitionPlayNativePatch.cs",
@@ -1508,7 +1508,13 @@
   {
     "source": "InFalsusChartExt/Features/ScoreProjection/JudgmentDetailsHud.cs",
     "document": "files/InFalsusChartExt/Features/ScoreProjection/JudgmentDetailsHud.md",
-    "sha256": "C49D52F6E93E2664C8CB93F5866021B326ADAD6B5BB9B80B1F65CC22C4CEF9C3",
-    "lines": 107
+    "sha256": "2F83EF8C68791173560E29BD4B2604CB3E6E810B7CF3229C3538E5404032B2B3",
+    "lines": 150
+  },
+  {
+    "source": "InFalsusChartExt/Features/Practice/PracticeScrollVisual.cs",
+    "document": "files/InFalsusChartExt/Features/Practice/PracticeScrollVisual.md",
+    "sha256": "DA0443CE83E60B30CEB8E26140E05CBC94E0B707672EB9394589FE7563A286AE",
+    "lines": 126
   }
 ]

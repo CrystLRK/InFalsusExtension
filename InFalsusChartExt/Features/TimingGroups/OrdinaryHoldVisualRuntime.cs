@@ -80,6 +80,9 @@ namespace InFalsusChartExt
             }
         }
 
+        private static bool UsesGroups => TimingGroupRuntime.Active &&
+            (ChartExtState.TimingGroupAngles.Count != 0 || ChartExtState.HasGroupAlphaTargets);
+
         internal static void BeginFrame(Track track)
         {
             try
@@ -99,8 +102,8 @@ namespace InFalsusChartExt
                     _compileGeneration = ChartExtState.CompileGeneration;
                 }
 
-                if (currentTrack == IntPtr.Zero || !TimingGroupRuntime.Active ||
-                    (ChartExtState.TimingGroupAngles.Count == 0 && !ChartExtState.HasGroupAlphaTargets) ||
+                if (currentTrack == IntPtr.Zero ||
+                    (!UsesGroups && PracticeRuntime.ScrollFor(track) == null) ||
                     !BuildProfile.Supports(NativeCapability.TimingGroup) ||
                     !string.Equals(BuildProfile.Current?.GameAssemblyHash, SupportedAssembly,
                         StringComparison.OrdinalIgnoreCase))
@@ -133,13 +136,17 @@ namespace InFalsusChartExt
 
             try
             {
-                if (!CollectTargets(track))
-                    return;
-                PresentPool(track, Pools[0], track.holdNotePrefab, 0f, false);
+                var practice = PracticeRuntime.ScrollFor(track);
+                // Grouped charts also need the lease-to-note check to exclude
+                // hidden and independently rendered reverse-speed Holds.
+                bool groups = UsesGroups || (practice != null && TimingGroupRuntime.Active);
+                if (groups ? !CollectTargets(track) : practice == null) return;
+                float rate = practice?.Rate ?? 1f;
+                PresentPool(track, Pools[0], track.holdNotePrefab, 0f, false, groups, rate);
                 PresentPool(track, Pools[1], track.sideHoldNotePrefab,
-                    ReadZ(NativeLayoutCatalog.Track.SideLeftPosition), true);
+                    ReadZ(NativeLayoutCatalog.Track.SideLeftPosition), true, groups, rate);
                 PresentPool(track, Pools[2], track.sideHoldNoteAltPrefab,
-                    ReadZ(NativeLayoutCatalog.Track.SideRightPosition), true);
+                    ReadZ(NativeLayoutCatalog.Track.SideRightPosition), true, groups, rate);
             }
             catch (Exception error) { Report(error); }
             finally
@@ -149,12 +156,13 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void PresentPool(Track track, Pool pool, GameObject prefab, float landingZ, bool side)
+        private static void PresentPool(Track track, Pool pool, GameObject prefab, float landingZ, bool side,
+            bool groups, float rate)
         {
-            if (pool.Targets.Count == 0 || pool.Queue == IntPtr.Zero ||
+            if ((groups && pool.Targets.Count == 0) || pool.Queue == IntPtr.Zero ||
                 ReadActiveQueue(_track, pool.Offset) != pool.Queue ||
                 Marshal.ReadInt32(pool.Queue + QueueVersion) == pool.Version ||
-                !ReadLeases(pool))
+                !ReadLeases(pool, groups))
                 return;
 
             var parent = track.notesContainer;
@@ -164,17 +172,34 @@ namespace InFalsusChartExt
             // Track iterates this side's spawn span from first to last and
             // adds exactly one lease per Hold dispatch to this side's FIFO.
             // ReadLeases checks the entire queue before replacing any output.
-            for (int i = 0; i < pool.Targets.Count; i++)
+            for (int i = 0; i < pool.Leases.Count; i++)
             {
-                if (!TryGetPresentation(pool.Targets[i], out Vector3 axis, out int alphaGroup))
+                Vector3 axis = Vector3.forward;
+                int alphaGroup = 0;
+                if (groups && !TryGetPresentation(pool.Targets[i], rate != 1f, out axis, out alphaGroup))
                     continue;
+                bool grouped = alphaGroup > 0 || !axis.Equals(Vector3.forward);
                 var hold = pool.Leases[i];
                 if (hold.transform.parent != parent || !hold.gameObject.activeInHierarchy)
                     continue;
 
+                if (rate != 1f && !grouped && (hold.backMeshRenderer == null || !hold.backMeshRenderer.enabled ||
+                    !hold.backMeshRenderer.gameObject.activeInHierarchy)) continue;
                 int index = pool.Active.Count;
                 if (index == pool.Presentations.Count)
                     pool.Presentations.Add(new Presentation());
+                // A FIFO can rotate the same native meshes between frames. Keep
+                // the matching copy when possible without retaining dead leases.
+                if (rate != 1f && pool.Presentations[index].Bound?.Hold.Pointer != hold.Pointer)
+                {
+                    for (int j = index + 1; j < pool.Presentations.Count; j++)
+                    {
+                        if (pool.Presentations[j].Bound?.Hold.Pointer != hold.Pointer) continue;
+                        (pool.Presentations[index], pool.Presentations[j]) =
+                            (pool.Presentations[j], pool.Presentations[index]);
+                        break;
+                    }
+                }
                 var item = pool.Presentations[index];
                 try
                 {
@@ -185,7 +210,7 @@ namespace InFalsusChartExt
                     item.Output ??= Output.TryCreate(prefab, parent, side);
                     float opacity = alphaGroup > 0
                         ? ChartExtState.GroupAlphaAt(alphaGroup, TimingGroupRuntime.CurrentMs()) : 1f;
-                    if (item.Output == null || !item.Output.CopyFrom(item.Bound, axis, landingZ, alphaGroup > 0, opacity))
+                    if (item.Output == null || !item.Output.CopyFrom(item.Bound, axis, landingZ, alphaGroup > 0, opacity, rate))
                         continue;
 
                     item.Muted = item.Bound;
@@ -232,12 +257,12 @@ namespace InFalsusChartExt
             return pool == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(pool + ActiveQueue);
         }
 
-        private static bool ReadLeases(Pool pool)
+        private static bool ReadLeases(Pool pool, bool groups)
         {
             IntPtr queue = pool.Queue;
             int count = Marshal.ReadInt32(queue + QueueCount);
             IntPtr array = Marshal.ReadIntPtr(queue + QueueItems);
-            if (count != pool.Targets.Count || array == IntPtr.Zero)
+            if (count <= 0 || (groups && count != pool.Targets.Count) || array == IntPtr.Zero)
                 return false;
 
             int capacity = Marshal.ReadInt32(array + NativeLayoutCatalog.ArrayLengthOffset);
@@ -251,7 +276,8 @@ namespace InFalsusChartExt
                 IntPtr component = Marshal.ReadIntPtr(item + LeaseHold);
                 if (component == IntPtr.Zero || !pool.Seen.Add(component))
                     return false;
-                var hold = new HoldNoteV2(component);
+                var prior = !groups && i < pool.Presentations.Count ? pool.Presentations[i].Bound?.Hold : null;
+                var hold = prior != null && prior.Pointer == component ? prior : new HoldNoteV2(component);
                 if (hold.gameObject == null || hold.transform == null ||
                     hold.gameObject.Pointer != Marshal.ReadIntPtr(item + LeaseGameObject) ||
                     hold.transform.Pointer != Marshal.ReadIntPtr(item + LeaseTransform))
@@ -314,19 +340,20 @@ namespace InFalsusChartExt
             return true;
         }
 
-        private static bool TryGetPresentation(Target target, out Vector3 axis, out int alphaGroup)
+        private static bool TryGetPresentation(Target target, bool adjustTexture, out Vector3 axis, out int alphaGroup)
         {
             axis = Vector3.forward;
             alphaGroup = 0;
             if (target.End <= target.Start || SceneControlRuntime.IsNoteHidden(target.Id))
                 return false;
             int group = ChartExtState.TimingGroupOf(target.Id);
-            if (group <= 0 || TimingGroupRuntime.HasNegativeSegment(group, target.Start, target.End))
+            if (group <= 0) return adjustTexture;
+            if (TimingGroupRuntime.HasNegativeSegment(group, target.Start, target.End))
                 return false;
             bool angled = GroupPointFlight.TryGetAxis(group, out Vector3 flightAxis);
             if (angled) axis = flightAxis;
             if (ChartExtState.HasGroupAlphaTarget(group)) alphaGroup = group;
-            return angled || alphaGroup > 0;
+            return adjustTexture || angled || alphaGroup > 0;
         }
 
         private sealed class Source
@@ -447,6 +474,10 @@ namespace InFalsusChartExt
             private readonly Material[] _bodyCopies = new Material[Source.BodyPartCount];
             private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
             private Vector3 _axis;
+            private Mesh _practiceBack;
+            private Mesh _backSource;
+            private Il2CppStructArray<Vector2> _backUv;
+            private bool _hasUv;
 
             private Output(GameObject root, Source template, bool side)
             {
@@ -494,7 +525,7 @@ namespace InFalsusChartExt
                 }
             }
 
-            internal bool CopyFrom(Source source, Vector3 axis, float landingZ, bool useOpacity, float opacity)
+            internal bool CopyFrom(Source source, Vector3 axis, float landingZ, bool useOpacity, float opacity, float rate)
             {
                 if (!_axis.Equals(axis))
                     SetFlightBasis(axis);
@@ -527,7 +558,16 @@ namespace InFalsusChartExt
                     to.Renderer.gameObject.layer = from.Renderer.gameObject.layer;
                     to.Renderer.sortingLayerID = from.Renderer.sortingLayerID;
                     to.Renderer.sortingOrder = from.Renderer.sortingOrder;
-                    to.Filter.sharedMesh = from.Filter.sharedMesh;
+                    var mesh = from.Filter.sharedMesh;
+                    if (i == 2 && rate != 1f)
+                    {
+                        // Only the rear segment repeats. Keep the pool's current
+                        // geometry, material, press state and cut edge intact.
+                        var corrected = PracticeBack(source.Hold, mesh, rate);
+                        if (corrected == null) return false;
+                        mesh = corrected;
+                    }
+                    to.Filter.sharedMesh = mesh;
                     _properties.Clear();
                     from.Renderer.GetPropertyBlock(_properties);
                     Material output = material;
@@ -557,6 +597,41 @@ namespace InFalsusChartExt
                     to.Renderer.SetPropertyBlock(_properties);
                 }
                 return true;
+            }
+
+            private Mesh PracticeBack(HoldNoteV2 hold, Mesh original, float rate)
+            {
+                // _cZ submits _FfA to the active rear mesh on both branches.
+                // Always take this frame's coordinates, never our previous output.
+                var input = hold._FfA;
+                if (input == null || input.Length == 0 || input.Length != original.vertexCount ||
+                    hold.meshBackFilter == null || hold.meshBackFilter.sharedMesh != original)
+                    return null;
+                if (_practiceBack == null || _backSource != original)
+                {
+                    if (_practiceBack != null) UnityEngine.Object.Destroy(_practiceBack);
+                    _practiceBack = UnityEngine.Object.Instantiate(original);
+                    _backSource = original;
+                    _hasUv = false;
+                }
+                if (_backUv == null || _backUv.Length != input.Length)
+                {
+                    _backUv = new Il2CppStructArray<Vector2>(input.Length);
+                    _hasUv = false;
+                }
+                bool changed = !_hasUv;
+                for (int i = 0; i < input.Length; i++)
+                {
+                    var uv = input[i];
+                    uv.y *= rate;
+                    if (!float.IsFinite(uv.y)) { _hasUv = false; return null; }
+                    if (_hasUv && _backUv[i].Equals(uv)) continue;
+                    _backUv[i] = uv;
+                    changed = true;
+                }
+                if (changed) _practiceBack.SetUVs(0, _backUv);
+                _hasUv = true;
+                return _practiceBack;
             }
 
             private void SetFlightBasis(Vector3 axis)
@@ -594,6 +669,9 @@ namespace InFalsusChartExt
             {
                 SetActive(false);
                 VisualNoteObjectUtil.Destroy(_root);
+                if (_practiceBack != null) UnityEngine.Object.Destroy(_practiceBack);
+                _practiceBack = _backSource = null;
+                _backUv = null;
                 foreach (Material material in _bodyCopies)
                     if (material != null) UnityEngine.Object.Destroy(material);
             }

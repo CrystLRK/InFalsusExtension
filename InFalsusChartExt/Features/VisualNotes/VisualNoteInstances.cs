@@ -628,7 +628,8 @@ namespace InFalsusChartExt
             double consumed = _previewWhole || Descriptor.Lifetime == VisualNoteLifetime.NoClip ? 0 :
                 _path.ConsumedAt(frame.NowMs) * Math.Abs(frame.Scale);
             float progress = (float)Math.Clamp(consumed / Math.Max(total, _layout.FrontLength), 0, 1);
-            _layout.SetVisual((float)total, (float)frame.DepthFactor, progress, false, width);
+            double repeatDepth = PracticeRuntime.ScrollFor(frame.TypedTrack)?.Depth ?? frame.DepthFactor;
+            _layout.SetVisual((float)total, (float)repeatDepth, progress, false, width);
             _front.Update(_layout.Front, _path, frame.Scale, false, 0, 0, trackParent, flightAxis);
             _middle.Update(_layout.Middle, _path, frame.Scale, false, 0, 0, trackParent, flightAxis);
             _back.Update(_layout.Back, _path, frame.Scale, true, _layout.Repeat, _layout.ConsumedRepeat, trackParent, flightAxis);
