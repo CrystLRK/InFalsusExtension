@@ -10,6 +10,7 @@ namespace InFalsusChartExt
         private readonly bool _custom;
         private ReplaySeekAudio _native;
         private ReplayRateAudio _stretched;
+        internal PracticeRateMetrics Metrics => _stretched?.Metrics;
         private bool _disposed;
         private bool _prepared, _scheduled;
         private bool _ownsNativeOffset;
@@ -50,7 +51,8 @@ namespace InFalsusChartExt
             if (selection.PlaybackRate == 1d)
                 return true;
             _stretched ??= new ReplayRateAudio(_native.RateOutput, _asset.Path, _asset.FileContext,
-                _retainSource?.Invoke(), selection.SeekTimeMs, _native.OffsetMs, selection.PlaybackRate, selection.RangeEndMs);
+                _retainSource?.Invoke(), selection.SeekTimeMs, _native.OffsetMs, selection.PlaybackRate, selection.RangeEndMs,
+                new PracticeRateMetrics(selection.PlaybackRate, selection.SeekTimeMs));
             return _stretched.Prepared;
         }
 

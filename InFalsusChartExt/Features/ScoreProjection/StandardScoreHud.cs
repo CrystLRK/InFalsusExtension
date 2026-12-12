@@ -169,8 +169,11 @@ namespace InFalsusChartExt
 
             var scene = GameScene._xn;
             var player = LogicalNotePlayer._Qe;
-            if (scene == null || player == null || !scene.isActiveAndEnabled ||
-                !player.isActiveAndEnabled || scene.gameObject.Pointer != player.gameObject.Pointer)
+            if (scene == null || player == null || !player.isActiveAndEnabled ||
+                scene.gameObject.Pointer != player.gameObject.Pointer)
+                return false;
+            // Practice advances this exact scene manually while its Unity driver is disabled.
+            if (!scene.isActiveAndEnabled && !PracticeRuntime.OwnsScoreDisplay(scene))
                 return false;
 
             var judge = GameScene._DN;

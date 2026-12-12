@@ -58,7 +58,37 @@ namespace InFalsusChartExt
             public bool HasLastRgba;
         }
 
-        private static SkyVisualWindowIndex _windows;
+        private static SkyVisualWindowIndex _windows, _practiceWindows;
+        private static PlaybackRange? _indexedRange;
+
+        private static SkyVisualWindowIndex SelectWindows(PlaybackRange? selection)
+        {
+            if (selection is not { } range) return _windows;
+            if (_practiceWindows != null && _indexedRange == range) return _practiceWindows;
+
+            // Both indices address the same authored line and the same pooled actor.
+            var windows = new List<SkyVisualWindowIndex.Window>();
+            foreach (var info in Lines)
+            {
+                var entry = info.Entry;
+                if (range.IncludesWhole(entry.TimeMs, (double)entry.TimeMs + entry.DurationMs))
+                    windows.Add(new SkyVisualWindowIndex.Window(info.Index, entry.TimingGroup,
+                        info.Path.Minimum, Math.BitIncrement(info.Path.Maximum)));
+            }
+            var index = new SkyVisualWindowIndex(windows);
+            _indexedRange = range;
+            _practiceWindows = index;
+            ChartExtMod.Log.Msg($"[Practice] lines kept={windows.Count} total={Lines.Count} A={range.StartMs:F1} B={range.EndMs:F1}");
+            return index;
+        }
+
+        private static void ResetWindows()
+        {
+            _windows = _practiceWindows = null;
+            _indexedRange = null;
+            Candidates.Clear();
+            Clocks.Clear();
+        }
         private static readonly List<int> Candidates = new List<int>();
         private static readonly Dictionary<int, double> Clocks = new Dictionary<int, double>();
         private static readonly List<LineInfo> Lines =
@@ -101,7 +131,7 @@ namespace InFalsusChartExt
         private static int _logs;
 
         internal static void Tick(
-            Il2Cppifapp.Game.Scenes.Game.Track track)
+            Il2Cppifapp.Game.Scenes.Game.Track track, PlaybackRange? selection)
         {
             if (!BuildProfile.Supports(NativeCapability.VisualNotes))
                 return;
@@ -126,15 +156,16 @@ namespace InFalsusChartExt
                 Candidates.Clear();
                 Clocks.Clear();
                 double rear = Math.Max(frame.NoClipTailMs, frame.MaxLeadMs);
-                for (int clock = 0; clock < _windows.ClockCount; clock++)
+                var windows = SelectWindows(selection);
+                for (int clock = 0; clock < windows.ClockCount; clock++)
                 {
-                    int group = _windows.ClockAt(clock);
+                    int group = windows.ClockAt(clock);
                     double position = group == 0 && now < 0.0
                         ? now * _initialGlobalSpeed
                         : IndependentVisualClock.VisualTimeMs(group, now);
                     Clocks.Add(group, position);
                     // The index is half-open. The exact per-object check below is inclusive.
-                    _windows.Query(clock, position, frame.MaxLeadMs + 0.001, rear + 0.001, Candidates);
+                    windows.Query(clock, position, frame.MaxLeadMs + 0.001, rear + 0.001, Candidates);
                 }
                 Candidates.Sort();
                 foreach (int i in Candidates)
@@ -205,7 +236,7 @@ namespace InFalsusChartExt
         {
             if (_material == null) _resourcesReady = false;
             ReleaseAll();
-            _windows = null; Candidates.Clear(); Clocks.Clear();
+            ResetWindows();
             Lines.Clear();
             Seen.Clear();
             Dead.Clear();
@@ -309,7 +340,7 @@ namespace InFalsusChartExt
             _ownerTrackId = trackId; _ownerTrackPointer = track.Pointer;
             _ownerParentId = parentId; _ownerParentPointer = parent.Pointer;
             _ownerParent = parent; _ownerFrame = runtime;
-            _windows = null; Candidates.Clear(); Clocks.Clear();
+            ResetWindows();
             Lines.Clear();
             EnsureInitialGlobalSpeed(generation);
             for (int i = 0; i < ChartExtState.LineEntries.Count; i++)
@@ -351,7 +382,7 @@ namespace InFalsusChartExt
             foreach (Visual visual in Assigned.Values) DestroyVisual(visual);
             Assigned.Clear();
             while (Pool.Count != 0) DestroyVisual(TakeFree(0));
-            _windows = null; Candidates.Clear(); Clocks.Clear();
+            ResetWindows();
             Lines.Clear(); Seen.Clear(); Dead.Clear();
             _ownerTrackId = _ownerParentId = 0;
             _ownerTrackPointer = _ownerParentPointer = IntPtr.Zero;

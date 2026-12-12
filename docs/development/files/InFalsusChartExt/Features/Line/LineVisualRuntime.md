@@ -1,8 +1,8 @@
 # LineVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/Line/LineVisualRuntime.cs`
-> SHA256：`8AFEF4E30297B2BF5D66D3ADCF52963957E2B03D1E7F8367FF59DD63B4C0DF3E`
-> 代码行数：1003
+> SHA256：`BEAAEA22395C075E9E8859A203A05EA1B8AB1CAA86648B64B8CDE0D11F5FAD52`
+> 代码行数：1062
 
 ## 现行职责（2026-12-01）
 
@@ -79,3 +79,7 @@ line自有丝带每谱缓存完整ContinuousVisualPath，极值准入包含折�
 ## 2026-12-10 回放定位与 SETCOLOR
 
 Line 读取同一颜色时间表，六位继承本体不透明度。
+
+## 2026-12-12 练习区间、流速与可达分
+
+在同一代的不可变几何上建立第二个区间索引。整曲预览使用原索引，区间播放只查询完整落入 A/B 的条目。空集仍回收离场对象，切换轨道清理两个索引。

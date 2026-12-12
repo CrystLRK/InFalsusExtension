@@ -29,7 +29,8 @@ namespace InFalsusChartExt
         private readonly PracticeNativeCompletion _completion;
         private readonly double[] _laneContactMs = new double[6];
         private double _gestureClockOrigin = double.NaN;
-        private bool _ended, _ineligible;
+        private bool _ended, _ineligible, _reportedPending;
+        internal bool OwnsAttempt => _completion.OwnsAttempt();
 
         internal PracticeNativeFrame(GameScene scene)
         {
@@ -180,8 +181,9 @@ namespace InFalsusChartExt
             UpdatePresentation(recordHistory: true);
         }
 
-        internal void TickAdjusted(double chartTimeMs, double endMs)
+        internal void TickAdjusted(double chartTimeMs, PlaybackRange range, double rate)
         {
+            double endMs = range.EndMs;
             if (!_ineligible || !double.IsFinite(chartTimeMs) || !double.IsFinite(endMs))
                 throw new InvalidOperationException("Adjusted practice time is invalid.");
             if (!CanAdvance())
@@ -197,9 +199,23 @@ namespace InFalsusChartExt
             if (chartTimeMs >= endMs)
             {
                 _judge._c = endMs / 1000d;
-                _ended |= HasCompleteTally();
-                if (!_ended && chartTimeMs >= endMs + 2000d)
-                    _ended = SegmentTallyIncomplete = true;
+                var snapshot = CompletionSample(chartTimeMs, endMs).Score;
+                bool timeout = chartTimeMs >= endMs + 2000d;
+                if (snapshot.AllLiveRecordsProcessed && _scene._NN.Count == 0 &&
+                    HasLiveRecords(snapshot.CompiledRecordCount))
+                    _ended = true;
+                else
+                {
+                    if (!_reportedPending || timeout)
+                    {
+                        _reportedPending = true;
+                        ChartExtMod.Log.Msg($"[Practice] tally timeout={timeout} A={range.StartMs:F1} B={endMs:F1} " +
+                            $"rate={rate:F2} auto={PracticeRuntime.PracticeAutoplayActive} initial={snapshot.ScoreRecordCount} " +
+                            $"live={snapshot.CompiledRecordCount} processed={snapshot.ProcessedRecordCount} " +
+                            $"classified={snapshot.Classified} feedback={_scene._NN.Count}");
+                    }
+                    if (timeout) _ended = SegmentTallyIncomplete = true;
+                }
             }
             UpdatePresentation(recordHistory: false);
         }
@@ -209,6 +225,17 @@ namespace InFalsusChartExt
             if (!_completion.OwnsAttempt())
                 throw new InvalidOperationException("The practice judge or chart owner changed.");
             return !_ended && (int)GameScene._Nk() == ActivePhase && (byte)Il2Cpp_E._VD._NEA == Judging;
+        }
+
+        private bool HasLiveRecords(int count)
+        {
+            var records = _player._ve._cd;
+            var array = records?._object;
+            if (array == null || array.Pointer == IntPtr.Zero || records._index < 0 || count > records._length)
+                return false;
+            int capacity = System.Runtime.InteropServices.Marshal.ReadInt32(
+                array.Pointer + NativeLayoutCatalog.ArrayLengthOffset);
+            return (long)records._index + records._length <= capacity;
         }
 
         private bool HasCompleteTally()

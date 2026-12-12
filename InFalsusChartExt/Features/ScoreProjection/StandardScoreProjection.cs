@@ -12,7 +12,15 @@ namespace InFalsusChartExt
         int NearLate,
         int Shiny,
         int Miss,
-        long NativeScore);
+        long NativeScore)
+    {
+        internal long Classified => (long)ExactEarly + ExactLate + NearEarly + NearLate + Shiny + Miss;
+
+        // Group density can replace the live slice after the score was initialized.
+        internal bool AllLiveRecordsProcessed => CompiledRecordCount > 0 &&
+            ProcessedRecordCount == CompiledRecordCount && Classified == CompiledRecordCount &&
+            ExactEarly >= 0 && ExactLate >= 0 && NearEarly >= 0 && NearLate >= 0 && Shiny >= 0 && Miss >= 0;
+    }
 
     internal static class StandardScoreProjection
     {

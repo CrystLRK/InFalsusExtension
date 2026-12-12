@@ -61,7 +61,36 @@ namespace InFalsusChartExt
         private Exception _failure;
         private bool _failed;
         private bool _autoplay;
-        private bool _activeAutoplay;
+        private bool _activeAutoplay, _keepScroll;
+        private Il2Cppifapp.Game.Scenes.Game.Track _scaledTrack;
+        private double _originalDepth, _appliedDepth;
+
+        private void BindScroll()
+        {
+            if (!_keepScroll || _rate == 1m) return;
+            var track = _scene.track;
+            if (!OwnsTrack(track) || !_frame.OwnsAttempt)
+                throw new InvalidOperationException("Practice track ownership changed.");
+            double original = track._RnA;
+            double adjusted = original / (double)_rate;
+            if (!double.IsFinite(adjusted) || adjusted <= 0d)
+                throw new InvalidOperationException("Practice track depth is invalid.");
+            _originalDepth = original;
+            _appliedDepth = adjusted;
+            _scaledTrack = track;
+            track._RnA = adjusted;
+            if (track._RnA != adjusted)
+                throw new InvalidOperationException("Cannot set the practice scroll speed.");
+        }
+
+        private void ReleaseScroll()
+        {
+            var track = _scaledTrack;
+            _scaledTrack = null;
+            if (track != null && OwnsTrack(track) && _frame?.OwnsAttempt == true &&
+                track._RnA == _appliedDepth)
+                track._RnA = _originalDepth;
+        }
 
         internal PracticeNativeVisit(SongSelectScene source, _nG payload, PracticeNativeTarget target)
         {
@@ -155,6 +184,22 @@ namespace InFalsusChartExt
         internal void ReadTextEvent() => _view.ReadSpeedTextEvent();
 
         internal bool OwnsGameplay => OwnsScene() && !_scene.enabled && _phase != Phase.Closed;
+        internal PracticeRateMetrics TrackMetrics(Il2Cppifapp.Game.Scenes.Game.Track track) =>
+            _phase == Phase.Playing && _audio?.Metrics is { } metrics && track != null &&
+            _scene != null && _scene.track?.Pointer == track.Pointer ? metrics : null;
+
+        internal PlaybackRange? LineRange(Il2Cppifapp.Game.Scenes.Game.Track track)
+        {
+            if (_range is not { } range || (range.StartMs == 0d && range.EndMs == _duration) ||
+                _phase is Phase.Loading or Phase.Closed or Phase.Returning ||
+                !OwnsTrack(track) || _frame?.OwnsAttempt != true)
+                return null;
+            return range;
+        }
+
+        internal bool OwnsScoreDisplay(GameScene scene) =>
+            _phase == Phase.Playing && !_failed && scene == _scene && _frame?.OwnsAttempt == true;
+
         internal bool AutoplayActive => OwnsGameplay && _phase == Phase.Playing && _activeAutoplay;
         internal bool AllowsTailGuard => !OwnsGameplay || !_adjusted && _phase is Phase.InitialStart or Phase.Playing;
         internal void FailAutoplay(Exception failure) => _failure ??= failure;
@@ -319,6 +364,7 @@ namespace InFalsusChartExt
             {
                 InputManager.CursorLockMode = InputManager.CursorMode.Locked;
                 _frame.MarkAdjusted();
+                BindScroll();
                 _phase = Phase.Scheduling;
             }
             else
@@ -363,6 +409,11 @@ namespace InFalsusChartExt
             if (controls.NormalPlay && menu)
             {
                 ReturnToNormalPlay();
+                return;
+            }
+            if (controls.TogglePracticeScroll && menu)
+            {
+                OptionsOverlay.TogglePracticeScroll();
                 return;
             }
             if (controls.ToggleAutoplay && menu)
@@ -470,7 +521,11 @@ namespace InFalsusChartExt
                     ResumeVideo();
                     _videoStarted = true;
                 }
-                _frame.TickAdjusted(time, _attemptEndMs);
+                var metrics = _audio.Metrics;
+                metrics?.Frame(time);
+                long start = metrics != null ? PracticeRateMetrics.Timestamp() : 0;
+                _frame.TickAdjusted(time, Range, (double)_rate);
+                metrics?.Judge.Add(start);
             }
             else
                 _frame.TickUnadjusted();
@@ -681,6 +736,7 @@ namespace InFalsusChartExt
             _normal = normal;
             _adjusted = adjusted;
             _activeAutoplay = !normal && _autoplay;
+            _keepScroll = adjusted && OptionsOverlay.PracticeKeepScrollSpeed;
             _startFullOnLoad = !normal && !adjusted;
             _rate = normal ? 1m : _draftRate;
             _range = adjusted ? bounds : null;
@@ -750,6 +806,7 @@ namespace InFalsusChartExt
 
         private void ReleaseGameControls(bool discardRecording = true)
         {
+            ReleaseScroll();
             _preview?.Dispose();
             _preview = null;
             _failedPreviewMs = double.NaN;

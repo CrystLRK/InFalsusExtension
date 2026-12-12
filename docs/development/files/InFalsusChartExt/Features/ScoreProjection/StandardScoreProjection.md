@@ -1,8 +1,8 @@
 # StandardScoreProjection.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/ScoreProjection/StandardScoreProjection.cs`
-> SHA256：`E7FBC2ECA19B4907EBEB6F42AC1C582F4FFEF1590C468BC39734919F32351EF4`
-> 代码行数：66
+> SHA256：`10BDE720BEF057C3B706CE4514341052B91956C4D06C6DB31728BF835E7BA35D`
+> 代码行数：74
 
 ## 职责与入口
 
@@ -17,3 +17,7 @@
 ## 判定池重建后的两种记录数
 
 运行中的有效判定记录数用于分母、分数上限和剩余可判数，开局初始化总数用于原计分的全判定特例。两种记录数可以不同，当前实际分仍须按原公式回算一致。这一读取对普通进场与重演进场共用。
+
+## 2026-12-12 练习区间、流速与可达分
+
+记录快照提供六类计数合计与实际判定记录完整性判断。允许分组重建后实际数量不同于初始数量，不改原始投影算法。

@@ -14,12 +14,16 @@ namespace InFalsusChartExt
         private byte[] _pcm;
         private int _bytesPerSample, _format, _cachedFrames;
         private long _cacheStart = -1;
+        private readonly PracticeRateMetrics _metrics;
+        private readonly long _sourceFrames;
+        private int _page, _previousFrames;
+        private long _previousStart = -1;
         private double _sourcePerMixFrame;
 
         internal int Channels { get; private set; }
         internal long Frames { get; private set; }
 
-        internal ReplayRateDecoder(IntPtr system, string path, ulong fileContext, int mixRate)
+        internal ReplayRateDecoder(IntPtr system, string path, ulong fileContext, int mixRate, PracticeRateMetrics metrics = null)
         {
             try
             {
@@ -41,7 +45,9 @@ namespace InFalsusChartExt
                 _bytesPerSample = bits / 8;
                 _sourcePerMixFrame = sampleRate / (double)mixRate;
                 Frames = (long)Math.Ceiling(srcFrames / _sourcePerMixFrame);
-                _pcm = new byte[CacheFrames * Channels * _bytesPerSample];
+                _metrics = metrics;
+                _sourceFrames = srcFrames;
+                _pcm = new byte[CacheFrames * Channels * _bytesPerSample * (metrics == null ? 1 : 2)];
             }
             catch
             {
@@ -52,6 +58,11 @@ namespace InFalsusChartExt
 
         internal unsafe void Fill(long start, Span<float> frames, CancellationToken cancel)
         {
+            if (_metrics != null)
+            {
+                FillPractice(start, frames, cancel);
+                return;
+            }
             for (int i = 0; i < frames.Length / Channels; i++)
             {
                 var target = frames.Slice(i * Channels, Channels);
@@ -86,9 +97,67 @@ namespace InFalsusChartExt
             }
         }
 
+        // Stretch grains overlap. Keep the tail of the preceding decode page across a refill.
+        private void FillPractice(long start, Span<float> frames, CancellationToken cancel)
+        {
+            for (int i = 0; i < frames.Length / Channels; i++)
+            {
+                long frame = start + i;
+                var target = frames.Slice(i * Channels, Channels);
+                if (frame < 0 || frame >= Frames)
+                {
+                    target.Clear();
+                    continue;
+                }
+                double position = frame * _sourcePerMixFrame;
+                long first = (long)position;
+                int left = ResolveSample(first, cancel);
+                int right = first + 1 < _sourceFrames ? ResolveSample(first + 1, cancel) : left;
+                float ratio = (float)(position - first);
+                for (int ch = 0; ch < Channels; ch++)
+                {
+                    float a = Read(left, ch);
+                    target[ch] = a + (Read(right, ch) - a) * ratio;
+                }
+            }
+        }
+
+        private unsafe int ResolveSample(long sample, CancellationToken cancel)
+        {
+            if (_cacheStart >= 0 && (ulong)(sample - _cacheStart) < (ulong)_cachedFrames)
+                return _page * CacheFrames + (int)(sample - _cacheStart);
+            if (_previousStart >= 0 && (ulong)(sample - _previousStart) < (ulong)_previousFrames)
+                return (1 - _page) * CacheFrames + (int)(sample - _previousStart);
+
+            cancel.ThrowIfCancellationRequested();
+            if (sample < 0 || sample >= _sourceFrames)
+                throw new InvalidOperationException("Practice PCM request is outside the source.");
+            _previousStart = sample == _cacheStart + _cachedFrames ? _cacheStart : -1;
+            _previousFrames = _cachedFrames;
+            _page = 1 - _page;
+            int stride = Channels * _bytesPerSample;
+            int pageBytes = CacheFrames * stride;
+            long tick = PracticeRateMetrics.Timestamp();
+            Require(SeekDecode(_sound, checked((uint)sample)), "seek practice PCM");
+            _metrics.Seek.Add(tick);
+            cancel.ThrowIfCancellationRequested();
+            tick = PracticeRateMetrics.Timestamp();
+            fixed (byte* ptr = _pcm)
+            {
+                int result = ReadDecode(_sound, (IntPtr)(ptr + _page * pageBytes), (uint)pageBytes, out uint bytes);
+                if (result != EndOfFile && result != EndOfFile + 1) Require(result, "decode practice PCM");
+                if (bytes == 0 || bytes > pageBytes || bytes % stride != 0)
+                    throw new InvalidOperationException("Invalid practice PCM page length.");
+                _cachedFrames = (int)bytes / stride;
+            }
+            _metrics.Read.Add(tick);
+            _cacheStart = sample;
+            return _page * CacheFrames;
+        }
+
         private float Read(int index, int channel)
         {
-            if (index >= _cachedFrames) return 0;
+            if (_metrics == null && index >= _cachedFrames) return 0;
             var bytes = _pcm.AsSpan((index * Channels + channel) * _bytesPerSample, _bytesPerSample);
             float value = _format switch
             {

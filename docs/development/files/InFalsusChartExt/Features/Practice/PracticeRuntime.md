@@ -1,8 +1,8 @@
 # PracticeRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeRuntime.cs`
-> SHA256：`B4358ECFA18922B722CFB118BB3816CB754CAD6C59ED5C7A72E0820FF3AC9258`
-> 代码行数：357
+> SHA256：`F9DAD5570D75EA4F42FB3389EB076C00EC9A964A6673A55A4B6BC5F9AC3F4D5E`
+> 代码行数：364
 
 实际选曲 Practice 按钮按现有节流提供自制或原曲访问。共用独立访问发布负责准备曲谱和音频、取得原选曲输入租约、调用访视工厂及失败清理。自制回放继续使用原 TryOpenSelectedChart 签名。原曲是按钮专用的新捕获类型；正式起曲与正式成绩保持其原有所有权。
 
@@ -13,3 +13,7 @@
 ## 2026-12-12 练习与回放游标、预览表演
 
 只从当前原生练习会话发布预览和已呈现时间。
+
+## 2026-12-12 练习区间、流速与可达分
+
+仅由当前独立练习提供轨道计时、已应用的 Line 区间与分数显示归属。其它场景无此授权。

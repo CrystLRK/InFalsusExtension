@@ -12,7 +12,7 @@ namespace InFalsusChartExt
     {
         internal enum Control { None, Exit, Expand, Timeline, RangeStart, RangeEnd, Play, BackFive, ForwardFive, Speed, SpeedOutside, SpeedText,
             Slower, Faster, ApplySpeed, MenuBackground, Range, RangeName, SaveRange,
-            PreviousRange, NextRange, ReadRange, ApplyRange, ClearRange, ResetRange, NormalPlay, PracticeAutoplay, ContinueOriginal }
+            PreviousRange, NextRange, ReadRange, ApplyRange, ClearRange, ResetRange, NormalPlay, PracticeAutoplay, PracticeScroll, ContinueOriginal }
 
         internal readonly record struct Frame(
             Control Click, Vector2? TimelinePosition, Control DragControl, bool DragInProgress,

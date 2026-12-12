@@ -9,7 +9,7 @@ namespace InFalsusChartExt
     internal sealed partial class ReplayWatchView
     {
         private RectTransform _rangeMenu, _rangeMarker, _rangeStartCursor, _rangeEndCursor, _practiceActions;
-        private RuntimeCanvasUi.CanvasButton _rangeButton, _normal, _autoplay, _rangeNameButton, _continueOriginal;
+        private RuntimeCanvasUi.CanvasButton _rangeButton, _normal, _autoplay, _keepScroll, _rangeNameButton, _continueOriginal;
         private Text _practiceBounds;
         private long _shownA = -1, _shownB = -1, _shownPause = -1;
         private (RuntimeCanvasUi.CanvasButton Button, Control Control)[] _rangeButtons;
@@ -62,14 +62,16 @@ namespace InFalsusChartExt
 
             if (_practice)
             {
-                _practiceActions = RuntimeCanvasUi.CreatePanel(_timelinePanel, new Vector2(524, 76), new Vector2(0, 86),
+                _practiceActions = RuntimeCanvasUi.CreatePanel(_timelinePanel, new Vector2(668, 76), new Vector2(0, 86),
                     new Color(0f, 0f, 0f, .84f), new Vector2(.5f, 0f), new Vector2(.5f, 0f));
-                _practiceBounds = RuntimeCanvasUi.CreateText(_practiceActions, "", 16, new Vector2(512, 26),
+                _practiceBounds = RuntimeCanvasUi.CreateText(_practiceActions, "", 16, new Vector2(656, 26),
                     new Vector2(6, -3), TextAnchor.MiddleCenter);
                 _normal = RuntimeCanvasUi.CreateButton(_practiceActions, "正常游玩", new Vector2(118, 34), new Vector2(6, -35), null);
                 _autoplay = RuntimeCanvasUi.CreateButton(_practiceActions, "AutoPlay 关", new Vector2(126, 34), new Vector2(132, -35), null);
+                _keepScroll = RuntimeCanvasUi.CreateButton(_practiceActions, "保持流速 开", new Vector2(136, 34),
+                    new Vector2(266, -35), null);
                 _continueOriginal = RuntimeCanvasUi.CreateButton(_practiceActions, "继续原局",
-                    new Vector2(252, 34), new Vector2(266, -35), null);
+                    new Vector2(252, 34), new Vector2(410, -35), null);
                 SetVisible(_continueOriginal.Rect, false);
                 _practiceActions.SetAsFirstSibling();
             }
@@ -328,6 +330,7 @@ namespace InFalsusChartExt
             {
                 if (RuntimeCanvasUi.Contains(_continueOriginal, position)) return Control.ContinueOriginal;
                 if (RuntimeCanvasUi.Contains(_normal, position)) return Control.NormalPlay;
+                if (RuntimeCanvasUi.Contains(_keepScroll, position)) return Control.PracticeScroll;
                 if (RuntimeCanvasUi.Contains(_autoplay, position)) return Control.PracticeAutoplay;
             }
             if (_rangeOpen)

@@ -10,7 +10,7 @@ namespace InFalsusChartExt
 
         internal readonly record struct Controls(
             bool Exit, bool Escape, bool TogglePlayback, bool DragInProgress, double? TimelineRatio, bool RangeDrag, int StepMs, decimal? Rate,
-            PlaybackRange? ApplyRange, PlaybackRange? DraftRange, bool ClearRange, bool NormalPlay, bool ToggleAutoplay, bool ContinueOriginal);
+            PlaybackRange? ApplyRange, PlaybackRange? DraftRange, bool ClearRange, bool NormalPlay, bool ToggleAutoplay, bool TogglePracticeScroll, bool ContinueOriginal);
 
         private readonly GameObject _root;
         private RectTransform _panel, _notice, _timelinePanel, _timeline, _fill, _handle;
@@ -88,6 +88,7 @@ namespace InFalsusChartExt
                 frame.Click is ReplayWatchPointer.Control.ClearRange or ReplayWatchPointer.Control.ResetRange,
                 frame.Click == ReplayWatchPointer.Control.NormalPlay,
                 frame.Click == ReplayWatchPointer.Control.PracticeAutoplay,
+                frame.Click == ReplayWatchPointer.Control.PracticeScroll,
                 !menuWasOpen && !frame.DragInProgress && frame.Click == ReplayWatchPointer.Control.ContinueOriginal);
         }
 
@@ -139,6 +140,8 @@ namespace InFalsusChartExt
                 {
                     SetVisible(_practiceActions, showPracticeActions);
                     RefreshPracticeTimes(pausedMs);
+                    string scroll = OptionsOverlay.PracticeKeepScrollSpeed ? "保持流速 开" : "保持流速 关";
+                    if (_keepScroll.Label.text != scroll) _keepScroll.Label.text = scroll;
                     string label = practiceAutoplay ? "AutoPlay 开" : "AutoPlay 关";
                     if (_autoplay.Label.text != label) _autoplay.Label.text = label;
                 }

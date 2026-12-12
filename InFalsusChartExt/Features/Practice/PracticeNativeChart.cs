@@ -149,7 +149,7 @@ namespace InFalsusChartExt
         }
 
         private static bool Includes(PlaybackRange range, double head, double tail) =>
-            range.Contains(head) && tail <= range.EndMs;
+            range.IncludesWhole(head, tail);
     }
 }
 

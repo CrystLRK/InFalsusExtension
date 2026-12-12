@@ -1,8 +1,8 @@
 # PracticeNativeVisit.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeNativeVisit.cs`
-> SHA256：`64489B38948D3DC5874FBCFF9584D2150D3E719E88B83C6DAA3D31AF08AE1F77`
-> 代码行数：787
+> SHA256：`81B98C7EB34813D6111B21F0FB26797C82E6E6C2806821CA1B5282BA78B9D257`
+> 代码行数：844
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
 
@@ -17,3 +17,7 @@
 ## 2026-12-12 练习预览与继续原局
 
 练习会话分别保留选点、下一局草稿和当前局的范围、原倍速及判定时间。AdvanceGame 在菜单接受预览、StartFromA 或继续。StartFromA 按 A/B 创建新尝试，空段不释放暂停局。StartOrResumeAttempt 清除预览，继续复用原场景、分数、音频和剩余准备时间，沿 NativeResume 或 Scheduling 恢复。区间设置不再触发重载。实机验证暂停改区间、改速、继续和重开。
+
+## 2026-12-12 练习区间、流速与可达分
+
+从 A 播放时确定当局保持流速选项，在轨道完成安装后设置原深度除以倍率，退出时按身份和原值恢复。菜单修改留给下次开始。为 Line 提供当局范围，为分数显示提供已绑定的游玩实例。倍速统计覆盖判定和帧间隔。

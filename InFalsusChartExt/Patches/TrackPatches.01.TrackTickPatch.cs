@@ -23,8 +23,9 @@ namespace InFalsusChartExt
 
         [HarmonyPrefix]
         private static void Prefix(
-            Il2Cppifapp.Game.Scenes.Game.Track __instance)
+            Il2Cppifapp.Game.Scenes.Game.Track __instance, out long __state)
         {
+            __state = PracticeRuntime.TrackMetrics(__instance) != null ? PracticeRateMetrics.Timestamp() : 0;
             NativeSkyGroupVisualRuntime.BeginFrame(__instance);
             OrdinaryHoldVisualRuntime.BeginFrame(__instance);
             ReplayNativeWatch.PrepareTrackFrame(__instance);
@@ -44,7 +45,7 @@ namespace InFalsusChartExt
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance)
+        private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance, long __state)
         {
             var presentation = ReplayNativeWatch.PreviewForTrack(__instance) ?? PracticeRuntime.PreviewForTrack(__instance);
             TimingGroupRuntime.SetPresentationPreview(presentation);
@@ -55,6 +56,7 @@ namespace InFalsusChartExt
             finally
             {
                 TimingGroupRuntime.SetPresentationPreview(null);
+                if (__state != 0) PracticeRuntime.TrackMetrics(__instance)?.Track.Add(__state);
             }
         }
 
@@ -70,7 +72,7 @@ namespace InFalsusChartExt
             SkyColorRuntime.Tick(__instance);
             BackgroundSkin.Tick();
             if (!preview) TimingNoInputSkyVisualRuntime.Tick(__instance);
-            LineVisualRuntime.Tick(__instance);
+            LineVisualRuntime.Tick(__instance, preview ? null : PracticeRuntime.LineRange(__instance));
             ArcVisualRuntime.Tick(__instance, presentation?.Arcs);
             if (!preview)
             {

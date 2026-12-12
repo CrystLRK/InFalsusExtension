@@ -19,6 +19,7 @@ namespace InFalsusChartExt
         private readonly record struct Voice(IntPtr Sound, IntPtr Channel, ulong Start, ulong End);
         private readonly Output _output;
         private readonly double _rate, _target;
+        internal PracticeRateMetrics Metrics { get; }
         private readonly ulong _silence;
         private readonly ulong? _rangeFrames;
         private readonly ConcurrentQueue<Block> _ready = new();
@@ -37,8 +38,9 @@ namespace InFalsusChartExt
         internal bool Underrun { get; private set; }
 
         internal ReplayRateAudio(Output output, string path, ulong fileContext, IDisposable lease,
-            double target, double offset, double rate, double? endMs = null)
+            double target, double offset, double rate, double? endMs = null, PracticeRateMetrics metrics = null)
         {
+            Metrics = metrics;
             _output = output;
             _target = target;
             _rate = rate;
@@ -71,7 +73,7 @@ namespace InFalsusChartExt
                 }
                 claimed = true;
                 cancel.ThrowIfCancellationRequested();
-                using var decoder = new ReplayRateDecoder(_output.System, path, context, _output.Rate);
+                using var decoder = new ReplayRateDecoder(_output.System, path, context, _output.Rate, Metrics);
                 var stretch = new ReplayRateStretch(decoder, _output.Rate, (long)Math.Round(sourceMs * _output.Rate / 1000d), _rate);
                 long remaining = _rangeFrames is ulong limit
                     ? (long)Math.Min((ulong)stretch.Remaining, limit > _silence ? limit - _silence : 0)
@@ -81,7 +83,9 @@ namespace InFalsusChartExt
                     _needsBlock.Wait(cancel);
                     if (!_free.TryDequeue(out var samples)) samples = new short[BlockFrames * decoder.Channels];
                     int frames = (int)Math.Min(BlockFrames, remaining);
+                    long start = Metrics != null ? PracticeRateMetrics.Timestamp() : 0;
                     stretch.Read(samples.AsSpan(0, frames * decoder.Channels), cancel);
+                    Metrics?.Stretch.Add(start);
                     remaining -= frames;
                     _ready.Enqueue(new Block(samples, frames, decoder.Channels));
                     Interlocked.Increment(ref _readyCount);
@@ -153,7 +157,16 @@ namespace InFalsusChartExt
                 return true;
             }
             if (advanceAudio)
+            {
+                long start = 0;
+                if (Metrics != null)
+                {
+                    Metrics.Buffer(((double)_next - now) * 1000d / _output.Rate, Volatile.Read(ref _readyCount));
+                    start = PracticeRateMetrics.Timestamp();
+                }
                 Pump(now);
+                Metrics?.Pump.Add(start);
+            }
             ulong horizon = Underrun ? Math.Min(now, _next) : now;
             ms += (horizon - _origin) * (1000d * _rate / _output.Rate);
             return true;
@@ -186,7 +199,9 @@ namespace InFalsusChartExt
                     Underrun = true;
                     return;
                 }
+                long start = Metrics != null ? PracticeRateMetrics.Timestamp() : 0;
                 Arm(pcm);
+                Metrics?.Arm.Add(start);
                 _free.Enqueue(pcm.Pcm);
                 _needsBlock.Release();
             }
@@ -249,6 +264,7 @@ namespace InFalsusChartExt
             if (_producer == null) DisposeProducerResources(null);
             else _ = _producer.ContinueWith(DisposeProducerResources, CancellationToken.None,
                 TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            Metrics?.Report(Underrun || _faulted || _error != null ? "error" : "stop");
         }
 
         private void DisposeProducerResources(Task _)

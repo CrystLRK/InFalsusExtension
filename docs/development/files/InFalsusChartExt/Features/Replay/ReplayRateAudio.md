@@ -1,8 +1,8 @@
 # ReplayRateAudio.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayRateAudio.cs`
-> SHA256：`290F9777DB3F3F200D71BE39EFE3819494D9CF0BF857717F255B9D4BDAB8F71B`
-> 代码行数：262
+> SHA256：`8923DD8BE2C2B7230FEE1A7EEFB33DDBC99E90BFE7EDBAD07F31447BF2C0E840`
+> 代码行数：278
 
 
 ## 2026-12-11 回放倍速
@@ -28,3 +28,7 @@
 ## 2026-12-11 练习与存取区间
 
 受限区间按相同混音锚点裁定实际 PCM 样本帧数，队列深度保持有界。
+
+## 2026-12-12 练习区间、流速与可达分
+
+只有练习倍速传入统计对象，开启两页读取，记录后台生产、主线程排程及缓冲余量。停止声音并安排资源释放后输出汇总。回放默认沿用单页。

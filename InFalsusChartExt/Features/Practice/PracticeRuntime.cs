@@ -32,6 +32,13 @@ namespace InFalsusChartExt
         internal static bool BlocksHotReload => _native != null;
 
         internal static bool OwnsNativeGame => _native?.OwnsGameplay == true;
+        internal static PracticeRateMetrics TrackMetrics(Il2Cppifapp.Game.Scenes.Game.Track track) =>
+            _native?.TrackMetrics(track);
+
+        internal static PlaybackRange? LineRange(Il2Cppifapp.Game.Scenes.Game.Track track) =>
+            _native?.LineRange(track);
+
+        internal static bool OwnsScoreDisplay(GameScene scene) => _native?.OwnsScoreDisplay(scene) == true;
         internal static bool PracticeAutoplayActive => _native?.AutoplayActive == true;
         internal static bool AllowsTailGuard => _native?.AllowsTailGuard != false;
         internal static void StopFailedAutoplay(Exception failure) => _native?.FailAutoplay(failure);

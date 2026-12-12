@@ -19,7 +19,7 @@ namespace InFalsusChartExt
         private static PluginConfigEntry<bool> _hideNoInputBracketsEntry;
         private static PluginConfigEntry<bool> _storyReplayEntry;
         private static PluginConfigEntry<bool> _projectedScoreEntry;
-        private static PluginConfigEntry<bool> _defaultPracticeEntry;
+        private static PluginConfigEntry<bool> _defaultPracticeEntry, _practiceScrollEntry;
         private static int _errors;
 
         internal static void Init()
@@ -92,11 +92,13 @@ namespace InFalsusChartExt
                     _hideNoInputBracketsEntry.Value;
                 _projectedScoreEntry = _category.Bind(
                     "ShowProjectedScore", false, "显示可达终局分",
-                    "普通自由游玩时，在原分下方显示剩余判定全为 Shiny 可达的终局分。");
+                    "自由游玩和练习时，原分数位置显示剩余判定全为 Shiny 可达的终局分。");
                 StandardScoreHud.Enabled = _projectedScoreEntry.Value;
                 ReplayRecordingPreference.Bind(_category);
                 _defaultPracticeEntry = _category.Bind("DefaultPractice", false, "默认进入练习模式",
                     "普通选曲开始时先显示练习菜单。");
+                _practiceScrollEntry = _category.Bind("PracticeKeepScrollSpeed", true, "练习保持流速",
+                    "练习倍速时保持音符移动速度，调整显示间距。");
                 ReplayOrdinaryGroundRecording.Register();
                 ReplayLibraryOverlay.BindLauncher(ReplayPrivateChartWatch.Instance);
             }
@@ -108,6 +110,15 @@ namespace InFalsusChartExt
 
         internal static bool CanRecordReplay =>
             ReplayPlayerCapture.Available && ReplayRecordingPreference.Current != null;
+
+        internal static bool PracticeKeepScrollSpeed => _practiceScrollEntry?.Value ?? true;
+
+        internal static void TogglePracticeScroll()
+        {
+            if (_practiceScrollEntry == null) return;
+            _practiceScrollEntry.Value = !_practiceScrollEntry.Value;
+            _category.Save();
+        }
 
         internal static bool DefaultPractice => _defaultPracticeEntry?.Value == true;
 

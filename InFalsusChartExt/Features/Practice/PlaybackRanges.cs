@@ -12,6 +12,8 @@ namespace InFalsusChartExt
             double.IsFinite(StartMs) && double.IsFinite(EndMs) && double.IsFinite(durationMs) &&
             StartMs >= 0d && StartMs < EndMs && EndMs <= durationMs;
 
+        internal bool IncludesWhole(double head, double tail) => Contains(head) && tail <= EndMs;
+
         internal bool Contains(double timeMs) => timeMs >= StartMs && timeMs < EndMs;
     }
 
