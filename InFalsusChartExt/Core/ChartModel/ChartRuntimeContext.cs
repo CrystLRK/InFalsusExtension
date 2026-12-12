@@ -13,6 +13,18 @@ namespace InFalsusChartExt
         internal VisualChart VisualChart;
         internal ChartRuntimeRules Rules;
         internal SkyBlockPlan SkyBlocks;
+        internal TimingNoInputSkyVisualRuntime.Geometry SkyGeometry;
+        // Per-attempt views. Never serialize these or share them with a sliced plan.
+        internal SkyBlock[] BombBlocks = Array.Empty<SkyBlock>();
+        internal SkyBlockMember[] BombMembers = Array.Empty<SkyBlockMember>();
+
+        internal void IndexBombAreas()
+        {
+            if (SkyBlocks == null) return;
+            BombBlocks = SkyBlocks.Blocks.FindAll(b => b.Mode == SkyBlockMode.BombArea).ToArray();
+            BombMembers = SkyBlocks.JudgeMembers.FindAll(m => m.Mode == SkyBlockMode.BombArea).ToArray();
+        }
+
         internal BombPlan Bombs;
         internal SkynotePlan Skynotes;
 
@@ -21,11 +33,14 @@ namespace InFalsusChartExt
             NativeChart?.Clear();
             VisualChart?.Clear();
             Rules?.Clear();
+            BombBlocks = Array.Empty<SkyBlock>();
+            BombMembers = Array.Empty<SkyBlockMember>();
             SkyBlocks?.Clear();
             NativeChart = null;
             VisualChart = null;
             Rules = null;
             SkyBlocks = null;
+            SkyGeometry = null;
             Bombs = null;
             Skynotes = null;
         }
@@ -70,6 +85,7 @@ namespace InFalsusChartExt
                 Bombs = ingress.Bombs,
                 Skynotes = ingress.Skynotes,
             };
+            prepared.IndexBombAreas();
             ingress.NativeChart = null;
             ingress.VisualChart = null;
             ingress.Rules = null;

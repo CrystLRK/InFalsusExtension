@@ -45,6 +45,7 @@ namespace InFalsusChartExt
                 .Il2CppStructArray<int> Triangles;
             public Vector3[] Centers;
             public int SampleCount;
+            public bool LayoutUploaded;
             public ContinuousVisualPath Geometry;
             public double IntegratedScale = double.NaN;
             public double PathStart = double.NaN;
@@ -57,6 +58,9 @@ namespace InFalsusChartExt
             public bool HasLastRgba;
         }
 
+        private static SkyVisualWindowIndex _windows;
+        private static readonly List<int> Candidates = new List<int>();
+        private static readonly Dictionary<int, double> Clocks = new Dictionary<int, double>();
         private static readonly List<LineInfo> Lines =
             new List<LineInfo>();
         private static readonly Dictionary<int, Visual> Assigned =
@@ -64,7 +68,20 @@ namespace InFalsusChartExt
         private static readonly HashSet<int> Seen =
             new HashSet<int>();
         private static readonly List<int> Dead = new List<int>();
-        private static readonly Stack<Visual> Pool = new Stack<Visual>();
+        // One shared free list. Prefer a mesh with the same row count without
+        // reserving a separate high-water mark for each layout.
+        private static readonly List<Visual> Pool = new List<Visual>();
+        private static Visual TakeFree(int rows)
+        {
+            int last = Pool.Count - 1, index = last;
+            if (rows > 0)
+                for (int i = last; i >= 0 && i > last - 16; --i)
+                    if (Pool[i].SampleCount == rows) { index = i; break; }
+            Visual visual = Pool[index];
+            Pool[index] = Pool[last];
+            Pool.RemoveAt(last);
+            return visual;
+        }
         private static Material _material;
         private static Texture2D _edgeTexture;
         private static MaterialPropertyBlock _sharedColorBlock;
@@ -106,7 +123,21 @@ namespace InFalsusChartExt
                     return;
 
                 Seen.Clear();
-                for (int i = 0; i < Lines.Count; i++)
+                Candidates.Clear();
+                Clocks.Clear();
+                double rear = Math.Max(frame.NoClipTailMs, frame.MaxLeadMs);
+                for (int clock = 0; clock < _windows.ClockCount; clock++)
+                {
+                    int group = _windows.ClockAt(clock);
+                    double position = group == 0 && now < 0.0
+                        ? now * _initialGlobalSpeed
+                        : IndependentVisualClock.VisualTimeMs(group, now);
+                    Clocks.Add(group, position);
+                    // The index is half-open. The exact per-object check below is inclusive.
+                    _windows.Query(clock, position, frame.MaxLeadMs + 0.001, rear + 0.001, Candidates);
+                }
+                Candidates.Sort();
+                foreach (int i in Candidates)
                 {
                     LineInfo info = Lines[i];
                     if (!TryResolveMotion(
@@ -129,7 +160,7 @@ namespace InFalsusChartExt
                     }
                     if (!assigned)
                     {
-                        visual = Acquire(frame.TypedTrack);
+                        visual = Acquire(frame.TypedTrack, Math.Max(2, info.Path.Count));
                         if (visual == null) continue;
                         try
                         {
@@ -137,7 +168,7 @@ namespace InFalsusChartExt
                         }
                         catch
                         {
-                            Release(visual);
+                            DestroyVisual(visual);
                             throw;
                         }
                         Assigned[info.Index] = visual;
@@ -174,12 +205,13 @@ namespace InFalsusChartExt
         {
             if (_material == null) _resourcesReady = false;
             ReleaseAll();
+            _windows = null; Candidates.Clear(); Clocks.Clear();
             Lines.Clear();
             Seen.Clear();
             Dead.Clear();
             while (Pool.Count > 0)
             {
-                Visual visual = Pool.Pop();
+                Visual visual = TakeFree(0);
                 DestroyVisual(visual);
             }
             _generation = -1;
@@ -277,6 +309,7 @@ namespace InFalsusChartExt
             _ownerTrackId = trackId; _ownerTrackPointer = track.Pointer;
             _ownerParentId = parentId; _ownerParentPointer = parent.Pointer;
             _ownerParent = parent; _ownerFrame = runtime;
+            _windows = null; Candidates.Clear(); Clocks.Clear();
             Lines.Clear();
             EnsureInitialGlobalSpeed(generation);
             for (int i = 0; i < ChartExtState.LineEntries.Count; i++)
@@ -296,6 +329,14 @@ namespace InFalsusChartExt
                             entry.TimeMs) < 0.0,
                 });
             }
+            var windows = new List<SkyVisualWindowIndex.Window>(Lines.Count);
+            foreach (var info in Lines)
+            {
+                double min = info.Path.Minimum, max = info.Path.Maximum;
+                windows.Add(new SkyVisualWindowIndex.Window(info.Index, info.Entry.TimingGroup,
+                    min, Math.BitIncrement(max)));
+            }
+            _windows = new SkyVisualWindowIndex(windows);
             _generation = generation;
             if (_logs++ < 4)
             {
@@ -309,7 +350,8 @@ namespace InFalsusChartExt
         {
             foreach (Visual visual in Assigned.Values) DestroyVisual(visual);
             Assigned.Clear();
-            while (Pool.Count != 0) DestroyVisual(Pool.Pop());
+            while (Pool.Count != 0) DestroyVisual(TakeFree(0));
+            _windows = null; Candidates.Clear(); Clocks.Clear();
             Lines.Clear(); Seen.Clear(); Dead.Clear();
             _ownerTrackId = _ownerParentId = 0;
             _ownerTrackPointer = _ownerParentPointer = IntPtr.Zero;
@@ -343,27 +385,9 @@ namespace InFalsusChartExt
             visible = false;
             ChartExtState.LineEntry entry = info.Entry;
             int durationMs = entry.DurationMs;
-            if (!ContinuousVisualTiming.TryResolve(
-                    entry.TimingGroup,
-                    now,
-                    entry.TimeMs,
-                    entry.TimeMs + durationMs,
-                    out motion))
+            if (!ContinuousVisualTiming.TryResolveAt(now, entry.TimeMs, entry.TimeMs + durationMs,
+                    Clocks[entry.TimingGroup], info.Path.Wind[0], info.Path.Wind[^1], out motion))
                 return false;
-
-            // Native global scrolling extends its actual initial speed into
-            // pre-roll. Keep the shared curve and every named-group policy
-            // unchanged; only this independent line consumes the correction.
-            if (entry.TimingGroup == 0 && now < 0.0)
-            {
-                motion.VisualNowMs = now * _initialGlobalSpeed;
-                motion.LeadMs = motion.VisualStartMs - motion.VisualNowMs;
-                motion.Progress = !motion.HasVisualSpan
-                    ? 0.0
-                    : Math.Clamp(
-                        (motion.VisualNowMs - motion.VisualStartMs) /
-                        motion.DurationMs, 0.0, 1.0);
-            }
 
             double behindLimit = entry.NoClip ? frame.NoClipTailMs : frame.MaxLeadMs;
             if (!info.Path.Intersects(motion.VisualNowMs, behindLimit, frame.MaxLeadMs))
@@ -436,6 +460,12 @@ namespace InFalsusChartExt
         {
             visual.Geometry = path;
             int sampleCount = Math.Max(2, path.Count);
+            visual.PathStart = visual.PathEnd = visual.ZScale = float.NaN;
+            visual.Planar = false;
+            if (visual.SampleCount == sampleCount && visual.LayoutUploaded &&
+                visual.Mesh != null && visual.Mesh.Pointer != IntPtr.Zero)
+                return;
+            visual.LayoutUploaded = false;
             int vertexCount = sampleCount * 4;
             int triangleCount =
                 (sampleCount - 1) * 4 * 6 + 2 * 6;
@@ -492,8 +522,10 @@ namespace InFalsusChartExt
             {
                 int vertex = i * 4;
                 for (int c = 0; c < 4; c++)
-                    visual.Uvs[vertex + c] =
-                        new Vector2(0.5f, 0.5f);
+                {
+                    visual.Uvs[vertex + c] = new Vector2(0.5f, 0.5f);
+                    visual.Colors[vertex + c] = Color.white;
+                }
             }
             if (visual.Triangles == null ||
                 visual.Triangles.Length != triangles.Length)
@@ -513,10 +545,6 @@ namespace InFalsusChartExt
             }
             mesh.Clear();
             mesh.MarkDynamic();
-            visual.PathStart = double.NaN;
-            visual.PathEnd = double.NaN;
-            visual.ZScale = float.NaN;
-            visual.Planar = false;
         }
 
         private static void FillMesh(
@@ -580,7 +608,6 @@ namespace InFalsusChartExt
                 CrossSection(tangent, ref previousSide, out Vector3 side,
                     out Vector3 normal);
                 Vector3 center = centers[i];
-                int baseVertex = i * 4;
                 Vector3 p0 = center + side * halfWidth;
                 Vector3 p1 = center + normal * halfWidth;
                 Vector3 p2 = center - side * halfWidth;
@@ -605,17 +632,18 @@ namespace InFalsusChartExt
                 visual.Vertices[vertex++] = p1;
                 visual.Vertices[vertex++] = p2;
                 visual.Vertices[vertex++] = p3;
-                for (int c = baseVertex; c < vertex; c++)
-                    visual.Colors[c] =
-                        new Color(1f, 1f, 1f, 1f);
             }
             Mesh mesh = visual.Mesh;
             if (mesh != null && mesh.Pointer != IntPtr.Zero)
             {
                 mesh.SetVertices(visual.Vertices);
-                mesh.SetColors(visual.Colors);
-                mesh.uv = visual.Uvs;
-                mesh.triangles = visual.Triangles;
+                if (!visual.LayoutUploaded)
+                {
+                    mesh.SetColors(visual.Colors);
+                    mesh.uv = visual.Uvs;
+                    mesh.triangles = visual.Triangles;
+                    visual.LayoutUploaded = true;
+                }
                 mesh.RecalculateBounds();
             }
             visual.IntegratedScale = frame.Scale;
@@ -882,12 +910,12 @@ namespace InFalsusChartExt
         }
 
         private static Visual Acquire(
-            Il2Cppifapp.Game.Scenes.Game.Track track)
+            Il2Cppifapp.Game.Scenes.Game.Track track, int rows)
         {
             Visual visual = null;
             while (Pool.Count > 0)
             {
-                Visual candidate = Pool.Pop();
+                Visual candidate = TakeFree(rows);
                 if (Reusable(candidate)) { visual = candidate; break; }
                 DestroyVisual(candidate);
             }
@@ -965,7 +993,7 @@ namespace InFalsusChartExt
             try
             {
                 visual.GameObject.SetActive(false);
-                Pool.Push(visual);
+                Pool.Add(visual);
             }
             catch
             {

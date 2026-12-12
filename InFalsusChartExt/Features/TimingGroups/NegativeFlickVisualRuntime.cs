@@ -82,8 +82,8 @@ namespace InFalsusChartExt
                     Side = slot.Side,
                     Position = slot.Position,
                     Group = slot.Group,
-                    // This registration follows ApplyVisualFields inside the
-                    // spawn phase. GroupSlot was captured before that warp.
+                    // Registration can precede native spawn supplementation.
+                    // Always use the compiled times, even on later calls.
                     StartMs = (uint)slot.StartMs,
                     EndMs = (uint)slot.EndMs,
                     Flags = (uint)Marshal.ReadInt32(

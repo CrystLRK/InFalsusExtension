@@ -24,6 +24,7 @@ namespace InFalsusChartExt
 
         private sealed class ArcInfo
         {
+            public double Start, End;
             public int Index;
             public ChartExtState.ArcEntry Entry;
             public bool KeepRearSegment;
@@ -73,6 +74,9 @@ namespace InFalsusChartExt
             public float ShadowZScale = float.NaN;
         }
 
+        private static SkyVisualWindowIndex _windows;
+        private static readonly List<int> Candidates = new List<int>();
+        private static readonly Dictionary<int, double> Clocks = new Dictionary<int, double>();
         private static readonly List<ArcInfo> Arcs =
             new List<ArcInfo>();
         private static readonly Dictionary<int, Visual> Assigned =
@@ -83,6 +87,7 @@ namespace InFalsusChartExt
             new List<int>();
         private static readonly Stack<Visual> Pool =
             new Stack<Visual>();
+        private static IntPtr _track, _parent;
         private static int _generation = -1;
         private static IReadOnlyList<ChartExtState.ArcEntry> _source;
         private static int _errors;
@@ -111,7 +116,19 @@ namespace InFalsusChartExt
                     return;
 
                 Seen.Clear();
-                for (int i = 0; i < Arcs.Count; i++)
+                Candidates.Clear();
+                Clocks.Clear();
+                double rear = Math.Max(frame.NoClipTailMs, frame.MaxLeadMs);
+                for (int clock = 0; clock < _windows.ClockCount; clock++)
+                {
+                    int group = _windows.ClockAt(clock);
+                    double position = IndependentVisualClock.VisualTimeMs(group, now);
+                    Clocks.Add(group, position);
+                    // The index is half-open. The exact per-object check below is inclusive.
+                    _windows.Query(clock, position, frame.MaxLeadMs + 0.001, rear + 0.001, Candidates);
+                }
+                Candidates.Sort();
+                foreach (int i in Candidates)
                 {
                     ArcInfo info = Arcs[i];
                     if (!TryResolveMotion(
@@ -173,6 +190,7 @@ namespace InFalsusChartExt
         internal static void ResetForChartSwitch()
         {
             ReleaseAll();
+            _windows = null; Candidates.Clear(); Clocks.Clear();
             Arcs.Clear();
             Seen.Clear();
             Dead.Clear();
@@ -180,6 +198,7 @@ namespace InFalsusChartExt
                 DestroyVisual(Pool.Pop());
             _generation = -1;
             _source = null;
+            _track = _parent = IntPtr.Zero;
         }
 
         private static bool EnsureChart(
@@ -190,10 +209,19 @@ namespace InFalsusChartExt
             if (source.Count == 0 && Arcs.Count == 0)
                 return false;
             int generation = ChartExtState.ChartGeneration;
+            Transform parent = track.notesContainer ?? track.transform;
+            if (parent == null) return false;
+            if (_track != track.Pointer || _parent != parent.Pointer)
+            {
+                ResetForChartSwitch();
+                _track = track.Pointer;
+                _parent = parent.Pointer;
+            }
             if (_generation == generation && ReferenceEquals(_source, source))
                 return Arcs.Count > 0;
 
             ReleaseAll();
+            _windows = null; Candidates.Clear(); Clocks.Clear();
             Arcs.Clear();
             for (int i = 0; i < source.Count; i++)
             {
@@ -210,6 +238,17 @@ namespace InFalsusChartExt
                             entry.TimeMs) < 0.0,
                 });
             }
+            var windows = new List<SkyVisualWindowIndex.Window>(Arcs.Count);
+            foreach (var info in Arcs)
+            {
+                var arc = info.Entry;
+                info.Start = IndependentVisualClock.VisualTimeMs(arc.TimingGroup, arc.TimeMs);
+                info.End = IndependentVisualClock.VisualTimeMs(arc.TimingGroup, arc.TimeMs + DurationOf(arc));
+                double min = Math.Min(info.Start, info.End), max = Math.Max(info.Start, info.End);
+                windows.Add(new SkyVisualWindowIndex.Window(info.Index, info.Entry.TimingGroup,
+                    min, Math.BitIncrement(max)));
+            }
+            _windows = new SkyVisualWindowIndex(windows);
             _generation = generation;
             _source = source;
             if (_logs++ < 4)
@@ -229,12 +268,8 @@ namespace InFalsusChartExt
             visible = false;
             ChartExtState.ArcEntry entry = info.Entry;
             int durationMs = DurationOf(entry);
-            if (!ContinuousVisualTiming.TryResolve(
-                    entry.TimingGroup,
-                    now,
-                    entry.TimeMs,
-                    entry.TimeMs + durationMs,
-                    out motion))
+            if (!ContinuousVisualTiming.TryResolveAt(now, entry.TimeMs, entry.TimeMs + durationMs,
+                    Clocks[entry.TimingGroup], info.Start, info.End, out motion))
                 return false;
 
             double headLead = motion.LeadMs;

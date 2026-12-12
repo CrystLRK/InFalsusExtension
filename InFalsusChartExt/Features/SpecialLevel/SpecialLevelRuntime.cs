@@ -51,6 +51,9 @@ namespace InFalsusChartExt
             internal Il2CppFastText.FastText Owner;
             internal int InstanceId;
             internal string Text;
+            internal string Display;
+            internal int Style, Locale;
+            internal IntPtr Layout, Family;
         }
         private static readonly Dictionary<IntPtr, AppliedState> Applied = new();
         private static Il2CppFastText.FastText _lastDonor;
@@ -75,6 +78,12 @@ namespace InFalsusChartExt
         private static int _logs;
         private static int _errors;
         private static int _lastGuiFrame = -1;
+        private static bool _needBindings = true;
+
+        internal static void RequestBindings() => _needBindings = true;
+        internal static void BindHud(SongInfoContainer hud) => _hud = hud;
+        internal static void BindTransition(TransitionLayer layer) => _transition = layer;
+        internal static void BindResults(ResultsJacketContainer jacket) => _results = jacket;
         private static bool _lateInstalled;
 
         internal static void ResetForScene() => ResetForScene(false);
@@ -111,6 +120,7 @@ namespace InFalsusChartExt
                 catch (Exception e) { Guard("scene label restore", e); }
                 Applied.Remove(entry.Key);
             }
+            RequestBindings();
             Pending.Clear();
             _lastDonor = null;
             _hud = null;
@@ -126,11 +136,17 @@ namespace InFalsusChartExt
         internal static void Tick()
         {
             if (!_hasCurrent && !ReplayNativeWatch.HasDifficultyPresentation) return;
+            if (_lastGuiFrame == Time.frameCount) return;
+            _lastGuiFrame = Time.frameCount;
+            // A scene can already contain labels when ownership is published.
+            // Only probe missing owners once per lifecycle notification.
+            bool discover = _needBindings;
+            _needBindings = false;
             try
             {
-                TickHud();
-                TickTransition();
-                TickResults();
+                TickHud(discover);
+                TickTransition(discover);
+                TickResults(discover);
             }
             catch (Exception e)
             {
@@ -162,12 +178,10 @@ namespace InFalsusChartExt
 
         internal static void OnGUI()
         {
-            if (Time.frameCount == _lastGuiFrame) return;
-            _lastGuiFrame = Time.frameCount;
-            Tick();
+            if (!_lateInstalled) Tick();
         }
 
-        private static void TickHud()
+        private static void TickHud(bool discover)
         {
             try
             {
@@ -175,7 +189,7 @@ namespace InFalsusChartExt
                     _hud.Pointer == IntPtr.Zero ||
                     !_hud.gameObject.activeInHierarchy)
                 {
-                    if ((Time.frameCount & 15) != 0) return;
+                    if (!discover) return;
                     var huds = UnityEngine.Object.FindObjectsOfType<
                         SongInfoContainer>();
                     _hud = null;
@@ -206,7 +220,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void TickTransition()
+        private static void TickTransition(bool discover)
         {
             try
             {
@@ -214,7 +228,7 @@ namespace InFalsusChartExt
                     _transition.Pointer == IntPtr.Zero ||
                     !_transition.gameObject.activeInHierarchy)
                 {
-                    if ((Time.frameCount & 15) != 0) return;
+                    if (!discover) return;
                     var layers = UnityEngine.Object.FindObjectsOfType<
                         TransitionLayer>();
                     _transition = null;
@@ -246,7 +260,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void TickResults()
+        private static void TickResults(bool discover)
         {
             try
             {
@@ -254,7 +268,7 @@ namespace InFalsusChartExt
                     _results.Pointer == IntPtr.Zero ||
                     !_results.gameObject.activeInHierarchy)
                 {
-                    if ((Time.frameCount & 15) != 0) return;
+                    if (!discover) return;
                     var containers = UnityEngine.Object.FindObjectsOfType<
                         ResultsJacketContainer>();
                     _results = null;
@@ -460,6 +474,18 @@ namespace InFalsusChartExt
                  (current != rating && current != special)))
                 return;
 
+            // Check the live value as the native widget can rewrite a rating.
+            // Preserve font/style changes even when the string is unchanged.
+            if (current == special && Applied.TryGetValue(text.Pointer, out var shown) &&
+                shown.Display == special && shown.InstanceId == text.GetInstanceID() &&
+                (constrained == null || shown.Layout == constrained.Pointer) &&
+                shown.Style == (int)text.Style && shown.Locale == (int)text.targetLocalization &&
+                shown.Family == (text.fontFamilyAsset?.Pointer ?? IntPtr.Zero) &&
+                (!HasNonAscii(special) || (Originals.TryGetValue(text.Pointer, out var font) &&
+                 font.Resolved != null && (donor == null || donor == text || donor.fontFamilyAsset == null ||
+                 (donor.fontFamilyAsset == font.Source && (int)donor.targetLocalization == font.SourceLocale)))))
+                return;
+
             if (current != special)
             {
                 if (Applied.Count >= 1024) return;
@@ -489,10 +515,19 @@ namespace InFalsusChartExt
             catch (Exception e)
             {
                 Guard("label text", e);
+                return;
             }
             if (constrained != null)
             {
-                try { constrained._qQA(); } catch { }
+                try { constrained._qQA(); } catch { return; }
+            }
+            if (Applied.TryGetValue(text.Pointer, out var written))
+            {
+                written.Display = special;
+                written.Layout = constrained?.Pointer ?? IntPtr.Zero;
+                written.Style = (int)text.Style;
+                written.Locale = (int)text.targetLocalization;
+                written.Family = text.fontFamilyAsset?.Pointer ?? IntPtr.Zero;
             }
             if (_logs++ < 5)
             {
@@ -992,6 +1027,7 @@ namespace InFalsusChartExt
             [HarmonyPostfix]
             private static void Postfix(SongInfoContainer __instance)
             {
+                BindHud(__instance);
                 try
                 {
                     if (!TryPresentation(__instance, out var song, out int slot, out _, out _)) return;
@@ -1013,6 +1049,7 @@ namespace InFalsusChartExt
             [HarmonyPostfix]
             private static void Postfix(TransitionLayer __instance)
             {
+                BindTransition(__instance);
                 try
                 {
                     if (!TryPresentation(__instance, out var song, out int slot, out _, out _)) return;
@@ -1035,6 +1072,7 @@ namespace InFalsusChartExt
             [HarmonyPostfix]
             private static void Postfix(TransitionLayer __instance)
             {
+                BindTransition(__instance);
                 try
                 {
                     if (!TryPresentation(__instance, out var song, out int slot, out _, out _)) return;
@@ -1061,6 +1099,7 @@ namespace InFalsusChartExt
             [HarmonyPostfix]
             private static void Postfix(ResultsJacketContainer __instance)
             {
+                BindResults(__instance);
                 try
                 {
                     bool apply = TryPresentation(__instance, out var song, out int slot, out var difficulty, out bool replay);

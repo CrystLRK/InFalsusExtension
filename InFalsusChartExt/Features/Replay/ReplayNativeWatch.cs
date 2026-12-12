@@ -146,6 +146,7 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("Replay loading presentation has a different target.");
             _loadingLayer = layer;
             _loadingPresentation = true;
+            SpecialLevelRuntime.BindTransition(layer);
         }
 
         private bool MatchesPayload(_nG payload) => payload != null &&
@@ -602,6 +603,7 @@ namespace InFalsusChartExt
             _scene = scene;
             _retrySourceWatch = null;
             _hudOwner = scene.songInfoContainer?.Pointer ?? IntPtr.Zero;
+            SpecialLevelRuntime.BindHud(scene.songInfoContainer);
         }
 
         private void BindScene(GameScene scene)

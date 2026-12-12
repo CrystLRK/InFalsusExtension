@@ -139,6 +139,7 @@ namespace InFalsusChartExt
                         throw new InvalidOperationException("Native replay result controller is not unique.");
                     _scene = candidate;
                     _jacketOwner = candidate.resultsJacketContainer?.Pointer ?? IntPtr.Zero;
+                    SpecialLevelRuntime.BindResults(candidate.resultsJacketContainer);
                 }
                 if (_scene == null || !MatchesPublishedResult())
                     throw new InvalidOperationException("Native replay result controller or payload did not match.");

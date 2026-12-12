@@ -49,22 +49,8 @@ namespace InFalsusChartExt
         private static readonly List<long> DeadEntryIds =
             new List<long>();
 
-        private readonly struct FlipTarget
-        {
-            internal FlipTarget(IntPtr address, int currentType, int targetType)
-            {
-                Address = address;
-                CurrentType = currentType;
-                TargetType = targetType;
-            }
-
-            internal IntPtr Address { get; }
-            internal int CurrentType { get; }
-            internal int TargetType { get; }
-        }
-
-        private static readonly List<FlipTarget> FlipTargets =
-            new List<FlipTarget>();
+        // Keep compiled identities only. Resolve the live side view again on restore.
+        private static readonly List<ChartExtState.GroupSlot> Flipped = new();
 
         private sealed class VisualEntry
         {
@@ -87,144 +73,50 @@ namespace InFalsusChartExt
         {
             try
             {
-                if (spawnPhase)
-                {
-                    int frame = Time.frameCount;
-                    if (_lastSpawnFlipFrame == frame)
-                        return;
-                    _lastSpawnFlipFrame = frame;
-                    if (trackPtr != IntPtr.Zero && ChartExtState.LastChartIsExtension &&
-                        ChartExtState.GroupedSlots.Count != 0)
-                        PrepareTapTemplates(new Il2Cppifapp.Game.Scenes.Game.Track(trackPtr));
-                }
-                FlipTargets.Clear();
-                var slots = ChartExtState.GroupedSlots;
-                double nowMs = spawnPhase
-                    ? TimingGroupRuntime.CurrentMs()
-                    : double.NaN;
-                double windowEnd = spawnPhase
-                    ? nowMs + (trackPtr != IntPtr.Zero
-                        ? VisualSpawnTiming.MaxLeadMs(trackPtr)
-                        : 4000.0) + 1000.0
-                    : double.NaN;
-                double windowStart = spawnPhase
-                    ? nowMs - 3000.0
-                    : double.NaN;
                 if (!spawnPhase)
                 {
-                    // A chart recompile can invalidate the locked slot
-                    // identity after a note was flipped to type 6. Restore
-                    // by raw side/position first; otherwise the note stays
-                    // hidden forever because the identity check skips it.
-                    for (int i = 0; i < slots.Count; i++)
-                    {
-                        var s = slots[i];
-                        if (s.Type != 1 ||
-                            ChartExtState.BombIds.Contains(s.Id))
-                            continue;
-                        RestoreRawSlotType(s);
-                    }
+                    RestoreAllVisualTypes();
+                    return;
                 }
-                for (int i = 0; i < slots.Count; i++)
-                {
-                    var s = slots[i];
-                    if (s.Type != 1) continue;
-                    if (spawnPhase &&
-                        (s.StartMs > windowEnd ||
-                         s.EndMs < windowStart))
-                        continue;
-                    if (!TimingGroupRuntime.TryResolveGroupedSlot(
-                            s, out IntPtr note, out int currentType, true))
-                    {
-                        // Owner/generation can change during a chart rebuild.
-                        // If the raw slot still holds the same note id, hide
-                        // it by position; otherwise leave it to native.
-                        if (!TryResolveRawSlot(
-                                s,
-                                out note,
-                                out currentType,
-                                out bool sameId) ||
-                            !sameId)
-                        {
-                            LogFlipIdentityMismatch(s);
-                            continue;
-                        }
-                    }
-                    if (ChartExtState.BombIds.Contains(s.Id))
-                        continue;
-                    if (spawnPhase)
-                    {
-                        int lane = Marshal.ReadInt32(
-                            note + NativeLayoutCatalog.Note.Lane);
-                        int width = Marshal.ReadInt32(note + NativeLayoutCatalog.Note.PackedStartWidth);
-                        GameObject template = TemplateFor(lane, width);
-                        if (template == null)
-                        {
-                            // Never hide the native note when the replacement
-                            // template for this lane is not ready.
-                            continue;
-                        }
-                    }
-                    int targetType = spawnPhase ? VisibleType : s.Type;
-                    if (currentType == targetType) continue;
-                    if ((spawnPhase && currentType != s.Type) ||
-                        (!spawnPhase && currentType != VisibleType))
-                    {
-                        LogFlipIdentityMismatch(s);
-                        continue;
-                    }
-                    FlipTargets.Add(new FlipTarget(
-                        note + NativeLayoutCatalog.Note.Type,
-                        currentType,
-                        targetType));
-                }
+                int frame = Time.frameCount;
+                if (_lastSpawnFlipFrame == frame) return;
+                _lastSpawnFlipFrame = frame;
+                RestoreAllVisualTypes();
+                if (Flipped.Count != 0) return;
+                if (trackPtr != IntPtr.Zero && ChartExtState.LastChartIsExtension &&
+                    ChartExtState.GroupedSlots.Count != 0)
+                    PrepareTapTemplates(new Il2Cppifapp.Game.Scenes.Game.Track(trackPtr));
 
-                int written = 0;
-                try
+                double nowMs = TimingGroupRuntime.CurrentMs();
+                double windowEnd = nowMs + (trackPtr != IntPtr.Zero
+                    ? VisualSpawnTiming.MaxLeadMs(trackPtr) : 4000.0) + 1000.0;
+                double windowStart = nowMs - 3000.0;
+                var slots = GroupSlotWindows.Taps(windowStart, windowEnd);
+                if (slots.Count == 0 || !TimingGroupRuntime.HasCurrentCompiledIdentity(
+                        slots[0].CompiledOwner, slots[0].CompileGeneration)) return;
+                foreach (var slot in slots)
                 {
-                    for (; written < FlipTargets.Count; written++)
+                    if (slot.Type != 1 || slot.StartMs > windowEnd || slot.EndMs < windowStart ||
+                        ChartExtState.BombIds.Contains(slot.Id)) continue;
+                    if (slot.CompiledOwner != slots[0].CompiledOwner ||
+                        slot.CompileGeneration != slots[0].CompileGeneration ||
+                        !TimingGroupRuntime.TryResolveGroupedSlot(slot, out IntPtr note, out _, false))
                     {
-                        FlipTarget target = FlipTargets[written];
-                        Marshal.WriteInt32(target.Address, target.TargetType);
+                        LogFlipIdentityMismatch(slot);
+                        continue;
                     }
-                }
-                catch (Exception e)
-                {
-                    RollbackFlipWrites(written);
-                    if (_errors++ < 20)
-                        ChartExtMod.Log.Error(
-                            "[ChartExt] timing visual type flip failed and " +
-                            "was rolled back: " + e.Message);
+                    int lane = Marshal.ReadInt32(note + NativeLayoutCatalog.Note.Lane);
+                    int width = Marshal.ReadInt32(note + NativeLayoutCatalog.Note.PackedStartWidth);
+                    if (TemplateFor(lane, width) == null) continue;
+                    Flipped.Add(slot);
+                    Marshal.WriteInt32(note + NativeLayoutCatalog.Note.Type, VisibleType);
                 }
             }
             catch (Exception e)
             {
-                RollbackFlipWrites(FlipTargets.Count);
+                RestoreAllVisualTypes();
                 if (_errors++ < 20)
-                    ChartExtMod.Log.Error(
-                        "[ChartExt] timing visual flip failed: " + e.Message);
-            }
-            finally
-            {
-                FlipTargets.Clear();
-            }
-        }
-
-        private static void RollbackFlipWrites(int count)
-        {
-            for (int i = Math.Min(count, FlipTargets.Count) - 1;
-                 i >= 0;
-                 i--)
-            {
-                FlipTarget target = FlipTargets[i];
-                try
-                {
-                    if (Marshal.ReadInt32(target.Address) ==
-                        target.TargetType)
-                        Marshal.WriteInt32(
-                            target.Address, target.CurrentType);
-                }
-                catch { }
+                    ChartExtMod.Log.Error("[ChartExt] timing visual flip failed: " + e.Message);
             }
         }
 
@@ -236,62 +128,6 @@ namespace InFalsusChartExt
                 $"[ChartExt] timing visual flip skipped: " +
                 $"side={slot.Side} pos={slot.Position} id={slot.Id} " +
                 $"owner/gen changed");
-        }
-
-        private static void RestoreRawSlotType(
-            ChartExtState.GroupSlot slot)
-        {
-            try
-            {
-                IntPtr basePtr =
-                    NativeNoteSlotTable.SlotBase(slot.Side);
-                if (basePtr == IntPtr.Zero)
-                    return;
-                IntPtr note = basePtr +
-                    slot.Position * NativeLayoutCatalog.NoteStride;
-                if (Marshal.ReadInt32(
-                        note + NativeLayoutCatalog.Note.Type) ==
-                    VisibleType)
-                {
-                    Marshal.WriteInt32(
-                        note + NativeLayoutCatalog.Note.Type,
-                        1);
-                }
-            }
-            catch
-            {
-            }
-        }
-
-        private static bool TryResolveRawSlot(
-            ChartExtState.GroupSlot slot,
-            out IntPtr note,
-            out int currentType,
-            out bool sameId)
-        {
-            note = IntPtr.Zero;
-            currentType = 0;
-            sameId = false;
-            try
-            {
-                if (slot.Side < 0 || slot.Position < 0)
-                    return false;
-                IntPtr basePtr =
-                    NativeNoteSlotTable.SlotBase(slot.Side);
-                if (basePtr == IntPtr.Zero)
-                    return false;
-                note = basePtr +
-                    slot.Position * NativeLayoutCatalog.NoteStride;
-                sameId = Marshal.ReadInt64(
-                    note + NativeLayoutCatalog.Note.Id) == slot.Id;
-                currentType = Marshal.ReadInt32(
-                    note + NativeLayoutCatalog.Note.Type);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
         }
 
         internal static void Tick(Il2Cppifapp.Game.Scenes.Game.Track track)
@@ -319,7 +155,7 @@ namespace InFalsusChartExt
                     GroupNowVisualCache.Clear();
                 }
 
-                var slots = ChartExtState.GroupedSlots;
+                var slots = GroupSlotWindows.Taps(windowStart, windowEnd);
                 for (int i = 0; i < slots.Count; i++)
                 {
                     var slot = slots[i];
@@ -528,6 +364,7 @@ namespace InFalsusChartExt
 
         internal static void ResetForChartSwitch()
         {
+            _lastSpawnFlipFrame = _groupCacheFrame = -1;
             _chartKey = null;
             _chartGeneration = -1;
             _track = IntPtr.Zero;
@@ -542,15 +379,42 @@ namespace InFalsusChartExt
         /// </summary>
         internal static void RestoreAllVisualTypes()
         {
-            var slots = ChartExtState.GroupedSlots;
-            for (int i = 0; i < slots.Count; i++)
+            if (Flipped.Count == 0) return;
+            var owner = Flipped[0];
+            if (!TimingGroupRuntime.HasCurrentCompiledIdentity(owner.CompiledOwner,
+                    owner.CompileGeneration)) return;
+            int pending = 0;
+            for (int i = 0; i < Flipped.Count; ++i)
             {
-                var slot = slots[i];
-                if (slot.Type != 1 ||
-                    ChartExtState.BombIds.Contains(slot.Id))
-                    continue;
-                RestoreRawSlotType(slot);
+                var slot = Flipped[i];
+                try
+                {
+                    if (TimingGroupRuntime.TryResolveGroupedSlot(
+                            slot, out IntPtr note, out int current, true))
+                    {
+                        if (current == VisibleType)
+                            Marshal.WriteInt32(note + NativeLayoutCatalog.Note.Type, slot.Type);
+                        continue;
+                    }
+                    // A replacement at the same position must never inherit a pending write.
+                    if (NativeNoteSlotTable.SlotBase(slot.Side) != IntPtr.Zero)
+                    {
+                        LogFlipIdentityMismatch(slot);
+                        continue;
+                    }
+                }
+                catch (Exception) { }
+                // Retry a temporarily unavailable view, never write to a different id.
+                Flipped[pending++] = slot;
             }
+            Flipped.RemoveRange(pending, Flipped.Count - pending);
+        }
+
+        internal static void EndCompile()
+        {
+            RestoreAllVisualTypes();
+            Flipped.Clear();
+            _lastSpawnFlipFrame = _groupCacheFrame = -1;
         }
 
         private static VisualEntry CreateEntry(int lane, int width, int group)

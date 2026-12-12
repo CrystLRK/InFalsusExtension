@@ -17,6 +17,7 @@ namespace InFalsusChartExt
 
         internal static void OnSceneLoaded(int buildIndex, string sceneName)
         {
+            SpecialLevelRuntime.RequestBindings();
         }
 
         internal static void MarkChartActive()

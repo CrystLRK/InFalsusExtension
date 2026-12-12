@@ -120,12 +120,8 @@ namespace InFalsusChartExt
             SkyBlockPlan plan = CurrentPlan();
             if (plan == null)
                 return;
-            for (int i = 0; i < plan.JudgeMembers.Count; i++)
+            foreach (SkyBlockMember member in ChartRuntimeContext.Current.BombMembers)
             {
-                SkyBlockMember member = plan.JudgeMembers[i];
-                if (member == null ||
-                    member.Mode != SkyBlockMode.BombArea)
-                    continue;
                 if (nowMs < member.StartMs ||
                     nowMs > member.EndMs)
                     continue;
@@ -187,28 +183,12 @@ namespace InFalsusChartExt
                     cursorMoved, auto);
                 AdvanceGroupStates(now, cursorX);
                 UpdateSkyHoldFeedback(judge);
-                if (plan.Blocks.Count > 0)
+                ChartRuntimeFrame frame = ChartRuntimeContext.Current;
+                if (frame?.SkyBlocks != plan) return;
+                foreach (SkyBlock block in frame.BombBlocks)
+                    UpdateBlockVisualState(block);
+                foreach (SkyBlockMember member in frame.BombMembers)
                 {
-                    for (int bi = 0;
-                         bi < plan.Blocks.Count;
-                         bi++)
-                    {
-                        if (plan.Blocks[bi].Mode ==
-                            SkyBlockMode.BombArea)
-                        {
-                            UpdateBlockVisualState(
-                                plan.Blocks[bi]);
-                        }
-                    }
-                }
-                for (int i = 0;
-                     i < plan.JudgeMembers.Count;
-                     i++)
-                {
-                    SkyBlockMember member =
-                        plan.JudgeMembers[i];
-                    if (member.Mode != SkyBlockMode.BombArea)
-                        continue;
                     if (member.BombAreaFailed)
                     {
                         SkyColorRuntime.ReleaseBombAreaColor(
@@ -692,6 +672,12 @@ namespace InFalsusChartExt
                 layer.Block.Mode != SkyBlockMode.Normal ||
                 state == null ||
                 layer.Members.Count == 0)
+                return false;
+
+            // GroupContains already tested the ordinary range and the swept cursor.
+            // No second range or peer exists that could grant extra padding.
+            if (layer.Block.Members.Count == 1 && state.Members.Count == 1 &&
+                layer.Block.OverlapPeers.Count == 0)
                 return false;
 
             CoverageScratch.Clear();

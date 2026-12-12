@@ -70,27 +70,29 @@ namespace InFalsusChartExt
             public bool NegativeSpan;
             public Vector2 PreviousRange = new Vector2(0f, 1f);
             public Vector2 NextRange = new Vector2(0f, 1f);
-            public readonly List<Vector2> PreviousRanges =
-                new List<Vector2>(2);
-            public readonly List<Vector2> NextRanges =
-                new List<Vector2>(2);
             public VisualNoteDescriptor Descriptor;
             public ContinuousVisualPath Path;
         }
 
         private static readonly Dictionary<long, Entry> Entries =
             new Dictionary<long, Entry>();
-        private static readonly Dictionary<long, RangeInfo> Ranges =
-            new Dictionary<long, RangeInfo>();
-        private static readonly List<RangeInfo> OrderedRanges =
-            new List<RangeInfo>();
+        internal sealed class Geometry
+        {
+            internal readonly Dictionary<long, RangeInfo> ById = new Dictionary<long, RangeInfo>();
+            internal readonly List<GroupRangeIndex> Groups = new List<GroupRangeIndex>();
+            internal readonly List<RangeInfo> Negative = new List<RangeInfo>();
+            internal Geometry(ChartRuntimeFrame frame)
+            {
+                BuildRanges(frame, ById, new List<RangeInfo>(), Negative, Groups);
+            }
+        }
+        private static Geometry _geometry;
+        private static IntPtr _ownerTrack;
         private static readonly List<RangeInfo> ActiveRanges =
-            new List<RangeInfo>();
-        private static readonly List<RangeInfo> NegativeRanges =
             new List<RangeInfo>();
         // Each immutable index belongs to one W_g time domain. Querying by
         // interval, rather than advancing a cursor, also supports time reversal.
-        private sealed class GroupRangeIndex
+        internal sealed class GroupRangeIndex
         {
             internal readonly int Group;
             private readonly RangeInfo[] _items;
@@ -137,8 +139,6 @@ namespace InFalsusChartExt
             }
         }
 
-        private static readonly List<GroupRangeIndex> GroupRanges =
-            new List<GroupRangeIndex>();
         private static readonly List<long> DeadIds = new List<long>();
         private static int _generation = -1;
         private static int _errors;
@@ -309,6 +309,8 @@ namespace InFalsusChartExt
             double now, double maxLeadMs, double noClipTailMs)
         {
             ActiveRanges.Clear();
+            var GroupRanges = _geometry.Groups;
+            var NegativeRanges = _geometry.Negative;
             for (int i = 0; i < GroupRanges.Count; i++)
             {
                 GroupRangeIndex index = GroupRanges[i];
@@ -362,18 +364,16 @@ namespace InFalsusChartExt
                 frame == null || frame.VisualChart == null)
                 return false;
             int generation = frame.Generation;
-            if (_generation == generation)
-                return true;
+            if (_generation == generation && _ownerTrack == track.Pointer &&
+                _geometry != null && ReferenceEquals(_geometry, frame.SkyGeometry))
+                return _geometry.ById.Count != 0;
 
             DestroyAll();
-            Ranges.Clear();
-            OrderedRanges.Clear();
             ActiveRanges.Clear();
-            NegativeRanges.Clear();
-            GroupRanges.Clear();
-            BuildRanges();
+            _geometry = GetGeometry(frame);
+            _ownerTrack = track.Pointer;
             _generation = generation;
-            return Ranges.Count > 0;
+            return _geometry.ById.Count != 0;
         }
 
         internal static void HideReplayOutput()
@@ -385,25 +385,19 @@ namespace InFalsusChartExt
         internal static void ResetForChartSwitch()
         {
             DestroyAll();
-            Ranges.Clear();
-            OrderedRanges.Clear();
             ActiveRanges.Clear();
-            NegativeRanges.Clear();
-            GroupRanges.Clear();
+            _geometry = null;
+            _ownerTrack = IntPtr.Zero;
             DeadIds.Clear();
             _generation = -1;
         }
 
-        private static void BuildRanges() =>
-            BuildRanges(ChartRuntimeContext.Current, Ranges, OrderedRanges, NegativeRanges, GroupRanges);
+        // Publish only a complete build. No frame, slot or Unity object is retained.
+        private static Geometry GetGeometry(ChartRuntimeFrame frame) =>
+            frame.SkyGeometry ??= new Geometry(frame);
 
-        // Only managed path/connection data survives a practice segment change.
-        internal static Dictionary<long, RangeInfo> CapturePreviewRanges(ChartRuntimeFrame frame)
-        {
-            var ranges = new Dictionary<long, RangeInfo>();
-            BuildRanges(frame, ranges, new List<RangeInfo>(), null, null);
-            return ranges;
-        }
+        internal static IReadOnlyDictionary<long, RangeInfo> CapturePreviewRanges(ChartRuntimeFrame frame) =>
+            GetGeometry(frame).ById;
 
         private static void BuildRanges(ChartRuntimeFrame frame,
             Dictionary<long, RangeInfo> ranges, List<RangeInfo> ordered,
@@ -550,14 +544,12 @@ namespace InFalsusChartExt
                     ordered[edges[i].Earlier];
                 RangeInfo current =
                     ordered[edges[i].Later];
+                // The renderer consumes only the envelope of all intersections.
+                Vector2 edge = new Vector2(edges[i].Lo, edges[i].Hi);
+                previous.NextRange = previous.IsLast ? edge : Envelope(previous.NextRange, edge);
+                current.PreviousRange = current.IsFirst ? edge : Envelope(current.PreviousRange, edge);
                 previous.IsLast = false;
                 current.IsFirst = false;
-                AddRange(
-                    previous.NextRanges,
-                    new Vector2(edges[i].Lo, edges[i].Hi));
-                AddRange(
-                    current.PreviousRanges,
-                    new Vector2(edges[i].Lo, edges[i].Hi));
             }
 
             // A same-authored-group continuation still suppresses the next
@@ -581,65 +573,10 @@ namespace InFalsusChartExt
                 lastByAuthoredGroup[key] = current;
             }
 
-            for (int i = 0; i < ordered.Count; i++)
-            {
-                RangeInfo info = ordered[i];
-                info.PreviousRange = MergeRenderRanges(
-                    info.PreviousRanges);
-                info.NextRange = MergeRenderRanges(
-                    info.NextRanges);
-            }
         }
 
-        private static Vector2 MergeRenderRanges(
-            List<Vector2> ranges)
-        {
-            if (ranges.Count == 0)
-                return new Vector2(0f, 1f);
-            float lo = ranges[0].x;
-            float hi = ranges[0].y;
-            for (int i = 1; i < ranges.Count; i++)
-            {
-                if (ranges[i].x < lo) lo = ranges[i].x;
-                if (ranges[i].y > hi) hi = ranges[i].y;
-            }
-            return new Vector2(lo, hi);
-        }
-
-        private static void AddRange(
-            List<Vector2> ranges, Vector2 added)
-        {
-            int insert = 0;
-            while (insert < ranges.Count &&
-                   ranges[insert].x < added.x)
-                insert++;
-            ranges.Insert(insert, added);
-
-            int write = 0;
-            for (int read = 0; read < ranges.Count; read++)
-            {
-                if (write == 0)
-                {
-                    ranges[write++] = ranges[read];
-                    continue;
-                }
-                Vector2 previous = ranges[write - 1];
-                Vector2 current = ranges[read];
-                if (current.x <=
-                    previous.y + JoinSpaceTolerance)
-                {
-                    ranges[write - 1] = new Vector2(
-                        previous.x,
-                        Math.Max(previous.y, current.y));
-                }
-                else
-                {
-                    ranges[write++] = current;
-                }
-            }
-            if (write < ranges.Count)
-                ranges.RemoveRange(write, ranges.Count - write);
-        }
+        private static Vector2 Envelope(Vector2 a, Vector2 b) =>
+            new Vector2(Math.Min(a.x, b.x), Math.Max(a.y, b.y));
 
         private static int Find(int[] parent, int index)
         {

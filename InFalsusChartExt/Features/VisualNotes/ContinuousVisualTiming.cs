@@ -37,6 +37,13 @@ namespace InFalsusChartExt
                 timingGroup, startMs);
             double visualEnd = IndependentVisualClock.VisualTimeMs(
                 timingGroup, endMs);
+            return TryResolveAt(nowMs, startMs, endMs, visualNow, visualStart, visualEnd, out motion);
+        }
+
+        internal static bool TryResolveAt(double nowMs, double startMs, double endMs,
+            double visualNow, double visualStart, double visualEnd, out ContinuousVisualMotion motion)
+        {
+            motion = default;
             if (double.IsNaN(visualNow) ||
                 double.IsNaN(visualStart) ||
                 double.IsNaN(visualEnd))
