@@ -89,6 +89,10 @@ namespace InFalsusChartExt
             return SelectFamily(text.FontFamilyAsset, text.Style, content, locale);
         }
 
+        // Resolve the face the level label will use, before changing the live label.
+        internal static Family SelectForLevel(Family source, Style style, string content, Strings.Localization locale)
+            => Enabled() ? SelectFamily(source, style, content, locale) : null;
+
         private static Family SelectFamily(Family original, Style style, string title, Strings.Localization locale)
         {
             if (original == null) return null;

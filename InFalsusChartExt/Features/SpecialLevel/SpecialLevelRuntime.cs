@@ -39,6 +39,9 @@ namespace InFalsusChartExt
             public int Localization;
             public Il2CppFastText.FastText Owner;
             public int InstanceId;
+            public Il2CppFastText.Data.FastTextFontFamily Source, Resolved;
+            public int SourceLocale, Style;
+            public string Value;
         }
 
         private static readonly Dictionary<IntPtr, FontState> Originals =
@@ -468,10 +471,10 @@ namespace InFalsusChartExt
                 Applied[text.Pointer] = new AppliedState { Owner = text, InstanceId = text.GetInstanceID(), Text = rating ?? string.Empty };
             }
 
-            if (HasNonAscii(special) && donor != null)
+            if (HasNonAscii(special))
             {
-                SwapFont(text, donor);
-                _lastDonor = donor;
+                SwapFont(text, donor, special);
+                if (donor != null) _lastDonor = donor;
             }
             else
                 RestoreFont(text);
@@ -500,30 +503,52 @@ namespace InFalsusChartExt
 
         private static void SwapFont(
             Il2CppFastText.FastText text,
-            Il2CppFastText.FastText donor)
+            Il2CppFastText.FastText donor, string special)
         {
             try
             {
-                if (text.fontFamilyAsset == donor.fontFamilyAsset)
-                    return;
                 IntPtr key = text.Pointer;
-                if (Originals.TryGetValue(key, out FontState captured) &&
-                    !IsFontOwnerAlive(captured)) Originals.Remove(key);
-                if (!Originals.ContainsKey(key))
+                int instance = text.GetInstanceID();
+                if (!Originals.TryGetValue(key, out FontState captured) ||
+                    captured.InstanceId != instance || !IsFontOwnerAlive(captured))
                 {
+                    Originals.Remove(key);
                     if (Originals.Count >= 1024) return;
-                    Originals[key] = new FontState
+                    captured = new FontState
                     {
                         Family = text.fontFamilyAsset,
                         Localization = (int)text.targetLocalization,
                         Owner = text,
-                        InstanceId = text.GetInstanceID(),
+                        InstanceId = instance,
                     };
                 }
-                SetFamily(text, donor.fontFamilyAsset);
-                text.targetLocalization =
-                    (Il2CppStr.Strings.Localization)
-                    (int)donor.targetLocalization;
+                // Never resolve against a replacement left on a recycled card.
+                var borrowed = donor != null && donor != text ? donor.fontFamilyAsset : null;
+                var source = borrowed != null ? borrowed : captured.Family;
+                var locale = borrowed != null
+                    ? donor.targetLocalization : (Il2CppStr.Strings.Localization)captured.Localization;
+                var style = text.Style;
+                if (captured.Value != special || captured.Source != source ||
+                    captured.Style != (int)style || captured.SourceLocale != (int)locale ||
+                    captured.Resolved == null)
+                {
+                    var resolved = source;
+                    try
+                    {
+                        resolved = SongTitleFontFallback.SelectForLevel(source, style, special, locale) ?? source;
+                    }
+                    catch (Exception e) { Guard("level glyph coverage", e); }
+                    captured.Source = source;
+                    captured.SourceLocale = (int)locale;
+                    captured.Style = (int)style;
+                    captured.Value = special;
+                    captured.Resolved = resolved;
+                    Originals[key] = captured;
+                }
+                if (captured.Resolved != null && text.fontFamilyAsset != captured.Resolved)
+                    SetFamily(text, captured.Resolved);
+                if (text.targetLocalization != locale)
+                    text.targetLocalization = locale;
             }
             catch (Exception e)
             {
