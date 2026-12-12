@@ -29,6 +29,7 @@ namespace InFalsusChartExt
         private static int _restoreSkipLogs;
         private static bool _visualClockPaused;
         private static double _visualClockHoldMs;
+        private static ReplaySeekPreview _presentationPreview;
         private static SpeedCurve _globalCurve;
         private static readonly Dictionary<int, SpeedCurve> GroupCurves =
             new Dictionary<int, SpeedCurve>();
@@ -1085,7 +1086,16 @@ namespace InFalsusChartExt
             return !gameplay || pauseLayerActive;
         }
 
-        internal static double CurrentMs() => NowMs();
+        internal static double CurrentMs() => _presentationPreview?.PresentationMs ?? NowMs();
+
+        internal static double LiveMs() => NowMs();
+
+        internal static double RawPresentationTime(double liveMs) =>
+            _presentationPreview?.PresentationMs ?? liveMs;
+
+        internal static bool? PreviewGroupHidden(int group) => _presentationPreview?.IsGroupHidden(group, _presentationPreview.PresentationMs);
+
+        internal static void SetPresentationPreview(ReplaySeekPreview preview) => _presentationPreview = preview;
 
         internal static bool IsVisualClockPaused =>
             _visualClockPaused;

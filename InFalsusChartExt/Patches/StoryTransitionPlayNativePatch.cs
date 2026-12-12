@@ -87,6 +87,7 @@ namespace InFalsusChartExt
             {
                 if (instance != IntPtr.Zero)
                 {
+                    if (PracticeRuntime.TryOpenDefault(instance)) return;
                     if(CustomSongLaunchRoutes.TrySongSelect(instance)) return;
                     if (StoryTransitionLaunchRuntime.StoryReplayMode &&
                         _diagnostics++ < 8)

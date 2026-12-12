@@ -10,18 +10,20 @@ namespace InFalsusChartExt
     /// <summary>Collects replay controls across all InputSystem updates in one game frame.</summary>
     internal sealed class ReplayWatchPointer : IDisposable
     {
-        internal enum Control { None, Exit, Expand, Timeline, Play, BackFive, ForwardFive, Speed, SpeedOutside, SpeedText,
-            Slower, Faster, ApplySpeed, MenuBackground }
+        internal enum Control { None, Exit, Expand, Timeline, RangeStart, RangeEnd, Play, BackFive, ForwardFive, Speed, SpeedOutside, SpeedText,
+            Slower, Faster, ApplySpeed, MenuBackground, Range, RangeName, SaveRange,
+            PreviousRange, NextRange, ReadRange, ApplyRange, ClearRange, ResetRange, NormalPlay, PracticeAutoplay }
 
         internal readonly record struct Frame(
-            Control Click, Vector2? TimelinePosition, bool DragInProgress, bool TogglePlayback, bool CancelEdit, bool CommitEdit);
+            Control Click, Vector2? TimelinePosition, Control DragControl, bool DragInProgress,
+            bool TogglePlayback, bool CancelEdit, bool CommitEdit);
 
         private readonly Func<Vector2, Control> _hit;
         private readonly Il2CppSystem.Action<InputEventPtr, InputDevice> _listener;
         private bool _available, _registered;
         private int? _device;
         private int _lastEdgeFrame = -1;
-        private Control _captured, _click;
+        private Control _captured, _click, _dragControl;
         private Vector2? _timelinePosition;
         private bool _togglePlayback, _cancelEdit, _commitEdit;
         private Exception _failure;
@@ -51,7 +53,9 @@ namespace InFalsusChartExt
             if (!Application.isFocused ||
                 (_device is int id && InputSystem.GetDeviceById(id) == null))
                 Cancel();
-            var frame = new Frame(_click, _timelinePosition, _captured == Control.Timeline, _togglePlayback, _cancelEdit, _commitEdit);
+            var frame = new Frame(_click, _timelinePosition, _dragControl,
+                IsDrag(_captured) || _dragControl != Control.None,
+                _togglePlayback, _cancelEdit, _commitEdit);
             ClearFrame();
             return frame;
         }
@@ -100,13 +104,16 @@ namespace InFalsusChartExt
                     _captured = hasPosition ? _hit(position) : Control.None;
                 }
 
-                if (_captured == Control.Timeline && hasPosition)
+                if (IsDrag(_captured) && hasPosition)
+                {
+                    _dragControl = _captured;
                     _timelinePosition = position;
+                }
                 if (!up)
                     return;
 
                 _lastEdgeFrame = Time.frameCount;
-                if (_captured != Control.Timeline && hasPosition &&
+                if (!IsDrag(_captured) && hasPosition &&
                     _captured != Control.None && _captured == _hit(position))
                     _click = _captured;
                 _device = null;
@@ -119,13 +126,16 @@ namespace InFalsusChartExt
             }
         }
 
+        private static bool IsDrag(Control control) =>
+            control is Control.Timeline or Control.RangeStart or Control.RangeEnd;
+
         private static bool Pressed(UnityEngine.InputSystem.Controls.KeyControl key, InputEventPtr inputEvent) =>
             key != null && key.ReadValueFromEvent(inputEvent, out float value) &&
             float.IsFinite(value) && key.IsValueConsideredPressed(value) && !key.isPressed;
 
         private void ClearFrame()
         {
-            _click = Control.None;
+            _click = _dragControl = Control.None;
             _timelinePosition = null;
             _togglePlayback = _cancelEdit = _commitEdit = false;
         }

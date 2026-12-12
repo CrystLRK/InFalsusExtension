@@ -82,7 +82,7 @@ namespace InFalsusChartExt
                     lease = generation.Acquire();
             }
             _rateAudio = new ReplayRateAudio(output, path, context, lease,
-                _selectedMs, _seekAudio.OffsetMs, (double)_startingRate);
+                _selectedMs, _seekAudio.OffsetMs, (double)_startingRate, PlaybackBoundary);
             return _rateAudio.Prepared;
         }
 
@@ -101,7 +101,7 @@ namespace InFalsusChartExt
                 _ratedVideo = null;
             }
             if (_rateAudio != null) _rateAudio.Schedule();
-            else _seekAudio.Schedule();
+            else _seekAudio.Schedule(PlaybackBoundary);
         }
 
         private bool AcceptRatePosition()

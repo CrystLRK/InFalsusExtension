@@ -68,7 +68,7 @@ namespace InFalsusChartExt
                     ChartExtState.AudioOffsetMs == 0 ||
                     Channels.Count == 0)
                     return;
-                double nowMs = TimingGroupRuntime.CurrentMs();
+                double nowMs = TimingGroupRuntime.LiveMs();
                 if (double.IsNaN(nowMs) || double.IsInfinity(nowMs)) return;
                 int offset = ChartExtState.AudioOffsetMs;
                 for (int i = 0; i < Channels.Count; i++)
@@ -80,7 +80,8 @@ namespace InFalsusChartExt
                     IntPtr channel = Marshal.ReadIntPtr(
                         state.Controller.Pointer + NativeChannelOffset);
                     if (channel == IntPtr.Zero) continue;
-                    if (ReplayNativeWatch.OwnsAudioOffset(state.Controller.Pointer, channel))
+                    if (ReplayNativeWatch.OwnsAudioOffset(state.Controller.Pointer, channel) ||
+                        PracticeRuntime.OwnsAudioOffset(state.Controller.Pointer, channel))
                         continue;
 
                     UpdateChannel(state, channel, offset, nowMs, Environment.TickCount64);

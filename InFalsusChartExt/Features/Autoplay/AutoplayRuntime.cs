@@ -55,7 +55,7 @@ namespace InFalsusChartExt
 
         internal static bool Enabled
         {
-            get => _enabled;
+            get => PracticeRuntime.OwnsNativeGame ? PracticeRuntime.PracticeAutoplayActive : _enabled;
             set
             {
                 if (_enabled == value) return;
@@ -115,9 +115,10 @@ namespace InFalsusChartExt
 
         internal static bool GroundOnly => _range == AutoplayRange.Ground;
         internal static bool SkyOnly => _range == AutoplayRange.Sky;
-        internal static bool EngineOwnsSkyInput => _mode == AutoplayMode.Engine && !GroundOnly;
-        internal static bool CanAutomateSky => _enabled && !GroundOnly && !ReplayNativeWatch.OwnsActiveGame &&
-            (!EngineOwnsSkyInput || EngineMouseInputLease.OwnsCurrentInput);
+        internal static bool EngineOwnsSkyInput => Enabled && _mode == AutoplayMode.Engine && !GroundOnly;
+        private static bool CanApplyInputs => Enabled &&
+            (!EngineOwnsSkyInput || PracticeRuntime.PracticeAutoplayActive || EngineMouseInputLease.OwnsCurrentInput);
+        internal static bool CanAutomateSky => !GroundOnly && !ReplayNativeWatch.OwnsActiveGame && CanApplyInputs;
 
         internal static bool HasPendingGroundInput =>
             RdAutoplayRuntime.HasPendingGroundInput ||
@@ -194,6 +195,8 @@ namespace InFalsusChartExt
         {
             try
             {
+                if (PracticeRuntime.OwnsNativeGame)
+                    return;
                 if (!BuildProfile.Supports(NativeCapability.Autoplay))
                 {
                     EngineMouseInputLease.Release();
@@ -231,7 +234,7 @@ namespace InFalsusChartExt
         {
             if (!BuildProfile.Supports(NativeCapability.Autoplay))
                 return;
-            if (!_enabled || (EngineOwnsSkyInput && !EngineMouseInputLease.OwnsCurrentInput))
+            if (!CanApplyInputs)
                 return;
             try
             {
@@ -329,7 +332,7 @@ namespace InFalsusChartExt
         {
             if (!BuildProfile.Supports(NativeCapability.Autoplay))
                 return;
-            if (!_enabled || (EngineOwnsSkyInput && !EngineMouseInputLease.OwnsCurrentInput))
+            if (!CanApplyInputs)
                 return;
             try
             {

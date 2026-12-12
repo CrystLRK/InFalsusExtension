@@ -156,7 +156,8 @@ namespace InFalsusChartExt
             ReplayPlayerCapture.ObserveFrameEnd();
             if (!ReplayNativeWatch.OwnsActiveGame)
             {
-                GameplayStateGuard.Tick();
+                if (PracticeRuntime.AllowsTailGuard)
+                    GameplayStateGuard.Tick();
                 AutoplayRuntime.Tick();
             }
             AutoplaySettingsOverlay.Tick();

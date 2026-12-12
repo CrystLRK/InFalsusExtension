@@ -1,7 +1,7 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`C0841E091A2E47F4FEE6775BAB3BC2D4C9323A954F9D4E9CAC950CB659974120`
+> SHA256：`0DABD529A78FD12BFC17C67673B6DF299B1769E1FB67A43310A7FD485F332908`
 > 代码行数：431
 
 ## 自制谱原生重演接入
@@ -53,3 +53,7 @@
 ## 2026-12-10 回放修订
 
 独立自制谱启动状态供回放启动检查；曲库热重载仍合并活跃回放状态及独立启动。
+
+## 2026-12-11 练习与存取区间
+
+练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。

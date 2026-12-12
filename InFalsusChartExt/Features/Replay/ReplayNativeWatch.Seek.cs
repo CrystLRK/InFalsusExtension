@@ -33,6 +33,7 @@ namespace InFalsusChartExt
         }
 
         private ReplaySeekTimeline _timeline;
+        private PlaybackRange? _playbackRange;
         private ReplaySeekAudio _seekAudio;
         private ReplaySeekPreview _seekPreview;
         private SeekStep _seekStep;
@@ -41,7 +42,7 @@ namespace InFalsusChartExt
         private int _seekLimit;
         private bool _pausePending, _resumeAfterPause, _replaceAudioOnResume;
         private int _previewTrackFrame = -1, _previewBucketsFrame = -1;
-        private bool _previewOwnsOutput, _previewRequested;
+        private bool _previewOwnsOutput, _previewRequested, _rangeCursorPreview;
         private double _failedPreviewMs = double.NaN;
         private CustomChartPlan _replayChart;
         private ValidatedCustomChartBlueprint _replayBlueprint;
@@ -58,6 +59,7 @@ namespace InFalsusChartExt
         private double _videoSourceSeconds, _videoChartMs, _videoLength;
 
         private double DurationMs => (_timeline ??= new ReplaySeekTimeline(_game)).DurationMs;
+        private double? PlaybackBoundary => _playbackRange is { } range && range.EndMs < DurationMs ? range.EndMs : null;
         private double PositionMs => _seekStep == SeekStep.Playing ? _driver?.ChartTimeMs ?? 0d : _selectedMs;
         private bool CanMoveTimeline => (_seekStep is SeekStep.Playing or SeekStep.Paused or SeekStep.Ended) && DurationMs > 0d;
         private bool CanResumeTimeline => _seekStep == SeekStep.Paused;
@@ -104,13 +106,26 @@ namespace InFalsusChartExt
                 }
                 if (!watch._previewRequested)
                     return;
+                if (watch._seekPreview != null && !watch._seekPreview.Owns(track))
+                {
+                    watch._seekPreview.Dispose();
+                    watch._seekPreview = null;
+                    watch._previewOwnsOutput = false;
+                    watch._failedPreviewMs = double.NaN;
+                }
                 bool failedTarget = watch._failedPreviewMs == watch._selectedMs;
                 if (!failedTarget)
                     watch._seekPreview ??= new ReplaySeekPreview(track);
                 if (watch._seekPreview?.Owns(track) != true)
                     return;
                 watch._seekPreview.Select(watch._selectedMs);
-                if (failedTarget ? watch._seekPreview.HasDisplayedFrame : watch._seekPreview.Prepare())
+                bool prepared = !failedTarget && watch._seekPreview.Prepare();
+                if (!prepared && !failedTarget)
+                {
+                    watch._failedPreviewMs = watch._selectedMs;
+                    ShowNotice("无法显示目标时刻，回放仍然暂停。");
+                }
+                if (prepared || watch._seekPreview.HasDisplayedFrame)
                 {
                     if (!watch._previewOwnsOutput)
                         NegativeSpeedVisualRuntime.ReleaseReplayMirrors();
@@ -136,12 +151,22 @@ namespace InFalsusChartExt
             Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._CA,
                 Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
+            PracticeRuntime.FilterPreviewBuckets(lists);
             var watch = _current;
             if (watch == null || watch._previewTrackFrame != Time.frameCount || lists == null)
                 return;
             var track = Il2Cppifapp.Game.Scenes.Game.Track._a;
-            if (!watch.OwnsReplayTrack(track) || track._QnA?.Pointer != lists.Pointer)
+            if (!watch.OwnsReplayTrack(track) || !SuppressPreviewBuckets(track, lists))
                 return;
+            watch._previewBucketsFrame = Time.frameCount;
+        }
+
+        internal static bool SuppressPreviewBuckets(Il2Cppifapp.Game.Scenes.Game.Track track,
+            Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._CA,
+                Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
+        {
+            if (track == null || lists == null || track._QnA?.Pointer != lists.Pointer)
+                return false;
             Span<IntPtr> buckets = stackalloc IntPtr[NativeLayoutCatalog.SideCount];
             int count = 0;
             for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
@@ -151,12 +176,27 @@ namespace InFalsusChartExt
                     continue;
                 var bucket = lists[key];
                 if (bucket == null || bucket.Pointer == IntPtr.Zero)
-                    return;
+                    return false;
                 buckets[count++] = bucket.Pointer;
             }
             for (int i = 0; i < count; i++)
                 Marshal.WriteInt32(buckets[i], NativeLayoutCatalog.Runtime.ListCount, 0);
-            watch._previewBucketsFrame = Time.frameCount;
+            return true;
+        }
+
+        internal static void RetireLivePreviewActors(Il2Cppifapp.Game.Scenes.Game.Track track)
+        {
+            TimingNoInputSkyVisualRuntime.HideReplayOutput();
+            VisualNoteRuntime.HideReplayOutput();
+            Flick3DVisualRuntime.HideReplayOutput();
+            SkynoteVisualRuntime.HideReplayOutput();
+            SkynoteHitEffectRuntime.HideReplayOutput();
+            TimingGroupVisualRuntime.HideReplayOutput();
+            NegativeSpeedVisualRuntime.HideReplayOutput();
+            NegativeFlickVisualRuntime.HideReplayOutput();
+            BombSkinRuntime.HideReplayOutput();
+            SkyBlockVisualRuntime.HideReplayOutput();
+            SkyBlockLineGlowRuntime.HideReplayOutput(track);
         }
 
         internal static bool UsesPreviewOutput(Il2Cppifapp.Game.Scenes.Game.Track track) =>
@@ -172,17 +212,7 @@ namespace InFalsusChartExt
             {
                 if (!watch._previewOwnsOutput)
                 {
-                    TimingNoInputSkyVisualRuntime.HideReplayOutput();
-                    VisualNoteRuntime.HideReplayOutput();
-                    Flick3DVisualRuntime.HideReplayOutput();
-                    SkynoteVisualRuntime.HideReplayOutput();
-                    SkynoteHitEffectRuntime.HideReplayOutput();
-                    TimingGroupVisualRuntime.HideReplayOutput();
-                    NegativeSpeedVisualRuntime.HideReplayOutput();
-                    NegativeFlickVisualRuntime.HideReplayOutput();
-                    BombSkinRuntime.HideReplayOutput();
-                    SkyBlockVisualRuntime.HideReplayOutput();
-                    SkyBlockLineGlowRuntime.HideReplayOutput(track);
+                    RetireLivePreviewActors(track);
                     watch._previewOwnsOutput = true;
                 }
                 watch._seekPreview.Publish();
@@ -197,6 +227,20 @@ namespace InFalsusChartExt
                 watch._framePresented = true;
         }
 
+        internal static bool PreparingPreview => _current?._previewTrackFrame == Time.frameCount;
+
+        internal static ReplaySeekPreview PreviewForTrack(Il2Cppifapp.Game.Scenes.Game.Track track) =>
+            UsesPreviewOutput(track) && _current._seekPreview?.Owns(track) == true ? _current._seekPreview : null;
+
+        internal static double? DisplayedPreviewTime()
+        {
+            var watch = _current;
+            var track = watch?._scene?.track;
+            return watch != null && watch._seekStep == SeekStep.Paused && watch.OwnsReplayTrack(track) &&
+                watch._seekPreview?.Owns(track) == true && watch._seekPreview.HasDisplayedFrame
+                ? watch._seekPreview.DisplayedMs : null;
+        }
+
         private bool UpdateTimeline(ReplayWatchView.Controls controls)
         {
             UpdateRateRequest(controls.Rate);
@@ -208,12 +252,39 @@ namespace InFalsusChartExt
                 if (_rateAudio != null && _seekAudio?.IsCurrent != true)
                     throw new InvalidOperationException("The replay rate audio owner changed.");
             }
+            if (CanMoveTimeline && controls.ClearRange)
+                _playbackRange = null;
+            if (CanMoveTimeline && (controls.ApplyRange.HasValue ||
+                controls.TogglePlayback && _seekStep != SeekStep.Playing) &&
+                (controls.ApplyRange ?? controls.DraftRange) is { } range && range.Fits(DurationMs))
+            {
+                PlaybackRange? requested = range.StartMs == 0d && range.EndMs == DurationMs ? null : range;
+                if (controls.ApplyRange.HasValue || requested != _playbackRange)
+                {
+                    double selected = PositionMs;
+                    if (_seekStep == SeekStep.Playing && !PauseTimeline())
+                        return false;
+                    _playbackRange = requested;
+                    _selectedMs = _previewRequested && !_rangeCursorPreview && range.Contains(selected)
+                        ? selected : range.StartMs;
+                    _seekStep = SeekStep.Paused;
+                    _previewRequested = true;
+                    _rangeCursorPreview = false;
+                    ShowNotice(null);
+                    SubmitRatePosition();
+                    return true;
+                }
+                if (_rangeCursorPreview)
+                    _selectedMs = range.StartMs;
+            }
             bool seek = controls.TimelineRatio.HasValue || controls.StepMs != 0;
             if (CanMoveTimeline && seek)
             {
                 double target = controls.TimelineRatio is double ratio
                     ? Math.Clamp(ratio, 0d, 1d) * DurationMs
                     : Math.Clamp(PositionMs + controls.StepMs, 0d, DurationMs);
+                if ((controls.DraftRange ?? _playbackRange) is { } interval)
+                    target = Math.Clamp(target, interval.StartMs, interval.EndMs);
                 if (_seekStep == SeekStep.Playing && !PauseTimeline())
                     return false;
                 if (_seekStep != SeekStep.Ended || target < DurationMs)
@@ -222,6 +293,7 @@ namespace InFalsusChartExt
                         ShowNotice(null);
                     _seekStep = SeekStep.Paused;
                     _selectedMs = target;
+                    _rangeCursorPreview = controls.RangeDrag;
                     _previewRequested = true;
                 }
             }
@@ -231,6 +303,9 @@ namespace InFalsusChartExt
                     return PauseTimeline();
                 if (CanResumeTimeline)
                 {
+                    _rangeCursorPreview = false;
+                    if (_playbackRange is { } interval && _selectedMs >= interval.EndMs)
+                        _selectedMs = interval.StartMs;
                     SubmitRatePosition();
                 }
             }
@@ -267,6 +342,13 @@ namespace InFalsusChartExt
                 RequireReplacementAudio();
             }
             return true;
+        }
+
+        private void PauseAtPlaybackBoundary()
+        {
+            PauseTimeline();
+            if (!_replaceAudioOnResume)
+                ShowNotice("已到区间终点。");
         }
 
         private void ConfirmTimelinePause()
@@ -665,6 +747,7 @@ namespace InFalsusChartExt
         private void RetireSeek()
         {
             ReleaseRateAudio();
+            _playbackRange = null;
             _ratedVideo?.ResetReplayRate();
             _ratedVideo = null;
             _view?.CancelSpeedMenu();

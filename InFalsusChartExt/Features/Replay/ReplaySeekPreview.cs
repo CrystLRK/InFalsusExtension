@@ -8,7 +8,7 @@ namespace InFalsusChartExt
     /// <summary>Draws a frozen replay's authored geometry using objects owned by the replay.</summary>
     internal sealed class ReplaySeekPreview : IDisposable
     {
-        private sealed class Note
+        internal sealed class Note
         {
             internal VisualNoteDescriptor Descriptor;
             internal SkynoteDescriptor Skynote;
@@ -18,21 +18,34 @@ namespace InFalsusChartExt
             internal bool First, Last, BombArea, Signed;
         }
 
+        internal sealed class Geometry
+        {
+            internal readonly Dictionary<int, List<Note>> Groups = new();
+            internal readonly Dictionary<int, List<ChartExtState.SceneControlEntry>> Visibility = new();
+            internal readonly ChartExtState.ArcEntry[] Arcs = ChartExtState.ArcEntries.ToArray();
+        }
+
         private readonly Il2Cppifapp.Game.Scenes.Game.Track _track;
         private readonly int _generation = ChartExtState.CompileGeneration;
         private readonly IntPtr _compiled;
-        private readonly Dictionary<int, List<Note>> _groups = new();
-        private readonly Dictionary<int, List<ChartExtState.SceneControlEntry>> _visibility = new();
+        private readonly ChartRuntimeFrame _chart = ChartRuntimeContext.Current;
+        private Geometry _geometry;
+        internal IReadOnlyList<ChartExtState.ArcEntry> Arcs => _geometry?.Arcs;
         private Dictionary<Note, Rendered> _active = new();
         private Dictionary<Note, Rendered> _staging = new();
         private readonly List<Note> _removed = new();
         private readonly HashSet<Note> _visible = new();
         private double _selectedMs, _preparedMs = double.NaN, _displayedMs = double.NaN;
-        private bool _hasGeometry, _pendingFrame;
+        private bool _pendingFrame;
+        private ReplayMeasureLines _measureLines;
 
-        internal ReplaySeekPreview(Il2Cppifapp.Game.Scenes.Game.Track track)
+        internal void PresentMeasureLines() =>
+            (_measureLines ??= new ReplayMeasureLines()).Present(_track, PresentationMs);
+
+        internal ReplaySeekPreview(Il2Cppifapp.Game.Scenes.Game.Track track, Geometry geometry = null)
         {
             _track = track ?? throw new ArgumentNullException(nameof(track));
+            _geometry = geometry;
             _compiled = Il2Cppifapp.Game.LogicalNotePlayer._Qe?._ve?.Pointer ?? IntPtr.Zero;
             if (!BuildProfile.SupportsNativeRead || _compiled == IntPtr.Zero)
                 throw new InvalidOperationException("Replay preview cannot resolve the chart's compiled geometry.");
@@ -41,10 +54,13 @@ namespace InFalsusChartExt
         internal bool Owns(Il2Cppifapp.Game.Scenes.Game.Track track) =>
             track != null && _track.Pointer == track.Pointer &&
             _generation == ChartExtState.CompileGeneration &&
+            ReferenceEquals(_chart, ChartRuntimeContext.Current) &&
             Il2Cppifapp.Game.LogicalNotePlayer._Qe?._ve?.Pointer == _compiled;
 
         internal void Select(double time) => _selectedMs = time;
         internal bool HasDisplayedFrame => !double.IsNaN(_displayedMs);
+        internal double DisplayedMs => _displayedMs;
+        internal double PresentationMs => _pendingFrame ? _preparedMs : _displayedMs;
 
         internal bool Prepare()
         {
@@ -56,11 +72,10 @@ namespace InFalsusChartExt
                 return true;
             }
             _pendingFrame = false;
-            if (!_hasGeometry)
-                BuildGeometry();
+            CaptureGeometry();
             frame.NowMs = _selectedMs;
             _visible.Clear();
-            foreach (var (group, list) in _groups)
+            foreach (var (group, list) in _geometry.Groups)
             {
                 var clock = IndependentVisualClock.VisualTimeMs(group, _selectedMs);
                 double left = clock - Math.Max(frame.MaxLeadMs, frame.NoClipTailMs);
@@ -121,13 +136,32 @@ namespace InFalsusChartExt
             _displayedMs = double.NaN;
         }
 
-        private bool IsGroupHidden(int group, double time)
+        internal bool IsGroupHidden(int group, double time)
         {
-            if (!_visibility.TryGetValue(group, out var commands))
+            if (_geometry?.Visibility.TryGetValue(group, out var commands) != true)
                 return false;
             for (int i = commands.Count - 1; i >= 0; i--)
                 if (commands[i].TimeMs <= time) return commands[i].Value != 0;
             return false;
+        }
+
+        internal Geometry CaptureGeometry()
+        {
+            if (!Owns(_track))
+                throw new InvalidOperationException("Preview no longer owns this chart.");
+            if (_geometry != null)
+                return _geometry;
+            _geometry = new Geometry();
+            try
+            {
+                BuildGeometry();
+                return _geometry;
+            }
+            catch
+            {
+                _geometry = null;
+                throw;
+            }
         }
 
         private void BuildGeometry()
@@ -147,11 +181,11 @@ namespace InFalsusChartExt
             {
                 if (entry.Mode != ChartExtState.SceneHideGroup)
                     continue;
-                if (!_visibility.TryGetValue(entry.GroupId, out var rules))
-                    _visibility.Add(entry.GroupId, rules = new List<ChartExtState.SceneControlEntry>());
+                if (!_geometry.Visibility.TryGetValue(entry.GroupId, out var rules))
+                    _geometry.Visibility.Add(entry.GroupId, rules = new List<ChartExtState.SceneControlEntry>());
                 rules.Add(entry);
             }
-            foreach (var rules in _visibility.Values)
+            foreach (var rules in _geometry.Visibility.Values)
                 rules.Sort((a, b) => a.TimeMs == b.TimeMs
                     ? a.SourceOrder.CompareTo(b.SourceOrder) : a.TimeMs.CompareTo(b.TimeMs));
             for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
@@ -207,13 +241,12 @@ namespace InFalsusChartExt
                         StartMs = (uint)note.TimeMs, EndMs = (uint)note.TimeMs,
                         Lifetime = note.NoClip ? VisualNoteLifetime.NoClip : VisualNoteLifetime.NoInput
                     } });
-            foreach (var list in _groups.Values)
+            foreach (var list in _geometry.Groups.Values)
             {
                 list.Sort((a, b) => a.Min.CompareTo(b.Min));
                 double maximum = double.NegativeInfinity;
                 foreach (var note in list) note.PrefixMax = maximum = Math.Max(maximum, note.Max);
             }
-            _hasGeometry = true;
             GC.KeepAlive(records);
         }
 
@@ -282,8 +315,8 @@ namespace InFalsusChartExt
                     note.Max = Math.Max(note.Max, value);
                 }
             }
-            if (!_groups.TryGetValue(group, out var notes))
-                _groups.Add(group, notes = new List<Note>());
+            if (!_geometry.Groups.TryGetValue(group, out var notes))
+                _geometry.Groups.Add(group, notes = new List<Note>());
             notes.Add(note);
         }
 
@@ -293,8 +326,7 @@ namespace InFalsusChartExt
             foreach (var visual in _staging.Values) visual.Dispose();
             _active.Clear();
             _staging.Clear();
-            _groups.Clear();
-            _visibility.Clear();
+            _geometry = null;
         }
 
         private static int ReadInt(IntPtr address, int offset) => Marshal.ReadInt32(address, offset);

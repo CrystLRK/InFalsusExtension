@@ -1,8 +1,8 @@
 # ReplayRateAudio.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayRateAudio.cs`
-> SHA256：`3D34597CB01B3C6B36B110B95488DD8B1D51770765353615CDF7DD3AE437788A`
-> 代码行数：232
+> SHA256：`290F9777DB3F3F200D71BE39EFE3819494D9CF0BF857717F255B9D4BDAB8F71B`
+> 代码行数：262
 
 
 ## 2026-12-11 回放倍速
@@ -24,3 +24,7 @@
 ## 2026-12-11 回放倍速
 
 有意将背景音乐音量设为零时允许独立回放时钟正常推进。
+
+## 2026-12-11 练习与存取区间
+
+受限区间按相同混音锚点裁定实际 PCM 样本帧数，队列深度保持有界。

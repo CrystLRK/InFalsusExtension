@@ -6,7 +6,9 @@ namespace InFalsusChartExt
 {
     internal sealed partial class ReplayWatchView
     {
-        private const decimal MinRate = .2m, MaxRate = 3m, RateStep = .1m;
+        private const decimal RateStep = .1m;
+        private decimal MinRate => _practice ? .5m : .2m;
+        private decimal MaxRate => _practice ? 2m : 3m;
         private RuntimeCanvasUi.CanvasButton _speed, _speedText, _slower, _faster, _applySpeed;
         private RectTransform _speedMenu;
         private UnityEngine.UI.Text _speedError;
@@ -15,7 +17,7 @@ namespace InFalsusChartExt
         private string _speedDraft = "";
         private string _speedStatus, _speedHint, _shownDraft, _shownStatus;
 
-        internal bool CapturesEscape => _speedOpen;
+        internal bool CapturesEscape => _speedOpen || _rangeOpen;
         private static string RateLabel(decimal value) => value.ToString("0.0###########################", CultureInfo.InvariantCulture);
 
         private void CreateSpeedMenu()
@@ -46,7 +48,7 @@ namespace InFalsusChartExt
                 _speedStatus = null;
             }
             if (active != _activeRate || requested != _requestedRate || _speedHint == null)
-                _speedHint = requested == active ? "0.2×–3×" : "待应用 " + RateLabel(requested) + "×";
+                _speedHint = requested == active ? (_practice ? "0.50×–2.00×" : "0.2×–3×") : "待应用 " + RateLabel(requested) + "×";
             _activeRate = active;
             _requestedRate = requested;
             if (_speedOpen)
@@ -74,6 +76,7 @@ namespace InFalsusChartExt
                     if (_speedOpen) CloseSpeed();
                     else
                     {
+                        CloseRange();
                         _speedOpen = true;
                         _speedDraft = RateLabel(_requestedRate);
                         SetVisible(_speedMenu, true);
@@ -103,7 +106,7 @@ namespace InFalsusChartExt
             if (!decimal.TryParse(_speedDraft, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal value) ||
                 value < MinRate || value > MaxRate)
             {
-                _speedStatus = "请输入 0.2–3 之间的数字";
+                _speedStatus = _practice ? "请输入 0.50–2.00 之间的数字" : "请输入 0.2–3 之间的数字";
                 return null;
             }
             return ApplyRate(value);
@@ -119,6 +122,11 @@ namespace InFalsusChartExt
 
         internal void ReadSpeedTextEvent()
         {
+            if (_rangeOpen && _editingRangeName)
+            {
+                ReadRangeTextEvent();
+                return;
+            }
             if (!_speedOpen || !_editingSpeed || !Application.isFocused) return;
             var key = Event.current;
             if (key == null || key.type != EventType.KeyDown) return;
@@ -154,7 +162,11 @@ namespace InFalsusChartExt
             }
         }
 
-        internal void CancelSpeedMenu() => CloseSpeed();
+        internal void CancelSpeedMenu()
+        {
+            CloseSpeed();
+            CloseRange();
+        }
 
         private void CloseSpeed()
         {

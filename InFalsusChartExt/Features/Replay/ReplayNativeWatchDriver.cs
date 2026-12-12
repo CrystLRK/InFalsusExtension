@@ -75,8 +75,9 @@ namespace InFalsusChartExt
             return true;
         }
 
-        internal bool Tick()
+        internal bool Tick(double? pauseAtMs, out bool reachedBoundary)
         {
+            reachedBoundary = false;
             var player = LogicalNotePlayer._Qe;
             if (!Owns(GameScene._DN) || _scene.enabled || player?.Pointer != _player || player._ve?.Pointer != _compiled)
                 throw new InvalidOperationException("Replay game ownership changed.");
@@ -124,10 +125,11 @@ namespace InFalsusChartExt
             int budget = EventsPerUpdate;
             bool evaluated = false;
             bool complete = false;
+            bool reachedTime = pauseAtMs is double end && horizon >= end;
             while (_next < entries.Length && budget-- > 0)
             {
                 ref readonly var entry = ref entries[_next];
-                if (entry.ChartTimeMs > horizon)
+                if (entry.ChartTimeMs > horizon || (pauseAtMs is double bound && entry.ChartTimeMs >= bound))
                     break;
                 _next++;
                 if (entry.Kind == ReplayRecordedEventKind.Complete)
@@ -142,6 +144,12 @@ namespace InFalsusChartExt
                 PublishScore();
             if (complete)
                 return true;
+            if (reachedTime && (_next >= entries.Length || entries[_next].ChartTimeMs >= pauseAtMs.Value))
+            {
+                _judge._c = pauseAtMs.Value / 1000.0;
+                reachedBoundary = true;
+                return false;
+            }
             // Render against the audio horizon once all due judgment phases have run.
             if (_next < entries.Length && entries[_next].ChartTimeMs > horizon)
                 _judge._c = horizon / 1000.0;

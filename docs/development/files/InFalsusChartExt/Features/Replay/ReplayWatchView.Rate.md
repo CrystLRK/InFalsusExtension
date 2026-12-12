@@ -1,8 +1,8 @@
 # ReplayWatchView.Rate.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayWatchView.Rate.cs`
-> SHA256：`A7D3A39827707C1DAC69B28FAA736ADAF3279D3862B7CE80E809428FE73CCAB2`
-> 代码行数：178
+> SHA256：`DEDF778569202FD1C1FCEF53F50E26869AE20DBF68E5297000A0FB286C9941E7`
+> 代码行数：190
 
 
 ## 2026-12-11 回放倍速
@@ -20,3 +20,7 @@
 ## 2026-12-11 回放倍速
 
 沿用现有画布文字，获焦时才显示编辑色和光标，输入内容仍由十进制解析。
+
+## 2026-12-11 练习与存取区间
+
+共用播放栏按模式提供正确的倍率范围、区间操作和练习菜单入口，由当前会话解释动作。

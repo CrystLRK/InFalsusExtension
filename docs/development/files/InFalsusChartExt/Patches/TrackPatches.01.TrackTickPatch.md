@@ -1,8 +1,8 @@
 # TrackPatches.01.TrackTickPatch.cs
 
 > 源码：`InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs`
-> SHA256：`C8068A2132935EFF39D39960812D7A3F8B56669034A1FCED92F73EAC3834103A`
-> 代码行数：93
+> SHA256：`6790BBE1989684085DBE56FAFDF2A45F493CFF544D8ABFE3BC2AB154492F4842`
+> 代码行数：114
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -23,3 +23,11 @@ Track.Update 前释放上一Hold 租约，原反馈与条体准备结束后接�
 ## 2026-12-10 回放定位与 SETCOLOR
 
 在归属本回放的 Track 中交接音符预览，背景、文字、轨道和装饰仍使用当前阶段。
+
+## 2026-12-11 练习与存取区间
+
+练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
+
+## 2026-12-12 练习与回放游标、预览表演
+
+核当前 Track 的预览输出后设置本次呈现时间，退出时清理。接入小节线、场景演出和独立 Arc。

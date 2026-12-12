@@ -1,8 +1,8 @@
 # TimingGroupRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/TimingGroupRuntime.cs`
-> SHA256：`25B1117706C7F0BB3DA904D8E88BC9EF49D093EA120D57E11F5F1EA1E991E8AF`
-> 代码行数：1686
+> SHA256：`5DA77E5CDC7CD464BB7D7D442391E0B4DB089D451C7953879E7254D7454EFEAF`
+> 代码行数：1696
 
 ## 现行职责
 
@@ -43,3 +43,7 @@ TryResolveWarpTable核非空、非负index/length与实际数组capacity，使�
 新增只读AppendVisualBreakpoints及SpeedCurve内部断点枚举，供自有持续几何构建使用。保留既有WGlobal/WGroup、同刻SourceOrder和速度/BPM合成，不更改组ID、速度数据或判定记录。负时间跨0显式加断点，对当前谱曲线按事件索引二分后区间枚举；仅加载/缓存重建时使用，调用方列表自行持有。测试映射：组0/global、组BPM×track、0/负/正速度、并列同刻事件、首段规则及缓存世代。
 
 SpeedCurve 可由独立练习的同程序集按实例复用，曲线积分和正式 TimingGroupRuntime 调用行为维持。
+
+## 2026-12-12 练习与回放游标、预览表演
+
+在 Track 的呈现作用域向已有视觉消费者提供所选时间，保留实时音频入口。

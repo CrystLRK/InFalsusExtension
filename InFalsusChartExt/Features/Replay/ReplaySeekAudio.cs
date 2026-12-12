@@ -28,10 +28,11 @@ namespace InFalsusChartExt
         private readonly int _sampleRate;
         private readonly uint _buffer;
         private readonly double _lengthMs, _offsetMs;
-        private ulong _startDsp, _silenceFrames;
+        private ulong _startDsp, _silenceFrames, _leadInFrames;
         private double _targetMs, _sourceMs;
         private bool _atEnd, _scheduled;
         private bool _waitingForNativeStart;
+        private ulong? _nativeResumeStart;
         private readonly ReplayRateAudio.Output _rateOutput;
 
         private ReplaySeekAudio(_Dg worker, IntPtr controller, IntPtr sound, IntPtr channel,
@@ -86,6 +87,67 @@ namespace InFalsusChartExt
         }
 
         internal double OffsetMs => _offsetMs;
+
+        internal bool NativeWorkerPaused => IsCurrent && _worker._bvA is { } audio && !audio._IwA &&
+            FmodExports.GetPaused(_channel, out int paused) == 0 && paused != 0;
+
+        internal bool TryFinishNativeResume()
+        {
+            RequireCurrent();
+            if (_worker._bvA is not { } audio || !audio._IwA || audio._jwA < 0)
+                return false;
+
+            if (!_nativeResumeStart.HasValue)
+            {
+                Require(FmodExports.GetDelay(_channel, out ulong start), "read native practice schedule");
+                if (_offsetMs != 0d)
+                {
+                    // The worker seeks again before publishing _IwA and its DSP start.
+                    // Apply the chart's audio offset to that published schedule.
+                    if (checked(ReadClock() + _buffer) >= start)
+                        throw new InvalidOperationException("The native practice resume missed its audio scheduling window.");
+                    uint sourcePosition = (uint)Math.Round(Math.Clamp(_targetMs - _offsetMs, 0d, _lengthMs - 1d));
+                    Require(FmodExports.SetPosition(_channel, sourcePosition, TimeUnitMs), "restore practice audio offset");
+                    ulong silence = checked((ulong)Math.Round(Math.Max(0d, _offsetMs - _targetMs) * _sampleRate / 1000d));
+                    if (silence > 0)
+                    {
+                        ulong audibleStart = checked(start + silence);
+                        Require(ReplayRateFmod.SetDelay(_channel, audibleStart, 0, 1), "restore practice audio silence");
+                        Require(FmodExports.GetDelay(_channel, out ulong accepted), "confirm practice audio silence");
+                        if (accepted != audibleStart)
+                            throw new InvalidOperationException("The practice audio offset was not accepted.");
+                    }
+                }
+                _nativeResumeStart = start;
+            }
+            Require(FmodExports.GetPaused(_channel, out int paused), "confirm native practice resume");
+            return paused == 0 && ReadClock() >= _nativeResumeStart.Value;
+        }
+
+        internal bool TryPauseNativeWorker(double chartMs)
+        {
+            var pause = Pause(chartMs);
+            if (pause == PauseResult.Pending)
+                return false;
+            if (pause != PauseResult.Paused)
+                throw new ChannelLostException("The native practice channel cannot pause at this position.");
+            double seconds = _worker._miA();
+            if (!double.IsFinite(seconds))
+                throw new InvalidOperationException("The native practice music clock is invalid.");
+            _targetMs = chartMs;
+            _nativeResumeStart = null;
+            _worker._hiA(seconds);
+            return true;
+        }
+
+        internal void ResumeNativeWorker(long timestamp)
+        {
+            RequireCurrent();
+            if (!NativeWorkerPaused)
+                throw new InvalidOperationException("The native practice music has not acknowledged pause.");
+            _worker._HiA(new _gg { _hwA = timestamp });
+        }
+
         internal ReplayRateAudio.Output RateOutput
         {
             get
@@ -164,39 +226,58 @@ namespace InFalsusChartExt
             return Math.Abs(position - _sourceMs) < 2d;
         }
 
-        internal void Schedule()
+        internal void Schedule(double? endMs = null, double leadInMs = 0d)
         {
             RequireCurrent();
             if (_scheduled)
                 throw new InvalidOperationException("Playback was already scheduled for this position.");
+            _leadInFrames = checked((ulong)Math.Round(leadInMs * _sampleRate / 1000d));
             if (_atEnd)
             {
-                _startDsp = ReadClock();
+                _startDsp = checked(ReadClock() + _leadInFrames);
                 _scheduled = true;
                 return;
             }
             if (!Prepared())
                 throw new InvalidOperationException("Replay audio moved before it could be scheduled.");
-            ulong start = checked(ReadClock() + Math.Max(4ul * _buffer, (ulong)_sampleRate / 10));
+            ulong start = checked(ReadClock() + Math.Max(4ul * _buffer, (ulong)_sampleRate / 10) + _leadInFrames);
             ulong audibleStart = checked(start + _silenceFrames);
-            Require(ReplayRateFmod.SetDelay(_channel, audibleStart, 0, 1), "schedule channel");
-            Require(FmodExports.GetDelay(_channel, out ulong accepted), "confirm channel schedule");
-            if (accepted != audibleStart || ReadClock() >= start)
-                throw new InvalidOperationException("The gameplay audio schedule was not safely accepted.");
-            RequireCurrent();
-            Require(FmodExports.SetPaused(_channel, false), "resume channel");
+            ulong stop = endMs is double end
+                ? checked(start + (ulong)Math.Ceiling(Math.Max(0d, end - _targetMs) * _sampleRate / 1000d)) : 0;
+            if (stop == 0 || stop > audibleStart)
+            {
+                Require(ReplayRateFmod.SetDelay(_channel, audibleStart, stop, stop == 0 ? 1 : 0), "schedule channel");
+                Require(FmodExports.GetDelay(_channel, out ulong accepted, out ulong acceptedEnd), "confirm channel schedule");
+                if (accepted != audibleStart || acceptedEnd != stop || ReadClock() >= start - _leadInFrames)
+                    throw new InvalidOperationException("The gameplay audio schedule was not safely accepted.");
+                RequireCurrent();
+                Require(FmodExports.SetPaused(_channel, false), "resume channel");
+            }
             _startDsp = start;
             _scheduled = true;
         }
 
-        internal bool TryGetTime(out double chartMs)
+        internal bool TryGetTime(out double chartMs) =>
+            TryGetTime(out chartMs, out _, includeLeadIn: false);
+
+        internal bool TryGetPracticeTime(out double chartMs, out double remainingLeadMs) =>
+            TryGetTime(out chartMs, out remainingLeadMs, includeLeadIn: true);
+
+        private bool TryGetTime(out double chartMs, out double remainingLeadMs, bool includeLeadIn)
         {
             chartMs = _targetMs;
+            remainingLeadMs = 0d;
             if (!_scheduled)
                 return false;
             ulong now = ReadClock();
             if (now < _startDsp)
-                return false;
+            {
+                if (!includeLeadIn || now < _startDsp - _leadInFrames)
+                    return false;
+                remainingLeadMs = (_startDsp - now) * 1000d / _sampleRate;
+                chartMs -= remainingLeadMs;
+                return true;
+            }
             chartMs += (now - _startDsp) * 1000d / _sampleRate;
             return true;
         }

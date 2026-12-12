@@ -70,6 +70,41 @@ namespace InFalsusChartExt
         internal bool TryGetByNativeId(long nativeId, out BombDescriptor descriptor)
             => _byNativeId.TryGetValue(nativeId, out descriptor);
 
+        internal BombPlan RetainPracticeMembers(HashSet<long> omitted, VisualChart visual)
+        {
+            var result = new BombPlan();
+            var visualIndices = new Dictionary<long, int>();
+            if (visual != null)
+                for (int i = 0; i < visual.Notes.Count; i++)
+                    if (visual.Notes[i].Kind == VisualNoteKind.Bomb)
+                        visualIndices.Add(visual.Notes[i].VisualId, i);
+
+            foreach (var item in Descriptors)
+            {
+                if (item.IsNative)
+                {
+                    if (omitted.Contains(item.NativeId))
+                        continue;
+                    result.NativeMembers.Add(item);
+                    result._byNativeId.Add(item.NativeId, item);
+                }
+                else
+                {
+                    if (!visualIndices.TryGetValue(item.VisualId, out int index))
+                        continue;
+                    item.VisualIndex = index;
+                    result.VisualMembers.Add(item);
+                    result._byVisualId.Add(item.VisualId, item);
+                }
+                result.Descriptors.Add(item);
+                result._bySourceId.Add(item.SourceId, item);
+            }
+            foreach (var item in Due)
+                if (!omitted.Contains(item.NativeId))
+                    result.Due.Add(item);
+            return result.Count == 0 ? null : result;
+        }
+
         internal static BombPlan TryBuild(
             IReadOnlyList<Icp1Codec.Note> notes,
             IReadOnlyDictionary<long, int> timingGroups,

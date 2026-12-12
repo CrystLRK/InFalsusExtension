@@ -1,8 +1,8 @@
 # ArcVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/ArcVisualRuntime.cs`
-> SHA256：`7DF1166030FCDA56A2C6C180A34AFD353337E851E1E7CFDFE082DE72C4C0AE34`
-> 代码行数：1007
+> SHA256：`1D88372EDA0E8729C9C22716D1D73CDFCC275EEEB899EAE2A594E1F932E4FE52`
+> 代码行数：1010
 
 现有内部 arc 的本体/投影与裁切生命周期由本模块拥有。对原渲染持有的网格应用现有逻辑组 flight，保持原有截面、时钟和渲染分支。原生谱面判定保持由既有载体所有者管理。
 
@@ -13,3 +13,7 @@ TGA 在当前自有 prism/影子根使用已有的有符号裁切锚；按每样
 ## 2026-12-10 回放定位与 SETCOLOR
 
 连续天空装饰沿同一颜色查询接口取得不透明度和发光样式。
+
+## 2026-12-12 练习与回放游标、预览表演
+
+只有预览调用供应完整 Arc 列表，真实局按当前谱面事件绘制。

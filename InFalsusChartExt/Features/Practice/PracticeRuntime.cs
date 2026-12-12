@@ -1,27 +1,72 @@
 using System;
 using UnityEngine;
+using UnityEngine.UI;
 #if MELONLOADER
+using Il2Cppifapp.Game.Data;
+using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
 #elif BEPINEX
+using ifapp.Game.Data;
+using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 #endif
 
 namespace InFalsusChartExt
 {
-    /// <summary>Exposes practice from the actual active song selector.</summary>
+    /// <summary>Opens practice from free play or the current game's pause menu.</summary>
     internal static class PracticeRuntime
     {
         private static IIndependentChartVisit _visit;
-        private static SongSelectScene _offered;
-        private static float _nextOfferRefresh;
+        private static PracticeNativeVisit _native;
         private static string _notice;
         private static float _noticeExpiry;
         private static int _abandonedControl;
+        private static GameObject _canvas;
+        private static RuntimeCanvasUi.CanvasButton _practiceButton;
+        private static Text _noticeText;
+        private static ReplayWatchPointer _practicePointer;
+
+        internal static bool NativeAvailable =>
+            ReplayNativeGroundReceipt.SupportsCurrentProfile() && CustomSongLaunchRoutes.IsReady;
+
+        internal static bool BlocksHotReload => _native != null;
+
+        internal static bool OwnsNativeGame => _native?.OwnsGameplay == true;
+        internal static bool PracticeAutoplayActive => _native?.AutoplayActive == true;
+        internal static bool AllowsTailGuard => _native?.AllowsTailGuard != false;
+        internal static void StopFailedAutoplay(Exception failure) => _native?.FailAutoplay(failure);
+
+        internal static bool OwnsAudioOffset(IntPtr controller, IntPtr channel) =>
+            _native?.OwnsAudioOffset(controller, channel) == true;
+
+        internal static void PreparePreviewFrame(Il2Cppifapp.Game.Scenes.Game.Track track) =>
+            _native?.PreparePreviewFrame(track);
+        internal static void PublishPreviewFrame(Il2Cppifapp.Game.Scenes.Game.Track track, bool preview) =>
+            _native?.PublishPreviewFrame(track, preview);
+        internal static bool PreparingPreview => _native?.PreparingPreview == true;
+        internal static ReplaySeekPreview PreviewForTrack(Il2Cppifapp.Game.Scenes.Game.Track track) =>
+            _native?.PreviewForTrack(track);
+        internal static double? DisplayedPreviewTime() => _native?.DisplayedPreviewTime();
+        internal static bool UsesPreviewOutput(Il2Cppifapp.Game.Scenes.Game.Track track) =>
+            _native?.UsesPreviewOutput(track) == true;
+        internal static void FilterPreviewBuckets(Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._CA,
+            Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists) => _native?.FilterPreviewBuckets(lists);
+
+        internal static bool TryOpenDefault(IntPtr scene) =>
+            scene != IntPtr.Zero && OptionsOverlay.DefaultPractice &&
+            !StoryTransitionLaunchRuntime.StoryReplayMode && TryOpenNative(new SongSelectScene(scene));
 
         internal static void Tick()
         {
             try
             {
+                if (_native != null)
+                {
+                    Offer(false);
+                    if (!_native.Tick())
+                        CloseNative();
+                    return;
+                }
                 if (_visit != null)
                 {
                     if (!_visit.Tick())
@@ -29,14 +74,13 @@ namespace InFalsusChartExt
                     return;
                 }
 
-                float now = Time.unscaledTime;
-                if (now < _nextOfferRefresh)
-                    return;
-                _nextOfferRefresh = now + .15f;
-                var selection = PracticeSelectionLease.CurrentSelection();
-                _offered = PracticeCustomSelection.CanOffer(selection) || PracticeOfficialSelection.CanOffer(selection)
-                    ? selection
-                    : null;
+                var paused = CurrentPausedGame();
+                Offer(paused != null);
+                if (_practicePointer?.Read().Click == ReplayWatchPointer.Control.Play)
+                {
+                    if (!TryOpenPaused(paused))
+                        Notice("当前曲目暂时无法进入练习。");
+                }
             }
             catch (Exception failure)
             {
@@ -44,29 +88,58 @@ namespace InFalsusChartExt
             }
         }
 
+        private static GameScene CurrentPausedGame()
+        {
+            var scene = GameScene._xn;
+            return ReadyPause(scene) && InputManager.Instance?.GetCurrentInputReceiverHead()?.Pointer ==
+                scene.pauseLayer.Pointer ? scene : null;
+        }
+
+        internal static bool ReadyPause(GameScene scene)
+        {
+            if (scene == null || !scene.enabled || !scene.gameObject.scene.isLoaded ||
+                GameScene._xn?.Pointer != scene.Pointer || (int)GameScene._Nk() != 3 ||
+                CoreScene._C || StoryTransitionLaunchRuntime.StoryReplayMode ||
+                !PracticeNativeTarget.IsFreePlay(GameScene._dN))
+                return false;
+            var pause = scene.pauseLayer;
+            var judge = GameScene._DN;
+            return pause != null && pause.gameObject.activeInHierarchy && !pause.DisableInputEvents &&
+                pause.resumeButton != null && pause.resumeButton.gameObject.activeInHierarchy &&
+                judge != null && pause._EEA?.Pointer == judge.Pointer &&
+                PracticeNativeFrame.SupportsJudge(judge) && NativeAvailable &&
+                !ReplayNativeWatch.BlocksHotReload && !CustomSongLaunchRoutes.HasPendingChartLaunch;
+        }
+
+        private static bool TryOpenPaused(GameScene scene)
+        {
+            if (scene == null || CurrentPausedGame()?.Pointer != scene.Pointer)
+                return false;
+            var payload = GameScene._dN;
+            var target = PracticeNativeTarget.Capture(scene, payload);
+            if (target == null)
+                return false;
+            _native = new PracticeNativeVisit(scene, payload, target);
+            _notice = null;
+            Offer(false);
+            return true;
+        }
+
         internal static void OnGUI()
         {
+            _native?.ReadTextEvent();
             if (_abandonedControl != 0 && GUIUtility.hotControl == _abandonedControl)
                 GUIUtility.hotControl = 0;
             _abandonedControl = 0;
-            if (_visit == null && (_offered == null || !Application.isFocused))
+            if (_visit == null)
                 return;
 
             int previousDepth = GUI.depth;
             try
             {
                 GUI.depth = -1350;
-                if (_visit != null)
-                {
-                    if (!_visit.Draw())
-                        Close();
-                    return;
-                }
-                float y = Mathf.Max(0, Screen.height - 126);
-                if (GUI.Button(new Rect(Screen.width - 156, y, 134, 35), "Practice"))
-                    Open(_offered);
-                if (_notice != null && Time.unscaledTime < _noticeExpiry)
-                    GUI.Box(new Rect(Screen.width - 395, y - 51, 373, 44), _notice);
+                if (!_visit.Draw())
+                    Close();
             }
             catch (Exception failure)
             {
@@ -78,35 +151,65 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void Open(SongSelectScene selection)
+        private static bool TryOpenNative(SongSelectScene selection)
         {
-            if (_visit != null)
-                return;
-            PracticeOfficialSelection official = null;
-            if (!PracticeCustomSelection.TryCapture(selection, out var custom) &&
-                !PracticeOfficialSelection.TryCapture(selection, out official))
-                return;
-            var input = PracticeDeviceInput.TryCreate();
-            if (input == null)
+            if (!NativeAvailable || _visit != null || _native != null || selection == null || !TutorialFinished(selection) ||
+                ReplayNativeWatch.BlocksHotReload || CustomSongLaunchRoutes.HasPendingChartLaunch || CoreScene._C ||
+                !PracticeCustomSelection.TryReadSelectedSlot(selection, out _, out _, out _))
+                return false;
+            var payload = OwnedCustomSongSelectFlow.PreparePayload(selection);
+            var target = PracticeNativeTarget.Capture(selection, payload);
+            if (target == null)
+                return false;
+            try
             {
-                Notice("The lane key configuration is unavailable.");
-                return;
+                _native = new PracticeNativeVisit(selection, payload, target);
+                _notice = null;
+                Offer(false);
+                return true;
             }
-            IIndependentChartVisit Create(PracticeSelectionLease lease, PracticeChartRun run, IntPtr system) =>
-                new PracticeVisit(lease, run, input, system);
+            catch (Exception error)
+            {
+                HandleFailure(error);
+                return true;
+            }
+        }
 
-            string error;
-            if (custom != null)
+        private static bool TutorialFinished(SongSelectScene selection)
+        {
+            if (selection == null || Il2Cpp_K._NH._CEb is not { } settings ||
+                !settings._VoA((TutorialFlags)256))
+                return false;
+            int difficultyTutorial = (byte)selection._Sr switch { 2 => 4, 4 => 32, 8 => 64, _ => 0 };
+            return difficultyTutorial == 0 || settings._VoA((TutorialFlags)difficultyTutorial);
+        }
+
+        private static void Offer(bool allowed)
+        {
+            bool showNotice = _notice != null && Time.unscaledTime < _noticeExpiry;
+            if (_canvas == null && (allowed || showNotice))
             {
-                if (!TryOpenSelectedChart(custom, Create, out error))
-                    Notice(error);
+                var canvas = RuntimeCanvasUi.CreateCanvas("IFCE Practice pause", short.MaxValue - 2);
+                _canvas = canvas.gameObject;
+                var panel = RuntimeCanvasUi.CreatePanel(canvas.transform, new Vector2(136, 44),
+                    new Vector2(-24, -24), new Color(0, 0, 0, .84f), Vector2.one, Vector2.one);
+                _practiceButton = RuntimeCanvasUi.CreateButton(panel, "练习", new Vector2(128, 36), new Vector2(4, -4), null);
+                var textPanel = RuntimeCanvasUi.CreatePanel(canvas.transform, new Vector2(414, 50),
+                    new Vector2(0, 144), new Color(0, 0, 0, .84f), new Vector2(.5f, 0), new Vector2(.5f, 0));
+                _noticeText = RuntimeCanvasUi.CreateText(textPanel, "", 16, new Vector2(390, 42), new Vector2(12, -4));
+                _practicePointer = new ReplayWatchPointer(position => RuntimeCanvasUi.Contains(_practiceButton, position)
+                    ? ReplayWatchPointer.Control.Play : ReplayWatchPointer.Control.None);
             }
-            else if (!official.TryPrepare(out var source))
-            {
-                Notice("The selected game chart or its song audio is unavailable.");
-            }
-            else if (!TryOpenPreparedChart(official.SourceScene, source, Create, out error))
-                Notice(error);
+            if (_canvas == null)
+                return;
+            if (_practiceButton.Rect.parent.gameObject.activeSelf != allowed)
+                _practiceButton.Rect.parent.gameObject.SetActive(allowed);
+            var backdrop = _noticeText.transform.parent.gameObject;
+            if (backdrop.activeSelf != showNotice)
+                backdrop.SetActive(showNotice);
+            if (showNotice && _noticeText.text != _notice)
+                _noticeText.text = _notice;
+            _practicePointer.SetAvailable(allowed && Application.isFocused);
         }
 
         // A replay launcher may use this after matching its target in TryPrepare.
@@ -116,7 +219,7 @@ namespace InFalsusChartExt
             Func<PracticeSelectionLease, PracticeChartRun, IntPtr, IIndependentChartVisit> create,
             out string error)
         {
-            if (_visit != null)
+            if (_visit != null || _native != null)
             {
                 error = "An independent chart is already open.";
                 return false;
@@ -165,7 +268,6 @@ namespace InFalsusChartExt
                 _visit = visit;
                 run = null;
                 lease = null;
-                _offered = null;
                 _notice = null;
                 return true;
             }
@@ -190,6 +292,7 @@ namespace InFalsusChartExt
             try
             {
                 _visit?.OnFocusLost();
+                _native?.FocusLost();
             }
             catch (Exception failure)
             {
@@ -199,10 +302,14 @@ namespace InFalsusChartExt
 
         internal static void Close()
         {
+            CloseNative();
+            _practicePointer?.Dispose();
+            _practicePointer = null;
+            if (_canvas != null)
+                UnityEngine.Object.Destroy(_canvas);
+            _canvas = null;
             var visit = _visit;
             _visit = null;
-            _offered = null;
-            _nextOfferRefresh = 0;
             if (visit == null)
                 return;
             try
@@ -216,6 +323,13 @@ namespace InFalsusChartExt
             }
         }
 
+        private static void CloseNative()
+        {
+            var native = _native;
+            _native = null;
+            native?.Dispose();
+        }
+
         private static void Notice(string message)
         {
             _notice = message;
@@ -224,10 +338,20 @@ namespace InFalsusChartExt
 
         private static void HandleFailure(Exception failure)
         {
-            Close();
-            _nextOfferRefresh = Time.unscaledTime + 4f;
-            ChartExtMod.Log.Warning("[Practice] " + failure.Message);
-            Notice("Practice closed. See the extension log for details.");
+            try
+            {
+                if (_native != null)
+                    _native.FailAndReturn();
+                else if (_visit != null)
+                    Close();
+            }
+            catch (Exception error)
+            {
+                ChartExtMod.Log.Warning("[Practice] 退场失败：" + error);
+                CloseNative();
+            }
+            ChartExtMod.Log.Warning("[Practice] " + failure);
+            Notice("练习未能继续，详情见扩展日志。");
         }
     }
 }

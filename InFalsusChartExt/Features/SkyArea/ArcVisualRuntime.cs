@@ -84,6 +84,7 @@ namespace InFalsusChartExt
         private static readonly Stack<Visual> Pool =
             new Stack<Visual>();
         private static int _generation = -1;
+        private static IReadOnlyList<ChartExtState.ArcEntry> _source;
         private static int _errors;
         private static int _logs;
         private static readonly int ShadowColorId = Shader.PropertyToID("_Color");
@@ -94,13 +95,13 @@ namespace InFalsusChartExt
                 : MinimumDurationMs;
 
         internal static void Tick(
-            Il2Cppifapp.Game.Scenes.Game.Track track)
+            Il2Cppifapp.Game.Scenes.Game.Track track, IReadOnlyList<ChartExtState.ArcEntry> preview = null)
         {
             if (!BuildProfile.Supports(NativeCapability.VisualNotes))
                 return;
             try
             {
-                if (!EnsureChart(track))
+                if (!EnsureChart(track, preview ?? ChartExtState.ArcEntries))
                     return;
                 if (!VisualTrackFrame.TryCapture(
                         track, out VisualTrackFrame frame))
@@ -178,25 +179,26 @@ namespace InFalsusChartExt
             while (Pool.Count > 0)
                 DestroyVisual(Pool.Pop());
             _generation = -1;
+            _source = null;
         }
 
         private static bool EnsureChart(
-            Il2Cppifapp.Game.Scenes.Game.Track track)
+            Il2Cppifapp.Game.Scenes.Game.Track track, IReadOnlyList<ChartExtState.ArcEntry> source)
         {
             if (track == null || track.Pointer == IntPtr.Zero)
                 return false;
-            if (ChartExtState.ArcEntries.Count == 0)
+            if (source.Count == 0 && Arcs.Count == 0)
                 return false;
             int generation = ChartExtState.ChartGeneration;
-            if (_generation == generation)
+            if (_generation == generation && ReferenceEquals(_source, source))
                 return Arcs.Count > 0;
 
             ReleaseAll();
             Arcs.Clear();
-            for (int i = 0; i < ChartExtState.ArcEntries.Count; i++)
+            for (int i = 0; i < source.Count; i++)
             {
                 ChartExtState.ArcEntry entry =
-                    ChartExtState.ArcEntries[i];
+                    source[i];
                 Arcs.Add(new ArcInfo
                 {
                     Index = i,
@@ -209,6 +211,7 @@ namespace InFalsusChartExt
                 });
             }
             _generation = generation;
+            _source = source;
             if (_logs++ < 4)
                 ChartExtMod.Log.Msg(
                     $"[ChartExt] arc runtime prepared: {Arcs.Count} arc(s)");

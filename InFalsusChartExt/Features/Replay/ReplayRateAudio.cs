@@ -20,6 +20,7 @@ namespace InFalsusChartExt
         private readonly Output _output;
         private readonly double _rate, _target;
         private readonly ulong _silence;
+        private readonly ulong? _rangeFrames;
         private readonly ConcurrentQueue<Block> _ready = new();
         private readonly ConcurrentQueue<short[]> _free = new();
         private readonly Queue<Voice> _voices = new(InFlight);
@@ -27,7 +28,7 @@ namespace InFalsusChartExt
         private readonly SemaphoreSlim _needsBlock = new(InFlight);
         private readonly Task _producer;
         private IntPtr _group;
-        private ulong _origin, _next;
+        private ulong _origin, _next, _leadInFrames;
         private int _readyCount;
         private volatile bool _finished;
         private Exception _error;
@@ -36,12 +37,14 @@ namespace InFalsusChartExt
         internal bool Underrun { get; private set; }
 
         internal ReplayRateAudio(Output output, string path, ulong fileContext, IDisposable lease,
-            double target, double offset, double rate)
+            double target, double offset, double rate, double? endMs = null)
         {
             _output = output;
             _target = target;
             _rate = rate;
             _silence = (ulong)Math.Round(Math.Max(0d, offset - target) * output.Rate / (1000d * rate));
+            _rangeFrames = endMs is double end
+                ? checked((ulong)Math.Ceiling(Math.Max(0d, end - target) * output.Rate / (1000d * rate))) : null;
             try
             {
                 Require(CreateGroup(output.System, "IFCE Replay Speed", out _group), "create replay group");
@@ -70,12 +73,16 @@ namespace InFalsusChartExt
                 cancel.ThrowIfCancellationRequested();
                 using var decoder = new ReplayRateDecoder(_output.System, path, context, _output.Rate);
                 var stretch = new ReplayRateStretch(decoder, _output.Rate, (long)Math.Round(sourceMs * _output.Rate / 1000d), _rate);
-                while (stretch.Remaining > 0)
+                long remaining = _rangeFrames is ulong limit
+                    ? (long)Math.Min((ulong)stretch.Remaining, limit > _silence ? limit - _silence : 0)
+                    : stretch.Remaining;
+                while (remaining > 0)
                 {
                     _needsBlock.Wait(cancel);
                     if (!_free.TryDequeue(out var samples)) samples = new short[BlockFrames * decoder.Channels];
-                    int frames = (int)Math.Min(BlockFrames, stretch.Remaining);
+                    int frames = (int)Math.Min(BlockFrames, remaining);
                     stretch.Read(samples.AsSpan(0, frames * decoder.Channels), cancel);
+                    remaining -= frames;
                     _ready.Enqueue(new Block(samples, frames, decoder.Channels));
                     Interlocked.Increment(ref _readyCount);
                 }
@@ -108,22 +115,45 @@ namespace InFalsusChartExt
             return clock;
         }
 
-        internal void Schedule()
+        internal void Schedule(double leadInMs = 0d)
         {
             ThrowIfFailed();
             if (_origin != 0 || !Prepared) throw new InvalidOperationException("Replay audio is not ready to schedule.");
-            _origin = checked(Clock() + Math.Max(6ul * _output.Buffer, (ulong)_output.Rate / 10));
+            _leadInFrames = checked((ulong)Math.Round(leadInMs * _output.Rate / 1000d));
+            _origin = checked(Clock() + Math.Max(6ul * _output.Buffer, (ulong)_output.Rate / 10) + _leadInFrames);
             _next = checked(_origin + _silence);
             Pump(Clock());
         }
 
-        internal bool TryGetTime(out double ms)
+        internal bool TryGetTime(out double ms) => TryGetTime(out ms, advanceAudio: true);
+
+        internal bool TryGetTime(out double ms, bool advanceAudio) =>
+            TryGetTime(out ms, out _, advanceAudio, includeLeadIn: false);
+
+        internal bool TryGetPracticeTime(out double ms, out double remainingLeadMs, bool advanceAudio) =>
+            TryGetTime(out ms, out remainingLeadMs, advanceAudio, includeLeadIn: true);
+
+        private bool TryGetTime(out double ms, out double remainingLeadMs, bool advanceAudio, bool includeLeadIn)
         {
             ms = _target;
+            remainingLeadMs = 0d;
             if (_disposed || _origin == 0) return false;
             ulong now = Clock();
-            if (now < _origin) return false;
-            Pump(now);
+            if (now < _origin)
+            {
+                if (!includeLeadIn || now < _origin - _leadInFrames)
+                    return false;
+                remainingLeadMs = (_origin - now) * 1000d / _output.Rate;
+                ms -= remainingLeadMs * _rate;
+                return true;
+            }
+            if (_rangeFrames is ulong limit && now - _origin >= limit)
+            {
+                ms += (now - _origin) * (1000d * _rate / _output.Rate);
+                return true;
+            }
+            if (advanceAudio)
+                Pump(now);
             ulong horizon = Underrun ? Math.Min(now, _next) : now;
             ms += (horizon - _origin) * (1000d * _rate / _output.Rate);
             return true;

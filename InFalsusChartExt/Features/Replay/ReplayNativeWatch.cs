@@ -697,17 +697,18 @@ namespace InFalsusChartExt
                     watch._cursorReady = true;
                     ChartExtMod.Log.Msg($"[Replay] cursor prepared for scene {watch._scene.gameObject.scene.handle}.");
                 }
-                bool editingSpeed = _view?.CapturesEscape == true;
+                bool editingControl = _view?.CapturesEscape == true;
                 var controls = _view?.ReadControls(ownsInput && watch._cursorReady) ?? default;
-                if ((!editingSpeed && Keyboard.current?.escapeKey.wasPressedThisFrame == true) ||
+                if ((!editingControl && Keyboard.current?.escapeKey.wasPressedThisFrame == true) ||
                     controls.Exit)
                     watch.ExitFromControls();
                 else if (watch.UpdateTimeline(controls))
                     return;
                 else
                 {
-                    bool complete = watch._driver.Tick();
+                    bool complete = watch._driver.Tick(watch.PlaybackBoundary, out bool reachedBoundary);
                     if (complete) watch.HoldPlaybackAtEnd();
+                    else if (reachedBoundary) watch.PauseAtPlaybackBoundary();
                     else if (watch._rateAudio?.Underrun == true)
                     {
                         watch.PauseTimeline();
@@ -920,7 +921,8 @@ namespace InFalsusChartExt
                     playing && watch.CanMoveTimeline,
                     playing && (watch._seekStep == SeekStep.Playing || watch.CanResumeTimeline),
                     watch?.ControlState ?? ReplayWatchView.Playback.Paused,
-                    watch?._appliedRate ?? 1m, watch?._requestedRate ?? 1m);
+                    watch?._appliedRate ?? 1m, watch?._requestedRate ?? 1m,
+                    watch?._game != null ? PlaybackRanges.ChartKey.From(watch._game.Target) : null);
             }
             catch (Exception error)
             {

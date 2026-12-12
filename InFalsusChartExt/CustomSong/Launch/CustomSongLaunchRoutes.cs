@@ -50,7 +50,7 @@ namespace InFalsusChartExt
         internal static bool HasPendingChartLaunch =>
             _pending != null && (!_pending.IsTerminal || _pending.HasNativeOwnership);
         internal static bool HasReloadBlocker =>
-            ReplayNativeWatch.BlocksHotReload || HasPendingChartLaunch;
+            ReplayNativeWatch.BlocksHotReload || PracticeRuntime.BlocksHotReload || HasPendingChartLaunch;
         internal static bool IsReady => StoryTransitionPlayNativePatch.IsInstalled &&
             _resultsHook?.IsHooked==true && _restartHook?.IsHooked==true && _loadHook?.IsHooked==true;
 

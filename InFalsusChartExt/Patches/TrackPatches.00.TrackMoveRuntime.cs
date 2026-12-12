@@ -116,7 +116,7 @@ namespace InFalsusChartExt
 
                 Il2Cpp_E._VD judge = Il2Cppifapp.Game.Scenes.GameScene._DN;
                 if (judge == null || judge.Pointer == IntPtr.Zero) return;
-                double nowMs = judge._c * 1000.0;
+                double nowMs = TimingGroupRuntime.RawPresentationTime(judge._c * 1000.0);
 
                 if (!_captured || _chartPointer != chart.Pointer)
                 {

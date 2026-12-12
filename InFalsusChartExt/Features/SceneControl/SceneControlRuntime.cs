@@ -187,7 +187,8 @@ namespace InFalsusChartExt
                 if (_lastPreparedFrame == frame) return;
                 _lastPreparedFrame = frame;
                 EnsureTimeline();
-                SceneScreenRuntime.Tick(nowMs);
+                if (!ReplayNativeWatch.PreparingPreview && !PracticeRuntime.PreparingPreview)
+                    SceneScreenRuntime.Tick(nowMs);
                 if (double.IsNaN(_hideLastNow) ||
                     nowMs + 0.5 < _hideLastNow)
                 {
@@ -270,7 +271,7 @@ namespace InFalsusChartExt
         internal static bool IsTimingGroupHidden(int group)
         {
             return ChartExtState.IsSceneControlGroupTarget(group) &&
-                   HiddenGroups.Count > 0 && HiddenGroups.Contains(group);
+                   (TimingGroupRuntime.PreviewGroupHidden(group) ?? HiddenGroups.Contains(group));
         }
 
         internal static bool IsNoteHidden(long id)

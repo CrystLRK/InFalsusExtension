@@ -1,8 +1,8 @@
 # ReplaySeekAudio.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplaySeekAudio.cs`
-> $11409BE1D71EC4D60AB95C8798F907F16571C72E27F9C4D4C096573E76BD7A9E4`
-> 代码行数：226
+> SHA256：`ABE2D89A424372667EF5D7DE2A9DFCEA4AE0952592D45E76860A7AC06C2F53EE`
+> 代码行数：307
 
 
 
@@ -21,3 +21,7 @@
 ## 2026-12-11 回放暂停声道交接
 
 回放暂停与续播直接验证并操作当前 FMOD 声道。首播须等原生排程确认，回拖建场使用已暂停音轨。声道结束、句柄异常和排程错误分别回报。
+
+## 2026-12-11 练习与存取区间
+
+原速区间按父组时钟安排 FMOD 结束样本并保存声道供后续定位。

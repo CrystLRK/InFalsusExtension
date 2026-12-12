@@ -37,6 +37,9 @@ namespace InFalsusChartExt
         internal static ReplayInputLease TakeForLibrary(InputReceiver settings)
             => Take(settings, settings);
 
+        internal static ReplayInputLease TakeForPracticePause(GameScene scene)
+            => Take(scene, scene.pauseLayer);
+
         internal static ReplayInputLease TakeForWatch(GameScene scene)
         {
             if (scene == null || scene.enabled || GameScene._xn?.Pointer != scene.Pointer)

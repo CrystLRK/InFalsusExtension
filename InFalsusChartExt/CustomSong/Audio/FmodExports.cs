@@ -105,8 +105,11 @@ namespace InFalsusChartExt.CustomSong.Audio
         private static DspBufferSize _bufferSize;
 
         internal static int GetDelay(IntPtr channel, out ulong start) =>
+            GetDelay(channel, out start, out _);
+
+        internal static int GetDelay(IntPtr channel, out ulong start, out ulong end) =>
             (_delay ??= Resolve<ChannelDelay>("FMOD5_Channel_GetDelay", "FMOD_Channel_GetDelay"))(
-                channel, out start, out _, out _);
+                channel, out start, out end, out _);
 
         internal static int GetGroupClock(IntPtr group, out ulong clock) =>
             (_groupClock ??= Resolve<ChannelGroupClock>("FMOD5_ChannelGroup_GetDSPClock", "FMOD_ChannelGroup_GetDSPClock"))(

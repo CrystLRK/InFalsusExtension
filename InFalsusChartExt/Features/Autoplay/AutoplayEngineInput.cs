@@ -1749,6 +1749,11 @@ namespace InFalsusChartExt
             catch
             {
             }
+            if (PracticeRuntime.OwnsNativeGame)
+            {
+                PracticeRuntime.StopFailedAutoplay(exception);
+                return;
+            }
             Enabled = false;
             AutoplayRuntime.Enabled = false;
         }

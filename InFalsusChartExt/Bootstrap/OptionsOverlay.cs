@@ -19,6 +19,7 @@ namespace InFalsusChartExt
         private static PluginConfigEntry<bool> _hideNoInputBracketsEntry;
         private static PluginConfigEntry<bool> _storyReplayEntry;
         private static PluginConfigEntry<bool> _projectedScoreEntry;
+        private static PluginConfigEntry<bool> _defaultPracticeEntry;
         private static int _errors;
 
         internal static void Init()
@@ -94,6 +95,8 @@ namespace InFalsusChartExt
                     "普通自由游玩时，在原分下方显示剩余判定全为 Shiny 可达的终局分。");
                 StandardScoreHud.Enabled = _projectedScoreEntry.Value;
                 ReplayRecordingPreference.Bind(_category);
+                _defaultPracticeEntry = _category.Bind("DefaultPractice", false, "默认进入练习模式",
+                    "普通选曲开始时先显示练习菜单。");
                 ReplayOrdinaryGroundRecording.Register();
                 ReplayLibraryOverlay.BindLauncher(ReplayPrivateChartWatch.Instance);
             }
@@ -105,6 +108,16 @@ namespace InFalsusChartExt
 
         internal static bool CanRecordReplay =>
             ReplayPlayerCapture.Available && ReplayRecordingPreference.Current != null;
+
+        internal static bool DefaultPractice => _defaultPracticeEntry?.Value == true;
+
+        internal static void ToggleDefaultPractice()
+        {
+            if (_defaultPracticeEntry == null || !PracticeRuntime.NativeAvailable)
+                return;
+            _defaultPracticeEntry.Value = !_defaultPracticeEntry.Value;
+            _category.Save();
+        }
 
         internal static void ToggleProjectedScore()
         {

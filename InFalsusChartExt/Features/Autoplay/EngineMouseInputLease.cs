@@ -202,7 +202,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static bool ContainsAlwaysReceiver(InputManager input, IntPtr pointer)
+        internal static bool ContainsAlwaysReceiver(InputManager input, IntPtr pointer)
         {
             var owners = input.inputAlwaysReceivedStack;
             int count = input.inputAlwaysReceivedStackCount;

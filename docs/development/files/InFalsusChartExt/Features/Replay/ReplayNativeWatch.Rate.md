@@ -1,7 +1,7 @@
 # ReplayNativeWatch.Rate.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.Rate.cs`
-> $12E6E5AF6F1A8E66F1D8230949E479BDC1344F7BE956E7F8A49BB0C94E5B713FB`
+> SHA256：`F51E65ABEA64FAF92BCAA81012508CE0663ECE2CCEDC556E79E726A0A27B6002`
 > 代码行数：211
 
 
@@ -24,3 +24,7 @@
 ## 2026-12-11 回放暂停声道交接
 
 共用回放暂停确认与同一实际声道的排程，切速时同步停止本局独立 PCM，失效时保留已选择时刻。
+
+## 2026-12-11 练习与存取区间
+
+仅在当前回放应用区间时恢复 A，按原事件顺序推进至 B 并暂停。正式录像末尾保持原流程。

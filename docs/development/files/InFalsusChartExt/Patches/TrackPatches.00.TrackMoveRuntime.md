@@ -1,7 +1,7 @@
 # TrackPatches.00.TrackMoveRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.00.TrackMoveRuntime.cs`
-> SHA256：`01C84ACD6FE49BFE28E41A517C58D9D7F5273EBEA3CEA9971D8B5126A912E376`
+> SHA256：`43F9FF2EF2875B4F0A09C87198572D3827549037DAD7BA7B4E5B1C97425B4A55`
 > 代码行数：338
 
 ## 职责与拆分性质
@@ -43,3 +43,7 @@
 ## 对应验证与回退
 
 output/analysis/code_split_20261129中的Roslyn源码token双条件比对、双加载器构建/解析后IL比较、Python AST/身份/pickle比对及既有回归。发行文件只读保留，不以候选重编译哈希相同作为保持行为的证据。回退使用本轮before完整快照与原稳定标签；实机由用户自行验收。
+
+## 2026-12-12 练习与回放游标、预览表演
+
+轨道变换在可用的预览帧走同一表演时间，普通帧保持原取时合同。

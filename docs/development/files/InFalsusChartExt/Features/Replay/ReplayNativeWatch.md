@@ -1,8 +1,8 @@
 # ReplayNativeWatch.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.cs`
-> SHA256：`EF53EA4EE1C0CD689F10DEF58D3F7F325649B2758FD2E657CB1A9F39D50B25CC`
-> 代码行数：958
+> SHA256：`DCF2D9A3B97DC1D7D2C2F7A7EE6DFFCB4F560E0C6A155FCE928C4EA66EC72FA3`
+> 代码行数：960
 
 设置导入和结算新按左 Shift 加重试共用冻结谱面匹配、原版场景加载和只读结算。关卡录制身份、实际曲档、判定版本和观看生命周期均按当前实例管理。
 
@@ -32,3 +32,7 @@
 ## 2026-12-11 回放倍速
 
 主循环接入倍速焦点、现有回放时钟和视频检查，回放退出仍交已有结算。
+
+## 2026-12-11 练习与存取区间
+
+仅在当前回放应用区间时恢复 A，按原事件顺序推进至 B 并暂停。正式录像末尾保持原流程。

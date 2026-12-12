@@ -26,7 +26,7 @@ namespace InFalsusChartExt
         private static RuntimeCanvasUi.CanvasButton _reload;
         private static Text _reloadStatus;
         private static Text _rangeStatus;
-        private static RuntimeCanvasUi.CanvasButton _score, _record, _replays, _reloadBackground;
+        private static RuntimeCanvasUi.CanvasButton _score, _record, _replays, _reloadBackground, _practice;
         private static PluginConfigEntry<bool> _storyReplayEntry;
         private static PluginConfigCategory _storyReplayCategory;
         private static bool _failed;
@@ -275,8 +275,10 @@ namespace InFalsusChartExt
                     new Vector2(18f, -547f), ReplayLibraryOverlay.Open);
                 _reloadBackground = RuntimeCanvasUi.CreateButton(panel, "重新载入背景贴图", new Vector2(334f, 38f),
                     new Vector2(18f, -591f), BackgroundSkin.Reload);
+                _practice = RuntimeCanvasUi.CreateButton(panel, "", new Vector2(334f, 38f),
+                    new Vector2(18f, -635f), OptionsOverlay.ToggleDefaultPractice);
                 _pointerButtons = new[] { _none, _auto, _engine, _ground, _sky, _storyReplay, _reload, _score,
-                    _record, _replays, _reloadBackground };
+                    _record, _replays, _reloadBackground, _practice };
                 RefreshReload();
                 RefreshOptions();
                 Refresh();
@@ -328,6 +330,8 @@ namespace InFalsusChartExt
                 OptionsOverlay.CanRecordReplay);
             if (_replays.Label != null)
                 SetOption(_replays, "本地回放", ReplayLibraryOverlay.CanOpen);
+            SetOption(_practice, OptionsOverlay.DefaultPractice ? "默认进入练习：开启" : "默认进入练习：关闭",
+                PracticeRuntime.NativeAvailable);
         }
 
         private static void SetOption(RuntimeCanvasUi.CanvasButton button, string text, bool available = true)
@@ -502,7 +506,7 @@ namespace InFalsusChartExt
             }
             if (ClickOption(_score, position) ||
                 ClickOption(_record, position) || ClickOption(_replays, position) ||
-                ClickOption(_reloadBackground, position))
+                ClickOption(_reloadBackground, position) || ClickOption(_practice, position))
             {
                 RefreshOptions();
                 return true;

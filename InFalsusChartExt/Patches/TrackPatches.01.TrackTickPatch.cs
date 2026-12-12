@@ -28,6 +28,7 @@ namespace InFalsusChartExt
             NativeSkyGroupVisualRuntime.BeginFrame(__instance);
             OrdinaryHoldVisualRuntime.BeginFrame(__instance);
             ReplayNativeWatch.PrepareTrackFrame(__instance);
+            PracticeRuntime.PreparePreviewFrame(__instance);
             // Track.Update renders the native notes. Hide grouped taps for
             // this render pass; the judge list prefix restores type 1 before
             // judgement. Leaving the restore at the end of the frame made the
@@ -45,15 +46,34 @@ namespace InFalsusChartExt
         [HarmonyPostfix]
         private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance)
         {
-            bool preview = ReplayNativeWatch.UsesPreviewOutput(__instance);
+            var presentation = ReplayNativeWatch.PreviewForTrack(__instance) ?? PracticeRuntime.PreviewForTrack(__instance);
+            TimingGroupRuntime.SetPresentationPreview(presentation);
+            try
+            {
+                Present(__instance, presentation);
+            }
+            finally
+            {
+                TimingGroupRuntime.SetPresentationPreview(null);
+            }
+        }
+
+        private static void Present(Il2Cppifapp.Game.Scenes.Game.Track __instance, ReplaySeekPreview presentation)
+        {
+            bool preview = presentation != null;
             NativeSkyGroupVisualRuntime.Capture(__instance);
             TrackMoveRuntime.Tick(__instance);
+            if (preview)
+            {
+                presentation.PresentMeasureLines();
+                SceneScreenRuntime.Tick(presentation.PresentationMs);
+            }
             SceneControlRuntime.Tick(__instance);
             SkyColorRuntime.Tick(__instance);
             BackgroundSkin.Tick();
             if (!preview) TimingNoInputSkyVisualRuntime.Tick(__instance);
             LineVisualRuntime.Tick(__instance);
-            ArcVisualRuntime.Tick(__instance);
+            ArcVisualRuntime.Tick(__instance, presentation?.Arcs);
             if (!preview)
             {
                 VisualNoteRuntime.Tick(__instance);
@@ -87,6 +107,7 @@ namespace InFalsusChartExt
             }
             IndependentVisualTypeFlip.Apply(false);
             ReplayNativeWatch.PublishTrackFrame(__instance, preview);
+            PracticeRuntime.PublishPreviewFrame(__instance, preview);
         }
     }
 

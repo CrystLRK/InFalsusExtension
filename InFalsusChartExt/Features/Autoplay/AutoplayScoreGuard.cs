@@ -71,6 +71,8 @@ namespace InFalsusChartExt
         /// </summary>
         internal static bool EnsureRunGuard()
         {
+            if (PracticeRuntime.OwnsNativeGame)
+                return PracticeRuntime.PracticeAutoplayActive;
             if (!SuppressScores)
                 return true;
             if (!BuildProfile.Supports(
@@ -112,6 +114,8 @@ namespace InFalsusChartExt
         /// </summary>
         internal static void MarkUsed()
         {
+            if (PracticeRuntime.OwnsNativeGame)
+                return;
             UsedAutoplayThisChart = true;
             if (_usedThisChart)
                 return;

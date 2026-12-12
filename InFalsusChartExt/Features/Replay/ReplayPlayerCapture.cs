@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Il2CppInterop.Runtime;
 using InFalsusChartExt.CustomSong.Discovery;
 using InFalsusChartExt.CustomSong.Lifecycle;
+using UnityEngine;
 #if MELONLOADER
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Data;
@@ -37,6 +38,7 @@ namespace InFalsusChartExt
         private readonly CustomLibraryGeneration _library;
         private readonly CustomChartPlan _chart;
         private readonly ReplayOfficialChart _official;
+        private readonly bool _practice;
         private readonly IntPtr _player, _compiled;
         private readonly int _ownerThread = Environment.CurrentManagedThreadId;
         private IntPtr _judge;
@@ -47,15 +49,20 @@ namespace InFalsusChartExt
         private bool _allowVersionOne;
         private ulong _completionTick;
         private bool _canComplete;
+        private bool _practiceSealed;
+        private bool _practiceNeedsResume;
+        private double _practicePublishDeadline;
 
         private ReplayPlayerCapture(GameScene scene, ChartRuntimeFrame frame, IntPtr player, IntPtr compiled,
-            CustomLibraryGeneration library = null, CustomChartPlan chart = null, ReplayOfficialChart official = null)
+            CustomLibraryGeneration library = null, CustomChartPlan chart = null, ReplayOfficialChart official = null,
+            bool practice = false)
         {
             _scene = scene;
             _frame = frame;
             _library = library;
             _chart = chart;
             _official = official;
+            _practice = practice;
             _player = player;
             _compiled = compiled;
         }
@@ -66,6 +73,86 @@ namespace InFalsusChartExt
             _library != null && _library.Library.TryGet(_chart.LogicalChartKey, out var chart) ? chart : null;
         internal static bool Available => _source != null;
         internal bool HasVersionTwo => _versionTwo != null;
+
+        internal static void ObserveInstalledPracticeTarget(GameScene scene, CustomLibraryGeneration library,
+            CustomChartPlan chart, bool practice)
+        {
+            ReplayNativeWatch.ForgetRetry();
+            if (_source == null)
+                return;
+            try
+            {
+                Stop();
+                if (ReplayRecordingPreference.Current?.Enabled != true || AutoplayRuntime.Enabled)
+                    return;
+                var frame = ChartRuntimeContext.Current;
+                var player = LogicalNotePlayer._Qe;
+                var compiled = player?._ve;
+                if (scene == null || scene.enabled == practice || GameScene._xn?.Pointer != scene.Pointer ||
+                    frame == null || !ChartRuntimeContext.IsActive || compiled == null ||
+                    player.gameObject.Pointer != scene.gameObject.Pointer)
+                    return;
+                ReplayOfficialChart official = null;
+                if (chart == null ? !ReplayOfficialChart.TryForRecording(GameScene._dN, frame, out official) :
+                    library == null || library.Retired || !ReferenceEquals(library, CustomSongRuntime.Generations.Active))
+                    return;
+                Arm(new ReplayPlayerCapture(scene, frame, player.Pointer, compiled.Pointer, library, chart, official, practice));
+            }
+            catch (Exception error)
+            {
+                Stop();
+                ChartExtMod.Log.Warning("[Replay] Cannot observe practice attempt: " + error.Message);
+            }
+        }
+
+        internal static void PausePractice(GameScene scene)
+        {
+            var capture = ForPractice(scene);
+            if (capture == null || capture._attempt == null || capture._practiceSealed || capture._practiceNeedsResume)
+                return;
+            capture.Suspend();
+            capture._practiceNeedsResume = true;
+        }
+
+        internal static void ResumePractice(GameScene scene, double chartMs)
+        {
+            var capture = ForPractice(scene);
+            if (capture == null || !capture._practiceNeedsResume)
+                return;
+            capture._practiceNeedsResume = false;
+            capture.ResumeAfterInputReset(chartMs);
+        }
+
+        internal static void SealPractice(GameScene scene, in ReplayCompletionSample sample)
+        {
+            var capture = ForPractice(scene);
+            if (capture == null || capture._practiceSealed)
+                return;
+            capture.ObserveBeforeForcedCount(1, sample);
+            if (!capture._canComplete)
+                capture.Abort();
+            else
+                capture._practiceSealed = true;
+        }
+
+        internal static void CommitPractice(GameScene scene)
+        {
+            var capture = ForPractice(scene);
+            if (capture?._practiceSealed != true || capture._practicePublishDeadline != 0)
+                return;
+            capture._practicePublishDeadline = Time.realtimeSinceStartupAsDouble + 20d;
+            capture.PublishPracticeIfReady();
+        }
+
+        internal static void DiscardPractice(GameScene scene)
+        {
+            var capture = ForPractice(scene);
+            if (capture != null && capture._practicePublishDeadline == 0)
+                capture.Abort();
+        }
+
+        private static ReplayPlayerCapture ForPractice(GameScene scene) =>
+            _current?._practice == true && scene != null && _current._scene?.Pointer == scene.Pointer ? _current : null;
 
         internal static void BindSource(IReplayPlayerSource source)
         {
@@ -129,6 +216,8 @@ namespace InFalsusChartExt
                 return;
             }
             capture._subscription = subscription;
+            if (capture._practice)
+                return;
             try { capture._pointerObservation = ReplayPointerObservation.TryAttach(capture._scene); }
             catch (Exception error)
             {
@@ -173,6 +262,7 @@ namespace InFalsusChartExt
             capture = _current;
             sink = null;
             if (capture?._subscription is not IReplayNativeInputReceiptSink observer ||
+                capture._practiceSealed || capture._practiceNeedsResume ||
                 judge == IntPtr.Zero || (capture._judge != IntPtr.Zero && capture._judge != judge) ||
                 capture._ownerThread != Environment.CurrentManagedThreadId || !capture.OwnsSession() ||
                 (byte)Il2Cpp_E._VD._a != 2 || TimingGroupRuntime.IsPauseLayerActive())
@@ -217,7 +307,7 @@ namespace InFalsusChartExt
                 Abort();
                 return false;
             }
-            if (_pointerObservation != null && double.IsFinite(judge._vEA) && judge._vEA > 0)
+            if ((_pointerObservation != null || _practice) && double.IsFinite(judge._vEA) && judge._vEA > 0)
             {
                 var target = _official?.Target ?? new ReplayTarget(ReplaySongSource.Custom, _chart.Song.Config.Id,
                     (byte)_chart.Slot, ReplayVersions.WithJudgmentVersion(identity.ChartSha256,
@@ -246,12 +336,21 @@ namespace InFalsusChartExt
         internal static void ObservePointer(ReplayPointerInputReceiver receiver, float displacement, double seconds)
         {
             var capture = _current;
-            if (capture?._versionTwo == null || capture._pointerObservation?.Matches(receiver) != true)
+            if (capture?._pointerObservation?.Matches(receiver) == true)
+                capture.ObservePointer(displacement, seconds);
+        }
+
+        internal static void ObservePracticePointer(GameScene scene, float displacement, double seconds) =>
+            ForPractice(scene)?.ObservePointer(displacement, seconds);
+
+        private void ObservePointer(float displacement, double seconds)
+        {
+            if (_versionTwo == null || _practiceSealed || _practiceNeedsResume)
                 return;
 
             try
             {
-                if (capture._ownerThread != Environment.CurrentManagedThreadId || !capture.OwnsSession() ||
+                if (_ownerThread != Environment.CurrentManagedThreadId || !OwnsSession() ||
                     (byte)Il2Cpp_E._VD._a != 2 || TimingGroupRuntime.IsPauseLayerActive())
                     return;
                 var judge = GameScene._DN;
@@ -259,12 +358,12 @@ namespace InFalsusChartExt
                     Marshal.ReadInt32(judge.Pointer, NativeLayoutCatalog.SkyJudge.CursorRaw));
                 float limited = BitConverter.Int32BitsToSingle(
                     Marshal.ReadInt32(judge.Pointer, NativeLayoutCatalog.SkyJudge.CursorX));
-                if (!capture._versionTwo.ObservePointer(displacement, seconds, judge._vEA, raw, limited))
-                    capture._versionTwo = null;
+                if (!_versionTwo.ObservePointer(displacement, seconds, judge._vEA, raw, limited))
+                    _versionTwo = null;
             }
             catch (Exception error)
             {
-                capture._versionTwo = null;
+                _versionTwo = null;
                 ChartExtMod.Log.Warning("[Replay] Pointer observation closed: " + error.Message);
             }
         }
@@ -380,6 +479,11 @@ namespace InFalsusChartExt
                 return;
             try
             {
+                if (capture._practice)
+                {
+                    capture.PublishPracticeIfReady();
+                    return;
+                }
                 if (capture._ownerThread == Environment.CurrentManagedThreadId && capture.OwnsSession())
                     observer.ObserveFrameEnd();
                 else
@@ -390,6 +494,20 @@ namespace InFalsusChartExt
                 capture.Abort();
                 ChartExtMod.Log.Warning("[Replay] Player capture closed: " + error.Message);
             }
+        }
+
+        private void PublishPracticeIfReady()
+        {
+            if (_practicePublishDeadline == 0)
+                return;
+            if (!OwnsSession() || Time.realtimeSinceStartupAsDouble >= _practicePublishDeadline)
+            {
+                Abort();
+                return;
+            }
+            if (ResultsScene._qrA?.Pointer != _scene._jo?.Pointer || _scene._jo == null)
+                return;
+            End(_completionTick, ReplayRunEnd.Natural);
         }
 
         internal static void Tick()

@@ -1,8 +1,8 @@
 # AutoplaySettingsOverlay.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Features/Autoplay/AutoplaySettingsOverlay.cs`
-> SHA256：`BE06CB2E2F3421AE198974AC655147055936FDA809A3F123AE21A255E8C593DB`
-> 代码行数：640
+> 源码：`InFalsusChartExt/Features/Autoplay/AutoplaySettingsOverlay.cs`
+> SHA256：`8A97492FB14B296ACF560D76A4650832984F51B0A99F7C8A0DC932A54FF3FDEF`
+> 代码行数：644
 
 设置Gameplay页自有Canvas覆盖层：Attach/Sync/Hide绑定实际panel，Ensure创建模式/地面限制/剧情重演按钮，Refresh按语言更新标签，Tick/OnGUI与TryClick用原有输入去重，不修改原设置组件/存档模式。失败日志限次，不让附加UI带偏普通设置。
 
@@ -25,3 +25,7 @@
 ## 回放与设置输入（2026-12-10）
 
 当前构建的按钮交给原生输入对象，旧鼠标帧轮询只用于没采用本次原生配置的版本。设置切换、失焦或卸载释放按钮。
+
+## 2026-12-11 练习与存取区间
+
+练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
