@@ -15,7 +15,8 @@ namespace InFalsusChartExt
             internal ContinuousVisualPath Path;
             internal Vector2 Previous = new Vector2(0, 1), Next = new Vector2(0, 1);
             internal double Min, Max, PrefixMax;
-            internal bool First, Last, BombArea, Signed;
+            internal bool First, Last, BombArea, Signed, Independent;
+            internal TimingNoInputSkyVisualRuntime.RangeInfo SkyRange;
         }
 
         internal sealed class Geometry
@@ -36,7 +37,8 @@ namespace InFalsusChartExt
         private readonly List<Note> _removed = new();
         private readonly HashSet<Note> _visible = new();
         private double _selectedMs, _preparedMs = double.NaN, _displayedMs = double.NaN;
-        private bool _pendingFrame;
+        private bool _pendingFrame, _preparing;
+        private int _request, _preparedRequest;
         private ReplayMeasureLines _measureLines;
 
         internal void PresentMeasureLines() =>
@@ -57,15 +59,35 @@ namespace InFalsusChartExt
             ReferenceEquals(_chart, ChartRuntimeContext.Current) &&
             Il2Cppifapp.Game.LogicalNotePlayer._Qe?._ve?.Pointer == _compiled;
 
-        internal void Select(double time) => _selectedMs = time;
+        internal void Select(double time)
+        {
+            if (_selectedMs != time)
+            {
+                _pendingFrame = false;
+                _request++;
+            }
+            _selectedMs = time;
+        }
         internal bool HasDisplayedFrame => !double.IsNaN(_displayedMs);
         internal double DisplayedMs => _displayedMs;
-        internal double PresentationMs => _pendingFrame ? _preparedMs : _displayedMs;
+        internal double PresentationMs => _preparing ? _selectedMs : _pendingFrame ? _preparedMs : _displayedMs;
 
         internal bool Prepare()
         {
-            if (!Owns(_track) || !VisualTrackFrame.TryCapture(_track, out var frame))
-                return false;
+            if (!Owns(_track)) return false;
+            _preparing = true;
+            TimingGroupRuntime.SetPresentationPreview(this);
+            try { return PrepareFrame(); }
+            finally
+            {
+                TimingGroupRuntime.SetPresentationPreview(null);
+                _preparing = false;
+            }
+        }
+
+        private bool PrepareFrame()
+        {
+            if (!VisualTrackFrame.TryCapture(_track, out var frame)) return false;
             if ((_pendingFrame && _preparedMs == _selectedMs) || _displayedMs == _selectedMs)
             {
                 _pendingFrame = _displayedMs != _selectedMs;
@@ -93,13 +115,29 @@ namespace InFalsusChartExt
                     var note = list[i];
                     if (note.Max < left || hidden && note.Descriptor.Lifetime != VisualNoteLifetime.NoClip)
                         continue;
+                    if (note.Skynote != null && note.Skynote.NoInput && !note.Skynote.NoClip &&
+                        _selectedMs > note.Skynote.TimeMs) continue;
+                    if (note.Independent)
+                    {
+                        var n = note.Descriptor;
+                        bool clip = n.Lifetime == VisualNoteLifetime.NoClip;
+                        double tail = clip ? frame.NoClipTailMs : frame.MaxLeadMs;
+                        if (note.SkyRange != null)
+                        {
+                            if ((!clip && _selectedMs >= n.EndMs) ||
+                                !note.Path.Intersects(clock, tail, frame.MaxLeadMs)) continue;
+                        }
+                        else if (!VisualNoteRuntime.IsVisualWindowActive(n.Lifetime, n.EndMs, _selectedMs,
+                            note.Min - clock, note.Max - clock, frame.MaxLeadMs, frame.NoClipTailMs))
+                            continue;
+                    }
                     if (!_staging.TryGetValue(note, out var visual))
                     {
                         visual = new Rendered(note, frame);
                         _staging.Add(note, visual);
                     }
-                    visual.Update(frame);
-                    visual.SetActive(false);
+                    try { visual.Update(frame); }
+                    finally { visual.SetActive(false); }
                     _visible.Add(note);
                 }
             }
@@ -111,6 +149,7 @@ namespace InFalsusChartExt
                 _staging[note].Dispose();
                 _staging.Remove(note);
             }
+            _preparedRequest = _request;
             _preparedMs = _selectedMs;
             _pendingFrame = true;
             return true;
@@ -118,13 +157,22 @@ namespace InFalsusChartExt
 
         internal void Publish()
         {
-            if (!_pendingFrame)
+            if (!_pendingFrame || _preparedRequest != _request || !Owns(_track))
                 return;
-            foreach (var visual in _active.Values)
-                visual.SetActive(false);
+            try
+            {
+                foreach (var visual in _staging.Values) visual.SetActive(true);
+                foreach (var visual in _active.Values) visual.SetActive(false);
+            }
+            catch (Exception error)
+            {
+                _pendingFrame = false;
+                foreach (var visual in _staging.Values) visual.SetActive(false);
+                foreach (var visual in _active.Values) visual.SetActive(true);
+                ChartExtMod.Log.Warning("[Playback preview] publish: " + error.Message);
+                return;
+            }
             (_active, _staging) = (_staging, _active);
-            foreach (var visual in _active.Values)
-                visual.SetActive(true);
             _displayedMs = _preparedMs;
             _pendingFrame = false;
         }
@@ -133,6 +181,7 @@ namespace InFalsusChartExt
         {
             foreach (var visual in _active.Values)
                 visual.SetActive(false);
+            _pendingFrame = false;
             _displayedMs = double.NaN;
         }
 
@@ -140,9 +189,14 @@ namespace InFalsusChartExt
         {
             if (_geometry?.Visibility.TryGetValue(group, out var commands) != true)
                 return false;
-            for (int i = commands.Count - 1; i >= 0; i--)
-                if (commands[i].TimeMs <= time) return commands[i].Value != 0;
-            return false;
+            int lo = 0, hi = commands.Count;
+            while (lo < hi)
+            {
+                int mid = lo + (hi - lo) / 2;
+                if (commands[mid].TimeMs <= time) lo = mid + 1;
+                else hi = mid;
+            }
+            return lo > 0 && commands[lo - 1].Value != 0;
         }
 
         internal Geometry CaptureGeometry()
@@ -171,7 +225,10 @@ namespace InFalsusChartExt
             if (records == null)
                 throw new InvalidOperationException("Replay preview cannot read the finalized note lists.");
             var context = ChartRuntimeContext.Current;
+            // Only the compact native list and its SkyBlock members share this id space.
             var seen = new HashSet<long>();
+            bool IsCarrier(long id) => ChartExtState.IndependentNativeVisualIds.Contains(id) ||
+                NegativeSpeedVisualRuntime.IsIndependentSky(id) || context?.Skynotes?.NativeIds.Contains(id) == true;
             var authoredTypes = new Dictionary<long, int>();
             foreach (var note in ChartExtState.GroupedSlots)
                 authoredTypes[note.Id] = note.Type;
@@ -211,7 +268,7 @@ namespace InFalsusChartExt
                     if (type == 6 && !ChartExtState.BombIds.Contains(id) &&
                         authoredTypes.TryGetValue(id, out int authoredType))
                         type = authoredType;
-                    if (type is not (1 or 2 or 4 or 5 or 6) || context?.Skynotes?.NativeIds.Contains(id) == true ||
+                    if (type is not (1 or 2 or 4 or 5 or 6) || IsCarrier(id) ||
                         type == 6 && !ChartExtState.BombIds.Contains(id) || !seen.Add(id))
                         continue;
                     if (context?.SkyBlocks?.MemberById.TryGetValue(id, out var member) == true)
@@ -221,12 +278,20 @@ namespace InFalsusChartExt
             }
             if (context?.SkyBlocks != null)
                 foreach (var member in context.SkyBlocks.VisualMembers)
-                    if (seen.Add(member.Id)) AddSky(member);
+                    if (!IsCarrier(member.Id) && seen.Add(member.Id)) AddSky(member);
             if (context?.VisualChart != null)
+            {
+                var skies = TimingNoInputSkyVisualRuntime.CapturePreviewRanges(context);
+                // VisualChart.Add already deduplicates VisualId. SourceId predates native compaction.
                 foreach (var descriptor in context.VisualChart.Notes)
-                    if (seen.Add(descriptor.SourceId)) Add(new Note { Descriptor = descriptor, Signed = true });
+                {
+                    skies.TryGetValue(descriptor.VisualId, out var range);
+                    Add(new Note { Descriptor = descriptor, Signed = true, Independent = true,
+                        SkyRange = range, Path = range?.Path });
+                }
+            }
             foreach (var flick in ChartExtState.Flick3DEntries)
-                Add(new Note { Descriptor = new VisualNoteDescriptor
+                Add(new Note { Independent = true, Descriptor = new VisualNoteDescriptor
                 {
                     SourceId = flick.SourceOrder, Kind = VisualNoteKind.Flick, TimingGroup = flick.TimingGroup,
                     StartMs = (uint)flick.TimeMs, EndMs = (uint)flick.TimeMs, StartCenter = flick.Center,
@@ -304,7 +369,12 @@ namespace InFalsusChartExt
             double last = IndependentVisualClock.VisualTimeMs(group, n.EndMs);
             note.Min = Math.Min(first, last);
             note.Max = Math.Max(first, last);
-            if (note.Signed && n.EndMs > n.StartMs)
+            if (note.Path != null)
+            {
+                note.Min = note.Path.Minimum;
+                note.Max = note.Path.Maximum;
+            }
+            else if (note.Signed && n.EndMs > n.StartMs)
             {
                 var knots = new List<double>();
                 TimingGroupRuntime.AppendVisualBreakpoints(group, n.StartMs, n.EndMs, knots);
@@ -336,6 +406,9 @@ namespace InFalsusChartExt
         {
             private readonly Note _note;
             private VisualNoteInstance _model;
+            private TimingNoInputSkyVisualRuntime.PreviewSky _independentSky;
+            private SkyAreaOpacity.Layer _shadowOpacity, _leftOpacity, _rightOpacity;
+            private bool _skyVisible;
             private SkynoteFlickSkin _skyPoint;
             private GameObject _band, _shadow, _left, _right;
             private OwnedSkyContinuousMesh _bandMesh, _shadowMesh;
@@ -349,7 +422,9 @@ namespace InFalsusChartExt
                 var track = frame.TypedTrack;
                 try
                 {
-                    if (note.Skynote != null)
+                    if (note.SkyRange != null)
+                        _independentSky = new TimingNoInputSkyVisualRuntime.PreviewSky(track, note.SkyRange);
+                    else if (note.Skynote != null)
                         _skyPoint = new SkynoteFlickSkin(track.flickRightNotePrefab, frame.NotesParent);
                     else if (descriptor.Kind == VisualNoteKind.SkyArea)
                     {
@@ -362,10 +437,19 @@ namespace InFalsusChartExt
                             _left = Clone(track.safeAreaEntryBracketPrefab, frame, false);
                             _right = Clone(track.safeAreaEntryBracketPrefab, frame, false);
                         }
+                        if (ChartExtState.HasGroupAlphaTarget(descriptor.TimingGroup))
+                        {
+                            _shadowOpacity = SkyAreaOpacity.TryBindLayer(_shadow.GetComponentsInChildren<MeshRenderer>(true), _materials, true);
+                            if (_left != null)
+                            {
+                                _leftOpacity = SkyAreaOpacity.TryBindLayer(_left.GetComponentsInChildren<MeshRenderer>(true), _materials, false);
+                                _rightOpacity = SkyAreaOpacity.TryBindLayer(_right.GetComponentsInChildren<MeshRenderer>(true), _materials, false);
+                            }
+                        }
                     }
                     else if (descriptor.Kind == VisualNoteKind.Hold)
                         _model = new VisualHoldNoteInstance(descriptor, frame,
-                            new SignedHoldVisualPath(PathFor(note, endpointsOnly: !note.Signed)), previewWhole: true);
+                            new SignedHoldVisualPath(PathFor(note, endpointsOnly: !note.Signed)), previewWhole: !note.Independent);
                     else if (descriptor.Kind == VisualNoteKind.Flick)
                     {
                         _model = new VisualFlickNoteInstance(descriptor, frame);
@@ -414,6 +498,11 @@ namespace InFalsusChartExt
             internal void Update(VisualTrackFrame frame)
             {
                 var n = _note.Descriptor;
+                if (_independentSky != null)
+                {
+                    _independentSky.Prepare(frame);
+                    return;
+                }
                 double lead = frame.Lead(n.TimingGroup, n.StartMs);
                 float opacity = ChartExtState.GroupAlphaAt(n.TimingGroup, frame.NowMs);
                 if (_skyPoint != null)
@@ -470,7 +559,12 @@ namespace InFalsusChartExt
                 Vector3 home = ReadVector(frame.Track, NativeLayoutCatalog.Track.HomePosition);
                 var shadow = home + new Vector3(((float)n.StartCenter - .5f) * frame.LaneScale, 0f, depth);
                 _shadow.transform.localPosition = angled ? GroupPointFlight.Apply(shadow, home.z, depth, shadowAxis) : shadow;
-                _brackets = _left != null && lead > 5d && lead <= frame.MaxLeadMs;
+                _skyVisible = opacity > 0f;
+                _brackets = _skyVisible && _left != null && lead > 5d && lead <= frame.MaxLeadMs;
+                float layerAlpha = _bandMesh.HasOpacityOutput ? opacity : 1f;
+                _shadowOpacity?.TryApply(layerAlpha);
+                _leftOpacity?.TryApply(layerAlpha);
+                _rightOpacity?.TryApply(layerAlpha);
                 if (_brackets)
                 {
                     Vector3 offset = new Vector3((float)n.StartWidth * frame.TrackWidth * .5f, 0, 0);
@@ -489,10 +583,11 @@ namespace InFalsusChartExt
 
             internal void SetActive(bool active)
             {
+                _independentSky?.SetActive(active);
                 _model?.SetHidden(!active || !_drawModel);
                 if (_skyPoint != null && _skyPoint.Object != null) _skyPoint.Object.SetActive(active);
-                if (_band != null) _band.SetActive(active);
-                if (_shadow != null) _shadow.SetActive(active && (_shadowMesh != null || _drawShadow));
+                if (_band != null) _band.SetActive(active && _skyVisible);
+                if (_shadow != null) _shadow.SetActive(active && (_shadowMesh != null ? _skyVisible : _drawShadow));
                 if (_left != null) _left.SetActive(active && _brackets);
                 if (_right != null) _right.SetActive(active && _brackets);
             }
@@ -500,6 +595,7 @@ namespace InFalsusChartExt
             public void Dispose()
             {
                 SetActive(false);
+                _independentSky?.Dispose();
                 _model?.Dispose();
                 _skyPoint?.Dispose();
                 _bandMesh?.Dispose();

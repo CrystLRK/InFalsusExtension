@@ -1,8 +1,8 @@
 # TrackPatches.01.TrackTickPatch.cs
 
 > 源码：`InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs`
-> SHA256：`6790BBE1989684085DBE56FAFDF2A45F493CFF544D8ABFE3BC2AB154492F4842`
-> 代码行数：114
+> SHA256：`59E1ED242219F1F09C59FEEE4E80CC5576F020C660F8E20736C6DCFFF4F7DDA0`
+> 代码行数：112
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -31,3 +31,7 @@ Track.Update 前释放上一Hold 租约，原反馈与条体准备结束后接�
 ## 2026-12-12 练习与回放游标、预览表演
 
 核当前 Track 的预览输出后设置本次呈现时间，退出时清理。接入小节线、场景演出和独立 Arc。
+
+## 2026-12-12 练习预览与继续原局
+
+Present 在预览时先按选时刷新小节线，再由 SceneControlRuntime.Tick 绑定轨道与轨道透明度，随后求值 SCREEN，避免首次预览时没有所属轨道。沿用原作用域与 finally 清理。验证首次选点、回拖与恢复。

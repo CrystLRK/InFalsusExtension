@@ -9,7 +9,9 @@ namespace InFalsusChartExt
     internal sealed partial class ReplayWatchView
     {
         private RectTransform _rangeMenu, _rangeMarker, _rangeStartCursor, _rangeEndCursor, _practiceActions;
-        private RuntimeCanvasUi.CanvasButton _rangeButton, _normal, _autoplay, _rangeNameButton;
+        private RuntimeCanvasUi.CanvasButton _rangeButton, _normal, _autoplay, _rangeNameButton, _continueOriginal;
+        private Text _practiceBounds;
+        private long _shownA = -1, _shownB = -1, _shownPause = -1;
         private (RuntimeCanvasUi.CanvasButton Button, Control Control)[] _rangeButtons;
         private Text _rangeBounds, _rangeCurrent;
         private PlaybackRanges.ChartKey? _rangeChart;
@@ -60,11 +62,33 @@ namespace InFalsusChartExt
 
             if (_practice)
             {
-                _practiceActions = RuntimeCanvasUi.CreatePanel(_timelinePanel, new Vector2(265, 46), new Vector2(0, 86),
+                _practiceActions = RuntimeCanvasUi.CreatePanel(_timelinePanel, new Vector2(524, 76), new Vector2(0, 86),
                     new Color(0f, 0f, 0f, .84f), new Vector2(.5f, 0f), new Vector2(.5f, 0f));
-                _normal = RuntimeCanvasUi.CreateButton(_practiceActions, "正常游玩", new Vector2(118, 34), new Vector2(6, -6), null);
-                _autoplay = RuntimeCanvasUi.CreateButton(_practiceActions, "AutoPlay 关", new Vector2(126, 34), new Vector2(132, -6), null);
+                _practiceBounds = RuntimeCanvasUi.CreateText(_practiceActions, "", 16, new Vector2(512, 26),
+                    new Vector2(6, -3), TextAnchor.MiddleCenter);
+                _normal = RuntimeCanvasUi.CreateButton(_practiceActions, "正常游玩", new Vector2(118, 34), new Vector2(6, -35), null);
+                _autoplay = RuntimeCanvasUi.CreateButton(_practiceActions, "AutoPlay 关", new Vector2(126, 34), new Vector2(132, -35), null);
+                _continueOriginal = RuntimeCanvasUi.CreateButton(_practiceActions, "继续原局",
+                    new Vector2(252, 34), new Vector2(266, -35), null);
+                SetVisible(_continueOriginal.Rect, false);
+                _practiceActions.SetAsFirstSibling();
             }
+        }
+
+        private void RefreshPracticeTimes(double? pausedMs)
+        {
+            long a = (long)_rangeA, b = (long)_rangeB;
+            if (_shownA != a || _shownB != b)
+            {
+                _shownA = a;
+                _shownB = b;
+                _practiceBounds.text = "A  " + FormatTime(a) + "      B  " + FormatTime(b);
+            }
+            long pause = pausedMs is double ms ? (long)Math.Max(0d, ms) : -1;
+            if (_shownPause == pause) return;
+            _shownPause = pause;
+            SetVisible(_continueOriginal.Rect, pause >= 0);
+            if (pause >= 0) _continueOriginal.Label.text = "继续原局  " + FormatTime(pause);
         }
 
         private Text _rangeError;
@@ -300,8 +324,9 @@ namespace InFalsusChartExt
         private Control HitRange(Vector2 position)
         {
             if (_timelineAvailable && RuntimeCanvasUi.Contains(_rangeButton, position)) return Control.Range;
-            if (_practice)
+            if (_practice && !_rangeOpen)
             {
+                if (RuntimeCanvasUi.Contains(_continueOriginal, position)) return Control.ContinueOriginal;
                 if (RuntimeCanvasUi.Contains(_normal, position)) return Control.NormalPlay;
                 if (RuntimeCanvasUi.Contains(_autoplay, position)) return Control.PracticeAutoplay;
             }

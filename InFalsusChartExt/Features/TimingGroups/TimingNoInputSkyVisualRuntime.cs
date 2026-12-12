@@ -50,7 +50,7 @@ namespace InFalsusChartExt
                 new List<Material>(4);
         }
 
-        private sealed class RangeInfo
+        internal sealed class RangeInfo
         {
             public long Id;
             public long Group;
@@ -252,6 +252,59 @@ namespace InFalsusChartExt
             }
         }
 
+        // The same mesh, motion, opacity and bracket routines as Tick, with private output.
+        internal sealed class PreviewSky : IDisposable
+        {
+            private Entry _entry;
+            private readonly RangeInfo _info;
+            private bool _visible, _brackets;
+
+            internal PreviewSky(Il2Cppifapp.Game.Scenes.Game.Track track, RangeInfo info)
+            {
+                _info = info;
+                _entry = CreateEntry(track, info.Id, ChartExtState.HasGroupAlphaTarget(info.TimingGroup))
+                    ?? throw new InvalidOperationException("Sky preview prefab unavailable.");
+                _entry.IsHead = info.IsFirst;
+                _entry.HeadInBounds = IsBracketHeadInBounds(info.StartLo, info.StartHi);
+                _entry.AuthoredGroup = info.Group;
+                _entry.PreviousRange = info.PreviousRange;
+                _entry.NextRange = info.NextRange;
+            }
+
+            internal void Prepare(VisualTrackFrame frame)
+            {
+                var info = _info;
+                var track = frame.TypedTrack;
+                double now = frame.NowMs;
+                _visible = _brackets = false;
+                if (!TryGetGroupMotion(info.TimingGroup, now, info.StartMs, info.EndMs,
+                        out double lead, out double duration, out double progress))
+                    return;
+                if (info.Lifetime == VisualNoteLifetime.NoClip) progress = 0d;
+                float opacity = _entry.HasGroupOpacity ? ChartExtState.GroupAlphaAt(info.TimingGroup, now) : 1f;
+                var record = BuildRenderNote(info, lead);
+                UpdateEntry(track, _entry, info, ref record, now, lead, duration, progress, opacity);
+                UpdateBrackets(track, _entry, ref record, lead, frame.MaxLeadMs);
+                if (_entry.HasGroupOpacity) ApplyOpacity(_entry, opacity);
+                _visible = opacity != 0f;
+                _brackets = _entry.LeftBracket != null && _entry.LeftBracket.activeSelf;
+            }
+
+            internal void SetActive(bool active)
+            {
+                if (_entry == null) return;
+                if (_entry.Band != null) _entry.Band.SetActive(active && _visible);
+                if (_entry.Shadow != null) _entry.Shadow.SetActive(active && _visible);
+                SetBracketsActive(_entry, active && _visible && _brackets);
+            }
+
+            public void Dispose()
+            {
+                DestroyEntry(_entry);
+                _entry = null;
+            }
+        }
+
         private static void CollectActiveRanges(
             double now, double maxLeadMs, double noClipTailMs)
         {
@@ -341,13 +394,21 @@ namespace InFalsusChartExt
             _generation = -1;
         }
 
-        private static void BuildRanges()
+        private static void BuildRanges() =>
+            BuildRanges(ChartRuntimeContext.Current, Ranges, OrderedRanges, NegativeRanges, GroupRanges);
+
+        // Only managed path/connection data survives a practice segment change.
+        internal static Dictionary<long, RangeInfo> CapturePreviewRanges(ChartRuntimeFrame frame)
         {
-            Ranges.Clear();
-            OrderedRanges.Clear();
-            NegativeRanges.Clear();
-            GroupRanges.Clear();
-            ChartRuntimeFrame frame = ChartRuntimeContext.Current;
+            var ranges = new Dictionary<long, RangeInfo>();
+            BuildRanges(frame, ranges, new List<RangeInfo>(), null, null);
+            return ranges;
+        }
+
+        private static void BuildRanges(ChartRuntimeFrame frame,
+            Dictionary<long, RangeInfo> ranges, List<RangeInfo> ordered,
+            List<RangeInfo> negative, List<GroupRangeIndex> indexes)
+        {
             if (frame?.VisualChart == null) return;
 
             for (int i = 0; i < frame.VisualChart.Notes.Count; i++)
@@ -384,12 +445,12 @@ namespace InFalsusChartExt
                 info.VisualEndMs = Math.Max(info.Path.Maximum, info.Path.Minimum + 1e-6);
                 // Every signed interval now has a proper extrema index.
                 info.NegativeSpan = false;
-                OrderedRanges.Add(info);
-                Ranges[info.Id] = info;
+                ordered.Add(info);
+                ranges[info.Id] = info;
                 if (info.NegativeSpan)
-                    NegativeRanges.Add(info);
+                    negative?.Add(info);
             }
-            OrderedRanges.Sort((a, b) =>
+            ordered.Sort((a, b) =>
             {
                 int c = a.VisualStartMs.CompareTo(b.VisualStartMs);
                 if (c != 0) return c;
@@ -397,24 +458,27 @@ namespace InFalsusChartExt
                 return c != 0 ? c : a.Id.CompareTo(b.Id);
             });
 
-            var byTimingGroup = new Dictionary<int, List<RangeInfo>>();
-            for (int i = 0; i < OrderedRanges.Count; i++)
+            if (indexes != null)
             {
-                RangeInfo info = OrderedRanges[i];
-                if (info.NegativeSpan) continue;
-                if (!byTimingGroup.TryGetValue(info.TimingGroup, out var group))
-                    byTimingGroup[info.TimingGroup] = group = new List<RangeInfo>();
-                group.Add(info);
+                var byTimingGroup = new Dictionary<int, List<RangeInfo>>();
+                for (int i = 0; i < ordered.Count; i++)
+                {
+                    RangeInfo info = ordered[i];
+                    if (info.NegativeSpan) continue;
+                    if (!byTimingGroup.TryGetValue(info.TimingGroup, out var group))
+                        byTimingGroup[info.TimingGroup] = group = new List<RangeInfo>();
+                    group.Add(info);
+                }
+                foreach (var pair in byTimingGroup)
+                    indexes.Add(new GroupRangeIndex(pair.Key, pair.Value));
             }
-            foreach (var pair in byTimingGroup)
-                GroupRanges.Add(new GroupRangeIndex(pair.Key, pair.Value));
 
             var tailsByEndBucket = new Dictionary<long, List<int>>();
             var edges = new List<(int Earlier, int Later, float Lo,
                 float Hi)>();
-            for (int i = 0; i < OrderedRanges.Count; i++)
+            for (int i = 0; i < ordered.Count; i++)
             {
-                RangeInfo current = OrderedRanges[i];
+                RangeInfo current = ordered[i];
                 long firstBucket = (long)Math.Floor(
                     (current.StartMs - JoinTimeToleranceMs) /
                     JoinTimeToleranceMs);
@@ -432,7 +496,7 @@ namespace InFalsusChartExt
                     {
                         int previousIndex = candidates[ci];
                         RangeInfo previous =
-                            OrderedRanges[previousIndex];
+                            ordered[previousIndex];
                         if (previous.Lifetime != current.Lifetime)
                             continue;
                         if (previous.StartMs >= current.StartMs)
@@ -467,7 +531,7 @@ namespace InFalsusChartExt
                 endList.Add(i);
             }
 
-            var parent = new int[OrderedRanges.Count];
+            var parent = new int[ordered.Count];
             for (int i = 0; i < parent.Length; i++)
                 parent[i] = i;
             for (int i = 0; i < edges.Count; i++)
@@ -483,9 +547,9 @@ namespace InFalsusChartExt
                     Find(parent, edges[i].Later))
                     continue;
                 RangeInfo previous =
-                    OrderedRanges[edges[i].Earlier];
+                    ordered[edges[i].Earlier];
                 RangeInfo current =
-                    OrderedRanges[edges[i].Later];
+                    ordered[edges[i].Later];
                 previous.IsLast = false;
                 current.IsFirst = false;
                 AddRange(
@@ -502,9 +566,9 @@ namespace InFalsusChartExt
             var lastByAuthoredGroup =
                 new Dictionary<(VisualNoteLifetime, long),
                     RangeInfo>();
-            for (int i = 0; i < OrderedRanges.Count; i++)
+            for (int i = 0; i < ordered.Count; i++)
             {
-                RangeInfo current = OrderedRanges[i];
+                RangeInfo current = ordered[i];
                 var key = (current.Lifetime, current.Group);
                 if (lastByAuthoredGroup.TryGetValue(
                         key, out RangeInfo previous) &&
@@ -517,9 +581,9 @@ namespace InFalsusChartExt
                 lastByAuthoredGroup[key] = current;
             }
 
-            for (int i = 0; i < OrderedRanges.Count; i++)
+            for (int i = 0; i < ordered.Count; i++)
             {
-                RangeInfo info = OrderedRanges[i];
+                RangeInfo info = ordered[i];
                 info.PreviousRange = MergeRenderRanges(
                     info.PreviousRanges);
                 info.NextRange = MergeRenderRanges(

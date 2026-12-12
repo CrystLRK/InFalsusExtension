@@ -49,11 +49,13 @@ namespace InFalsusChartExt
         private bool _nativeResumeRequested;
         private bool _videoStarted;
         private double _duration, _position, _deadline;
-        private double _audioEntryMs, _leadInMs, _attemptStartMs, _attemptEndMs;
+        private double _audioEntryMs, _leadInMs, _pauseMs, _attemptEndMs;
         private string _notice;
         private decimal _rate = 1m;
         private PlaybackRange? _range;
-        private bool _rangeCursorPreview, _rangeResetPending;
+        private decimal _draftRate = 1m;
+        private bool _startFullOnLoad;
+        private bool CanContinue => _phase == Phase.Menu && _started && !_frame.Ended && OwnsScene();
         private ReplaySeekPreview.Geometry _fullPreviewGeometry;
         private double _failedPreviewMs = double.NaN;
         private Exception _failure;
@@ -323,6 +325,11 @@ namespace InFalsusChartExt
             {
                 InputManager.CursorLockMode = InputManager.CursorMode.None;
                 _phase = Phase.Menu;
+                if (_startFullOnLoad)
+                {
+                    _startFullOnLoad = false;
+                    StartOrResumeAttempt();
+                }
             }
         }
 
@@ -343,7 +350,7 @@ namespace InFalsusChartExt
             }
             if (menu && _menuInput == null)
                 _menuInput = ReplayInputLease.TakeForWatch(_scene);
-            bool acceptsControls = Application.isFocused && (!menu || _menuInput?.IsCurrent == true);
+            bool acceptsControls = Application.isFocused && (menu && _menuInput?.IsCurrent == true || _phase == Phase.Playing);
             bool editing = _view.CapturesEscape;
             var controls = _view.ReadControls(acceptsControls, keyboardPlayback: _phase != Phase.Playing);
             bool escape = acceptsControls && (!editing || _phase == Phase.Playing) &&
@@ -363,63 +370,40 @@ namespace InFalsusChartExt
                 _autoplay = !_autoplay;
                 return;
             }
-            if (controls.ClearRange)
+            if (menu && controls.ContinueOriginal && CanContinue)
             {
-                if (!menu)
-                    Pause();
-                _rangeResetPending |= _range.HasValue;
-                _range = null;
+                StartOrResumeAttempt();
                 return;
             }
-            if ((controls.ApplyRange.HasValue && (menu || _phase == Phase.Playing) || menu && controls.TogglePlayback) &&
-                (controls.ApplyRange ?? controls.DraftRange) is { } range && range.Fits(_duration))
+            // Changes in the menu belong to the next attempt, never the paused session.
+            if (menu && (controls.ClearRange || controls.ApplyRange.HasValue))
             {
-                PlaybackRange? requested = range.StartMs == 0d && range.EndMs == _duration ? null : range;
-                if (controls.ApplyRange.HasValue || requested != _range || _rangeResetPending)
-                {
-                    var previousRange = _range;
-                    double previousPosition = _position;
-                    _position = _positionChanged && !_rangeCursorPreview && range.Contains(_position)
-                        ? _position : range.StartMs;
-                    _range = requested;
-                    if (!Reload(normal: false, startFromPosition: requested.HasValue || _position > 0d))
-                    {
-                        _range = previousRange;
-                        _position = previousPosition;
-                    }
-                    return;
-                }
-                if (_rangeCursorPreview)
-                {
-                    _position = range.StartMs;
-                    _positionChanged = true;
-                }
-            }
-            if (controls.Rate is >= .5m and <= 2m && controls.Rate.Value != _rate)
-            {
-                decimal previousRate = _rate;
-                _rate = controls.Rate.Value;
-                if (!Reload(normal: false, startFromPosition: true))
-                    _rate = previousRate;
+                _notice = null;
                 return;
             }
-            if (controls.TimelineRatio.HasValue || controls.StepMs != 0)
+            if (menu && controls.Rate is >= .5m and <= 2m)
             {
-                if (!menu)
-                    Pause();
-                var bounds = controls.DraftRange ?? Range;
+                _draftRate = controls.Rate.Value;
+                return;
+            }
+            if (menu && (controls.TimelineRatio.HasValue || controls.StepMs != 0))
+            {
                 double requested = controls.TimelineRatio is double ratio ? ratio * _duration : _position + controls.StepMs;
-                _position = Math.Clamp(requested, bounds.StartMs, bounds.EndMs);
-                _rangeCursorPreview = controls.RangeDrag;
+                _position = Math.Clamp(requested, 0d, _duration);
                 _positionChanged = true;
+                _failedPreviewMs = double.NaN;
+                _notice = null;
                 return;
             }
-            if ((controls.TogglePlayback || escape) && !controls.DragInProgress)
+            if (_phase == Phase.Playing && escape)
             {
-                if (_phase == Phase.Playing)
-                    Pause();
-                else if (menu)
-                    PlayFromMenu();
+                Pause();
+                return;
+            }
+            if (menu && controls.TogglePlayback && !controls.DragInProgress)
+            {
+                StartFromA(controls.DraftRange ?? new PlaybackRange(0d, _duration));
+                return;
             }
 
             if (_phase == Phase.InitialStart)
@@ -433,7 +417,7 @@ namespace InFalsusChartExt
             else if (_phase == Phase.PausePending)
             {
                 RequireTime("pause practice audio");
-                if (_audio.TryPauseNative(_frame.PositionMs))
+                if (_adjusted ? _audio.TryPause(_pauseMs) : _audio.TryPauseNative(_pauseMs))
                     _phase = Phase.Menu;
             }
             else if (_phase == Phase.NativeResume)
@@ -514,16 +498,31 @@ namespace InFalsusChartExt
                 chartMs < _attemptEndMs + 2000d;
         }
 
-        private void PlayFromMenu()
+        private void StartFromA(PlaybackRange draft)
         {
-            bool automationChanged = _autoplay != _activeAutoplay;
-            if (_positionChanged || _phase == Phase.Ended || automationChanged)
+            if (!draft.Fits(_duration))
             {
-                if (_phase == Phase.Ended && !_positionChanged)
-                    _position = _adjusted ? _attemptStartMs : Range.StartMs;
-                Reload(normal: false, startFromPosition: _positionChanged || _adjusted || automationChanged);
+                _notice = "起点须早于终点。";
                 return;
             }
+            bool full = draft.StartMs == 0d && draft.EndMs == _duration;
+            if (!_started && !_adjusted && full && !_autoplay && _draftRate == 1m)
+            {
+                StartOrResumeAttempt();
+                return;
+            }
+            Reload(normal: false, draft);
+        }
+
+        private void StartOrResumeAttempt()
+        {
+            _position = _started ? Math.Clamp(_pauseMs, 0d, _duration) : 0d;
+            _positionChanged = false;
+            _notice = null;
+            _failedPreviewMs = double.NaN;
+            _previewPreparedFrame = _previewBucketFrame = -1;
+            _preview?.Hide();
+            _previewIsVisible = false;
             ReleaseMenu();
             InputManager.CursorLockMode = InputManager.CursorMode.Locked;
             SetDeadline();
@@ -546,20 +545,29 @@ namespace InFalsusChartExt
 
         private void Pause(bool atEnd = false)
         {
+            _pauseMs = _frame.PositionMs;
+            _position = Math.Clamp(_pauseMs, 0d, _duration);
+            _positionChanged = false;
             if (!atEnd)
                 ReplayPlayerCapture.PausePractice(_scene);
             _gameInput.Allow(false);
             if (atEnd || _adjusted)
             {
-                if (_adjusted && !atEnd && _audio.TryGetTime(out double clock, out double remainingLeadMs, advanceAudio: false))
+                if (_adjusted && !atEnd)
                 {
-                    _leadInMs = remainingLeadMs;
-                    if (remainingLeadMs <= 0d)
-                        _audioEntryMs = Math.Clamp(clock, 0d, Math.BitDecrement(_attemptEndMs));
+                    // Resume from the last judged frame, even if the DSP clock advanced before Esc.
+                    if (_pauseMs < _audioEntryMs && _leadInMs > 0d)
+                        _leadInMs = Math.Min(_leadInMs, (_audioEntryMs - _pauseMs) / (double)_rate);
+                    else
+                    {
+                        _leadInMs = 0d;
+                        _audioEntryMs = Math.Clamp(_pauseMs, Range.StartMs, Math.BitDecrement(_attemptEndMs));
+                    }
                     _videoStarted = false;
                 }
-                _audio.TryPause(_frame.PositionMs);
-                _phase = Phase.Menu;
+                bool paused = _audio.TryPause(_pauseMs);
+                if (!paused && !atEnd) SetDeadline();
+                _phase = paused || atEnd ? Phase.Menu : Phase.PausePending;
             }
             else
             {
@@ -623,20 +631,17 @@ namespace InFalsusChartExt
             }
             if (_phase == Phase.Menu && _started && !_adjusted)
             {
-                _position = Math.Clamp(_frame.PositionMs, 0d, _duration);
-                _positionChanged = false;
-                _autoplay = _activeAutoplay;
-                PlayFromMenu();
+                StartOrResumeAttempt();
                 return;
             }
-            Reload(normal: true, startFromPosition: false);
+            Reload(normal: true, new PlaybackRange(0d, _duration));
         }
 
-        private bool Reload(bool normal, bool startFromPosition)
+        private bool Reload(bool normal, PlaybackRange bounds)
         {
-            bool adjusted = !normal && (startFromPosition || _autoplay);
-            var bounds = Range;
-            double position = adjusted ? Math.Clamp(_position, bounds.StartMs, Math.BitDecrement(bounds.EndMs)) : 0d;
+            bool adjusted = !normal && (bounds.StartMs != 0d || bounds.EndMs != _duration ||
+                _draftRate != 1m || _autoplay);
+            double position = bounds.StartMs;
             if (adjusted && _fullPreviewGeometry == null && !_adjusted)
             {
                 try
@@ -676,12 +681,16 @@ namespace InFalsusChartExt
             _normal = normal;
             _adjusted = adjusted;
             _activeAutoplay = !normal && _autoplay;
-            _position = _audioEntryMs = _attemptStartMs = position;
+            _startFullOnLoad = !normal && !adjusted;
+            _rate = normal ? 1m : _draftRate;
+            _range = adjusted ? bounds : null;
+            _position = _audioEntryMs = position;
+            _audioScheduled = false;
             _attemptEndMs = bounds.EndMs;
             _leadInMs = adjusted ? 3000d : 0d;
             _load = next;
             _notice = null;
-            _loadSubmitted = _positionChanged = _rangeCursorPreview = _rangeResetPending = false;
+            _loadSubmitted = _positionChanged = false;
             ReleaseGameControls();
             _phase = Phase.Loading;
             SetDeadline();
@@ -706,12 +715,16 @@ namespace InFalsusChartExt
 
         private void RefreshView()
         {
-            bool visible = _phase is Phase.Menu or Phase.Playing or Phase.Ended;
+            bool visible = _phase is Phase.Menu or Phase.Ended;
             var playback = _phase == Phase.Playing ? ReplayWatchView.Playback.Playing :
                 _phase == Phase.Ended ? ReplayWatchView.Playback.Ended : ReplayWatchView.Playback.Paused;
-            _view?.Refresh(visible, Application.isFocused && (_phase == Phase.Playing || _menuInput?.IsCurrent == true),
-                visible ? _notice : null, _position, _duration, visible, visible, playback, _rate, _rate,
-                _target.RangeKey, practiceAutoplay: _autoplay, showPracticeActions: _phase is Phase.Menu or Phase.Ended);
+            _view?.Refresh(visible, Application.isFocused && _menuInput?.IsCurrent == true,
+                visible ? _notice : null, _position, _duration, visible, visible, playback, _draftRate, _draftRate,
+                _target.RangeKey, practiceAutoplay: _autoplay, showPracticeActions: visible,
+                pausedMs: CanContinue ? _pauseMs : null);
+            // Keep the raw Esc edge available even when the playfield has hidden all menu controls.
+            if (_phase == Phase.Playing && Application.isFocused)
+                _view?.SetInputAvailable(true);
         }
 
         private void SetDeadline() => _deadline = Time.realtimeSinceStartupAsDouble + 45d;

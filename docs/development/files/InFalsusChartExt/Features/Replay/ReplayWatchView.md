@@ -1,8 +1,8 @@
 # ReplayWatchView.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayWatchView.cs`
-> SHA256：`17BAFA2BDAD3E61E702CEA391DE8814E541F566D482CA8023F944D7DE7AD9DE3`
-> 代码行数：297
+> SHA256：`3F3A255020F86C901CFD214EADFD8A6C0B7AEF1FCF72351C22715F865872651A`
+> 代码行数：313
 
 ## 回放计分与界面（2026-12-09）
 
@@ -30,3 +30,7 @@
 ## 2026-12-12 练习与回放游标、预览表演
 
 统一输出预览拖动、区间草稿、播放和 Esc，练习播放期间独立停用空格快捷键。
+
+## 2026-12-12 练习预览与继续原局
+
+ReadControls 单独传递继续原局，跳转时使用 GrabOffset 保留抓取点。练习主按钮从 A 开始，白针显示预览时间，弹窗不与提示相互遮挡。回放沿原播放键。验证两种模式的鼠标、键盘和菜单收起。

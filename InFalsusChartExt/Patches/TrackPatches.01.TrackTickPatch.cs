@@ -63,12 +63,10 @@ namespace InFalsusChartExt
             bool preview = presentation != null;
             NativeSkyGroupVisualRuntime.Capture(__instance);
             TrackMoveRuntime.Tick(__instance);
-            if (preview)
-            {
-                presentation.PresentMeasureLines();
-                SceneScreenRuntime.Tick(presentation.PresentationMs);
-            }
+            if (preview) presentation.PresentMeasureLines();
             SceneControlRuntime.Tick(__instance);
+            // Tick binds the screen owner and initializes the current chart timeline.
+            if (preview) SceneScreenRuntime.Tick(presentation.PresentationMs);
             SkyColorRuntime.Tick(__instance);
             BackgroundSkin.Tick();
             if (!preview) TimingNoInputSkyVisualRuntime.Tick(__instance);

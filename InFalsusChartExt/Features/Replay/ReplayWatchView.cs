@@ -10,7 +10,7 @@ namespace InFalsusChartExt
 
         internal readonly record struct Controls(
             bool Exit, bool Escape, bool TogglePlayback, bool DragInProgress, double? TimelineRatio, bool RangeDrag, int StepMs, decimal? Rate,
-            PlaybackRange? ApplyRange, PlaybackRange? DraftRange, bool ClearRange, bool NormalPlay, bool ToggleAutoplay);
+            PlaybackRange? ApplyRange, PlaybackRange? DraftRange, bool ClearRange, bool NormalPlay, bool ToggleAutoplay, bool ContinueOriginal);
 
         private readonly GameObject _root;
         private RectTransform _panel, _notice, _timelinePanel, _timeline, _fill, _handle;
@@ -87,7 +87,8 @@ namespace InFalsusChartExt
                 DraftRange,
                 frame.Click is ReplayWatchPointer.Control.ClearRange or ReplayWatchPointer.Control.ResetRange,
                 frame.Click == ReplayWatchPointer.Control.NormalPlay,
-                frame.Click == ReplayWatchPointer.Control.PracticeAutoplay);
+                frame.Click == ReplayWatchPointer.Control.PracticeAutoplay,
+                !menuWasOpen && !frame.DragInProgress && frame.Click == ReplayWatchPointer.Control.ContinueOriginal);
         }
 
         private PlaybackRange? DraftRange =>
@@ -107,7 +108,7 @@ namespace InFalsusChartExt
         internal void Refresh(
             bool visible, bool ownsInput, string notice, double timeMs, double durationMs,
             bool timelineAvailable, bool playAvailable, Playback playback, decimal activeRate, decimal requestedRate,
-            PlaybackRanges.ChartKey? rangeChart = null, bool practiceAutoplay = false, bool showPracticeActions = false)
+            PlaybackRanges.ChartKey? rangeChart = null, bool practiceAutoplay = false, bool showPracticeActions = false, double? pausedMs = null)
         {
             if (visible && _panel == null)
             {
@@ -120,7 +121,7 @@ namespace InFalsusChartExt
                     new Vector2(152f, 38f), Vector2.zero, null);
                 _expand.Rect.anchorMin = _expand.Rect.anchorMax = _expand.Rect.pivot = new Vector2(1f, .5f);
                 _expand.Rect.anchoredPosition = new Vector2(-24f, 0f);
-                _pointer = new ReplayWatchPointer(Hit);
+                _pointer = new ReplayWatchPointer(Hit, GrabOffset);
             }
             SetVisible(_panel, visible);
             SetVisible(_expand?.Rect, visible);
@@ -137,6 +138,7 @@ namespace InFalsusChartExt
                 if (_practice)
                 {
                     SetVisible(_practiceActions, showPracticeActions);
+                    RefreshPracticeTimes(pausedMs);
                     string label = practiceAutoplay ? "AutoPlay 开" : "AutoPlay 关";
                     if (_autoplay.Label.text != label) _autoplay.Label.text = label;
                 }
@@ -151,7 +153,7 @@ namespace InFalsusChartExt
 
             if (visible && !_expanded && playback == Playback.Seeking && notice == null)
                 notice = "正在定位回放…";
-            if (visible && _expanded && playback == Playback.Ended && notice == "回放已结束")
+            if (_practice && CapturesEscape || visible && _expanded && playback == Playback.Ended && notice == "回放已结束")
                 notice = null;
             if (!string.IsNullOrEmpty(notice))
             {
@@ -159,7 +161,7 @@ namespace InFalsusChartExt
                 {
                     var bottom = new Vector2(.5f, 0);
                     _notice = RuntimeCanvasUi.CreatePanel(_root.transform, new Vector2(520f, 52f),
-                        new Vector2(0f, 130f), new Color(0, 0, 0, .84f), bottom, bottom);
+                        new Vector2(0f, _practice ? 202f : 130f), new Color(0, 0, 0, .84f), bottom, bottom);
                     _noticeText = RuntimeCanvasUi.CreateText(_notice, "", 16, new Vector2(484f, 40f),
                         new Vector2(18f, -6f));
                 }
@@ -217,11 +219,11 @@ namespace InFalsusChartExt
             SetButtonAvailable(_play, _playAvailable);
             SetButtonAvailable(_back, _timelineAvailable);
             SetButtonAvailable(_forward, _timelineAvailable);
-            string toggle = playback == Playback.Playing ? "暂停" : "播放";
+            string toggle = playback == Playback.Playing ? "暂停" : _practice ? "从 A 开始" : "播放";
             if (_play.Label.text != toggle)
                 _play.Label.text = toggle;
             string status = playback == Playback.Seeking ? "正在定位…" :
-                playback == Playback.Ended ? (_practice ? "练习已结束" : "回放已结束") : string.Empty;
+                playback == Playback.Ended ? (_practice ? "本段结束" : "回放已结束") : string.Empty;
             if (_status.text != status)
                 _status.text = status;
 
@@ -231,13 +233,27 @@ namespace InFalsusChartExt
             {
                 _lastTimeMs = time;
                 _lastDurationMs = total;
-                _time.text = FormatTime(time) + " / " + FormatTime(total);
+                _time.text = _practice ? "预览  " + FormatTime(time) :
+                    FormatTime(time) + " / " + FormatTime(total);
             }
         }
 
         private static string FormatTime(long milliseconds) =>
             FormattableString.Invariant(
                 $"{milliseconds / 3600000:D2}:{milliseconds / 60000 % 60:D2}:{milliseconds / 1000 % 60:D2}:{milliseconds % 1000:D3}");
+
+        private float GrabOffset(ReplayWatchPointer.Control target, Vector2 position)
+        {
+            RectTransform cursor = target switch
+            {
+                ReplayWatchPointer.Control.RangeStart => _rangeStartCursor,
+                ReplayWatchPointer.Control.RangeEnd => _rangeEndCursor,
+                ReplayWatchPointer.Control.Timeline when
+                    RectTransformUtility.RectangleContainsScreenPoint(_handle, position, null) => _handle,
+                _ => null
+            };
+            return cursor == null ? 0f : position.x - RectTransformUtility.WorldToScreenPoint(null, cursor.position).x;
+        }
 
         private ReplayWatchPointer.Control Hit(Vector2 position)
         {

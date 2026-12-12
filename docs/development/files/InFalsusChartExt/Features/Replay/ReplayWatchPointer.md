@@ -1,8 +1,8 @@
 # ReplayWatchPointer.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayWatchPointer.cs`
-> SHA256：`3E4E18E0C89D0BB66E1F2988BAEB5078684A12C7D14F0A8FE3C52398D54D9B3C`
-> 代码行数：159
+> SHA256：`146275CD9891B397ACEDC7E3C0DF0D9AD9FECA928413C8BBD66C5A4D2BEDB814`
+> 代码行数：163
 
 
 
@@ -24,3 +24,7 @@
 ## 2026-12-12 练习与回放游标、预览表演
 
 原始鼠标事件区分红 A、蓝 B、普通时间轴三种捕获，同帧松手仍提取最后坐标。
+
+## 2026-12-12 练习预览与继续原局
+
+OnEvent 在按下时锁定控件和抓取横向偏移，移动与松开沿同一次捕获提交坐标。继续原局作为独立点击返回，失焦和设备移除沿原取消路径。检查偏心拖动与松手，复用原始监听。

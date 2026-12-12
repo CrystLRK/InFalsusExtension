@@ -12,13 +12,15 @@ namespace InFalsusChartExt
     {
         internal enum Control { None, Exit, Expand, Timeline, RangeStart, RangeEnd, Play, BackFive, ForwardFive, Speed, SpeedOutside, SpeedText,
             Slower, Faster, ApplySpeed, MenuBackground, Range, RangeName, SaveRange,
-            PreviousRange, NextRange, ReadRange, ApplyRange, ClearRange, ResetRange, NormalPlay, PracticeAutoplay }
+            PreviousRange, NextRange, ReadRange, ApplyRange, ClearRange, ResetRange, NormalPlay, PracticeAutoplay, ContinueOriginal }
 
         internal readonly record struct Frame(
             Control Click, Vector2? TimelinePosition, Control DragControl, bool DragInProgress,
             bool TogglePlayback, bool CancelEdit, bool CommitEdit);
 
         private readonly Func<Vector2, Control> _hit;
+        private readonly Func<Control, Vector2, float> _grabOffset;
+        private float _offset;
         private readonly Il2CppSystem.Action<InputEventPtr, InputDevice> _listener;
         private bool _available, _registered;
         private int? _device;
@@ -28,9 +30,10 @@ namespace InFalsusChartExt
         private bool _togglePlayback, _cancelEdit, _commitEdit;
         private Exception _failure;
 
-        internal ReplayWatchPointer(Func<Vector2, Control> hit)
+        internal ReplayWatchPointer(Func<Vector2, Control> hit, Func<Control, Vector2, float> grabOffset = null)
         {
             _hit = hit;
+            _grabOffset = grabOffset;
             _listener = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<InputEventPtr, InputDevice>>(
                 new Action<InputEventPtr, InputDevice>(OnEvent));
             InputSystem.onEvent += _listener;
@@ -102,12 +105,13 @@ namespace InFalsusChartExt
                     _device = mouse.deviceId;
                     _lastEdgeFrame = Time.frameCount;
                     _captured = hasPosition ? _hit(position) : Control.None;
+                    _offset = IsDrag(_captured) ? _grabOffset?.Invoke(_captured, position) ?? 0f : 0f;
                 }
 
                 if (IsDrag(_captured) && hasPosition)
                 {
                     _dragControl = _captured;
-                    _timelinePosition = position;
+                    _timelinePosition = new Vector2(position.x - _offset, position.y);
                 }
                 if (!up)
                     return;

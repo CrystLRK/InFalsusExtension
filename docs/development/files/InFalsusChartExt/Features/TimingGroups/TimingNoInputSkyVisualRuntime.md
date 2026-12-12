@@ -1,8 +1,8 @@
 # TimingNoInputSkyVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs`
-> SHA256：`8E388E4BC1A6CB63A50F2FFA5E2AFB97CE6B8EF19A0B7ED9826E7C802E5EDDEC`
-> 代码行数：1083
+> SHA256：`0BB521C325B955C89CA48750B8F6387769A9F0BDDC67D664D8477A0D7126FD73`
+> 代码行数：1147
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -21,3 +21,7 @@ UpdateEntry 仅给独立 BandMesh 传入有符号尾缘资格，ShadowMesh 沿�
 ## 2026-12-10 回放定位与 SETCOLOR
 
 独立天空使用新的颜色样式，预览期间只归还实际可见的天区、括号和影子。
+
+## 2026-12-12 练习预览与继续原局
+
+CapturePreviewRanges 用 BuildRanges 构造单独的全谱连接、分组速度与边界数据。PreviewSky 持有独立场景对象，沿游玩 TryGetGroupMotion、UpdateEntry、UpdateBrackets、ApplyOpacity 并在 Dispose 释放，无判定访问。检查 noinput 过线及过尾、noclip 保形、隐藏和透明度。正常游玩保留原索引与实例集合。

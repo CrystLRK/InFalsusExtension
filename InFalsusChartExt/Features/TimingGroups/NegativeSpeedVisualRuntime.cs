@@ -75,6 +75,8 @@ namespace InFalsusChartExt
         private static readonly HashSet<long> IndependentSkyKeys =
             new HashSet<long>();
 
+        internal static bool IsIndependentSky(long id) => IndependentSkyIds.Contains(id);
+
         internal static void RegisterIndependentSky(long id)
         {
             if (id >= 0) IndependentSkyIds.Add(id);

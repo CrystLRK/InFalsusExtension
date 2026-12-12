@@ -1,8 +1,8 @@
 # NegativeSpeedVisualRuntime
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs`
-> SHA256：`8A5AA81A5E2B0FB5DB5A566FA7DEFC2F1270B3A939359F6C5C9814BF1DD3CB47`
-> 代码行数：1634
+> SHA256：`05F9C8A34E45F5F76D6733B9F70666926D37323F38DDE9433C9206F085EA6E7B`
+> 代码行数：1636
 
 ## 所有权与生命周期
 
@@ -25,3 +25,7 @@
 ## 2026-12-10 回放定位与 SETCOLOR
 
 归还预览移交时的镜像租约与独立可见对象，保留变速事件和编译槽。
+
+## 2026-12-12 练习预览与继续原局
+
+IsIndependentSky 只读查询当前谱的独立天空区登记，供预览排除对应原生记录。沿用 RegisterIndependentSky 和切谱清空的生命周期，不按碰巧相同的编号排除独立物件。核验混合负速天空区只画一次。
