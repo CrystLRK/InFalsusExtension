@@ -1,8 +1,8 @@
 # ReplayNativeWatch.Seek.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.Seek.cs`
-> SHA256：`8B501438053133C68B8CB1CFFC2125EEB3E8873D0A8B92B5B7DEB7FE35FEE99B`
-> 代码行数：767
+> SHA256：`9F8BE40E37D9E9612F8AEC7F85BA95BD9EFC9CECAACE33DA46064A821490449B`
+> 代码行数：788
 
 
 
@@ -36,3 +36,7 @@
 ## 2026-12-12 练习与回放游标、预览表演
 
 区分当前区间、游标拖动和播放指针。松手保持预览，继续时沿原回放的定位及判定恢复。
+
+## 2026-12-12 练习与回放控制改版
+
+载入预设后定位到 A 并暂停。微调使用绝对毫秒。准备加速音频时可取消，回放到末尾仍暂停，退出访问释放缓存。

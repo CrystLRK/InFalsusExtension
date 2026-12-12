@@ -7,6 +7,8 @@ namespace InFalsusChartExt
 {
     internal sealed partial class ReplayNativeWatch
     {
+        private readonly ReplayRateAudio.Cache _rateCache = new();
+        private long _preparedFrames;
         private ReplayRateAudio _rateAudio;
         private decimal _appliedRate = 1m, _requestedRate = 1m, _startingRate = 1m, _previousRate = 1m;
         private bool _rateOnlyChange, _recoveringRate, _retriedRateVideo, _restoredVideoRate;
@@ -23,7 +25,7 @@ namespace InFalsusChartExt
 
         private void UpdateRateRequest(decimal? rate)
         {
-            if (rate is not (>= .2m and <= 3m) || rate.Value == _requestedRate) return;
+            if (rate is not (>= .2m) || rate.Value == _requestedRate) return;
             _requestedRate = rate.Value;
             _retriedRateVideo = _restoredVideoRate = false;
         }
@@ -53,7 +55,15 @@ namespace InFalsusChartExt
         {
             if (!_seekAudio.Prepared()) return false;
             if (_startingRate == 1m || _selectedMs >= DurationMs) return true;
-            if (_rateAudio != null) return _rateAudio.Prepared;
+            if (_rateAudio != null)
+            {
+                if (_preparedFrames != _rateAudio.Rendered)
+                {
+                    _preparedFrames = _rateAudio.Rendered;
+                    _seekDeadline = Time.realtimeSinceStartupAsDouble + 45d;
+                }
+                return _rateAudio.Prepared;
+            }
 
             var output = _seekAudio.RateOutput;
             string path = null;
@@ -82,7 +92,9 @@ namespace InFalsusChartExt
                     lease = generation.Acquire();
             }
             _rateAudio = new ReplayRateAudio(output, path, context, lease,
-                _selectedMs, _seekAudio.OffsetMs, (double)_startingRate, PlaybackBoundary);
+                _selectedMs, _seekAudio.OffsetMs, (double)_startingRate,
+                _startingRate > 1m ? PlaybackBoundary ?? DurationMs : PlaybackBoundary,
+                cache: _rateCache, exactRate: _startingRate);
             return _rateAudio.Prepared;
         }
 

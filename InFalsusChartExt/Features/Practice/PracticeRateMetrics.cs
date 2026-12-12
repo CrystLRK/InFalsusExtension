@@ -13,7 +13,64 @@ namespace InFalsusChartExt
         private double _minLead = double.PositiveInfinity;
         private int _minReady = int.MaxValue;
         private readonly Stage _frames;
-        internal readonly Stage Seek, Read, Stretch, Pump, Arm, Judge, Track;
+        internal readonly Stage Seek, Read, Stretch, Pump, Arm, Judge, Track, Clock, Advance, Feedback;
+        private readonly (Stage Stage, long Start, long End)[] _slow = new (Stage, long, long)[48];
+        private int _next;
+        private readonly int[] _histogram = new int[501];
+        private int _count, _over50, _over100;
+
+        private void Record(Stage stage, long start, long elapsed)
+        {
+            if (stage == _frames)
+            {
+                double ms = Milliseconds(elapsed);
+                _histogram[(int)Math.Min(500, Math.Ceiling(ms))]++;
+                _count++;
+                if (ms > 50) _over50++;
+                if (ms > 100) _over100++;
+            }
+            if (elapsed < Stopwatch.Frequency / 60) return;
+            lock (_slow)
+            {
+                _slow[_next++ % _slow.Length] = (stage, start, start + elapsed);
+            }
+        }
+
+        private int Percentile(double fraction)
+        {
+            if (_count == 0) return 0;
+            int target = (int)Math.Ceiling(_count * fraction);
+            for (int i = 0; i < _histogram.Length; i++)
+                if ((target -= _histogram[i]) <= 0) return i;
+            return 500;
+        }
+
+        private string Slow()
+        {
+            string label(Stage s) => s == _frames ? "gap" : s == Seek ? "seek" : s == Read ? "read" :
+                s == Stretch ? "stretch" : s == Track ? "track" : s == Advance ? "advance" :
+                s == Feedback ? "feedback" : s == Clock ? "clock" : s == Pump ? "pump" : s == Arm ? "arm" : "judge";
+            var summary = new System.Text.StringBuilder();
+            summary.Append($" p95/99ms={Percentile(.95)}/{Percentile(.99)} over50/100={_over50}/{_over100}");
+            Array.Clear(_histogram, 0, _histogram.Length);
+            _count = _over50 = _over100 = 0;
+            lock (_slow)
+            {
+                Array.Sort(_slow, (a,b) => (b.End - b.Start).CompareTo(a.End - a.Start));
+                for (int i = 0; i < Math.Min(5, _next); i++)
+                {
+                    var item = _slow[i];
+                    summary.Append($" {label(item.Stage)}@{Milliseconds(item.Start):F1}-{Milliseconds(item.End):F1}[");
+                    foreach (var other in _slow)
+                        if (other.Stage != null && other.Stage != item.Stage && other.End > item.Start && other.Start < item.End)
+                            summary.Append(label(other.Stage)).Append(' ');
+                    summary.Append(']');
+                }
+                _next = 0;
+                Array.Clear(_slow, 0, _slow.Length);
+            }
+            return summary.ToString();
+        }
 
         internal PracticeRateMetrics(double rate, double startMs)
         {
@@ -27,6 +84,9 @@ namespace InFalsusChartExt
             Arm = new Stage(this);
             Judge = new Stage(this);
             Track = new Stage(this);
+            Clock = new Stage(this);
+            Advance = new Stage(this);
+            Feedback = new Stage(this);
         }
 
         internal static long Timestamp() => Stopwatch.GetTimestamp();
@@ -44,6 +104,7 @@ namespace InFalsusChartExt
             internal void Add(long start)
             {
                 long elapsed = Timestamp() - start;
+                _owner.Record(this, start, elapsed);
                 lock (this)
                 {
                     _count++;
@@ -99,7 +160,7 @@ namespace InFalsusChartExt
             _minReady = int.MaxValue;
             ChartExtMod.Log.Msg($"[PracticeRate] {reason} rate={_rate:F2} pos={_position:F0} minAheadMs={lead:F1} minReady={ready} " +
                 $"count/totalMs/maxMs@chartMs gap={_frames.Take()} workerSeek={Seek.Take()} workerRead={Read.Take()} " +
-                $"workerStretchInclDecode={Stretch.Take()} pumpInclArm={Pump.Take()} arm={Arm.Take()} judge={Judge.Take()} track={Track.Take()}");
+                $"workerStretchInclDecode={Stretch.Take()} pumpInclArm={Pump.Take()} arm={Arm.Take()} judge={Judge.Take()} track={Track.Take()} clock={Clock.Take()} advance={Advance.Take()} feedback={Feedback.Take()}{Slow()}");
         }
     }
 }

@@ -16,6 +16,8 @@ namespace InFalsusChartExt
         private long _cacheStart = -1;
         private readonly PracticeRateMetrics _metrics;
         private readonly long _sourceFrames;
+        private readonly bool _sequential;
+        private bool Paged => _sequential || _metrics != null;
         private int _page, _previousFrames;
         private long _previousStart = -1;
         private double _sourcePerMixFrame;
@@ -23,7 +25,7 @@ namespace InFalsusChartExt
         internal int Channels { get; private set; }
         internal long Frames { get; private set; }
 
-        internal ReplayRateDecoder(IntPtr system, string path, ulong fileContext, int mixRate, PracticeRateMetrics metrics = null)
+        internal ReplayRateDecoder(IntPtr system, string path, ulong fileContext, int mixRate, PracticeRateMetrics metrics = null, bool sequential = false, long? endFrame = null)
         {
             try
             {
@@ -46,8 +48,10 @@ namespace InFalsusChartExt
                 _sourcePerMixFrame = sampleRate / (double)mixRate;
                 Frames = (long)Math.Ceiling(srcFrames / _sourcePerMixFrame);
                 _metrics = metrics;
-                _sourceFrames = srcFrames;
-                _pcm = new byte[CacheFrames * Channels * _bytesPerSample * (metrics == null ? 1 : 2)];
+                _sequential = sequential;
+                if (endFrame.HasValue) Frames = Math.Clamp(endFrame.Value, 0, Frames);
+                _sourceFrames = Math.Min(srcFrames, (long)Math.Ceiling(Frames * _sourcePerMixFrame));
+                _pcm = new byte[CacheFrames * Channels * _bytesPerSample * (Paged ? 2 : 1)];
             }
             catch
             {
@@ -58,7 +62,7 @@ namespace InFalsusChartExt
 
         internal unsafe void Fill(long start, Span<float> frames, CancellationToken cancel)
         {
-            if (_metrics != null)
+            if (Paged)
             {
                 FillPractice(start, frames, cancel);
                 return;
@@ -132,32 +136,45 @@ namespace InFalsusChartExt
             cancel.ThrowIfCancellationRequested();
             if (sample < 0 || sample >= _sourceFrames)
                 throw new InvalidOperationException("Practice PCM request is outside the source.");
-            _previousStart = sample == _cacheStart + _cachedFrames ? _cacheStart : -1;
+            long next = _cacheStart + _cachedFrames;
+            bool contiguous = _sequential && _cacheStart >= 0 && sample >= next && sample - next < CacheFrames;
+            long first = contiguous ? next : sample;
+            _previousStart = first == next ? _cacheStart : -1;
             _previousFrames = _cachedFrames;
             _page = 1 - _page;
             int stride = Channels * _bytesPerSample;
             int pageBytes = CacheFrames * stride;
+            if (!contiguous)
+            {
+                long seek = PracticeRateMetrics.Timestamp();
+                Require(SeekDecode(_sound, checked((uint)first)), "seek PCM page");
+                _metrics?.Seek.Add(seek);
+            }
             long tick = PracticeRateMetrics.Timestamp();
-            Require(SeekDecode(_sound, checked((uint)sample)), "seek practice PCM");
-            _metrics.Seek.Add(tick);
-            cancel.ThrowIfCancellationRequested();
-            tick = PracticeRateMetrics.Timestamp();
+            int count = 0;
+            int requested = _sequential ? (int)Math.Min(CacheFrames, _sourceFrames - first) : CacheFrames;
             fixed (byte* ptr = _pcm)
             {
-                int result = ReadDecode(_sound, (IntPtr)(ptr + _page * pageBytes), (uint)pageBytes, out uint bytes);
-                if (result != EndOfFile && result != EndOfFile + 1) Require(result, "decode practice PCM");
-                if (bytes == 0 || bytes > pageBytes || bytes % stride != 0)
-                    throw new InvalidOperationException("Invalid practice PCM page length.");
-                _cachedFrames = (int)bytes / stride;
+                do
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    uint wanted = (uint)((requested - count) * stride);
+                    int result = ReadDecode(_sound, (IntPtr)(ptr + _page * pageBytes + count * stride), wanted, out uint bytes);
+                    if (result != EndOfFile && result != EndOfFile + 1) Require(result, "decode PCM page");
+                    if (bytes == 0 || bytes > wanted || bytes % stride != 0)
+                        throw new InvalidOperationException("Invalid PCM page length.");
+                    count += (int)bytes / stride;
+                } while (_sequential && first + count <= sample);
             }
-            _metrics.Read.Add(tick);
-            _cacheStart = sample;
-            return _page * CacheFrames;
+            _metrics?.Read.Add(tick);
+            _cacheStart = first;
+            _cachedFrames = count;
+            return _page * CacheFrames + (int)(sample - first);
         }
 
         private float Read(int index, int channel)
         {
-            if (_metrics == null && index >= _cachedFrames) return 0;
+            if (!Paged && index >= _cachedFrames) return 0;
             var bytes = _pcm.AsSpan((index * Channels + channel) * _bytesPerSample, _bytesPerSample);
             float value = _format switch
             {

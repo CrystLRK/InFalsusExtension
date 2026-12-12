@@ -15,8 +15,40 @@ namespace InFalsusChartExt
         private static int _preparing;
 
         internal readonly record struct Output(IntPtr System, IntPtr Parent, int Rate, uint Buffer, float Gain, int Priority);
-        private readonly record struct Block(short[] Pcm, int Frames, int Channels);
+        private readonly record struct Block(short[] Pcm, int Frames, int Channels, int Offset = 0);
         private readonly record struct Voice(IntPtr Sound, IntPtr Channel, ulong Start, ulong End);
+        // A visit owns one immutable result. Only the game thread publishes it,
+        // after the worker has relinquished the decoder and its source lease.
+        internal sealed class Cache
+        {
+            internal readonly record struct Key(string Path, ulong Context, double Offset, decimal Rate, int SampleRate,
+                double Start, double End, long Stamp);
+            internal sealed class Clip
+            {
+                internal readonly Key Identity;
+                internal readonly short[][] Pages;
+                internal readonly long Frames;
+                internal readonly int Channels;
+                internal Clip(Key key, short[][] pages, long frames, int channels)
+                {
+                    Identity = key;
+                    Pages = pages;
+                    Frames = frames;
+                    Channels = channels;
+                }
+            }
+            internal Clip Current;
+        }
+
+        private readonly Cache _cache;
+        private readonly Cache.Key _key;
+        private Cache.Clip _clip;
+        private int _progress;
+        private long _rendered;
+        private readonly long _created = PracticeRateMetrics.Timestamp();
+        internal int Progress => _cache == null ? -1 : Volatile.Read(ref _progress);
+        internal bool Preparing => _cache != null && !_finished;
+        private bool _published;
         private readonly Output _output;
         private readonly double _rate, _target;
         internal PracticeRateMetrics Metrics { get; }
@@ -38,19 +70,45 @@ namespace InFalsusChartExt
         internal bool Underrun { get; private set; }
 
         internal ReplayRateAudio(Output output, string path, ulong fileContext, IDisposable lease,
-            double target, double offset, double rate, double? endMs = null, PracticeRateMetrics metrics = null)
+            double target, double offset, double rate, double? endMs = null, PracticeRateMetrics metrics = null, Cache cache = null, decimal? exactRate = null)
         {
             Metrics = metrics;
             _output = output;
             _target = target;
             _rate = rate;
-            _silence = (ulong)Math.Round(Math.Max(0d, offset - target) * output.Rate / (1000d * rate));
-            _rangeFrames = endMs is double end
-                ? checked((ulong)Math.Ceiling(Math.Max(0d, end - target) * output.Rate / (1000d * rate))) : null;
             try
             {
+                if (!double.IsFinite(rate) || rate < .2d || !double.IsFinite(target) || !double.IsFinite(offset))
+                    throw new ArgumentOutOfRangeException(nameof(rate));
+                _silence = (ulong)Math.Round(Math.Max(0d, offset - target) * output.Rate / (1000d * rate));
+                _rangeFrames = endMs is double end
+                    ? checked((ulong)Math.Ceiling(Math.Max(0d, end - target) * output.Rate / (1000d * rate))) : null;
+                if (rate > 1d)
+                {
+                    if (endMs is not double boundary || !double.IsFinite(boundary) || boundary <= target ||
+                        (boundary - target) * output.Rate / (1000d * rate) < 1d)
+                        throw new InvalidOperationException("选段变速后不足一个输出采样帧。");
+                    _cache = cache ?? new Cache();
+                    _key = new Cache.Key(path, fileContext, offset, exactRate ?? (decimal)rate, output.Rate,
+                        target, boundary, fileContext == 0 && !string.IsNullOrEmpty(path)
+                            ? System.IO.File.GetLastWriteTimeUtc(path).Ticks : 0);
+                }
                 Require(CreateGroup(output.System, "IFCE Replay Speed", out _group), "create replay group");
                 Require(AddGroup(output.Parent, _group, 1, IntPtr.Zero), "connect replay group");
+                if (_cache != null)
+                {
+                    var hit = _cache.Current;
+                    if (hit != null && hit.Identity.Start <= target && hit.Identity.End >= _key.End &&
+                        (hit.Identity with { Start = target, End = _key.End }) == _key)
+                    {
+                        _clip = hit;
+                        _finished = true;
+                        _progress = 100;
+                        lease?.Dispose();
+                        return;
+                    }
+                    _cache.Current = null;
+                }
                 var token = _cancel.Token;
                 _producer = Task.Run(() => Produce(path, fileContext, lease, Math.Max(0d, target - offset), token));
             }
@@ -73,11 +131,38 @@ namespace InFalsusChartExt
                 }
                 claimed = true;
                 cancel.ThrowIfCancellationRequested();
-                using var decoder = new ReplayRateDecoder(_output.System, path, context, _output.Rate, Metrics);
+                long? endFrame = _cache == null ? null :
+                    checked((long)Math.Ceiling(Math.Max(0d, _key.End - _key.Offset) * _output.Rate / 1000d));
+                using var decoder = new ReplayRateDecoder(_output.System, path, context, _output.Rate, Metrics,
+                    _cache != null, endFrame);
                 var stretch = new ReplayRateStretch(decoder, _output.Rate, (long)Math.Round(sourceMs * _output.Rate / 1000d), _rate);
                 long remaining = _rangeFrames is ulong limit
                     ? (long)Math.Min((ulong)stretch.Remaining, limit > _silence ? limit - _silence : 0)
                     : stretch.Remaining;
+                if (_cache != null)
+                {
+                    long bytes = checked(remaining * decoder.Channels * sizeof(short));
+                    if (bytes > GC.GetGCMemoryInfo().TotalAvailableMemoryBytes - GC.GetTotalMemory(false))
+                        throw new InvalidOperationException("可用内存不足，请缩短预设范围。");
+                    var pages = new short[checked((int)((remaining + BlockFrames - 1) / BlockFrames))][];
+                    long total = remaining;
+                    for (int i = 0; i < pages.Length; i++)
+                    {
+                        cancel.ThrowIfCancellationRequested();
+                        int length = (int)Math.Min(BlockFrames, remaining);
+                        var page = new short[length * decoder.Channels];
+                        long tick = PracticeRateMetrics.Timestamp();
+                        stretch.Read(page, cancel);
+                        Metrics?.Stretch.Add(tick);
+                        pages[i] = page;
+                        remaining -= length;
+                        Interlocked.Exchange(ref _rendered, total - remaining);
+                        Volatile.Write(ref _progress, (int)((i + 1L) * 99 / pages.Length));
+                    }
+                    cancel.ThrowIfCancellationRequested();
+                    _clip = new Cache.Clip(_key, pages, total, decoder.Channels);
+                    return;
+                }
                 while (remaining > 0)
                 {
                     _needsBlock.Wait(cancel);
@@ -96,6 +181,7 @@ namespace InFalsusChartExt
             finally
             {
                 try { lease?.Dispose(); }
+                catch (Exception release) { Volatile.Write(ref _error, release); }
                 finally
                 {
                     if (claimed) Interlocked.Exchange(ref _preparing, 0);
@@ -109,13 +195,45 @@ namespace InFalsusChartExt
             get
             {
                 ThrowIfFailed();
-                return _finished || Volatile.Read(ref _readyCount) >= InFlight;
+                if (_cache == null) return _finished || Volatile.Read(ref _readyCount) >= InFlight;
+                if (!_finished) return false;
+                ThrowIfFailed();
+                if (!_published) PublishClip();
+                return true;
             }
         }
 
+        private void PublishClip()
+        {
+            var clip = _clip ?? throw new InvalidOperationException("没有可播放的变速音频。");
+            double first = Math.Max(clip.Identity.Start, _key.Offset);
+            long cursor = Math.Clamp((long)Math.Round((Math.Max(_target, _key.Offset) - first) *
+                _output.Rate / (1000d * _rate)), 0L, clip.Frames);
+            long left = Math.Min(clip.Frames - cursor,
+                _rangeFrames.Value > _silence ? checked((long)(_rangeFrames.Value - _silence)) : 0L);
+            while (left > 0)
+            {
+                var page = clip.Pages[(int)(cursor / BlockFrames)];
+                int offset = (int)(cursor % BlockFrames);
+                int count = (int)Math.Min(left, page.Length / clip.Channels - offset);
+                _ready.Enqueue(new Block(page, count, clip.Channels, offset));
+                _readyCount++;
+                cursor += count;
+                left -= count;
+            }
+            _cache.Current = clip;
+            _published = true;
+            _progress = 100;
+            Metrics?.Report($"prepared cache={_producer == null} bytes={clip.Frames * clip.Channels * 2} elapsedMs={(PracticeRateMetrics.Timestamp() - _created) * 1000d / System.Diagnostics.Stopwatch.Frequency:F1}");
+        }
+
+        internal long Rendered => Interlocked.Read(ref _rendered);
+
         private ulong Clock()
         {
+            long start = Metrics != null ? PracticeRateMetrics.Timestamp() : 0;
             Require(FmodExports.GetGroupClock(_group, out ulong clock), "read replay group clock");
+            Metrics?.Clock.Add(start);
             return clock;
         }
 
@@ -202,8 +320,11 @@ namespace InFalsusChartExt
                 long start = Metrics != null ? PracticeRateMetrics.Timestamp() : 0;
                 Arm(pcm);
                 Metrics?.Arm.Add(start);
-                _free.Enqueue(pcm.Pcm);
-                _needsBlock.Release();
+                if (_cache == null)
+                {
+                    _free.Enqueue(pcm.Pcm);
+                    _needsBlock.Release();
+                }
             }
             if (_finished && _error != null) Underrun = true;
         }
@@ -222,7 +343,7 @@ namespace InFalsusChartExt
             try
             {
                 fixed (short* data = pcm.Pcm)
-                    Require(FmodExports.CreatePcmSound(_output.System, (IntPtr)data, 0x1909u, (IntPtr)(&info), out sound),
+                    Require(FmodExports.CreatePcmSound(_output.System, (IntPtr)(data + pcm.Offset * pcm.Channels), 0x1909u, (IntPtr)(&info), out sound),
                         "create replay PCM block");
                 Require(FmodExports.Play(_output.System, sound, _group, true, out channel), "open replay PCM block");
                 Require(SetVolume(channel, _output.Gain), "apply replay BGM gain");
@@ -271,6 +392,7 @@ namespace InFalsusChartExt
         {
             _cancel.Dispose();
             _needsBlock.Dispose();
+            _clip = null;
             _ready.Clear();
             _free.Clear();
         }

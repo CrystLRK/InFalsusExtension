@@ -1,8 +1,8 @@
 # ReplayNativeWatch.Rate.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.Rate.cs`
-> SHA256：`F51E65ABEA64FAF92BCAA81012508CE0663ECE2CCEDC556E79E726A0A27B6002`
-> 代码行数：211
+> SHA256：`BA4639D950984BD57D21B2C45EAD5254D61EEA205111A2F8076E5DB3A760382F`
+> 代码行数：223
 
 
 ## 2026-12-11 回放倍速
@@ -28,3 +28,7 @@
 ## 2026-12-11 练习与存取区间
 
 仅在当前回放应用区间时恢复 A，按原事件顺序推进至 B 并暂停。正式录像末尾保持原流程。
+
+## 2026-12-12 练习与回放控制改版
+
+处理进度变化及等待时限。倍率最低 0.2×，超过 1× 使用本次观看的缓存和原始十进制倍率，切换时释放旧声音。

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using Control = InFalsusChartExt.ReplayWatchPointer.Control;
 
 namespace InFalsusChartExt
 {
@@ -9,8 +10,8 @@ namespace InFalsusChartExt
         internal enum Playback { Playing, Paused, Seeking, Ended }
 
         internal readonly record struct Controls(
-            bool Exit, bool Escape, bool TogglePlayback, bool DragInProgress, double? TimelineRatio, bool RangeDrag, int StepMs, decimal? Rate,
-            PlaybackRange? ApplyRange, PlaybackRange? DraftRange, bool ClearRange, bool NormalPlay, bool ToggleAutoplay, bool TogglePracticeScroll, bool ContinueOriginal);
+            bool Exit, bool Escape, bool TogglePlayback, bool DragInProgress, double? TimelineRatio, bool RangeDrag, double? AbsoluteMs, decimal? Rate,
+            PlaybackRange? ApplyRange, PlaybackRange? DraftRange, bool ClearRange, bool NormalPlay, bool ToggleAutoplay, bool TogglePracticeScroll, bool ContinueOriginal, bool ToggleLoop, bool ToggleMirror);
 
         private readonly GameObject _root;
         private RectTransform _panel, _notice, _timelinePanel, _timeline, _fill, _handle;
@@ -21,6 +22,81 @@ namespace InFalsusChartExt
         private long _lastTimeMs = -1, _lastDurationMs = -1;
         private bool _expanded, _playAvailable, _timelineAvailable;
         private readonly bool _practice;
+        private RuntimeCanvasUi.CanvasButton _steps, _targetButton, _settings, _loopButton, _mirrorButton, _reset;
+        private RectTransform _choices;
+        private readonly RuntimeCanvasUi.CanvasButton[] _items = new RuntimeCanvasUi.CanvasButton[4];
+        private static readonly int[] Steps = { 1, 10, 100, 1000 };
+        private static readonly string[] Targets = { "起点 A", "白头", "终点 B" };
+        private Control _popup, _target = Control.Timeline;
+        private float _layoutScale, _lastScale = 1f;
+        private int _step = 10;
+        private double _head;
+        private decimal? _presetRate;
+
+        private void ClosePopup()
+        {
+            _popup = Control.None;
+            SetVisible(_choices, false);
+            SetVisible(_practiceActions, false);
+        }
+
+        private void Pick(Control click)
+        {
+            if (click is Control.Settings or Control.TargetMenu or Control.StepMenu)
+            {
+                if (_popup == click) { ClosePopup(); return; }
+                ClosePopup();
+                _popup = click;
+                if (click == Control.Settings) { SetVisible(_practiceActions, true); return; }
+                bool steps = click == Control.StepMenu;
+                _choices.anchoredPosition = new Vector2((steps ? 752 : 592) * _lastScale, 55);
+                for (int i = 0; i < _items.Length; i++)
+                {
+                    SetVisible(_items[i].Rect, steps || i < 3);
+                    if (steps || i < 3) _items[i].Label.text = steps ? Steps[i] + " ms" : Targets[i];
+                }
+                SetVisible(_choices, true);
+                return;
+            }
+            if (click is >= Control.Step1 and <= Control.Step1000)
+            {
+                _step = Steps[(int)click - (int)Control.Step1];
+                _steps.Label.text = _step + " ms ▲";
+            }
+            if (click is >= Control.PickA and <= Control.PickB)
+                _target = click == Control.PickA ? Control.RangeStart : click == Control.PickB ? Control.RangeEnd : Control.Timeline;
+            if (click != Control.None && click != Control.MenuBackground &&
+                click is not (Control.PracticeMirror or Control.PracticeScroll or Control.PracticeAutoplay))
+                ClosePopup();
+        }
+
+        private Control HitPopup(Vector2 position)
+        {
+            if (_popup == Control.Settings)
+            {
+                if (RuntimeCanvasUi.Contains(_reset, position)) return Control.ResetRange;
+                if (_practice)
+                {
+                    if (RuntimeCanvasUi.Contains(_mirrorButton, position)) return Control.PracticeMirror;
+                    if (RuntimeCanvasUi.Contains(_normal, position)) return Control.NormalPlay;
+                    if (RuntimeCanvasUi.Contains(_keepScroll, position)) return Control.PracticeScroll;
+                    if (RuntimeCanvasUi.Contains(_autoplay, position)) return Control.PracticeAutoplay;
+                }
+                return Control.Outside;
+            }
+            if (_popup != Control.None)
+            {
+                for (int i = 0; i < _items.Length; i++)
+                    if (RuntimeCanvasUi.Contains(_items[i], position))
+                        return (_popup == Control.StepMenu ? Control.Step1 : Control.PickA) + i;
+                return Control.Outside;
+            }
+            if (RuntimeCanvasUi.Contains(_targetButton, position)) return Control.TargetMenu;
+            if (RuntimeCanvasUi.Contains(_steps, position)) return Control.StepMenu;
+            if (RuntimeCanvasUi.Contains(_settings, position)) return Control.Settings;
+            if (_practice && RuntimeCanvasUi.Contains(_loopButton, position)) return Control.PracticeLoop;
+            return Control.None;
+        }
 
         internal ReplayWatchView(bool practice = false)
         {
@@ -43,6 +119,7 @@ namespace InFalsusChartExt
                 _expanded = false;
                 CloseSpeed();
                 CloseRange();
+                ClosePopup();
             }
         }
 
@@ -53,6 +130,11 @@ namespace InFalsusChartExt
                 return default;
 
             var frame = _pointer.Read();
+            if (_editingRangeName) frame = FilterNameKeys(frame);
+            bool menuWasOpen = CapturesEscape;
+            if (frame.CancelEdit) ClosePopup();
+            if (_timelinePanel != null) Pick(frame.Click);
+            _presetRate = null;
             if (frame.Click == ReplayWatchPointer.Control.Expand)
             {
                 _expanded = !_expanded;
@@ -60,9 +142,9 @@ namespace InFalsusChartExt
                 {
                     CloseSpeed();
                     CloseRange();
+                    ClosePopup();
                 }
             }
-            bool menuWasOpen = CapturesEscape;
             decimal? rate = ReadSpeedControls(frame);
             var range = ReadRangeControls(frame);
             double? ratio = null;
@@ -76,20 +158,38 @@ namespace InFalsusChartExt
             bool rangeDrag = frame.DragControl is ReplayWatchPointer.Control.RangeStart or ReplayWatchPointer.Control.RangeEnd;
             if (rangeDrag && ratio is double cursor && DraftRange.HasValue)
                 ratio = MoveRangeCursor(frame.DragControl, cursor);
+            double? absolute = null;
+            if (ratio.HasValue)
+            {
+                _target = frame.DragControl;
+                if (rangeDrag)
+                {
+                    absolute = _target == Control.RangeStart ? _rangeA : _rangeB;
+                    ratio = null;
+                }
+            }
+            if (frame.Click is Control.StepBack or Control.StepForward)
+            {
+                int delta = frame.Click == Control.StepBack ? -_step : _step;
+                rangeDrag = _target is Control.RangeStart or Control.RangeEnd;
+                double before = _target == Control.RangeStart ? _rangeA : _target == Control.RangeEnd ? _rangeB : _head;
+                double requested = Math.Floor(before) + delta;
+                absolute = rangeDrag ? SetBoundary(_target, requested) : Math.Clamp(requested, 0d, _rangeDuration);
+            }
             return new Controls(
                 frame.Click == ReplayWatchPointer.Control.Exit, frame.CancelEdit,
                 !menuWasOpen && !frame.DragInProgress &&
                     (keyboardPlayback && frame.TogglePlayback || frame.Click == ReplayWatchPointer.Control.Play),
                 frame.DragInProgress,
                 ratio, rangeDrag,
-                frame.Click == ReplayWatchPointer.Control.BackFive ? -5000 :
-                    frame.Click == ReplayWatchPointer.Control.ForwardFive ? 5000 : 0, rate, range,
+                absolute, _presetRate ?? rate, range,
                 DraftRange,
-                frame.Click is ReplayWatchPointer.Control.ClearRange or ReplayWatchPointer.Control.ResetRange,
+                frame.Click == Control.ResetRange,
                 frame.Click == ReplayWatchPointer.Control.NormalPlay,
                 frame.Click == ReplayWatchPointer.Control.PracticeAutoplay,
                 frame.Click == ReplayWatchPointer.Control.PracticeScroll,
-                !menuWasOpen && !frame.DragInProgress && frame.Click == ReplayWatchPointer.Control.ContinueOriginal);
+                !menuWasOpen && !frame.DragInProgress && frame.Click == Control.ContinueOriginal,
+                frame.Click == Control.PracticeLoop, frame.Click == Control.PracticeMirror);
         }
 
         private PlaybackRange? DraftRange =>
@@ -103,13 +203,14 @@ namespace InFalsusChartExt
             {
                 CloseSpeed();
                 CloseRange();
+                ClosePopup();
             }
         }
 
         internal void Refresh(
             bool visible, bool ownsInput, string notice, double timeMs, double durationMs,
             bool timelineAvailable, bool playAvailable, Playback playback, decimal activeRate, decimal requestedRate,
-            PlaybackRanges.ChartKey? rangeChart = null, bool practiceAutoplay = false, bool showPracticeActions = false, double? pausedMs = null)
+            PlaybackRanges.ChartKey? rangeChart = null, bool practiceAutoplay = false, bool showPracticeActions = false, double? pausedMs = null, bool mirror = false, bool loop = false)
         {
             if (visible && _panel == null)
             {
@@ -138,7 +239,12 @@ namespace InFalsusChartExt
                 RefreshRange(rangeChart, durationMs);
                 if (_practice)
                 {
-                    SetVisible(_practiceActions, showPracticeActions);
+                    SetVisible(_practiceActions, showPracticeActions && _popup == Control.Settings);
+                    string mirrorText = mirror ? "镜像  开" : "镜像  关";
+                    if (_mirrorButton.Label.text != mirrorText) _mirrorButton.Label.text = mirrorText;
+                    string loopText = loop ? "循环  开" : "循环  关";
+                    if (_loopButton.Label.text != loopText) _loopButton.Label.text = loopText;
+                    _loopButton.Label.color = loop ? new Color(.46f, .94f, .87f) : Color.white;
                     RefreshPracticeTimes(pausedMs);
                     string scroll = OptionsOverlay.PracticeKeepScrollSpeed ? "保持流速 开" : "保持流速 关";
                     if (_keepScroll.Label.text != scroll) _keepScroll.Label.text = scroll;
@@ -164,7 +270,7 @@ namespace InFalsusChartExt
                 {
                     var bottom = new Vector2(.5f, 0);
                     _notice = RuntimeCanvasUi.CreatePanel(_root.transform, new Vector2(520f, 52f),
-                        new Vector2(0f, _practice ? 202f : 130f), new Color(0, 0, 0, .84f), bottom, bottom);
+                        new Vector2(0f, 212f), new Color(0, 0, 0, .84f), bottom, bottom);
                     _noticeText = RuntimeCanvasUi.CreateText(_notice, "", 16, new Vector2(484f, 40f),
                         new Vector2(18f, -6f));
                 }
@@ -182,39 +288,71 @@ namespace InFalsusChartExt
             _timelinePanel.anchorMin = Vector2.zero;
             _timelinePanel.anchorMax = Vector2.right;
             _timelinePanel.offsetMin = new Vector2(24f, 24f);
-            _timelinePanel.offsetMax = new Vector2(-24f, 108f);
+            _timelinePanel.offsetMax = new Vector2(-24f, 176f);
 
             _timeline = RuntimeCanvasUi.CreatePanel(_timelinePanel, Vector2.zero,
                 Vector2.zero, new Color(.16f, .16f, .16f, .96f));
             _timeline.anchorMin = Vector2.up;
             _timeline.anchorMax = Vector2.one;
-            _timeline.offsetMin = new Vector2(8f, -29f);
-            _timeline.offsetMax = new Vector2(-8f, -7f);
+            _timeline.offsetMin = new Vector2(28f, -62f);
+            _timeline.offsetMax = new Vector2(-28f, -36f);
             _fill = RuntimeCanvasUi.CreatePanel(_timeline, Vector2.zero, Vector2.zero,
                 new Color(.59f, .73f, .95f, .95f));
             _fill.anchorMin = Vector2.zero;
             _fill.anchorMax = new Vector2(0f, 1f);
-            _handle = RuntimeCanvasUi.CreatePanel(_timeline, new Vector2(5f, 22f), Vector2.zero,
-                Color.white, new Vector2(0f, .5f), new Vector2(.5f, .5f));
-            _play = RuntimeCanvasUi.CreateButton(_timelinePanel, "播放", new Vector2(78f, 38f),
-                new Vector2(8f, -37f), null);
-            _back = RuntimeCanvasUi.CreateButton(_timelinePanel, "−5 秒", new Vector2(68f, 38f),
-                new Vector2(94f, -37f), null);
-            _time = RuntimeCanvasUi.CreateText(_timelinePanel, "", 16, new Vector2(232f, 38f),
-                new Vector2(170f, -37f), TextAnchor.MiddleCenter);
-            _forward = RuntimeCanvasUi.CreateButton(_timelinePanel, "+5 秒", new Vector2(68f, 38f),
-                new Vector2(410f, -37f), null);
-            _status = RuntimeCanvasUi.CreateText(_timelinePanel, "", 16, new Vector2(140f, 38f),
+            _handle = RuntimeCanvasUi.CreatePanel(_timeline, new Vector2(44f, 26f), Vector2.zero,
+                Color.clear, new Vector2(0f, .5f), new Vector2(.5f, .5f));
+            RuntimeCanvasUi.CreatePanel(_handle, new Vector2(14f, 26f), Vector2.zero,
+                Color.white, new Vector2(.5f,.5f), new Vector2(.5f,.5f));
+            RuntimeCanvasUi.CanvasButton Tool(string name, float x, float width) =>
+                RuntimeCanvasUi.CreateButton(_timelinePanel, name, new Vector2(width, 38), new Vector2(x, -105), null);
+            _play = Tool("播放", 12, 114);
+            _time = RuntimeCanvasUi.CreateText(_timelinePanel, "", 16, new Vector2(258, 38),
+                new Vector2(352, -105), TextAnchor.MiddleCenter);
+            _targetButton = Tool("白头 ▲", 622, 96);
+            _back = Tool("−", 724, 46);
+            _steps = Tool("10 ms ▲", 776, 108);
+            _forward = Tool("+", 890, 46);
+            _settings = Tool("设置", 0, 76);
+            _settings.Rect.anchorMin = _settings.Rect.anchorMax = _settings.Rect.pivot = Vector2.one;
+            _settings.Rect.anchoredPosition = new Vector2(-12, -105);
+            _status = RuntimeCanvasUi.CreateText(_timelinePanel, "", 15, new Vector2(104f, 38f),
                 Vector2.zero, TextAnchor.MiddleRight);
             var statusRect = _status.GetComponent<RectTransform>();
             statusRect.anchorMin = statusRect.anchorMax = statusRect.pivot = Vector2.one;
-            statusRect.anchoredPosition = new Vector2(-12f, -37f);
+            statusRect.anchoredPosition = new Vector2(-98f, -105f);
             CreateSpeedMenu();
             CreateRangeMenu();
+            _choices = RuntimeCanvasUi.CreatePanel(_timelinePanel, new Vector2(154, 174), Vector2.zero,
+                new Color(.035f, .043f, .062f, .99f), Vector2.zero, Vector2.zero);
+            for (int i = 0; i < 4; i++)
+                _items[i] = RuntimeCanvasUi.CreateButton(_choices, "", new Vector2(138, 36), new Vector2(8, -8 - i * 41), null);
+            ClosePopup();
         }
 
         private void UpdateTimeline(double timeMs, double durationMs, Playback playback)
         {
+            _head = timeMs;
+            bool narrow = _timelinePanel.rect.width < 1610;
+            SetVisible(_status.GetComponent<RectTransform>(), !narrow);
+            float width = _timelinePanel.rect.width;
+            float scale = Math.Min(1f, Math.Max(.35f, (Math.Min(width * .78f, width - 238f) - 70f) / 1054f));
+            if (scale != _layoutScale)
+            {
+                _layoutScale = scale;
+                _speed.Rect.anchoredPosition = new Vector2(Math.Min(0f, width * .22f - 238f), -105);
+                _rangeButton.Rect.anchoredPosition = _speed.Rect.anchoredPosition + new Vector2(64,0);
+                foreach (var rect in new[] { _time.GetComponent<RectTransform>(), _play.Rect, _continueOriginal?.Rect,
+                    _targetButton.Rect, _back.Rect, _steps.Rect, _forward.Rect, _loopButton?.Rect })
+                {
+                    if (rect == null) continue;
+                    rect.anchoredPosition = new Vector2(rect.anchoredPosition.x / _lastScale * scale, -105);
+                    rect.localScale = new Vector3(scale, 1, 1);
+                }
+                _lastScale = scale;
+            }
+            string target = _target == Control.RangeStart ? "起点 A ▲" : _target == Control.RangeEnd ? "终点 B ▲" : "白头 ▲";
+            if (_targetButton.Label.text != target) _targetButton.Label.text = target;
             double duration = Math.Max(0d, durationMs);
             float ratio = duration > 0d ? (float)Math.Clamp(timeMs / duration, 0d, 1d) : 0f;
             _fill.anchorMax = new Vector2(ratio, 1f);
@@ -268,6 +406,12 @@ namespace InFalsusChartExt
                 return ReplayWatchPointer.Control.Expand;
             if (_expanded && _timelinePanel != null && _timelinePanel.gameObject.activeInHierarchy)
             {
+                if (!_rangeOpen && !_speedOpen && _timelineAvailable)
+                {
+                    var hit = HitPopup(position);
+                    if (hit != Control.None) return hit;
+                }
+                if (_rangeOpen) return HitRange(position);
                 var speed = HitSpeed(position);
                 if (speed != ReplayWatchPointer.Control.None) return speed;
                 var range = HitRange(position);
@@ -277,10 +421,11 @@ namespace InFalsusChartExt
                 if (_timelineAvailable)
                 {
                     if (RuntimeCanvasUi.Contains(_back, position))
-                        return ReplayWatchPointer.Control.BackFive;
+                        return Control.StepBack;
                     if (RuntimeCanvasUi.Contains(_forward, position))
-                        return ReplayWatchPointer.Control.ForwardFive;
-                    if (RectTransformUtility.RectangleContainsScreenPoint(_timeline, position, null))
+                        return Control.StepForward;
+                    if (RectTransformUtility.RectangleContainsScreenPoint(_handle, position, null) ||
+                        RectTransformUtility.RectangleContainsScreenPoint(_timeline, position, null))
                         return ReplayWatchPointer.Control.Timeline;
                 }
             }
@@ -302,7 +447,12 @@ namespace InFalsusChartExt
 
         public void Dispose()
         {
-            try { _pointer?.Dispose(); }
+            try
+            {
+                EndNameEdit();
+                _pointer?.Dispose();
+                if (_nameFont != null) UnityEngine.Object.Destroy(_nameFont);
+            }
             finally
             {
                 if (_root != null)

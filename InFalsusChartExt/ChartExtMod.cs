@@ -174,6 +174,7 @@ namespace InFalsusChartExt
             ReplayLibraryOverlay.LateTick();
             ReplayPlayerCapture.ObserveFrameEnd();
             StandardScoreHud.LateTick();
+            JudgmentDetailsHud.LateTick();
         }
 
         internal static void OnGUI()
@@ -217,6 +218,7 @@ namespace InFalsusChartExt
         {
             if (OwnedRehearsalBanner.OwnsScene(sceneName)) return;
             StandardScoreHud.Dispose();
+            JudgmentDetailsHud.Dispose();
             StoryTransitionLaunchRuntime.OnSceneUnloaded(sceneName);
             ModPackCardCapacity.Prune();
             ChartRuntimeLifecycle.OnSceneUnloaded(
@@ -255,6 +257,7 @@ namespace InFalsusChartExt
             ReplayResultWrites.Uninstall();
             ReplayPlayerCapture.Stop();
             StandardScoreHud.Dispose();
+            JudgmentDetailsHud.Dispose();
             SongSelectDifficultyAppearance.Dispose();
             DifficultyPageAppearance.Dispose();
             StaticPortraitRuntime.Dispose();

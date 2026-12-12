@@ -181,7 +181,7 @@ namespace InFalsusChartExt
             UpdatePresentation(recordHistory: true);
         }
 
-        internal void TickAdjusted(double chartTimeMs, PlaybackRange range, double rate)
+        internal void TickAdjusted(double chartTimeMs, PlaybackRange range, double rate, PracticeRateMetrics metrics = null)
         {
             double endMs = range.EndMs;
             if (!_ineligible || !double.IsFinite(chartTimeMs) || !double.IsFinite(endMs))
@@ -189,13 +189,19 @@ namespace InFalsusChartExt
             if (!CanAdvance())
                 return;
 
+            long tick = metrics == null ? 0 : PracticeRateMetrics.Timestamp();
             DrainFeedback(originalNaturalEnd: false);
+            metrics?.Feedback.Add(tick);
             if (_ended)
                 return;
             // The private model has no later notes, but a retained note can
             // still be within its normal late judgment window at B.
+            tick = metrics == null ? 0 : PracticeRateMetrics.Timestamp();
             AdvanceJudge(chartTimeMs);
+            metrics?.Advance.Add(tick);
+            tick = metrics == null ? 0 : PracticeRateMetrics.Timestamp();
             DrainFeedback(originalNaturalEnd: false);
+            metrics?.Feedback.Add(tick);
             if (chartTimeMs >= endMs)
             {
                 _judge._c = endMs / 1000d;

@@ -26,7 +26,7 @@ namespace InFalsusChartExt
         private static RuntimeCanvasUi.CanvasButton _reload;
         private static Text _reloadStatus;
         private static Text _rangeStatus;
-        private static RuntimeCanvasUi.CanvasButton _score, _record, _replays, _reloadBackground, _practice;
+        private static RuntimeCanvasUi.CanvasButton _score, _record, _replays, _reloadBackground, _practice, _judgments;
         private static PluginConfigEntry<bool> _storyReplayEntry;
         private static PluginConfigCategory _storyReplayCategory;
         private static bool _failed;
@@ -202,7 +202,7 @@ namespace InFalsusChartExt
                 _root = canvas.gameObject;
                 RectTransform panel = RuntimeCanvasUi.CreatePanel(
                     canvas.transform,
-                    new Vector2(370f, 698f),
+                    new Vector2(370f, 742f),
                     new Vector2(-24f, 0f),
                     new Color(0f, 0f, 0f, 0.84f),
                     new Vector2(1f, 0.5f),
@@ -277,8 +277,10 @@ namespace InFalsusChartExt
                     new Vector2(18f, -591f), BackgroundSkin.Reload);
                 _practice = RuntimeCanvasUi.CreateButton(panel, "", new Vector2(334f, 38f),
                     new Vector2(18f, -635f), OptionsOverlay.ToggleDefaultPractice);
+                _judgments = RuntimeCanvasUi.CreateButton(panel, "", new Vector2(334f, 38f),
+                    new Vector2(18f, -679f), OptionsOverlay.ToggleJudgments);
                 _pointerButtons = new[] { _none, _auto, _engine, _ground, _sky, _storyReplay, _reload, _score,
-                    _record, _replays, _reloadBackground, _practice };
+                    _record, _replays, _reloadBackground, _practice, _judgments };
                 RefreshReload();
                 RefreshOptions();
                 Refresh();
@@ -324,6 +326,7 @@ namespace InFalsusChartExt
         private static void RefreshOptions()
         {
             if (_reloadBackground == null) return;
+            SetOption(_judgments, OptionsOverlay.ShowJudgments ? "实时判定统计：开启" : "实时判定统计：关闭");
             SetOption(_score, StandardScoreHud.Enabled ? "显示可达终局分：开启" : "显示可达终局分：关闭");
             SetOption(_record, ReplayRecordingPreference.Current?.Enabled == true
                 ? "自动保存本地回放：开启" : "自动保存本地回放：关闭",
@@ -504,7 +507,7 @@ namespace InFalsusChartExt
                 Reload();
                 return true;
             }
-            if (ClickOption(_score, position) ||
+            if (ClickOption(_judgments, position) || ClickOption(_score, position) ||
                 ClickOption(_record, position) || ClickOption(_replays, position) ||
                 ClickOption(_reloadBackground, position) || ClickOption(_practice, position))
             {

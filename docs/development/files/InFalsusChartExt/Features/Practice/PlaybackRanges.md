@@ -1,8 +1,8 @@
 # PlaybackRanges.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PlaybackRanges.cs`
-> SHA256：`EFFF326BBEB66845A5AA94955385637CCAB365153FD91A7BA50DECBA68C887EA`
-> 代码行数：104
+> SHA256：`3AF4C0CD94621D06F72DE94EB9CF6D844CE747D86D49F5EB4513EBECD6D3F8CB`
+> 代码行数：109
 
 独立保存 A/B，使用曲源、歌曲 ID、难度及谱面摘要匹配。文件在保存时原子替换。
 
@@ -13,3 +13,7 @@
 ## 2026-12-12 练习区间、流速与可达分
 
 IncludesWhole 统一检查头位于左闭右开区间，尾允许正好等于 B。保持存档结构。
+
+## 2026-12-12 练习与回放控制改版
+
+同曲同难度的预设一起保存起止时间和十进制倍率。旧版按 1× 读取，主动保存才写第二版。区间的头尾包含规则不变。

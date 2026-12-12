@@ -25,10 +25,10 @@ namespace InFalsusChartExt
                 new(target.Source, target.SongId, target.DifficultySlot, target.Version.ChartSha256?.ToUpperInvariant());
         }
 
-        internal readonly record struct Entry(ChartKey Chart, string Name, PlaybackRange Range);
+        internal readonly record struct Entry(ChartKey Chart, string Name, PlaybackRange Range, decimal Rate = 1m);
         private sealed class Document
         {
-            public int Version { get; set; } = 1;
+            public int Version { get; set; } = 2;
             public List<Entry> Ranges { get; set; } = new();
         }
         private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
@@ -47,11 +47,11 @@ namespace InFalsusChartExt
                     .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
-        internal void Save(ChartKey chart, string name, PlaybackRange range)
+        internal void Save(ChartKey chart, string name, PlaybackRange range, decimal rate = 1m)
         {
             name = name?.Trim();
             if (string.IsNullOrEmpty(chart.SongId) || string.IsNullOrEmpty(chart.ChartSha256) ||
-                string.IsNullOrEmpty(name) || name.Any(char.IsControl) || !range.Fits(range.EndMs))
+                rate < .2m || string.IsNullOrEmpty(name) || name.Any(char.IsControl) || !range.Fits(range.EndMs))
                 throw new ArgumentException("Invalid chart, range name or boundaries.");
 
             lock (_sync)
@@ -59,7 +59,7 @@ namespace InFalsusChartExt
                 var document = ReadDocument();
                 int prior = document.Ranges.FindIndex(entry => entry.Chart == chart &&
                     string.Equals(entry.Name, name, StringComparison.OrdinalIgnoreCase));
-                var updated = new Entry(chart, name, range);
+                var updated = new Entry(chart, name, range, rate);
                 if (prior < 0)
                     document.Ranges.Add(updated);
                 else
@@ -90,11 +90,16 @@ namespace InFalsusChartExt
             {
                 using var stream = File.OpenRead(_path);
                 var document = JsonSerializer.Deserialize<Document>(stream, Json);
-                if (document?.Version != 1 || document.Ranges == null ||
+                if (document?.Version is not (1 or 2) || document.Ranges == null ||
                     document.Ranges.Any(entry => string.IsNullOrWhiteSpace(entry.Name) ||
                         string.IsNullOrEmpty(entry.Chart.SongId) || string.IsNullOrEmpty(entry.Chart.ChartSha256) ||
-                        !entry.Range.Fits(entry.Range.EndMs)))
+                        document.Version == 2 && entry.Rate < .2m || !entry.Range.Fits(entry.Range.EndMs)))
                     throw new InvalidDataException("Playback ranges use an invalid or unsupported format.");
+                if (document.Version == 1)
+                {
+                    document.Ranges = document.Ranges.ConvertAll(entry => entry with { Rate = 1m });
+                    document.Version = 2;
+                }
                 return document;
             }
             catch (FileNotFoundException) { return new Document(); }

@@ -1,8 +1,8 @@
 # ChartPatches.cs
 
 > 源码：`InFalsusChartExt/Patches/ChartPatches.cs`
-> SHA256：`B9C15DDFA5DB9DBE967234C7116B1663F00AF5C449B4BDBBE2183E612A364C79`
-> 代码行数：1470
+> SHA256：`06E461583DD65F0C85883EFC7B7677B53CF7C8356134F652850A5782D7A604F9`
+> 代码行数：1471
 
 ## 2026-12-01 当前三项统一修订
 
@@ -90,3 +90,7 @@ Consumes SCN 5 only inside the existing extension record branch. A malformed car
 ## 2026-12-10 回放定位与 SETCOLOR
 
 受控谱面编译时统一读取 COL 样式和有符号时间。
+
+## 2026-12-12 练习与回放控制改版
+
+既有编译入口把镜像实参交给练习安装作用域核对。非当前练习保留原值，不写原版设置。

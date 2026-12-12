@@ -701,7 +701,10 @@ namespace InFalsusChartExt
                 }
                 bool editingControl = _view?.CapturesEscape == true;
                 var controls = _view?.ReadControls(ownsInput && watch._cursorReady) ?? default;
-                if ((!editingControl && Keyboard.current?.escapeKey.wasPressedThisFrame == true) ||
+                bool rawEscape = !editingControl && Keyboard.current?.escapeKey.wasPressedThisFrame == true;
+                if (rawEscape && watch._rateAudio?.Preparing == true)
+                    controls = controls with { Escape = true };
+                if ((rawEscape && watch._rateAudio?.Preparing != true) ||
                     controls.Exit)
                     watch.ExitFromControls();
                 else if (watch.UpdateTimeline(controls))
@@ -918,7 +921,8 @@ namespace InFalsusChartExt
                 _view.Refresh(playing || transferring,
                     (playing || transferring) && watch._input?.IsCurrent == true &&
                         (watch._cursorReady || transferring),
-                    notice,
+                    watch?._rateAudio?.Preparing == true
+                        ? $"准备加速音频 {watch._rateAudio.Progress}%  ·  Esc 取消" : notice,
                     watch?.PositionMs ?? 0d, watch?.DurationMs ?? 0d,
                     playing && watch.CanMoveTimeline,
                     playing && (watch._seekStep == SeekStep.Playing || watch.CanResumeTimeline),

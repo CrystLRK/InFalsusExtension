@@ -1,7 +1,7 @@
 # ReplayWatchPointer.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayWatchPointer.cs`
-> SHA256：`93E18734F8ED7E6F34AF4CDD1CB11F18D16C46B74C97D31476935329DDFD0468`
+> SHA256：`68942C237376E8CFF705F8A066B1DFF8735583D3C5931E751CEDE7A188B4DCC5`
 > 代码行数：163
 
 
@@ -32,3 +32,7 @@ OnEvent 在按下时锁定控件和抓取横向偏移，移动与松开沿同一
 ## 2026-12-12 练习区间、流速与可达分
 
 增加 PracticeScroll 点击类型，由练习操作区的真实命中区域产生。
+
+## 2026-12-12 练习与回放控制改版
+
+定义游标、目标和步长、镜像、循环及预设等交互标识。沿用按下捕获及释放规则，避免同次操作落到多个控件。

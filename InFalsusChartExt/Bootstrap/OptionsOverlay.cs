@@ -19,6 +19,15 @@ namespace InFalsusChartExt
         private static PluginConfigEntry<bool> _hideNoInputBracketsEntry;
         private static PluginConfigEntry<bool> _storyReplayEntry;
         private static PluginConfigEntry<bool> _projectedScoreEntry;
+        private static PluginConfigEntry<bool> _judgments;
+        internal static bool ShowJudgments => _judgments?.Value == true;
+
+        internal static void ToggleJudgments()
+        {
+            if (_judgments == null) return;
+            _judgments.Value = !_judgments.Value;
+            _category.Save();
+        }
         private static PluginConfigEntry<bool> _defaultPracticeEntry, _practiceScrollEntry;
         private static int _errors;
 
@@ -94,6 +103,8 @@ namespace InFalsusChartExt
                     "ShowProjectedScore", false, "显示可达终局分",
                     "自由游玩和练习时，原分数位置显示剩余判定全为 Shiny 可达的终局分。");
                 StandardScoreHud.Enabled = _projectedScoreEntry.Value;
+                _judgments = _category.Bind("ShowJudgmentDetails", false, "实时判定统计",
+                    "在普通游玩和练习左侧显示判定数量和早晚分布。");
                 ReplayRecordingPreference.Bind(_category);
                 _defaultPracticeEntry = _category.Bind("DefaultPractice", false, "默认进入练习模式",
                     "普通选曲开始时先显示练习菜单。");

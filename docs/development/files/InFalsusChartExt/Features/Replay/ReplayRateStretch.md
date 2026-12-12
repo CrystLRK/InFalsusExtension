@@ -1,7 +1,7 @@
 # ReplayRateStretch.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayRateStretch.cs`
-> SHA256：`3C4C3915E395BE93B812EF9ACA0D28BB7298537C88DA2D820AC4EB5EDB7D5B71`
+> SHA256：`1A9D56FA01FCB7F3DA5921FADF14BF0B60EF8162D960529A65C6A75FEC626899`
 > 代码行数：132
 
 
@@ -12,3 +12,7 @@
 ## 2026-12-11 回放倍速
 
 声音块交错前后只复用预分配的源窗、重叠窗及当前输出。
+
+## 2026-12-12 练习与回放控制改版
+
+处理极大倍率时限制下一次源帧坐标在可读末端以内，沿用保音高拉伸算法。

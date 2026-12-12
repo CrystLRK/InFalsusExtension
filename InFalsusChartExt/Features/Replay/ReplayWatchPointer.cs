@@ -10,9 +10,9 @@ namespace InFalsusChartExt
     /// <summary>Collects replay controls across all InputSystem updates in one game frame.</summary>
     internal sealed class ReplayWatchPointer : IDisposable
     {
-        internal enum Control { None, Exit, Expand, Timeline, RangeStart, RangeEnd, Play, BackFive, ForwardFive, Speed, SpeedOutside, SpeedText,
+        internal enum Control { None, Exit, Expand, Timeline, RangeStart, RangeEnd, Play, StepBack, StepForward, StepMenu, TargetMenu, Step1, Step10, Step100, Step1000, PickA, PickHead, PickB, PracticeLoop, PracticeMirror, Settings, Outside, Speed, SpeedOutside, SpeedText,
             Slower, Faster, ApplySpeed, MenuBackground, Range, RangeName, SaveRange,
-            PreviousRange, NextRange, ReadRange, ApplyRange, ClearRange, ResetRange, NormalPlay, PracticeAutoplay, PracticeScroll, ContinueOriginal }
+            PreviousRange, NextRange, ReadRange, ResetRange, NormalPlay, PracticeAutoplay, PracticeScroll, ContinueOriginal }
 
         internal readonly record struct Frame(
             Control Click, Vector2? TimelinePosition, Control DragControl, bool DragInProgress,

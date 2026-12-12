@@ -243,6 +243,17 @@ namespace InFalsusChartExt
 
         private bool UpdateTimeline(ReplayWatchView.Controls controls)
         {
+            if (_seekStep == SeekStep.Restore && _rateAudio?.Preparing == true && controls.Escape)
+            {
+                ReleaseRateAudio();
+                _requestedRate = _appliedRate;
+                _recoveringRate = _rateOnlyChange = false;
+                _frozenMs = _selectedMs;
+                _seekStep = SeekStep.Paused;
+                _previewRequested = true;
+                ShowNotice("已取消音频准备。");
+                return true;
+            }
             UpdateRateRequest(controls.Rate);
             if (_seekStep == SeekStep.Playing)
             {
@@ -254,35 +265,39 @@ namespace InFalsusChartExt
             }
             if (CanMoveTimeline && controls.ClearRange)
                 _playbackRange = null;
-            if (CanMoveTimeline && (controls.ApplyRange.HasValue ||
-                controls.TogglePlayback && _seekStep != SeekStep.Playing) &&
-                (controls.ApplyRange ?? controls.DraftRange) is { } range && range.Fits(DurationMs))
+            if (CanMoveTimeline && controls.ApplyRange is { } preset && preset.Fits(DurationMs))
             {
-                PlaybackRange? requested = range.StartMs == 0d && range.EndMs == DurationMs ? null : range;
-                if (controls.ApplyRange.HasValue || requested != _playbackRange)
+                if (_seekStep == SeekStep.Playing && !PauseTimeline()) return false;
+                _playbackRange = preset.StartMs == 0 && preset.EndMs == DurationMs ? null : preset;
+                _selectedMs = preset.StartMs;
+                _seekStep = SeekStep.Paused;
+                _previewRequested = true;
+                _rangeCursorPreview = false;
+                ShowNotice(null);
+                return true;
+            }
+            if (CanMoveTimeline && controls.TogglePlayback && _seekStep != SeekStep.Playing &&
+                controls.DraftRange is { } range && range.Fits(DurationMs))
+            {
+                PlaybackRange? requested = range.StartMs == 0 && range.EndMs == DurationMs ? null : range;
+                if (requested != _playbackRange)
                 {
-                    double selected = PositionMs;
-                    if (_seekStep == SeekStep.Playing && !PauseTimeline())
-                        return false;
                     _playbackRange = requested;
-                    _selectedMs = _previewRequested && !_rangeCursorPreview && range.Contains(selected)
-                        ? selected : range.StartMs;
+                    if (!_previewRequested || _rangeCursorPreview || !range.Contains(PositionMs))
+                        _selectedMs = range.StartMs;
                     _seekStep = SeekStep.Paused;
-                    _previewRequested = true;
                     _rangeCursorPreview = false;
-                    ShowNotice(null);
                     SubmitRatePosition();
                     return true;
                 }
-                if (_rangeCursorPreview)
-                    _selectedMs = range.StartMs;
+                if (_rangeCursorPreview) _selectedMs = range.StartMs;
             }
-            bool seek = controls.TimelineRatio.HasValue || controls.StepMs != 0;
+            bool seek = controls.TimelineRatio.HasValue || controls.AbsoluteMs.HasValue;
             if (CanMoveTimeline && seek)
             {
                 double target = controls.TimelineRatio is double ratio
                     ? Math.Clamp(ratio, 0d, 1d) * DurationMs
-                    : Math.Clamp(PositionMs + controls.StepMs, 0d, DurationMs);
+                    : Math.Clamp(controls.AbsoluteMs.Value, 0d, DurationMs);
                 if ((controls.DraftRange ?? _playbackRange) is { } interval)
                     target = Math.Clamp(target, interval.StartMs, interval.EndMs);
                 if (_seekStep == SeekStep.Playing && !PauseTimeline())
@@ -476,6 +491,11 @@ namespace InFalsusChartExt
                         }
                         if (!_restored)
                             _restored = _driver.RestoreThrough(_seekLimit, _selectedMs);
+                        if (_exitRequested && _restored)
+                        {
+                            FinishPlayback(true, null);
+                            return;
+                        }
                         if (!_restored || !PrepareRateAudio() || !PrepareReplayVideo())
                             return;
                         if ((int)GameScene._Nk() == 1)
@@ -748,6 +768,7 @@ namespace InFalsusChartExt
         {
             ReleaseRateAudio();
             _playbackRange = null;
+            _rateCache.Current = null;
             _ratedVideo?.ResetReplayRate();
             _ratedVideo = null;
             _view?.CancelSpeedMenu();

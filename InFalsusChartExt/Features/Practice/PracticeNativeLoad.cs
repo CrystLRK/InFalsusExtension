@@ -29,6 +29,22 @@ namespace InFalsusChartExt
         private readonly PracticeNativeTarget _target;
         private readonly _nG _payload;
         private readonly bool _normal;
+        [ThreadStatic] private static PracticeNativeLoad _installing;
+        private readonly bool? _requestedMirror;
+        internal bool? InstalledMirror { get; private set; }
+
+        // The native compiler is synchronous inside this visit's _qk invocation.
+        internal static void BindMirror(Il2Cppifapp.Game.LogicalNotePlayer player, string key, ref bool mirror)
+        {
+            var load = _installing;
+            if (load == null || load._canceled || load.InstalledMirror.HasValue || player == null ||
+                player.Pointer != Il2Cppifapp.Game.LogicalNotePlayer._Qe?.Pointer ||
+                load.Scene == null || GameScene._xn?.Pointer != load.Scene.Pointer ||
+                !string.Equals(key, load._target.Key, StringComparison.Ordinal) || !load._target.Matches(GameScene._dN))
+                return;
+            mirror = load._requestedMirror ?? mirror;
+            load.InstalledMirror = mirror;
+        }
         private readonly Il2CppSystem.Action<GameScene> _loaded, _completed;
         private OwnedNativeChartModel _model;
         private CustomSnapshotRoot _root;
@@ -39,13 +55,14 @@ namespace InFalsusChartExt
         internal bool IsReady => _completedNative && !_canceled && Failure == null && Scene != null;
         internal bool IsPending => _submitted && !_completedNative;
 
-        internal PracticeNativeLoad(PracticeNativeTarget target, _nG payload, PlaybackRange? slice, bool normal)
+        internal PracticeNativeLoad(PracticeNativeTarget target, _nG payload, PlaybackRange? slice, bool normal, bool? mirror = null)
         {
             _target = target ?? throw new ArgumentNullException(nameof(target));
             if (!target.Matches(payload))
                 throw new InvalidOperationException("Practice load target does not match the selected chart.");
             _payload = OwnedCustomSceneFlow.CopyPayload(payload);
             _normal = normal;
+            _requestedMirror = mirror;
             _loaded = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameScene>>(new Action<GameScene>(OnLoaded));
             _completed = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameScene>>(new Action<GameScene>(OnCompleted));
             if (target.IsCustom || slice.HasValue)
@@ -119,8 +136,16 @@ namespace InFalsusChartExt
                 Scene = scene;
                 try
                 {
-                    if (!_canceled)
+                    if (_canceled) return;
+                    if (_installing != null) throw new InvalidOperationException("Nested practice installation.");
+                    try
+                    {
+                        _installing = _normal ? null : this;
                         _target.Install(scene, _root, _model);
+                        if (_requestedMirror.HasValue && InstalledMirror != _requestedMirror)
+                            throw new InvalidOperationException("Practice mirror was not bound to the requested chart.");
+                    }
+                    finally { _installing = null; }
                 }
                 finally
                 {

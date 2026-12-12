@@ -7,8 +7,7 @@ namespace InFalsusChartExt
     internal sealed partial class ReplayWatchView
     {
         private const decimal RateStep = .1m;
-        private decimal MinRate => _practice ? .5m : .2m;
-        private decimal MaxRate => _practice ? 2m : 3m;
+        private const decimal MinRate = .2m;
         private RuntimeCanvasUi.CanvasButton _speed, _speedText, _slower, _faster, _applySpeed;
         private RectTransform _speedMenu;
         private UnityEngine.UI.Text _speedError;
@@ -17,7 +16,7 @@ namespace InFalsusChartExt
         private string _speedDraft = "";
         private string _speedStatus, _speedHint, _shownDraft, _shownStatus;
 
-        internal bool CapturesEscape => _speedOpen || _rangeOpen;
+        internal bool CapturesEscape => _speedOpen || _rangeOpen || _popup != ReplayWatchPointer.Control.None;
         private static string RateLabel(decimal value) => value.ToString("0.0###########################", CultureInfo.InvariantCulture);
 
         private void CreateSpeedMenu()
@@ -25,7 +24,7 @@ namespace InFalsusChartExt
             _speed = RuntimeCanvasUi.CreateButton(_timelinePanel, "1.0× ▲", new Vector2(112f, 38f), Vector2.zero, null);
             _speed.Rect.anchorMin = _speed.Rect.anchorMax = new Vector2(.78f, 1f);
             _speed.Rect.pivot = new Vector2(.5f, 1f);
-            _speed.Rect.anchoredPosition = new Vector2(0f, -37f);
+            _speed.Rect.anchoredPosition = new Vector2(0f, -105f);
             _speedMenu = RuntimeCanvasUi.CreatePanel(_speed.Rect, new Vector2(282f, 101f), new Vector2(0f, 45f),
                 new Color(0f, 0f, 0f, .94f), new Vector2(.5f, 0f), new Vector2(.5f, 0f));
             _slower = RuntimeCanvasUi.CreateButton(_speedMenu, "−", new Vector2(42f, 38f), new Vector2(8f, -8f), null);
@@ -40,15 +39,15 @@ namespace InFalsusChartExt
         {
             if (_speed == null)
                 return;
-            if (active != _activeRate)
-                _speed.Label.text = RateLabel(active) + "× ▲";
+            if (active != _activeRate || requested != _requestedRate)
+                _speed.Label.text = RateLabel(requested) + "× ▲";
             if (requested != _requestedRate && !_editingSpeed)
             {
                 _speedDraft = RateLabel(requested);
                 _speedStatus = null;
             }
             if (active != _activeRate || requested != _requestedRate || _speedHint == null)
-                _speedHint = requested == active ? (_practice ? "0.50×–2.00×" : "0.2×–3×") : "待应用 " + RateLabel(requested) + "×";
+                _speedHint = requested == active ? "最低 0.2×" : "待应用 " + RateLabel(requested) + "×";
             _activeRate = active;
             _requestedRate = requested;
             if (_speedOpen)
@@ -64,7 +63,7 @@ namespace InFalsusChartExt
                 string status = _speedStatus ?? _speedHint;
                 if (_shownStatus != status) _speedError.text = _shownStatus = status;
                 SetButtonAvailable(_slower, requested > MinRate);
-                SetButtonAvailable(_faster, requested < MaxRate);
+                SetButtonAvailable(_faster, requested < decimal.MaxValue && requested + Math.Min(.1m, decimal.MaxValue - requested) > requested);
             }
         }
 
@@ -91,7 +90,7 @@ namespace InFalsusChartExt
                 case ReplayWatchPointer.Control.Slower:
                     return ApplyRate(Math.Max(MinRate, _requestedRate - RateStep));
                 case ReplayWatchPointer.Control.Faster:
-                    return ApplyRate(Math.Min(MaxRate, _requestedRate + RateStep));
+                    return _requestedRate == decimal.MaxValue ? null : ApplyRate(_requestedRate + RateStep);
                 case ReplayWatchPointer.Control.ApplySpeed:
                     return ReadSpeedDraft();
             }
@@ -104,9 +103,9 @@ namespace InFalsusChartExt
         private decimal? ReadSpeedDraft()
         {
             if (!decimal.TryParse(_speedDraft, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal value) ||
-                value < MinRate || value > MaxRate)
+                value < MinRate)
             {
-                _speedStatus = _practice ? "请输入 0.50–2.00 之间的数字" : "请输入 0.2–3 之间的数字";
+                _speedStatus = "请输入不小于 0.2 的有效倍率";
                 return null;
             }
             return ApplyRate(value);
@@ -136,7 +135,7 @@ namespace InFalsusChartExt
                 else if (key.keyCode == KeyCode.V)
                 {
                     var clipboard = GUIUtility.systemCopyBuffer?.Trim();
-                    if (clipboard is { Length: > 0 and <= 22 })
+                    if (clipboard is { Length: > 0 and <= 31 })
                         _speedDraft = clipboard.Replace(',', '.');
                     _selectSpeed = false;
                     key.Use();
@@ -156,7 +155,7 @@ namespace InFalsusChartExt
             {
                 if (_selectSpeed) _speedDraft = "";
                 _selectSpeed = false;
-                if (_speedDraft.Length < 22) _speedDraft += character == ',' ? '.' : character;
+                if (_speedDraft.Length < 31) _speedDraft += character == ',' ? '.' : character;
                 _speedStatus = null;
                 key.Use();
             }
@@ -166,6 +165,7 @@ namespace InFalsusChartExt
         {
             CloseSpeed();
             CloseRange();
+            ClosePopup();
         }
 
         private void CloseSpeed()

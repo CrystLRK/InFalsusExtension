@@ -1,5 +1,8 @@
 using System;
 using System.Globalization;
+using Il2CppInterop.Runtime;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine;
 using UnityEngine.UI;
 using Control = InFalsusChartExt.ReplayWatchPointer.Control;
@@ -23,58 +26,76 @@ namespace InFalsusChartExt
 
         private void CreateRangeMenu()
         {
-            _rangeButton = RuntimeCanvasUi.CreateButton(_timelinePanel, "区间", new Vector2(66, 38), Vector2.zero, null);
+            _rangeButton = RuntimeCanvasUi.CreateButton(_timelinePanel, "预设", new Vector2(76, 38), Vector2.zero, null);
             _rangeButton.Rect.anchorMin = _rangeButton.Rect.anchorMax = new Vector2(.78f, 1f);
-            _rangeButton.Rect.pivot = new Vector2(0, 1);
-            _rangeButton.Rect.anchoredPosition = new Vector2(64, -37);
-
-            _rangeMarker = RuntimeCanvasUi.CreatePanel(_timeline, Vector2.zero, Vector2.zero, new Color(.96f, .72f, .35f, .35f));
+            _rangeButton.Rect.anchoredPosition = new Vector2(64, -105);
+            _rangeMarker = RuntimeCanvasUi.CreatePanel(_timeline, Vector2.zero, Vector2.zero, new Color(.32f,.67f,.94f,.35f));
             _rangeMarker.offsetMin = _rangeMarker.offsetMax = Vector2.zero;
             _rangeMarker.SetSiblingIndex(_handle.GetSiblingIndex());
-            SetVisible(_rangeMarker, false);
-            _rangeStartCursor = RuntimeCanvasUi.CreatePanel(_timeline, new Vector2(14f, 11f), Vector2.zero,
-                new Color(.92f, .18f, .20f, 1f), Vector2.zero, new Vector2(.5f, 1f));
-            _rangeEndCursor = RuntimeCanvasUi.CreatePanel(_timeline, new Vector2(14f, 11f), Vector2.zero,
-                new Color(.22f, .48f, .98f, 1f), Vector2.one, new Vector2(.5f, 0f));
-            SetVisible(_rangeStartCursor, false);
-            SetVisible(_rangeEndCursor, false);
-
-            _rangeMenu = RuntimeCanvasUi.CreatePanel(_rangeButton.Rect, new Vector2(376, 164), new Vector2(44, 45),
-                new Color(0, 0, 0, .94f), Vector2.zero, new Vector2(1f, 0f));
+            RectTransform Marker(bool start)
+            {
+                var holder = RuntimeCanvasUi.CreatePanel(_timeline, new Vector2(46, 32), Vector2.zero,
+                    Color.clear, start ? Vector2.up : Vector2.right, new Vector2(.5f, start ? 0 : 1));
+                var color = start ? new Color(.89f,.18f,.26f) : new Color(.13f,.43f,.95f);
+                var tab = RuntimeCanvasUi.CreatePanel(holder, new Vector2(34, 23), new Vector2(6, start ? -1 : -8), color);
+                var tip = RuntimeCanvasUi.CreatePanel(holder, new Vector2(10,10), new Vector2(0, start ? -24 : -8),
+                    color, new Vector2(.5f, 1f), new Vector2(.5f,.5f));
+                tip.localRotation = Quaternion.Euler(0, 0, 45);
+                RuntimeCanvasUi.CreateText(tab, start ? "A" : "B", 16, new Vector2(34,23), Vector2.zero, TextAnchor.MiddleCenter);
+                return holder;
+            }
+            _rangeStartCursor = Marker(true);
+            _rangeEndCursor = Marker(false);
+            _rangeMenu = RuntimeCanvasUi.CreatePanel(_rangeButton.Rect, new Vector2(480, 192), new Vector2(76, 46),
+                new Color(.035f,.043f,.062f,.99f), Vector2.zero, new Vector2(1,0));
             RuntimeCanvasUi.CanvasButton Button(string label, float x, float y, float width) =>
-                RuntimeCanvasUi.CreateButton(_rangeMenu, label, new Vector2(width, 34), new Vector2(x, y), null);
-            _rangeNameButton = Button("区间名称", 8, -8, 275);
+                RuntimeCanvasUi.CreateButton(_rangeMenu, label, new Vector2(width,34), new Vector2(x,y), null);
+            _rangeNameButton = Button("预设名称",12,-12,340);
             _rangeButtons = new[]
             {
                 (_rangeNameButton, Control.RangeName),
-                (Button("保存", 291, -8, 77), Control.SaveRange),
-                (Button("‹", 8, -82, 30), Control.PreviousRange),
-                (Button("›", 198, -82, 30), Control.NextRange),
-                (Button("读取", 236, -82, 58), Control.ReadRange),
-                (Button("应用", 302, -82, 66), Control.ApplyRange),
-                (Button("清除", 302, -121, 66), Control.ClearRange),
-                (Button("重置谱面", 218, -121, 78), Control.ResetRange),
+                (Button("保存预设",360,-12,108), Control.SaveRange),
+                (Button("‹",12,-92,40), Control.PreviousRange),
+                (Button("›",310,-92,40), Control.NextRange),
+                (Button("载入预设",360,-92,108), Control.ReadRange)
             };
-            _rangeCurrent = RuntimeCanvasUi.CreateText(_rangeMenu, "", 15, new Vector2(152, 34), new Vector2(42, -82), TextAnchor.MiddleCenter);
-            _rangeBounds = RuntimeCanvasUi.CreateText(_rangeMenu, "", 15, new Vector2(354, 30), new Vector2(10, -46));
-            _rangeError = RuntimeCanvasUi.CreateText(_rangeMenu, "", 15, new Vector2(204, 35), new Vector2(10, -121));
-            SetVisible(_rangeMenu, false);
-
+            _rangeCurrent = RuntimeCanvasUi.CreateText(_rangeMenu, "", 16, new Vector2(248,34), new Vector2(56,-92), TextAnchor.MiddleCenter);
+            _rangeBounds = RuntimeCanvasUi.CreateText(_rangeMenu, "", 15, new Vector2(456,34), new Vector2(12,-49));
+            _rangeError = RuntimeCanvasUi.CreateText(_rangeMenu, "", 15, new Vector2(456,54), new Vector2(12,-130));
+            try { _nameFont = Font.CreateDynamicFontFromOSFont("Microsoft YaHei",16); }
+            catch (Exception e) { ChartExtMod.Log.Warning("[Preset font] " + e.Message); }
+            foreach (var text in new[] { _rangeNameButton.Label, _rangeCurrent, _rangeBounds, _rangeError })
+            {
+                text.supportRichText = false;
+                text.resizeTextForBestFit = true;
+                text.resizeTextMinSize = 10;
+                text.resizeTextMaxSize = 16;
+                if (_nameFont != null && _nameFont.HasCharacter('谱')) text.font = _nameFont;
+            }
+            SetVisible(_rangeMenu,false);
+            _practiceActions = RuntimeCanvasUi.CreatePanel(_settings.Rect, new Vector2(190,_practice ? 226 : 58),
+                new Vector2(0,46), new Color(.035f,.043f,.062f,.99f), Vector2.right, Vector2.right);
+            RuntimeCanvasUi.CanvasButton Option(string text, int row) =>
+                RuntimeCanvasUi.CreateButton(_practiceActions, text, new Vector2(170,36), new Vector2(10,-10-row*42), null);
+            _reset = Option("重置谱面",0);
             if (_practice)
             {
-                _practiceActions = RuntimeCanvasUi.CreatePanel(_timelinePanel, new Vector2(668, 76), new Vector2(0, 86),
-                    new Color(0f, 0f, 0f, .84f), new Vector2(.5f, 0f), new Vector2(.5f, 0f));
-                _practiceBounds = RuntimeCanvasUi.CreateText(_practiceActions, "", 16, new Vector2(656, 26),
-                    new Vector2(6, -3), TextAnchor.MiddleCenter);
-                _normal = RuntimeCanvasUi.CreateButton(_practiceActions, "正常游玩", new Vector2(118, 34), new Vector2(6, -35), null);
-                _autoplay = RuntimeCanvasUi.CreateButton(_practiceActions, "AutoPlay 关", new Vector2(126, 34), new Vector2(132, -35), null);
-                _keepScroll = RuntimeCanvasUi.CreateButton(_practiceActions, "保持流速 开", new Vector2(136, 34),
-                    new Vector2(266, -35), null);
-                _continueOriginal = RuntimeCanvasUi.CreateButton(_practiceActions, "继续原局",
-                    new Vector2(252, 34), new Vector2(410, -35), null);
+                _autoplay = Option("AutoPlay 关",1);
+                _keepScroll = Option("保持流速 开",2);
+                _mirrorButton = Option("镜像  关",3);
+                _normal = Option("正常游玩",4);
+                _loopButton = RuntimeCanvasUi.CreateButton(_timelinePanel, "循环  关", new Vector2(100,38), new Vector2(954,-105), null);
+                _continueOriginal = RuntimeCanvasUi.CreateButton(_timelinePanel, "继续原局", new Vector2(214,38), new Vector2(134,-105), null);
                 SetVisible(_continueOriginal.Rect, false);
-                _practiceActions.SetAsFirstSibling();
             }
+            _practiceBounds = RuntimeCanvasUi.CreateText(_timelinePanel, "", 15, new Vector2(376,24),
+                new Vector2(0,28), TextAnchor.MiddleCenter);
+            var bounds = _practiceBounds.GetComponent<RectTransform>();
+            bounds.anchorMin = bounds.anchorMax = bounds.pivot = new Vector2(.5f,1);
+            var strip = RuntimeCanvasUi.CreatePanel(_timelinePanel, new Vector2(376,28), new Vector2(0,30),
+                new Color(.02f,.025f,.048f,.86f),new Vector2(.5f,1),new Vector2(.5f,1));
+            strip.SetAsFirstSibling();
+            bounds.SetSiblingIndex(1);
         }
 
         private void RefreshPracticeTimes(double? pausedMs)
@@ -86,6 +107,7 @@ namespace InFalsusChartExt
                 _shownB = b;
                 _practiceBounds.text = "A  " + FormatTime(a) + "      B  " + FormatTime(b);
             }
+            if (!_practice) return;
             long pause = pausedMs is double ms ? (long)Math.Max(0d, ms) : -1;
             if (_shownPause == pause) return;
             _shownPause = pause;
@@ -105,6 +127,7 @@ namespace InFalsusChartExt
                 _rangeEntries = Array.Empty<PlaybackRanges.Entry>();
                 _rangeA = 0d;
                 _rangeB = duration;
+                _target = Control.Timeline;
                 _rangeName = "";
                 CloseRange();
             }
@@ -113,6 +136,7 @@ namespace InFalsusChartExt
             SetVisible(_rangeButton.Rect, chart.HasValue && duration > 0d);
             SetButtonAvailable(_rangeButton, _timelineAvailable);
             RefreshRangeMarkers();
+            if (!_practice) RefreshPracticeTimes(null);
         }
 
         private void RefreshRangeMarkers()
@@ -136,14 +160,19 @@ namespace InFalsusChartExt
 
         private void RefreshRangeMenu()
         {
-            string name = _rangeName.Length == 0 && !_editingRangeName ? "区间名称" : _rangeName;
-            _rangeNameButton.Label.text = _editingRangeName && !_selectRangeName ? name + "|" : name;
-            _rangeNameButton.Label.color = _editingRangeName ? new Color(.64f, .81f, 1f, 1f) : Color.white;
-            _rangeBounds.text = "A  " + FormatTime((long)_rangeA) + "      B  " + FormatTime((long)_rangeB);
-            _rangeCurrent.text = _rangeEntries.Length == 0 ? "无已存区间" : _rangeEntries[_rangeRow].Name;
-            _rangeError.text = _rangeIssue ?? "";
+            string name = _rangeName.Length == 0 && !_editingRangeName ? "预设名称" : _rangeName;
+            _rangeNameButton.Label.text = _editingRangeName && (!_selectRangeName || _composition.Length > 0)
+                ? (_selectRangeName ? "" : name) + _composition + "|" : name;
+            _rangeNameButton.Label.color = _editingRangeName ? new Color(.64f,.81f,1f,1f) : Color.white;
+            _rangeBounds.text = "当前   " + Describe(new PlaybackRange(_rangeA,_rangeB), _requestedRate);
+            var row = _rangeEntries.Length == 0 ? (PlaybackRanges.Entry?)null : _rangeEntries[_rangeRow];
+            _rangeCurrent.text = row?.Name ?? "暂无预设";
+            _rangeError.text = _rangeIssue ?? (row is { } item ? "已存   " + Describe(item.Range,item.Rate) : "");
             RefreshRangeMarkers();
         }
+
+        private static string Describe(PlaybackRange range, decimal rate) =>
+            FormatTime((long)range.StartMs) + "  —  " + FormatTime((long)range.EndMs) + "   " + RateLabel(rate) + "×";
 
         private void ReadRangeEntries(string selected = null)
         {
@@ -158,7 +187,7 @@ namespace InFalsusChartExt
             {
                 _rangeEntries = Array.Empty<PlaybackRanges.Entry>();
                 _rangeRow = 0;
-                ReportRangeFailure("无法读取已存区间。", error);
+                ReportRangeFailure("无法读取已存预设。", error);
             }
         }
 
@@ -177,21 +206,31 @@ namespace InFalsusChartExt
                 }
                 return null;
             }
+            if (frame.Click == Control.ResetRange)
+            {
+                _rangeA = 0;
+                _rangeB = _rangeDuration;
+                _target = Control.Timeline;
+                RefreshRangeMarkers();
+                return null;
+            }
             if (!_rangeOpen) return null;
+            if (frame.Click == Control.Outside) { CloseRange(); return null; }
             if (frame.CancelEdit) { CloseRange(); return null; }
             if (frame.CommitEdit && _editingRangeName)
             {
-                _editingRangeName = _selectRangeName = false;
+                EndNameEdit();
                 RefreshRangeMenu();
                 return null;
             }
             if (frame.Click is < Control.RangeName or > Control.ResetRange) return null;
             _rangeIssue = null;
             var range = new PlaybackRange(_rangeA, _rangeB);
+            if (frame.Click != Control.RangeName) EndNameEdit();
             switch (frame.Click)
             {
                 case Control.RangeName:
-                    _editingRangeName = _selectRangeName = true;
+                    BeginNameEdit();
                     break;
                 case Control.SaveRange:
                     SaveRange(range);
@@ -210,35 +249,26 @@ namespace InFalsusChartExt
                         {
                             (_rangeA, _rangeB) = (entry.Range.StartMs, entry.Range.EndMs);
                             _rangeName = entry.Name;
-                            _editingRangeName = _selectRangeName = false;
+                            _presetRate = entry.Rate;
+                            _target = Control.Timeline;
+                            RefreshRangeMarkers();
+                            CloseRange();
+                            return entry.Range;
                         }
                         else
                             _rangeIssue = "此区间超出当前可播放时长。";
                     }
                     break;
-                case Control.ApplyRange:
-                    if (range.Fits(_rangeDuration))
-                    {
-                        RefreshRangeMarkers();
-                        CloseRange();
-                        return range;
-                    }
-                    _rangeIssue = "起点须早于终点。";
-                    break;
-                case Control.ClearRange:
-                case Control.ResetRange:
-                    (_rangeA, _rangeB) = (0d, _rangeDuration);
-                    CloseRange();
-                    RefreshRangeMarkers();
-                    return null;
             }
             RefreshRangeMenu();
             return null;
         }
 
-        private double MoveRangeCursor(Control cursor, double ratio)
+        private double MoveRangeCursor(Control cursor, double ratio) =>
+            SetBoundary(cursor, Math.Round(ratio * _rangeDuration)) / _rangeDuration;
+
+        private double SetBoundary(Control cursor, double value)
         {
-            double value = ratio * _rangeDuration;
             double minimum = Math.Min(1d, _rangeDuration);
             if (cursor == Control.RangeStart)
                 value = _rangeA = Math.Clamp(value, 0d, Math.Max(0d, _rangeB - minimum));
@@ -248,7 +278,7 @@ namespace InFalsusChartExt
                 RefreshRangeMenu();
             else
                 RefreshRangeMarkers();
-            return value / _rangeDuration;
+            return value;
         }
 
         private void SaveRange(PlaybackRange range)
@@ -262,11 +292,11 @@ namespace InFalsusChartExt
             try
             {
                 _rangeName = _rangeName.Trim();
-                PlaybackRanges.Shared.Save(chart, _rangeName, range);
-                _rangeIssue = "区间已保存";
+                PlaybackRanges.Shared.Save(chart, _rangeName, range, _requestedRate);
+                _rangeIssue = "预设已保存";
                 ReadRangeEntries(_rangeName);
             }
-            catch (Exception error) { ReportRangeFailure("无法保存区间。", error); }
+            catch (Exception error) { ReportRangeFailure("无法保存预设。", error); }
         }
 
         private void ReportRangeFailure(string message, Exception error)
@@ -277,9 +307,124 @@ namespace InFalsusChartExt
 
         private void CloseRange()
         {
-            _rangeOpen = _editingRangeName = _selectRangeName = false;
+            EndNameEdit();
+            _rangeOpen = false;
             _rangeIssue = null;
             SetVisible(_rangeMenu, false);
+        }
+
+        private Keyboard _keyboard;
+        private Font _nameFont;
+        private Il2CppSystem.Action<char> _typed;
+        private Il2CppSystem.Action<IMECompositionString> _compose;
+        private string _composition = "", _beforeName;
+        private bool _previousIme, _dirtyName;
+        private int _imeFrame = -1;
+        private char _surrogate;
+
+        private void BeginNameEdit()
+        {
+            EndNameEdit();
+            _beforeName = _rangeName;
+            _editingRangeName = _selectRangeName = true;
+            var keyboard = Keyboard.current;
+            if (keyboard == null) return;
+            try
+            {
+                _previousIme = keyboard.imeSelected?.isPressed == true;
+                _keyboard = keyboard;
+                _typed = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<char>>(new Action<char>(AcceptText));
+                _compose = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<IMECompositionString>>(
+                    new Action<IMECompositionString>(Compose));
+                keyboard.add_onTextInput(_typed);
+                keyboard.add_onIMECompositionChange(_compose);
+                keyboard.SetIMEEnabled(true);
+                PositionCandidates();
+            }
+            catch (Exception e)
+            {
+                EndNameEdit();
+                _editingRangeName = _selectRangeName = true;
+                ReportRangeFailure("输入法不可用，可粘贴名称。", e);
+            }
+        }
+
+        private void PositionCandidates()
+        {
+            if (_keyboard == null) return;
+            var rect = _rangeNameButton.Rect;
+            float width = rect.rect.width;
+            float x = Math.Min(width - 4f, (width + _rangeNameButton.Label.preferredWidth) * .5f);
+            var point = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(new Vector3(x,-34,0)));
+            _keyboard.SetIMECursorPosition(new Vector2(point.x, Screen.height - point.y));
+        }
+
+        private void Compose(IMECompositionString composition)
+        {
+            if (!_editingRangeName || !Application.isFocused) return;
+            _composition = composition.Count == 0 ? "" : composition.ToString();
+
+            _imeFrame = Time.frameCount;
+            _dirtyName = true;
+        }
+
+        private void AcceptText(char ch)
+        {
+            if (!_editingRangeName || !Application.isFocused || char.IsControl(ch) ||
+                _keyboard?.ctrlKey?.isPressed == true) return;
+            if (char.IsHighSurrogate(ch)) { _surrogate = ch; return; }
+            if (char.IsLowSurrogate(ch) && _surrogate == 0) return;
+            string part = char.IsLowSurrogate(ch) ? new string(new[] { _surrogate, ch }) : ch.ToString();
+            _surrogate = (char)0;
+            if (_selectRangeName) _rangeName = "";
+            _selectRangeName = false;
+            if (_rangeName.Length + part.Length <= 64) _rangeName += part;
+            if (_composition.Length != 0) _imeFrame = Time.frameCount;
+            _dirtyName = true;
+        }
+
+        private ReplayWatchPointer.Frame FilterNameKeys(ReplayWatchPointer.Frame frame)
+        {
+            if (_keyboard != null && Keyboard.current?.Pointer != _keyboard.Pointer)
+            {
+                EndNameEdit();
+                RefreshRangeMenu();
+                return default;
+            }
+            if (_dirtyName)
+            {
+                _dirtyName = false;
+                RefreshRangeMenu();
+                PositionCandidates();
+            }
+            if (_composition.Length > 0 || _imeFrame == Time.frameCount)
+                return frame with { TogglePlayback = false, CommitEdit = false, CancelEdit = false };
+            if (frame.CancelEdit)
+            {
+                _rangeName = _beforeName;
+                EndNameEdit();
+                RefreshRangeMenu();
+                return default;
+            }
+            return frame with { TogglePlayback = false };
+        }
+
+        private void EndNameEdit()
+        {
+            var keyboard = _keyboard;
+            _keyboard = null;
+            _editingRangeName = _selectRangeName = _dirtyName = false;
+            _composition = "";
+            _surrogate = (char)0;
+            if (keyboard == null) return;
+            try { if (_typed != null) keyboard.remove_onTextInput(_typed); }
+            catch (Exception e) { ChartExtMod.Log.Warning("[Preset] " + e.Message); }
+            try { if (_compose != null) keyboard.remove_onIMECompositionChange(_compose); }
+            catch (Exception e) { ChartExtMod.Log.Warning("[Preset] " + e.Message); }
+            try { keyboard.SetIMEEnabled(_previousIme); }
+            catch (Exception e) { ChartExtMod.Log.Warning("[Preset] " + e.Message); }
+            _typed = null;
+            _compose = null;
         }
 
         private void ReadRangeTextEvent()
@@ -287,6 +432,7 @@ namespace InFalsusChartExt
             if (!Application.isFocused) return;
             var key = Event.current;
             if (key == null || key.type != EventType.KeyDown) return;
+            if (_composition.Length > 0 || _imeFrame == Time.frameCount) return;
             if (key.control || key.command)
             {
                 if (key.keyCode == KeyCode.A)
@@ -313,6 +459,7 @@ namespace InFalsusChartExt
             }
             else
             {
+                if (_keyboard != null) return;
                 char ch = key.character;
                 if (char.IsControl(ch)) return;
                 if (_selectRangeName) _rangeName = "";
@@ -326,13 +473,8 @@ namespace InFalsusChartExt
         private Control HitRange(Vector2 position)
         {
             if (_timelineAvailable && RuntimeCanvasUi.Contains(_rangeButton, position)) return Control.Range;
-            if (_practice && !_rangeOpen)
-            {
-                if (RuntimeCanvasUi.Contains(_continueOriginal, position)) return Control.ContinueOriginal;
-                if (RuntimeCanvasUi.Contains(_normal, position)) return Control.NormalPlay;
-                if (RuntimeCanvasUi.Contains(_keepScroll, position)) return Control.PracticeScroll;
-                if (RuntimeCanvasUi.Contains(_autoplay, position)) return Control.PracticeAutoplay;
-            }
+            if (_practice && !_rangeOpen && RuntimeCanvasUi.Contains(_continueOriginal, position))
+                return Control.ContinueOriginal;
             if (_rangeOpen)
             {
                 foreach (var (button, control) in _rangeButtons)
@@ -340,6 +482,7 @@ namespace InFalsusChartExt
                         return control;
                 if (RectTransformUtility.RectangleContainsScreenPoint(_rangeMenu, position, null))
                     return Control.MenuBackground;
+                return Control.Outside;
             }
             if (_timelineAvailable && DraftRange.HasValue)
             {

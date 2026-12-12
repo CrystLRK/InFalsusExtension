@@ -8,6 +8,8 @@ namespace InFalsusChartExt
         private readonly PracticeAudioAsset _asset;
         private readonly Func<IDisposable> _retainSource;
         private readonly bool _custom;
+        private readonly ReplayRateAudio.Cache _cache;
+        internal ReplayRateAudio RateAudio => _stretched;
         private ReplaySeekAudio _native;
         private ReplayRateAudio _stretched;
         internal PracticeRateMetrics Metrics => _stretched?.Metrics;
@@ -16,16 +18,17 @@ namespace InFalsusChartExt
         private bool _ownsNativeOffset;
         private PracticeSelection _selection;
 
-        internal PracticeNativeAudio(PracticeAudioAsset asset, Func<IDisposable> retainSource, bool custom)
+        internal PracticeNativeAudio(PracticeAudioAsset asset, Func<IDisposable> retainSource, bool custom, ReplayRateAudio.Cache cache)
         {
             if (!asset.IsAvailable)
                 throw new ArgumentException("Practice audio source is missing.", nameof(asset));
             _asset = asset;
             _retainSource = retainSource;
             _custom = custom;
+            _cache = cache;
         }
 
-        internal bool TryPrepare(PracticeSelection selection)
+        internal bool TryPrepare(PracticeSelection selection, decimal exactRate)
         {
             if (_disposed)
                 throw new ObjectDisposedException(nameof(PracticeNativeAudio));
@@ -35,7 +38,7 @@ namespace InFalsusChartExt
             {
                 if (!double.IsFinite(selection.SeekTimeMs) || !double.IsFinite(selection.RangeEndMs) ||
                     selection.SeekTimeMs >= selection.RangeEndMs ||
-                    !(selection.PlaybackRate is >= PracticeSession.MinimumPlaybackRate and <= PracticeSession.MaximumPlaybackRate))
+                    !double.IsFinite(selection.PlaybackRate) || selection.PlaybackRate < .2d)
                     throw new ArgumentException("Invalid practice audio selection.", nameof(selection));
                 if (!TryPause(selection.SeekTimeMs))
                     return false;
@@ -52,7 +55,7 @@ namespace InFalsusChartExt
                 return true;
             _stretched ??= new ReplayRateAudio(_native.RateOutput, _asset.Path, _asset.FileContext,
                 _retainSource?.Invoke(), selection.SeekTimeMs, _native.OffsetMs, selection.PlaybackRate, selection.RangeEndMs,
-                new PracticeRateMetrics(selection.PlaybackRate, selection.SeekTimeMs));
+                new PracticeRateMetrics(selection.PlaybackRate, selection.SeekTimeMs), _cache, exactRate);
             return _stretched.Prepared;
         }
 

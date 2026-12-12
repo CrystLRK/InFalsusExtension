@@ -1,8 +1,8 @@
 # ReplayWatchView.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayWatchView.cs`
-> SHA256：`09FC2DB7A98CE5A67EEF7FC9A462350D6B54E0E0A5D9E160478EA38B9BBBFB8B`
-> 代码行数：316
+> SHA256：`CB134C7CE0DB5B89D3B7A46BD1AC9A59A4CB38D568196797D29A6514007BF10C`
+> 代码行数：466
 
 ## 回放计分与界面（2026-12-09）
 
@@ -38,3 +38,7 @@ ReadControls 单独传递继续原局，跳转时使用 GrabOffset 保留抓取�
 ## 2026-12-12 练习区间、流速与可达分
 
 将保持流速点击交给练习访问对象，刷新标签使用持久化的下次选择。回放不创建该按钮。
+
+## 2026-12-12 练习与回放控制改版
+
+共享 152 高时间栏，白色播放头居中。目标与 1、10、100、1000 毫秒步长放进弹层，减加键提交目标时刻。按模式分配控件和输入焦点。

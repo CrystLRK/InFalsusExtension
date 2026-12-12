@@ -186,6 +186,13 @@ namespace InFalsusChartExt
             return hud != null && hud.isActiveAndEnabled && IsPlainFreeplay();
         }
 
+        internal static bool TryReadJudgments(out StandardScoreSnapshot snapshot)
+        {
+            snapshot = default;
+            return !ReplayNativeWatch.OwnsActiveGame && SupportsCurrentLayout() &&
+                TryGetContext(out var hud) && TryReadSnapshot(hud, out snapshot);
+        }
+
         private static bool TryReadSnapshot(ScoreContainer hud, out StandardScoreSnapshot snapshot)
         {
             snapshot = default;

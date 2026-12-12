@@ -60,7 +60,7 @@ namespace InFalsusChartExt
         private void Generate(CancellationToken cancel)
         {
             cancel.ThrowIfCancellationRequested();
-            long nominal = Math.Min(_source.Frames, _start + (long)Math.Round(_output * _rate));
+            long nominal = _start + (long)Math.Min(_source.Frames - _start, Math.Round(_output * _rate));
             long minimum = Math.Max(_start, nominal - _radius);
             int center = (int)(nominal - minimum);
             int last = (int)(Math.Min(_source.Frames, nominal + _radius) - minimum);

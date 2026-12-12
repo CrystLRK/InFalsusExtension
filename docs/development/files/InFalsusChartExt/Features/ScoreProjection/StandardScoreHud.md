@@ -1,8 +1,8 @@
 # StandardScoreHud.cs
 
 > 源码：`InFalsusChartExt/Features/ScoreProjection/StandardScoreHud.cs`
-> SHA256：`5BF193ADA010B9E3847CC598DD61337283B3166CB435F336F05DC26B820EA308`
-> 代码行数：272
+> SHA256：`6C6FC05AB3E5E448D1F97AAAFCCD7048A5A4E2CE294696E806F62320DE2E034C`
+> 代码行数：279
 
 ## 入口与所有权
 
@@ -23,3 +23,7 @@
 ## 2026-12-12 练习区间、流速与可达分
 
 在普通场景启用检查外，允许已确认归属的练习播放实例。保留原生 HUD、原分一致性检查和离开时的真实分恢复。
+
+## 2026-12-12 练习与回放控制改版
+
+TryReadJudgments 复用当前局实例与记分对象的布局检查，排除回放。只读快照独立于可达分投影，不改写分数。

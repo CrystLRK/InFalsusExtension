@@ -34,6 +34,8 @@ namespace InFalsusChartExt
         private PracticeNativeInput _gameInput;
         private ReplayInputLease _menuInput;
         private PracticeNativeAudio _audio;
+        private readonly ReplayRateAudio.Cache _rateCache = new();
+        private long _preparedFrames;
         private PracticeNativeFrame _frame;
         private ReplaySeekPreview _preview;
         private int _previewPreparedFrame = -1;
@@ -60,7 +62,14 @@ namespace InFalsusChartExt
         private double _failedPreviewMs = double.NaN;
         private Exception _failure;
         private bool _failed;
-        private bool _autoplay;
+        private bool _autoplay, _loop, _endingLoop;
+        private bool? _nativeMirror;
+        private bool _draftMirror, _activeMirror;
+        private readonly ReplaySeekPreview.Geometry[] _directions = new ReplaySeekPreview.Geometry[2];
+        private PracticeNativeLoad _afterGeometry;
+        private readonly record struct AttemptSettings(decimal Rate, bool Auto, bool Scroll, bool Mirror);
+        private AttemptSettings Draft => new(_draftRate, _autoplay, OptionsOverlay.PracticeKeepScrollSpeed, _draftMirror);
+        private AttemptSettings Current => new(_rate, _activeAutoplay, _keepScroll, _activeMirror);
         private bool _activeAutoplay, _keepScroll;
         private Il2Cppifapp.Game.Scenes.Game.Track _scaledTrack;
         private double _originalDepth, _appliedDepth;
@@ -218,6 +227,7 @@ namespace InFalsusChartExt
 
         internal void FocusLost()
         {
+            _loop = false;
             _view.SetInputAvailable(false);
             if (_phase == Phase.Playing)
                 Pause();
@@ -315,7 +325,7 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("Cannot load the selected practice chart.", _load.Failure);
             if (!_loadSubmitted)
             {
-                if (!_load.Prepare())
+                if (CoreScene._C || !_load.Prepare())
                     return;
                 if (_selection != null)
                 {
@@ -342,6 +352,11 @@ namespace InFalsusChartExt
             if (!_load.IsReady)
                 return;
             _scene = _load.Scene;
+            if (!_normal && !_nativeMirror.HasValue && _load.InstalledMirror is bool original)
+            {
+                _nativeMirror = original;
+                _activeMirror = _draftMirror = original;
+            }
             _load.Dispose();
             _load = null;
             if (_normal)
@@ -349,9 +364,19 @@ namespace InFalsusChartExt
                 _phase = Phase.Closed;
                 return;
             }
+            if (_afterGeometry != null)
+            {
+                using var capture = new ReplaySeekPreview(_scene.track);
+                _fullPreviewGeometry = _directions[_activeMirror ? 1 : 0] = capture.CaptureGeometry();
+                _load = _afterGeometry;
+                _afterGeometry = null;
+                _loadSubmitted = false;
+                SetDeadline();
+                return;
+            }
             _frame = new PracticeNativeFrame(_scene);
             _gameInput = PracticeNativeInput.Take(_scene, _frame, ReadInputClock, error => _failure = error);
-            _audio = new PracticeNativeAudio(_target.Audio, _target.RetainAudioSource, _target.IsCustom);
+            _audio = new PracticeNativeAudio(_target.Audio, _target.RetainAudioSource, _target.IsCustom, _rateCache);
             if (_duration == 0d)
                 _duration = LogicalNotePlayer._Qe._Xe;
             if (!double.IsFinite(_duration) || _duration <= 0d)
@@ -411,6 +436,17 @@ namespace InFalsusChartExt
                 ReturnToNormalPlay();
                 return;
             }
+            if (menu && controls.ToggleLoop)
+            {
+                _loop = !_loop;
+                return;
+            }
+            if (menu && controls.ToggleMirror)
+            {
+                if (!_nativeMirror.HasValue) _notice = "未识别本局镜像设置，已保留原版方向。";
+                else _draftMirror = !_draftMirror;
+                return;
+            }
             if (controls.TogglePracticeScroll && menu)
             {
                 OptionsOverlay.TogglePracticeScroll();
@@ -427,19 +463,28 @@ namespace InFalsusChartExt
                 return;
             }
             // Changes in the menu belong to the next attempt, never the paused session.
-            if (menu && (controls.ClearRange || controls.ApplyRange.HasValue))
+            if (menu && controls.ApplyRange is { } preset && preset.Fits(_duration))
+            {
+                if (controls.Rate is >= .2m) _draftRate = controls.Rate.Value;
+                _position = preset.StartMs;
+                _positionChanged = true;
+                _failedPreviewMs = double.NaN;
+                _notice = null;
+                return;
+            }
+            if (menu && controls.ClearRange)
             {
                 _notice = null;
                 return;
             }
-            if (menu && controls.Rate is >= .5m and <= 2m)
+            if (menu && controls.Rate is >= .2m)
             {
                 _draftRate = controls.Rate.Value;
                 return;
             }
-            if (menu && (controls.TimelineRatio.HasValue || controls.StepMs != 0))
+            if (menu && (controls.TimelineRatio.HasValue || controls.AbsoluteMs.HasValue))
             {
-                double requested = controls.TimelineRatio is double ratio ? ratio * _duration : _position + controls.StepMs;
+                double requested = controls.TimelineRatio is double ratio ? ratio * _duration : controls.AbsoluteMs.Value;
                 _position = Math.Clamp(requested, 0d, _duration);
                 _positionChanged = true;
                 _failedPreviewMs = double.NaN;
@@ -468,6 +513,11 @@ namespace InFalsusChartExt
             else if (_phase == Phase.PausePending)
             {
                 RequireTime("pause practice audio");
+                if (_endingLoop)
+                {
+                    if (_audio.TryPause(_pauseMs)) RestartLoop();
+                    return;
+                }
                 if (_adjusted ? _audio.TryPause(_pauseMs) : _audio.TryPauseNative(_pauseMs))
                     _phase = Phase.Menu;
             }
@@ -488,12 +538,34 @@ namespace InFalsusChartExt
             }
             else if (_phase == Phase.Scheduling)
             {
+                var preparing = _audio.RateAudio;
+                if (!_audioScheduled && preparing?.Preparing == true)
+                {
+                    if (!Application.isFocused || Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+                    {
+                        CancelPreparation("已取消音频准备。");
+                        return;
+                    }
+                    if (_preparedFrames != preparing.Rendered)
+                    {
+                        _preparedFrames = preparing.Rendered;
+                        SetDeadline();
+                    }
+                }
                 RequireTime("schedule practice audio");
                 if (!_audioScheduled)
                 {
                     var request = new PracticeSelection(Range.StartMs, _attemptEndMs, _audioEntryMs, (double)_rate);
-                    if (!_audio.TryPrepare(request) || !PrepareVideo())
+                    try
+                    {
+                        if (!_audio.TryPrepare(request, _rate) || !PrepareVideo()) return;
+                    }
+                    catch (Exception error) when (_rate > 1m && error is not ReplaySeekAudio.ChannelLostException)
+                    {
+                        ChartExtMod.Log.Warning("[Practice] " + error);
+                        CancelPreparation("无法准备加速播放，请调整倍率或选段。");
                         return;
+                    }
                     _scene._lN = (GameScene._nB)3;
                     _audio.Schedule(_leadInMs);
                     _audioScheduled = true;
@@ -524,7 +596,7 @@ namespace InFalsusChartExt
                 var metrics = _audio.Metrics;
                 metrics?.Frame(time);
                 long start = metrics != null ? PracticeRateMetrics.Timestamp() : 0;
-                _frame.TickAdjusted(time, Range, (double)_rate);
+                _frame.TickAdjusted(time, Range, (double)_rate, metrics);
                 metrics?.Judge.Add(start);
             }
             else
@@ -532,13 +604,29 @@ namespace InFalsusChartExt
             _position = Math.Clamp(_frame.PositionMs, 0d, _adjusted ? _attemptEndMs : _duration);
             if (!_frame.Ended)
                 return;
+            _endingLoop = _loop && !_frame.SegmentTallyIncomplete && Application.isFocused;
             Pause(atEnd: true);
+            if (_endingLoop)
+            {
+                if (_phase != Phase.PausePending) RestartLoop();
+                return;
+            }
             if (_frame.SegmentTallyIncomplete)
             {
+                _loop = false;
                 _notice = "本段有未完成的判定。";
                 ChartExtMod.Log.Warning("[Practice] The retained notes did not finish judgment before the segment timeout.");
             }
             _phase = Phase.Ended;
+        }
+
+        private void RestartLoop()
+        {
+            _endingLoop = false;
+            _phase = Phase.Ended;
+            if (_loop && Application.isFocused && OwnsScene() && Reload(false, Range, Current)) return;
+            _loop = false;
+            _view.OpenPracticeMenu();
         }
 
         private PlaybackRange Range => _range ?? new PlaybackRange(0d, _duration);
@@ -561,7 +649,7 @@ namespace InFalsusChartExt
                 return;
             }
             bool full = draft.StartMs == 0d && draft.EndMs == _duration;
-            if (!_started && !_adjusted && full && !_autoplay && _draftRate == 1m)
+            if (!_started && !_adjusted && full && !_autoplay && _draftRate == 1m && _draftMirror == _activeMirror)
             {
                 StartOrResumeAttempt();
                 return;
@@ -621,8 +709,8 @@ namespace InFalsusChartExt
                     _videoStarted = false;
                 }
                 bool paused = _audio.TryPause(_pauseMs);
-                if (!paused && !atEnd) SetDeadline();
-                _phase = paused || atEnd ? Phase.Menu : Phase.PausePending;
+                if (!paused && (!atEnd || _endingLoop)) SetDeadline();
+                _phase = paused || atEnd && !_endingLoop ? Phase.Menu : Phase.PausePending;
             }
             else
             {
@@ -633,7 +721,7 @@ namespace InFalsusChartExt
             _pausedVideo = BackgroundSkin.CurrentReplayVideo;
             _pausedVideo?.PauseForReplay();
             InputManager.CursorLockMode = (InputManager.CursorMode)0;
-            _view.OpenPracticeMenu();
+            if (!_endingLoop) _view.OpenPracticeMenu();
         }
 
         private void ResumeVideo()
@@ -664,6 +752,7 @@ namespace InFalsusChartExt
 
         private void ReturnToNormalPlay()
         {
+            _loop = false;
             if (_phase == Phase.Ended && !_adjusted && _frame.MaySubmit)
             {
                 ReleaseGameControls(discardRecording: false);
@@ -692,10 +781,12 @@ namespace InFalsusChartExt
             Reload(normal: true, new PlaybackRange(0d, _duration));
         }
 
-        private bool Reload(bool normal, PlaybackRange bounds)
+        private bool Reload(bool normal, PlaybackRange bounds, AttemptSettings? frozen = null)
         {
+            var settings = frozen ?? Draft;
+            bool mirror = normal ? _nativeMirror.GetValueOrDefault() : settings.Mirror;
             bool adjusted = !normal && (bounds.StartMs != 0d || bounds.EndMs != _duration ||
-                _draftRate != 1m || _autoplay);
+                settings.Rate != 1m || settings.Auto || mirror != _nativeMirror.GetValueOrDefault());
             double position = bounds.StartMs;
             if (adjusted && _fullPreviewGeometry == null && !_adjusted)
             {
@@ -703,7 +794,7 @@ namespace InFalsusChartExt
                 {
                     var track = _scene.track;
                     _preview ??= new ReplaySeekPreview(track);
-                    _fullPreviewGeometry = _preview.CaptureGeometry();
+                    _fullPreviewGeometry = _directions[_activeMirror ? 1 : 0] = _preview.CaptureGeometry();
                 }
                 catch (Exception error)
                 {
@@ -716,7 +807,8 @@ namespace InFalsusChartExt
             try
             {
                 next = new PracticeNativeLoad(_target, _payload,
-                    adjusted ? new PlaybackRange(position, bounds.EndMs) : null, normal);
+                    adjusted ? new PlaybackRange(position, bounds.EndMs) : null, normal,
+                    !normal && _nativeMirror.HasValue ? mirror : null);
             }
             catch (PracticeNativeChart.EmptyRangeException)
             {
@@ -733,12 +825,19 @@ namespace InFalsusChartExt
                 next.Dispose();
                 throw;
             }
+            _fullPreviewGeometry = _directions[mirror ? 1 : 0];
+            if (adjusted && _fullPreviewGeometry == null && mirror != _activeMirror)
+            {
+                _afterGeometry = next;
+                next = new PracticeNativeLoad(_target, _payload, null, false, mirror);
+            }
             _normal = normal;
             _adjusted = adjusted;
-            _activeAutoplay = !normal && _autoplay;
-            _keepScroll = adjusted && OptionsOverlay.PracticeKeepScrollSpeed;
+            _activeMirror = mirror;
+            _activeAutoplay = !normal && settings.Auto;
+            _keepScroll = adjusted && settings.Scroll;
             _startFullOnLoad = !normal && !adjusted;
-            _rate = normal ? 1m : _draftRate;
+            _rate = normal ? 1m : settings.Rate;
             _range = adjusted ? bounds : null;
             _position = _audioEntryMs = position;
             _audioScheduled = false;
@@ -769,15 +868,28 @@ namespace InFalsusChartExt
         private bool OwnsScene() => _scene != null && _scene.gameObject.scene.isLoaded &&
             GameScene._xn?.Pointer == _scene.Pointer && _target.Matches(GameScene._dN);
 
+        private void CancelPreparation(string message)
+        {
+            _notice = message;
+            _loop = false;
+            _pauseMs = _audioEntryMs;
+            _gameInput.Allow(false);
+            _phase = _audio.TryPause(_pauseMs) ? Phase.Menu : Phase.PausePending;
+            _view.OpenPracticeMenu();
+            InputManager.CursorLockMode = InputManager.CursorMode.None;
+            SetDeadline();
+        }
+
         private void RefreshView()
         {
             bool visible = _phase is Phase.Menu or Phase.Ended;
             var playback = _phase == Phase.Playing ? ReplayWatchView.Playback.Playing :
                 _phase == Phase.Ended ? ReplayWatchView.Playback.Ended : ReplayWatchView.Playback.Paused;
             _view?.Refresh(visible, Application.isFocused && _menuInput?.IsCurrent == true,
-                visible ? _notice : null, _position, _duration, visible, visible, playback, _draftRate, _draftRate,
+                visible ? _notice : _phase == Phase.Scheduling && _audio?.RateAudio?.Preparing == true
+                    ? $"准备加速音频 {_audio.RateAudio.Progress}%  ·  Esc 取消" : null, _position, _duration, visible, visible, playback, _draftRate, _draftRate,
                 _target.RangeKey, practiceAutoplay: _autoplay, showPracticeActions: visible,
-                pausedMs: CanContinue ? _pauseMs : null);
+                pausedMs: CanContinue ? _pauseMs : null, mirror: _draftMirror, loop: _loop);
             // Keep the raw Esc edge available even when the playfield has hidden all menu controls.
             if (_phase == Phase.Playing && Application.isFocused)
                 _view?.SetInputAvailable(true);
@@ -831,6 +943,10 @@ namespace InFalsusChartExt
         {
             _phase = Phase.Closed;
             _fullPreviewGeometry = null;
+            _rateCache.Current = null;
+            Array.Clear(_directions, 0, _directions.Length);
+            _afterGeometry?.Dispose();
+            _afterGeometry = null;
             ReleaseGameControls();
             _selectionInput?.Dispose();
             _selectionInput = null;

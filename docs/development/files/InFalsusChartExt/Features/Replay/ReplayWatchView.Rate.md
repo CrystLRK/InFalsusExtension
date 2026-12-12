@@ -1,7 +1,7 @@
 # ReplayWatchView.Rate.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayWatchView.Rate.cs`
-> SHA256：`DEDF778569202FD1C1FCEF53F50E26869AE20DBF68E5297000A0FB286C9941E7`
+> SHA256：`BA85140124907371ECC0A603EAA5DD718323AC3D1EA742BA476FF5C07D2E0D3C`
 > 代码行数：190
 
 
@@ -24,3 +24,7 @@
 ## 2026-12-11 练习与存取区间
 
 共用播放栏按模式提供正确的倍率范围、区间操作和练习菜单入口，由当前会话解释动作。
+
+## 2026-12-12 练习与回放控制改版
+
+两端倍率输入按十进制处理，最低 0.2×，按钮每次调整 0.1×。保留手输精度，不设固定玩法上限。

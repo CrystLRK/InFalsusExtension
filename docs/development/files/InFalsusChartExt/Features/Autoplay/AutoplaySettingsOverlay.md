@@ -1,8 +1,8 @@
 # AutoplaySettingsOverlay.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplaySettingsOverlay.cs`
-> SHA256：`8A97492FB14B296ACF560D76A4650832984F51B0A99F7C8A0DC932A54FF3FDEF`
-> 代码行数：644
+> SHA256：`15AF700686F3D8F355D31D51FAFC2FC4B89FD0F799C9DA0550B7D65ABF343B1E`
+> 代码行数：647
 
 设置Gameplay页自有Canvas覆盖层：Attach/Sync/Hide绑定实际panel，Ensure创建模式/地面限制/剧情重演按钮，Refresh按语言更新标签，Tick/OnGUI与TryClick用原有输入去重，不修改原设置组件/存档模式。失败日志限次，不让附加UI带偏普通设置。
 
@@ -29,3 +29,7 @@
 ## 2026-12-11 练习与存取区间
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
+
+## 2026-12-12 练习与回放控制改版
+
+设置面板加入实时判定统计，按钮回调与指针点击共用配置接口，刷新时读取当前值。

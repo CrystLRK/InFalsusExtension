@@ -1298,8 +1298,9 @@ namespace InFalsusChartExt
                 "logicalNotePlayerIb");
 
         [HarmonyPrefix]
-        private static void Prefix(Il2Cppifapp.Game.LogicalNotePlayer __instance)
+        private static void Prefix(Il2Cppifapp.Game.LogicalNotePlayer __instance, string __0, ref bool __4)
         {
+            PracticeNativeLoad.BindMirror(__instance, __0, ref __4);
             if (!BuildProfile.Supports(NativeCapability.ChartIngress) ||
                 !BuildProfile.SupportsNativeRead)
                 return;
