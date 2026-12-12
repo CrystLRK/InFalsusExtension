@@ -293,8 +293,10 @@ namespace InFalsusChartExt
             internal void SetActive(bool active)
             {
                 if (_entry == null) return;
-                if (_entry.Band != null) _entry.Band.SetActive(active && _visible);
-                if (_entry.Shadow != null) _entry.Shadow.SetActive(active && _visible);
+                if (_entry.Band != null && _entry.Band.activeSelf != (active && _visible))
+                    _entry.Band.SetActive(active && _visible);
+                if (_entry.Shadow != null && _entry.Shadow.activeSelf != (active && _visible))
+                    _entry.Shadow.SetActive(active && _visible);
                 SetBracketsActive(_entry, active && _visible && _brackets);
             }
 

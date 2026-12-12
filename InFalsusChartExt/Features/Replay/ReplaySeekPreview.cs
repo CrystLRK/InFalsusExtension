@@ -40,14 +40,42 @@ namespace InFalsusChartExt
         private bool _pendingFrame, _preparing;
         private int _request, _preparedRequest;
         private ReplayMeasureLines _measureLines;
+        private readonly bool _incremental;
+        private VisualTrackFrame _next, _last;
+        private bool _dragging;
+        private long _prepareTicks, _createTicks, _updateTicks, _measureTicks, _publishTicks, _releaseTicks;
+        private int _frames, _created, _reused, _released;
+        private static long Stamp() => System.Diagnostics.Stopwatch.GetTimestamp();
 
-        internal void PresentMeasureLines() =>
+        internal void SetDragging(bool dragging)
+        {
+            if (!_incremental || dragging == _dragging) return;
+            _dragging = dragging;
+            if (dragging)
+            {
+                _prepareTicks = _createTicks = _updateTicks = _measureTicks = _publishTicks = _releaseTicks = 0;
+                _frames = _created = _reused = _released = 0;
+                return;
+            }
+            if (_frames == 0) return;
+            double Ms(long ticks) => ticks * 1000d / System.Diagnostics.Stopwatch.Frequency;
+            ChartExtMod.Log.Msg($"[PracticePreview] frames={_frames} created={_created} reused={_reused} released={_released} " +
+                $"totalMs prepare={Ms(_prepareTicks):F2} create={Ms(_createTicks):F2} mesh={Ms(_updateTicks):F2} " +
+                $"measure={Ms(_measureTicks):F2} publish={Ms(_publishTicks):F2} release={Ms(_releaseTicks):F2}");
+        }
+
+        internal void PresentMeasureLines()
+        {
+            long start = _dragging ? Stamp() : 0;
             (_measureLines ??= new ReplayMeasureLines()).Present(_track, PresentationMs);
+            if (_dragging) _measureTicks += Stamp() - start;
+        }
 
-        internal ReplaySeekPreview(Il2Cppifapp.Game.Scenes.Game.Track track, Geometry geometry = null)
+        internal ReplaySeekPreview(Il2Cppifapp.Game.Scenes.Game.Track track, Geometry geometry = null, bool incremental = false)
         {
             _track = track ?? throw new ArgumentNullException(nameof(track));
             _geometry = geometry;
+            _incremental = incremental;
             _compiled = Il2Cppifapp.Game.LogicalNotePlayer._Qe?._ve?.Pointer ?? IntPtr.Zero;
             if (!BuildProfile.SupportsNativeRead || _compiled == IntPtr.Zero)
                 throw new InvalidOperationException("Replay preview cannot resolve the chart's compiled geometry.");
@@ -77,9 +105,17 @@ namespace InFalsusChartExt
             if (!Owns(_track)) return false;
             _preparing = true;
             TimingGroupRuntime.SetPresentationPreview(this);
+            long start = _dragging ? Stamp() : 0;
+            long nested = _createTicks + _updateTicks + _releaseTicks;
             try { return PrepareFrame(); }
+            catch
+            {
+                if (_incremental) DiscardNew();
+                throw;
+            }
             finally
             {
+                if (_dragging) _prepareTicks += Stamp() - start - (_createTicks + _updateTicks + _releaseTicks - nested);
                 TimingGroupRuntime.SetPresentationPreview(null);
                 _preparing = false;
             }
@@ -88,14 +124,23 @@ namespace InFalsusChartExt
         private bool PrepareFrame()
         {
             if (!VisualTrackFrame.TryCapture(_track, out var frame)) return false;
-            if ((_pendingFrame && _preparedMs == _selectedMs) || _displayedMs == _selectedMs)
+            if (_incremental && !_pendingFrame && _staging.Count != 0) DiscardNew();
+            if (_pendingFrame && _preparedMs == _selectedMs) return true;
+            if (_displayedMs == _selectedMs &&
+                (!_incremental || (_last.Scale == frame.Scale && _last.BaseScale == frame.BaseScale &&
+                 _last.MaxLeadMs == frame.MaxLeadMs && _last.NoClipTailMs == frame.NoClipTailMs)))
             {
-                _pendingFrame = _displayedMs != _selectedMs;
+                _pendingFrame = false;
                 return true;
             }
             _pendingFrame = false;
             CaptureGeometry();
             frame.NowMs = _selectedMs;
+            if (_incremental)
+            {
+                _next = frame;
+                if (_dragging) _frames++;
+            }
             _visible.Clear();
             foreach (var (group, list) in _geometry.Groups)
             {
@@ -131,20 +176,28 @@ namespace InFalsusChartExt
                             note.Min - clock, note.Max - clock, frame.MaxLeadMs, frame.NoClipTailMs))
                             continue;
                     }
+                    if (_incremental && _active.ContainsKey(note))
+                    {
+                        _visible.Add(note);
+                        continue;
+                    }
+                    long tick = _dragging ? Stamp() : 0;
                     if (!_staging.TryGetValue(note, out var visual))
                     {
                         visual = new Rendered(note, frame);
                         _staging.Add(note, visual);
+                        if (_dragging) { _created++; _createTicks += Stamp() - tick; tick = Stamp(); }
                     }
                     try { visual.Update(frame); }
                     finally { visual.SetActive(false); }
+                    if (_dragging) _updateTicks += Stamp() - tick;
                     _visible.Add(note);
                 }
             }
             _removed.Clear();
-            foreach (var pair in _staging)
+            foreach (var pair in _incremental ? _active : _staging)
                 if (!_visible.Contains(pair.Key)) _removed.Add(pair.Key);
-            foreach (var note in _removed)
+            if (!_incremental) foreach (var note in _removed)
             {
                 _staging[note].Dispose();
                 _staging.Remove(note);
@@ -155,10 +208,78 @@ namespace InFalsusChartExt
             return true;
         }
 
+        private void Release(Rendered visual)
+        {
+            long start = _dragging ? Stamp() : 0;
+            try { visual.Dispose(); }
+            catch (Exception error) { ChartExtMod.Log.Warning("[PracticePreview] release: " + error.Message); }
+            if (_dragging) { _released++; _releaseTicks += Stamp() - start; }
+        }
+
+        private void DiscardNew()
+        {
+            foreach (var visual in _staging.Values) Release(visual);
+            _staging.Clear();
+            _pendingFrame = false;
+        }
+
+        private void PublishChanges()
+        {
+            // Only new objects are staged. The live objects stay untouched until Track has
+            // confirmed this frame's preview buckets, including when a drag is cancelled.
+            long start = _dragging ? Stamp() : 0;
+            try
+            {
+                foreach (var pair in _active)
+                {
+                    if (!_visible.Contains(pair.Key)) continue;
+                    pair.Value.Update(_next);
+                    pair.Value.SetActive(true);
+                    if (_dragging) _reused++;
+                }
+                if (_dragging) { _updateTicks += Stamp() - start; start = Stamp(); }
+                foreach (var visual in _staging.Values) visual.SetActive(true);
+                foreach (var note in _removed) _active[note].SetActive(false);
+            }
+            catch
+            {
+                // PresentationMs must reflect the last published time during rollback.
+                DiscardNew();
+                if (HasDisplayedFrame && Owns(_track))
+                {
+                    foreach (var visual in _active.Values)
+                    {
+                        visual.Update(_last);
+                        visual.SetActive(true);
+                    }
+                    PresentMeasureLines();
+                }
+                throw;
+            }
+            _pendingFrame = false;
+            _displayedMs = _preparedMs;
+            _last = _next;
+            foreach (var pair in _staging) _active.Add(pair.Key, pair.Value);
+            _staging.Clear();
+            if (_dragging) _publishTicks += Stamp() - start;
+            foreach (var note in _removed)
+            {
+                var visual = _active[note];
+                _active.Remove(note);
+                Release(visual);
+            }
+            _removed.Clear();
+        }
+
         internal void Publish()
         {
             if (!_pendingFrame || _preparedRequest != _request || !Owns(_track))
                 return;
+            if (_incremental)
+            {
+                PublishChanges();
+                return;
+            }
             try
             {
                 foreach (var visual in _staging.Values) visual.SetActive(true);
@@ -179,7 +300,17 @@ namespace InFalsusChartExt
 
         internal void Hide()
         {
-            foreach (var visual in _active.Values)
+            if (_incremental)
+            {
+                SetDragging(false);
+                DiscardNew();
+                foreach (var visual in _active.Values) Release(visual);
+                _active.Clear();
+                _removed.Clear();
+                _visible.Clear();
+                _next = _last = default;
+            }
+            else foreach (var visual in _active.Values)
                 visual.SetActive(false);
             _pendingFrame = false;
             _displayedMs = double.NaN;
@@ -392,6 +523,7 @@ namespace InFalsusChartExt
 
         public void Dispose()
         {
+            if (_incremental) Hide();
             foreach (var visual in _active.Values) visual.Dispose();
             foreach (var visual in _staging.Values) visual.Dispose();
             _active.Clear();
@@ -581,15 +713,20 @@ namespace InFalsusChartExt
             private static Vector3 ReadVector(IntPtr address, int offset) =>
                 new Vector3(ReadFloat(address, offset), ReadFloat(address, offset + 4), ReadFloat(address, offset + 8));
 
+            private static void Show(GameObject target, bool visible)
+            {
+                if (target != null && target.activeSelf != visible) target.SetActive(visible);
+            }
+
             internal void SetActive(bool active)
             {
                 _independentSky?.SetActive(active);
                 _model?.SetHidden(!active || !_drawModel);
-                if (_skyPoint != null && _skyPoint.Object != null) _skyPoint.Object.SetActive(active);
-                if (_band != null) _band.SetActive(active && _skyVisible);
-                if (_shadow != null) _shadow.SetActive(active && (_shadowMesh != null ? _skyVisible : _drawShadow));
-                if (_left != null) _left.SetActive(active && _brackets);
-                if (_right != null) _right.SetActive(active && _brackets);
+                if (_skyPoint != null) Show(_skyPoint.Object, active);
+                Show(_band, active && _skyVisible);
+                Show(_shadow, active && (_shadowMesh != null ? _skyVisible : _drawShadow));
+                Show(_left, active && _brackets);
+                Show(_right, active && _brackets);
             }
 
             public void Dispose()

@@ -1,8 +1,8 @@
 # PracticeNativeVisit.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeNativeVisit.cs`
-> SHA256：`A84670A1B5282025A0E3369531A7F11DFFC0884456DE1B3E050BFA94A0611874`
-> 代码行数：975
+> SHA256：`A4CCCB39E6DCC791D13EBDA05696D380B2D44FECB330CE6252CE3AA7E2060191`
+> 代码行数：986
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
 
@@ -29,3 +29,7 @@
 ## 2026-12-12 练习控制四项反馈修订
 
 BindScroll 在当前练习启用保持流速且倍率不为 1 时保留原始深度，用于侧轨和 Hold 纹理。场景、轨道和代次须一致。暂停冻结相位，继续沿用当局参数。ReleaseGameControls 经 ReleaseScroll 还原并释放。
+
+## 2026-12-12 练习预览和预设输入
+
+练习两处建立预览时启用差量更新。沿用原有暂停、镜像、轨道归属、整曲几何和从 A 开始分流。预览发布失败时维持暂停并显示提示。拖动结束汇总一次成本。

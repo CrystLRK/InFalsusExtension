@@ -38,6 +38,7 @@ namespace InFalsusChartExt
         private long _preparedFrames;
         private PracticeNativeFrame _frame;
         private ReplaySeekPreview _preview;
+        private bool _draggingPreview;
         private int _previewPreparedFrame = -1;
         private int _previewBucketFrame = -1;
         private bool _previewIsVisible;
@@ -270,7 +271,8 @@ namespace InFalsusChartExt
                         _preview = null;
                         _previewIsVisible = false;
                     }
-                    _preview ??= new ReplaySeekPreview(track, _fullPreviewGeometry);
+                    _preview ??= new ReplaySeekPreview(track, _fullPreviewGeometry, incremental: true);
+                    _preview.SetDragging(_draggingPreview);
                     _preview.Select(_position);
                     if (_preview.Prepare())
                     {
@@ -312,7 +314,13 @@ namespace InFalsusChartExt
                 if (!_previewIsVisible)
                     ReplayNativeWatch.RetireLivePreviewActors(track);
                 _previewIsVisible = true;
-                _preview.Publish();
+                try { _preview.Publish(); }
+                catch (Exception error)
+                {
+                    _failedPreviewMs = _position;
+                    _notice = "无法显示目标时刻，练习仍然暂停。";
+                    ChartExtMod.Log.Warning("[Practice] preview publish: " + error.Message);
+                }
             }
             else if (_previewIsVisible)
             {
@@ -439,6 +447,8 @@ namespace InFalsusChartExt
             bool acceptsControls = Application.isFocused && (menu && _menuInput?.IsCurrent == true || _phase == Phase.Playing);
             bool editing = _view.CapturesEscape;
             var controls = _view.ReadControls(acceptsControls, keyboardPlayback: _phase != Phase.Playing);
+            _draggingPreview = menu && acceptsControls && controls.DragInProgress;
+            _preview?.SetDragging(_draggingPreview);
             bool escape = acceptsControls && (!editing || _phase == Phase.Playing) &&
                 (controls.Escape || Keyboard.current?.escapeKey.wasPressedThisFrame == true);
             if (controls.Exit || escape && menu)
@@ -808,7 +818,7 @@ namespace InFalsusChartExt
                 try
                 {
                     var track = _scene.track;
-                    _preview ??= new ReplaySeekPreview(track);
+                    _preview ??= new ReplaySeekPreview(track, incremental: true);
                     _fullPreviewGeometry = _directions[_activeMirror ? 1 : 0] = _preview.CaptureGeometry();
                 }
                 catch (Exception error)
@@ -934,6 +944,7 @@ namespace InFalsusChartExt
         private void ReleaseGameControls(bool discardRecording = true)
         {
             ReleaseScroll();
+            _draggingPreview = false;
             _preview?.Dispose();
             _preview = null;
             _failedPreviewMs = double.NaN;

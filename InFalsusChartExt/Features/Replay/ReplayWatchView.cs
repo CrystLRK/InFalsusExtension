@@ -451,7 +451,6 @@ namespace InFalsusChartExt
             {
                 EndNameEdit();
                 _pointer?.Dispose();
-                if (_nameFont != null) UnityEngine.Object.Destroy(_nameFont);
             }
             finally
             {

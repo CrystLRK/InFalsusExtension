@@ -62,29 +62,12 @@ namespace InFalsusChartExt
             _rangeCurrent = RuntimeCanvasUi.CreateText(_rangeMenu, "", 16, new Vector2(248,34), new Vector2(56,-92), TextAnchor.MiddleCenter);
             _rangeBounds = RuntimeCanvasUi.CreateText(_rangeMenu, "", 15, new Vector2(456,34), new Vector2(12,-49));
             _rangeError = RuntimeCanvasUi.CreateText(_rangeMenu, "", 15, new Vector2(456,54), new Vector2(12,-130));
-            try
-            {
-                // The single-name factory is an unstripped stub in both loaders.
-                _nameFont = new Font();
-                _nameFont.fontNames = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray(
-                    new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "SimSun", "Arial" });
-                if (!_nameFont.HasCharacter('谱') || !_nameFont.HasCharacter('练'))
-                    throw new InvalidOperationException("Missing CJK glyphs.");
-            }
-            catch (Exception e)
-            {
-                if (_nameFont != null) UnityEngine.Object.Destroy(_nameFont);
-                _nameFont = null;
-                _fontNotice = "未能载入中文字体，保留默认字体。";
-                ChartExtMod.Log.Warning("[Preset font] " + e.Message);
-            }
             foreach (var text in new[] { _rangeNameButton.Label, _rangeCurrent, _rangeBounds, _rangeError })
             {
                 text.supportRichText = false;
                 text.resizeTextForBestFit = true;
                 text.resizeTextMinSize = 10;
                 text.resizeTextMaxSize = 16;
-                if (_nameFont != null) text.font = _nameFont;
             }
             SetVisible(_rangeMenu,false);
             _practiceActions = RuntimeCanvasUi.CreatePanel(_settings.Rect, new Vector2(190,_practice ? 226 : 58),
@@ -214,7 +197,7 @@ namespace InFalsusChartExt
                 {
                     CloseSpeed();
                     _rangeOpen = true;
-                    _rangeIssue = _fontNotice;
+                    _rangeIssue = null;
                     ReadRangeEntries(_rangeName);
                     RefreshRangeMenu();
                     SetVisible(_rangeMenu, true);
@@ -329,8 +312,6 @@ namespace InFalsusChartExt
         }
 
         private Keyboard _keyboard;
-        private Font _nameFont;
-        private string _fontNotice;
         private IMECompositionMode? _previousMode;
         private bool _imeLogged, _imeReadBack;
         private int _imeStart;
@@ -351,7 +332,6 @@ namespace InFalsusChartExt
             TraceIme(composition ? "composition" : "direct");
         }
 
-        private Il2CppSystem.Action<char> _typed;
         private Il2CppSystem.Action<IMECompositionString> _compose;
         private string _composition = "", _beforeName;
         private bool _previousIme, _dirtyName;
@@ -375,10 +355,8 @@ namespace InFalsusChartExt
                 _imeStart = Time.frameCount;
                 _previousIme = keyboard.imeSelected?.isPressed == true;
                 _keyboard = keyboard;
-                _typed = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<char>>(new Action<char>(AcceptText));
                 _compose = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<IMECompositionString>>(
                     new Action<IMECompositionString>(Compose));
-                keyboard.add_onTextInput(_typed);
                 keyboard.add_onIMECompositionChange(_compose);
                 _previousMode = UnityEngine.Input.imeCompositionMode;
                 keyboard.SetIMEEnabled(true);
@@ -482,9 +460,8 @@ namespace InFalsusChartExt
             _editingRangeName = _selectRangeName = _dirtyName = false;
             _composition = "";
             _surrogate = (char)0;
+            _imeFrame = -1;
             if (keyboard == null) return;
-            try { if (_typed != null) keyboard.remove_onTextInput(_typed); }
-            catch (Exception e) { ChartExtMod.Log.Warning("[Preset] " + e.Message); }
             try { if (_compose != null) keyboard.remove_onIMECompositionChange(_compose); }
             catch (Exception e) { ChartExtMod.Log.Warning("[Preset] " + e.Message); }
             try { keyboard.SetIMEEnabled(_previousIme); }
@@ -497,7 +474,6 @@ namespace InFalsusChartExt
             catch (Exception e) { ChartExtMod.Log.Warning("[Preset IME] restore: " + e.Message); }
             _previousMode = null;
             TraceIme("end");
-            _typed = null;
             _compose = null;
         }
 
@@ -506,7 +482,18 @@ namespace InFalsusChartExt
             if (!Application.isFocused) return;
             var key = Event.current;
             if (key == null || key.type != EventType.KeyDown) return;
-            if (_composition.Length > 0 || _imeFrame == Time.frameCount) return;
+            bool composing = _composition.Length > 0 || _imeFrame == Time.frameCount;
+            // Event.character is unboxed as UTF-16. The Input System char
+            // delegate uses a narrow native callback in the current loaders.
+            // A commit can arrive on the same frame that cleared composition.
+            if (!key.control && !key.command && !char.IsControl(key.character))
+            {
+                if (composing && key.character == ' ') return;
+                AcceptText(key.character);
+                key.Use();
+                return;
+            }
+            if (composing) return;
             if (key.control || key.command)
             {
                 if (key.keyCode == KeyCode.A)
@@ -531,15 +518,7 @@ namespace InFalsusChartExt
                 }
                 _selectRangeName = false;
             }
-            else
-            {
-                if (_keyboard != null) return;
-                char ch = key.character;
-                if (char.IsControl(ch)) return;
-                if (_selectRangeName) _rangeName = "";
-                _selectRangeName = false;
-                if (_rangeName.Length < 64) _rangeName += ch;
-            }
+            else return;
             RefreshRangeMenu();
             key.Use();
         }
