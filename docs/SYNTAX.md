@@ -19,7 +19,7 @@
 | `scenecontrol(...)`        | 支持     | 控制轨道和时间组的呈现、触发 SCREEN 效果 |
 | `audiooffset(...)`         | 支持     | 调整 gameplay 音乐起播位置                |
 | `bombarea(...)`            | 支持     | 独立视觉、独立判定的地雷 SkyArea          |
-| `skynote(...)`             | 候选待验 | 天空点击／滚轮音符，计分和物量归 Tap      |
+| `skynote(...)`             | 支持     | 天空点击／滚轮音符，计分和物量归 Tap      |
 
 ## 1. 基本规则
 

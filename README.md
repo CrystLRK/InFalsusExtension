@@ -48,7 +48,7 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
   - `showtext(time_ms, id, [size])`
 
-  - `setcolor(time_ms, skyarea_groupId, #RRGGBB[AA], [edge_glow, mode])`
+  - `setcolor(time_ms, group, #RRGGBB[AA], edgeGlow=0, glow=1, skyarea)`
 
   - `scenecontrol(time_ms, params[params...])`
 
@@ -59,7 +59,11 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
     
   - `audiooffset(offset_ms)`
   
-  - `line(...)` ：装饰线与曲线物件。
+  - `line(time_ms, start_x, start_y, start_x_den, start_y_den, end_x, end_y, end_x_den, end_y_den, ease, duration_ms, groupId)`
+
+  - `skynote(time_ms, center_num, denominator, width_num)`
+
+  - `bombarea(time_ms, start_center_num, start_den, start_width_num, end_center_num, end_den, end_width_num, left_ease, right_ease, duration_ms, groupId)`
   
   - 以上语句的具体使用方法及语义请查看 `docs/SYNTAX.md` 。
   
@@ -75,7 +79,7 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
 ## 使用要求
 
-- 当前开发候选 **1.0.0**，模组支持 Steam 正式版 **1.0.7b**。
+- 当前开发候选 **1.0.0**，模组支持 Steam 正式版 **1.0.7b**，1.5 版本发布后也将尽快跟进支持。
 - 游戏本体需要已安装 MelonLoader 0.7.x **或** BepInEx 6 IL2CPP 模组加载器。
 - 需在 Release 内获取**符合当前加载器**的模组文件。
 
