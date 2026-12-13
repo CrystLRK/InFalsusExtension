@@ -1532,8 +1532,8 @@
   {
     "source": "InFalsusChartExt/Features/SceneControl/HudDisplay.cs",
     "document": "files/InFalsusChartExt/Features/SceneControl/HudDisplay.md",
-    "sha256": "A9C5C0DE904C9D5366A0E5670576D436C1D89C7A221ED4ECFCA730D14B4316ED",
-    "lines": 135
+    "sha256": "BB15511386AA640770BC64B23110A39B6E1EB0CB838A60A066AED1A1211AD9B4",
+    "lines": 137
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/HudDrawCopy.cs",

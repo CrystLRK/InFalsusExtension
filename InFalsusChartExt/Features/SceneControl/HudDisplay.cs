@@ -98,6 +98,8 @@ namespace InFalsusChartExt
         {
             Reset();
             _generation = ChartExtState.ChartGeneration;
+            // Keep authored entries (including the chart tail) intact, just as SCREEN does.
+            if (CustomPreparedBindingScope.SuppressOwnedScreen) return;
             List<ChartExtState.SceneControlEntry> controls = null;
             foreach (var e in ChartExtState.SceneControls)
                 if (e.Mode == ChartExtState.SceneHudDisplay) (controls ??= new()).Add(e);
