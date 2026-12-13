@@ -1,7 +1,7 @@
 # ReplaySeekPreview.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplaySeekPreview.cs`
-> SHA256：`07EB424E091940B00033220AF3078F17228E5318FDBF59F4689BCA32B6F6895D`
+> SHA256：`CD5966EB9ED21E5771062FEC7FE16B8A14E94DD820446D9848B4A570A3CA0F3F`
 > 代码行数：749
 
 
@@ -21,3 +21,7 @@ BuildGeometry 只在原生和 SkyBlock 之间用原生 ID 排重，跳过显式�
 ## 2026-12-12 练习预览和预设输入
 
 练习只为本帧新进入窗口的音符创建隐藏对象，发布时按 Note 实例更新交集、移出旧对象。错误时清除新对象并用上次发布的时间和轨道参数重算旧画面。隐藏和释放均清理本局对象。分段计时仅在拖动期间运行。回放保留原双集合切换。
+
+## 2026-12-13 HUD、自由地键和自动游玩
+
+拖动预览自由 Hold 时显示完整段，不读取原局的当前按住状态。

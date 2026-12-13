@@ -1,8 +1,8 @@
 # 普通 Bomb 自有姿态
 
 > 源码：`InFalsusChartExt/Features/Bomb/BombSkin.cs`
-> SHA256：`AD7AC2C3AA923CC4917EF38AFA4EF608175E6AA179C8C8839CFFF353637EF2A6`
-> 代码行数：923
+> SHA256：`BF94B5398B90266F02C3D4126EAA6EA9848FDD0C1824FAE76D2EBC298E72AEDD`
+> 代码行数：924
 
 BombPlan 在现有判定载体之外拥有四套可见模板。CollectActive 先按原计划、判定终态和现有速度窗口选择请求，然后以原中心或侧轨锚及现有飞行距离调用 GroupPointFlight.Apply。只提交自有 Position，保留原角度、缩放、_ybA、材质、原选择/计分与回池。零角和零深沿原结果。原 span<0 的可见门仍由既有 Bomb 合同负责。
 
@@ -13,3 +13,7 @@ BombPlan 在现有判定载体之外拥有四套可见模板。CollectActive 先
 ## 2026-12-10 回放定位与 SETCOLOR
 
 回放暂停预览交接隐藏各池的活动实例，保留已有预制与池。
+
+## 2026-12-13 HUD、自由地键和自动游玩
+
+独立外观的地雷由自由地键显示，跳过重复生成原皮肤。

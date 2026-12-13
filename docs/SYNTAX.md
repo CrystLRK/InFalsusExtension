@@ -10,13 +10,14 @@
 
 | 语句                       | 当前状态 | 主要作用                                  |
 | -------------------------- | -------- | ----------------------------------------- |
+| `tap_f`、`hold_f`、`bomb_f` | 支持 | 地面自由定位，按实际重叠轨判定 |
 | `bomb(...)`                | 支持     | 独立视觉、独立判定的地雷音符              |
 | `timinggroup(...) { ... }` | 推荐写法 | 独立视觉流速；可附加 `noinput` / `noclip` |
 | `trackmove(...)`           | 支持     | 移动、旋转或回正游戏轨道                  |
 | `showtext(...)`            | 支持     | 按谱面时间显示文本                        |
 | `setcolor(...)`            | 支持     | 修改指定 authored SkyArea group 的配色    |
 | `line(...)`                | 支持     | 不判定、不计分的装饰线                    |
-| `scenecontrol(...)`        | 支持     | 控制轨道和时间组的呈现、触发 SCREEN 效果 |
+| `scenecontrol(...)`        | 支持     | 控制轨道、HUD 和时间组的呈现，触发 SCREEN 效果 |
 | `audiooffset(...)`         | 支持     | 调整 gameplay 音乐起播位置                |
 | `bombarea(...)`            | 支持     | 独立视觉、独立判定的地雷 SkyArea          |
 | `skynote(...)`             | 支持     | 天空点击／滚轮音符，计分和物量归 Tap      |
@@ -69,6 +70,22 @@ hold(time_ms, lane, width, duration_ms)
 - `time_ms`：头部判定时间；
 - `duration_ms`：持续长度，不能为负数；
 - `lane`：`0..5`。
+
+### 自由地键
+
+```text
+tap_f(time_ms, width, center, denominator)
+bomb_f(time_ms, width, center, denominator)
+hold_f(time_ms, center, width, denominator, duration_ms)
+```
+
+中心为 `center / denominator`，全宽为 `width / denominator`。三个参数都是整数，宽度与分母必须为正，持续时间不能为负。注意 Hold 先写中心。0 在第 0、1 轨接缝，0.5 在第 2、3 轨接缝，1 在第 4、5 轨接缝。
+
+整颗音符采用一轨宽的地面素材横向缩放，跨侧轨仍在同一平面。只要有实际重叠就覆盖，刚好贴边不算。整颗落在六轨范围 [−0.25, 1.25] 之外只绘制，不增加物量。
+
+- Tap 与 Hold 各交给游戏一颗覆盖相同轨道的普通键。一次按下只消费一次。Hold 可在范围内换手，保持至少一轨按下。
+- Bomb 沿用地雷判定，在触发窗内任一覆盖轨新按下即 BREAK。已按住另一轨也一样。
+- `tap_f(5000,1,1,8)` 位于第 1 轨中央，宽半轨。`hold_f(6500,4,10,8,1800)` 覆盖六轨，持续 1800 毫秒。
 
 ### `flick`
 
@@ -486,6 +503,19 @@ setcolor(0, 20, #FF3050, line)
 ```
 
 ## 9. `scenecontrol`
+
+### HUD 透明度
+
+```text
+scenecontrol(time_ms, huddisplay, duration_ms, alpha[, target])
+scenecontrol(1000, huddisplay, 1500, 0)
+scenecontrol(1000, huddisplay, 0, 255, song)
+scenecontrol(3000, huddisplay, 1500, 255)
+```
+
+省略目标等同于 all。score 为分数，song 为歌曲信息，clear 为通关状态，combo 为连击。仅这四组受控，轨道、判定提示和操作按钮保留。透明度为 0 到 255 的整数，0 隐藏，255 恢复原显示。持续时间为非负毫秒，0 立即切换。每组从当前透明度继续线性过渡，同刻按书写顺序处理。
+
+上例在第 1 秒开始隐藏 HUD，歌曲信息保持显示，第 3 秒起全部恢复。Falsum 可编辑所有目标，编辑器内只预览已有的连击显示。
 
 ### 轨道透明度
 

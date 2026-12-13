@@ -28,6 +28,7 @@ namespace InFalsusChartExt
         internal const int SceneHideGroup = 2;
         internal const int SceneScreen = 3;
         internal const int SceneGroupAlpha = 5;
+        internal const int SceneHudDisplay = 7;
 
         internal static bool SceneControlTargetsGroup(int mode) =>
             mode == SceneHideGroup || mode == SceneGroupAlpha;

@@ -1424,6 +1424,7 @@ namespace InFalsusChartExt
             for (int i = 0; i < slots.Count; i++)
             {
                 ChartExtState.NegativeSlot slot = slots[i];
+                if (slot.Type == 2 && ChartExtState.IndependentNativeVisualIds.Contains(slot.Id)) continue;
                 double start = TimingGroupRuntime.VisualTimeMs(
                     slot.Group, slot.StartMs);
                 double end = TimingGroupRuntime.VisualTimeMs(

@@ -168,7 +168,7 @@ namespace InFalsusChartExt
                         continue;
                     long id = Marshal.ReadInt64(
                         note + NativeLayoutCatalog.Note.Id);
-                    if (ChartExtState.BombIds.Contains(id))
+                    if (ChartExtState.IndependentNativeVisualIds.Contains(id) || ChartExtState.BombIds.Contains(id))
                         continue;
 
                     int be = Marshal.ReadInt32(

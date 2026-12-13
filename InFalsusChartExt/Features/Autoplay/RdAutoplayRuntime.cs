@@ -54,7 +54,7 @@ namespace InFalsusChartExt
             _cursor = 0;
         }
 
-        internal static void Tick(double nowMs, bool judgePass)
+        internal static void Tick(double nowMs, bool judgePass, double gestureClock)
         {
             if (!Active)
                 return;
@@ -65,7 +65,7 @@ namespace InFalsusChartExt
             {
                 if (!AutoplayRuntime.GroundOnly &&
                     judgePass)
-                    AutoplayEngineInput.TickCursorOnly(nowMs);
+                    AutoplayEngineInput.TickCursorOnly(nowMs, gestureClock);
                 PinSkyBar(judge);
                 if (!AutoplayRuntime.SkyOnly)
                 {

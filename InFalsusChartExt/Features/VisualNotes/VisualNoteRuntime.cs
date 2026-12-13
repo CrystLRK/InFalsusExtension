@@ -66,6 +66,13 @@ namespace InFalsusChartExt
                    LaneCenter(lane);
         }
 
+        internal float GroundX(VisualNoteDescriptor d, int lane, int width)
+        {
+            if (!FreeGround.IsFree(d)) return LaneX(lane, width);
+            double center = FreeGround.Mirror ? 1d - d.StartCenter : d.StartCenter;
+            return LaneCenter(1) + (float)((center - .125d) * LaneScale);
+        }
+
         internal float VisualYToWorld(float visualY)
         {
             float homeY = ReadFloat(
@@ -329,6 +336,9 @@ namespace InFalsusChartExt
                             holdPath.Path.Intersects(visualNow, descriptor.Lifetime == VisualNoteLifetime.NoClip ? frame.NoClipTailMs : frame.MaxLeadMs, frame.MaxLeadMs)
                         : IsVisualWindowActive(descriptor.Lifetime, descriptor.EndMs, frame.NowMs, startLead, endLead, frame.MaxLeadMs, frame.NoClipTailMs);
 
+                    if (active && FreeGround.IsBound(descriptor) && descriptor.Kind != VisualNoteKind.Hold &&
+                        frame.NowMs >= descriptor.StartMs - 120 && IsFinal(descriptor.SourceId))
+                        active = false;
                     if (!active)
                     {
                         DestroyInstance(descriptor.VisualId);
@@ -362,6 +372,54 @@ namespace InFalsusChartExt
                 if (_errors++ < 20)
                     ChartExtMod.Log.Error(
                         "[ChartExt] visual-note tick failed: " + e);
+            }
+        }
+
+        private static unsafe bool IsFinal(long nativeId)
+        {
+            try
+            {
+                Il2Cppifapp.Game.LogicalNotePlayer player =
+                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                if (player == null || player.Pointer == IntPtr.Zero)
+                    return false;
+                Il2Cpp_b._T compiled = player._ve;
+                if (compiled == null ||
+                    compiled.Pointer == IntPtr.Zero)
+                    return false;
+                var records = compiled._XC;
+                if (records == null ||
+                    records.Pointer == IntPtr.Zero ||
+                    !records.ContainsKey(nativeId))
+                    return false;
+                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                    records[nativeId];
+                if (memory._object == null ||
+                    memory._object.Pointer == IntPtr.Zero)
+                    return false;
+                int count = memory._length;
+                if (count <= 0 || count > 100000)
+                    return false;
+                IntPtr arrayObject = memory._object.Pointer;
+                int sliceIndex = memory._index;
+                int arrayLength = Marshal.ReadInt32(
+                    arrayObject +
+                    NativeLayoutCatalog.ArrayLengthOffset);
+                if (sliceIndex < 0 ||
+                    sliceIndex + count > arrayLength)
+                    return false;
+                for (int i = 0; i < count; i++)
+                {
+                    byte* record = InteropUtil.RecordPointer(
+                        arrayObject, sliceIndex, i);
+                    if (record[InteropUtil.FinalOffset] == 0)
+                        return false;
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
             }
         }
 
@@ -506,8 +564,12 @@ namespace InFalsusChartExt
             catch { }
         }
 
+        internal static float GroundScale(VisualNoteDescriptor d) =>
+            FreeGround.IsFree(d) ? (float)(4d * d.StartWidth) : 1f;
+
         internal static int Width(VisualNoteDescriptor descriptor)
         {
+            if (FreeGround.IsFree(descriptor)) return 1;
             return Math.Max(
                 1,
                 (int)Math.Round(
@@ -517,6 +579,7 @@ namespace InFalsusChartExt
 
         internal static int Lane(VisualNoteDescriptor descriptor)
         {
+            if (FreeGround.IsFree(descriptor)) return 1;
             return (int)Math.Round(
                 descriptor.StartCenter * 4.0,
                 MidpointRounding.AwayFromZero);

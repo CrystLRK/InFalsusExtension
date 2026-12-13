@@ -581,7 +581,7 @@ namespace InFalsusChartExt
                     }
                     else if (descriptor.Kind == VisualNoteKind.Hold)
                         _model = new VisualHoldNoteInstance(descriptor, frame,
-                            new SignedHoldVisualPath(PathFor(note, endpointsOnly: !note.Signed)), previewWhole: !note.Independent);
+                            new SignedHoldVisualPath(PathFor(note, endpointsOnly: !note.Signed)), previewWhole: !note.Independent || FreeGround.IsBound(descriptor));
                     else if (descriptor.Kind == VisualNoteKind.Flick)
                     {
                         _model = new VisualFlickNoteInstance(descriptor, frame);

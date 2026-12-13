@@ -230,7 +230,7 @@ namespace InFalsusChartExt
         /// Runs immediately before the native judge consumes input states.
         /// Auto mode rewrites records; Engine mode injects native input.
         /// </summary>
-        internal static void ApplyInputs(bool judgePass)
+        internal static void ApplyInputs(bool judgePass, double gestureClock = double.NaN)
         {
             if (!BuildProfile.Supports(NativeCapability.Autoplay))
                 return;
@@ -249,10 +249,10 @@ namespace InFalsusChartExt
                     return;
                 if (!AutoplayEngineInput.Enabled)
                 {
-                    RdAutoplayRuntime.Tick(now, judgePass);
+                    RdAutoplayRuntime.Tick(now, judgePass, gestureClock);
                     return;
                 }
-                AutoplayEngineInput.Tick(now, judgePass);
+                AutoplayEngineInput.Tick(now, judgePass, gestureClock);
                 if (AutoplayEngineInput.HasActed)
                     AutoplayScoreGuard.MarkUsed();
             }

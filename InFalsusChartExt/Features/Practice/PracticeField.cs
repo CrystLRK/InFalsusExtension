@@ -50,6 +50,8 @@ namespace InFalsusChartExt
             for (int i = 0; i < chart.NativeNoteCount; i++)
                 if (chart.TryDescribeNative(i, out var note))
                 {
+                    if (note.Kind is VisualNoteKind.Tap or VisualNoteKind.Hold or VisualNoteKind.Bomb &&
+                        chart.HasExtendedVisual(note.Id)) continue;
                     if (note.Kind == VisualNoteKind.Flick && chart.HasExtendedVisual(note.Id))
                     {
                         uint flags = note.Flags & (PracticeSkyShape.FlickLeft | PracticeSkyShape.FlickRight);
@@ -69,6 +71,11 @@ namespace InFalsusChartExt
                     note.Kind is VisualNoteKind.Tap or VisualNoteKind.Hold or VisualNoteKind.Bomb;
                 float center = ground ? (float)(note.StartCenter + note.StartWidth * .5) / 6f : (float)note.StartCenter;
                 float width = ground ? (float)note.StartWidth / 6f : (float)note.StartWidth;
+                if (FreeGround.IsFree(note))
+                {
+                    center = (float)((note.StartCenter * 4d + 1d) / 6d);
+                    width = (float)(note.StartWidth * 4d / 6d);
+                }
                 Add(new DrawNote(note.SourceId, note.TimingGroup, note.Kind, (int)note.Side,
                     unchecked((int)note.StartMs), unchecked((int)note.EndMs), center,
                     ground ? center : (float)note.EndCenter, width,

@@ -76,13 +76,13 @@ namespace InFalsusChartExt
             {
                 root.localPosition = GroupPointFlight.Apply(
                     Descriptor.TimingGroup, new Vector3(
-                        frame.LaneX(lane, width),
+                        frame.GroundX(Descriptor, lane, width),
                         0f,
                         (float)distance),
                     0f, (float)distance);
                 root.localRotation = frame.CenterRotation;
                 root.localScale = new Vector3(
-                    width * frame.CenterScale.x,
+                    width * frame.CenterScale.x * VisualNoteObjectUtil.GroundScale(Descriptor),
                     2f * normalized + frame.CenterScale.y,
                     frame.CenterScale.z);
             }
@@ -549,7 +549,7 @@ namespace InFalsusChartExt
                 _middleRenderer = _hold.middleMeshRenderer;
                 _backRenderer = _hold.backMeshRenderer;
                 ApplyHoldGuideSetting(GameObject, root, _hold);
-                PrepareNoInputAppearance();
+                if (!FreeGround.IsBound(descriptor)) PrepareNoInputAppearance();
                 int slabs = path.Directions.Length;
                 _front = new OwnedHoldContinuousMesh(_hold.meshFrontFilter, _frontRenderer, true, null, slabs);
                 _middle = new OwnedHoldContinuousMesh(_hold.meshMiddleFilter, _middleRenderer, false, null, slabs);
@@ -581,12 +581,14 @@ namespace InFalsusChartExt
             if (lane >= 1 && lane <= 4)
             {
                 root.localPosition = new Vector3(
-                    frame.LaneX(lane, width),
+                    frame.GroundX(Descriptor, lane, width),
                     0f,
                     headDepth);
                 landingZ = 0f;
                 root.localRotation = frame.HoldRotation;
-                root.localScale = _baseScale;
+                var scale = _baseScale;
+                scale.x *= VisualNoteObjectUtil.GroundScale(Descriptor);
+                root.localScale = scale;
             }
             else if (lane == 0)
             {
@@ -629,7 +631,10 @@ namespace InFalsusChartExt
                 _path.ConsumedAt(frame.NowMs) * Math.Abs(frame.Scale);
             float progress = (float)Math.Clamp(consumed / Math.Max(total, _layout.FrontLength), 0, 1);
             double repeatDepth = PracticeRuntime.ScrollFor(frame.TypedTrack)?.Depth ?? frame.DepthFactor;
-            _layout.SetVisual((float)total, (float)repeatDepth, progress, false, width);
+            bool held = !_previewWhole && FreeGround.IsBound(Descriptor) && frame.NowMs >= Descriptor.StartMs &&
+                IsHoldActive(Descriptor.SourceId, (int)Descriptor.StartMs, frame.NowMs);
+            ApplyFreeHoldState(held);
+            _layout.SetVisual((float)total, (float)repeatDepth, progress, held, width);
             _front.Update(_layout.Front, _path, frame.Scale, false, 0, 0, trackParent, flightAxis);
             _middle.Update(_layout.Middle, _path, frame.Scale, false, 0, 0, trackParent, flightAxis);
             _back.Update(_layout.Back, _path, frame.Scale, true, _layout.Repeat, _layout.ConsumedRepeat, trackParent, flightAxis);
@@ -649,6 +654,77 @@ namespace InFalsusChartExt
             }
         }
 
+
+        private static unsafe bool IsHoldActive(
+            long id, int startMs, double now)
+        {
+            try
+            {
+                Il2Cppifapp.Game.LogicalNotePlayer player =
+                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                Il2Cpp_b._T compiled = player?._ve;
+                if (compiled == null ||
+                    compiled.Pointer == IntPtr.Zero)
+                    return false;
+                var records = compiled._XC;
+                if (records == null ||
+                    records.Pointer == IntPtr.Zero ||
+                    !records.ContainsKey(id))
+                    return false;
+                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                    records[id];
+                if (memory._object == null ||
+                    memory._object.Pointer == IntPtr.Zero)
+                    return false;
+                int count = memory._length;
+                if (count <= 0 || count > 100000)
+                    return false;
+                IntPtr arrayObject = memory._object.Pointer;
+                int slice = memory._index;
+                int arrayLength = Marshal.ReadInt32(
+                    arrayObject +
+                    NativeLayoutCatalog.ArrayLengthOffset);
+                if (slice < 0 || slice + count > arrayLength)
+                    return false;
+                double best = double.NegativeInfinity;
+                byte latest = ChartExtState.JudgeNone;
+                for (int r = 0; r < count; r++)
+                {
+                    byte* record = InteropUtil.RecordPointer(
+                        arrayObject, slice, r);
+                    double relative =
+                        BitConverter.Int64BitsToDouble(
+                            *(long*)(record +
+                                NativeLayoutCatalog.Record
+                                    .RelativeTime));
+                    if (double.IsNaN(relative) ||
+                        double.IsInfinity(relative))
+                        continue;
+                    if (startMs + relative > now ||
+                        relative <= best)
+                        continue;
+                    best = relative;
+                    latest = *(record +
+                        NativeLayoutCatalog.Record.Judgment);
+                }
+                return latest >= ChartExtState.JudgeNearEarly;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private bool _lastHeld;
+        private void ApplyFreeHoldState(bool held)
+        {
+            if (_lastHeld == held) return;
+            _lastHeld = held;
+            int value = held ? 1 : 0;
+            _frontRenderer.sharedMaterial.SetInt("_Held", value);
+            _middleRenderer.sharedMaterial.SetInt("_Held", value);
+            _backRenderer.sharedMaterial.SetInt("_Held", value);
+        }
 
         private void PrepareNoInputAppearance()
         {
@@ -770,13 +846,13 @@ namespace InFalsusChartExt
             {
                 root.localPosition = GroupPointFlight.Apply(
                     Descriptor.TimingGroup, new Vector3(
-                        frame.LaneX(lane, width),
+                        frame.GroundX(Descriptor, lane, width),
                         0f,
                         (float)distance),
                     0f, (float)distance);
                 root.localRotation = frame.CenterRotation;
                 root.localScale = new Vector3(
-                    width * frame.CenterScale.x,
+                    width * frame.CenterScale.x * VisualNoteObjectUtil.GroundScale(Descriptor),
                     2f * normalized + frame.CenterScale.y,
                     frame.CenterScale.z);
             }

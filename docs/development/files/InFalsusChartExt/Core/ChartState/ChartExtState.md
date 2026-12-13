@@ -1,8 +1,8 @@
 # ChartExtState
 
 > 源码：`InFalsusChartExt/Core/ChartState/ChartExtState.cs`
-> SHA256：`52CF4C3D460525322A329F8A2E5526912AA3095A69139DEF342C3A8B7049AC42`
-> 代码行数：951
+> SHA256：`6B1D8DFB171FC5B1635E39310DC0CF3F1D1D3384DE49215A45A2C462A6924F06`
+> 代码行数：952
 
 ## 1.0.0 分组透明度
 
@@ -19,3 +19,7 @@ HasGroupAlphaTargets 供 Track 跳过没有 Alpha 目标的普通 Hold 扫描。
 ## 2026-12-10 回放定位与 SETCOLOR
 
 按 COL 的可选样式槽读取原始色格式、独立边光、表面光纹和有符号时间，并随谱面快照保留。
+
+## 2026-12-13 HUD、自由地键和自动游玩
+
+新增 SceneHudDisplay 模式 7。仅该模式的 GroupId 存放 HUD 目标编号，不参与时间组绑定。

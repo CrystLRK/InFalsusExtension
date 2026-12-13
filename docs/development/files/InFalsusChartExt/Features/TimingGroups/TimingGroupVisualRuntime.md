@@ -1,8 +1,8 @@
 # TimingGroupVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.cs`
-> SHA256：`52FA1ABCAAB32F9E28FB9EB5133835A9C588D0D665656514C62932933DC69C0C`
-> 代码行数：902
+> SHA256：`BAB25617982DCCEB0D0C707311470835CD6A1CCF27472FA495C674CD09B747BA`
+> 代码行数：766
 
 ## 当前职责与入口（四项修复）
 
@@ -41,3 +41,7 @@ Extension 1.0.0：普通时间组 Tap 仍沿已有独立绘制对象提交。中
 ## 2026-12-10 回放定位与 SETCOLOR
 
 交给独立预览时隐藏当前自绘组内 Tap，下一正常回放帧再次发布。
+
+## 2026-12-13 HUD、自由地键和自动游玩
+
+跳过已有独立视觉 ID 的重复外观，时间组和判定继续由既有路径负责。

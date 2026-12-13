@@ -1,8 +1,8 @@
 # ChartPatches.cs
 
 > 源码：`InFalsusChartExt/Patches/ChartPatches.cs`
-> SHA256：`06E461583DD65F0C85883EFC7B7677B53CF7C8356134F652850A5782D7A604F9`
-> 代码行数：1471
+> SHA256：`4C6CA7CCE5E964AEAE0261EA997E93D5FFAF552A581E27D4C5504A59D3BE03D5`
+> 代码行数：1481
 
 ## 2026-12-01 当前三项统一修订
 
@@ -94,3 +94,7 @@ Consumes SCN 5 only inside the existing extension record branch. A malformed car
 ## 2026-12-12 练习与回放控制改版
 
 既有编译入口把镜像实参交给练习安装作用域核对。非当前练习保留原值，不写原版设置。
+
+## 2026-12-13 HUD、自由地键和自动游玩
+
+常规扩展解析与自制编译共用 HudDisplay.Read 和 FreeGround 分区处理，在本次编译设置镜像方向。

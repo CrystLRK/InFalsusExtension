@@ -1,8 +1,8 @@
 # NegativeSpeedVisualRuntime
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs`
-> SHA256：`25F9099443C0062307996C1F8789836A0E948F8B78D195D594742073FE94F11F`
-> 代码行数：1636
+> SHA256：`A7BA99B24B50D3EFE93D238914601EE3F619A1F98DBCFFC8DFA6F8210D949CAD`
+> 代码行数：1637
 
 ## 所有权与生命周期
 
@@ -33,3 +33,7 @@ IsIndependentSky 只读查询当前谱的独立天空区登记，供预览排除
 ## 2026-12-12 练习控制四项反馈修订
 
 负速 Hold 保持既有端点、形状和按压逻辑。开启保持流速的变速练习只为独立 Hold 的纹样重复参数提供原始深度。
+
+## 2026-12-13 HUD、自由地键和自动游玩
+
+独立长条排除重复的负速 Hold 外观。普通负速长条不变。

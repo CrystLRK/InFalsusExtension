@@ -1,8 +1,8 @@
 # VisualNoteRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.cs`
-> SHA256：`D6A30F8BD558AFFF9E8884FC07962ECAFB5488A79CCB8285B3FAE35B017DBEA3`
-> 代码行数：525
+> SHA256：`3961E6ED4E89C98DEB54FEC96438DF308E92EED5B2DDC66F92FFBC0C8603DAA7`
+> 代码行数：588
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -13,3 +13,7 @@
 ## 2026-12-10 回放定位与 SETCOLOR
 
 暂退当前独立音符的可见对象，保留所属谱面和预建形状。
+
+## 2026-12-13 HUD、自由地键和自动游玩
+
+沿原地面平面换算自由中心与宽度，镜像绕中心翻转。仅对绑定的短键跟踪实际判定退场。

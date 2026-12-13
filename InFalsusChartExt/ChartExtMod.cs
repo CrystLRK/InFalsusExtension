@@ -175,6 +175,7 @@ namespace InFalsusChartExt
             ReplayPlayerCapture.ObserveFrameEnd();
             StandardScoreHud.LateTick();
             JudgmentDetailsHud.LateTick();
+            HudDisplay.LateTick();
         }
 
         internal static void OnGUI()

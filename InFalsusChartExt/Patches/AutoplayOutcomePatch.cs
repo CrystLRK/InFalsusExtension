@@ -22,7 +22,7 @@ namespace InFalsusChartExt
                 __state = default;
                 return;
             }
-            AutoplayRuntime.ApplyInputs(true);
+            AutoplayRuntime.ApplyInputs(true, __0);
             __state = ReplayNativeGroundReceipt.BeforeJudge(__instance, __0);
         }
 

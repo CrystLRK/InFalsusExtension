@@ -1,8 +1,8 @@
 # SceneControlRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/SceneControlRuntime.cs`
-> SHA256：`08C2DEDE5112A6CE2408061010E393BA97AD9A4B820E37B2E62851FF0008F699`
-> 代码行数：1152
+> SHA256：`EBE4C27A03291AFB815FE94B521E8720820B89C45A6345E32CD8678AD27B1068`
+> 代码行数：1153
 
 ## 现行职责（2026-12-01）
 
@@ -83,3 +83,7 @@ HIDEGROUP 预处理只收合法非主组，所有隐藏查询对 0 返回 false�
 ## 2026-12-12 练习与回放游标、预览表演
 
 预览从已编译谱面事件查询目标组显隐，SCREEN 由预览帧负责当帧输出。
+
+## 2026-12-13 HUD、自由地键和自动游玩
+
+切换谱面时清空 HUD 时间线并释放显示副本。

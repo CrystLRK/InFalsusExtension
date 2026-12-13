@@ -1,8 +1,8 @@
 # VisualNoteInstances.cs
 
 > 源码：`InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
-> SHA256：`2BCD61B8760FFE41D5926F1838BB4508C0BE37CCC0F3ACB92FD6A3FCBDC335BD`
-> 代码行数：821
+> SHA256：`C1095720C84213FE9B52A9C0E5C80D8892570E8F26876FAE407452FE2A04B22C`
+> 代码行数：897
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -29,3 +29,7 @@
 ## 2026-12-12 练习控制四项反馈修订
 
 独立绘制 Hold 的几何仍按现有路径和速度计算，仅将当前练习的原始轨道深度交给 SetVisual 计算纹距，非目标局沿用帧深度。
+
+## 2026-12-13 HUD、自由地键和自动游玩
+
+自由 Tap、Bomb、Hold 取一轨宽素材并只作横向缩放。实玩长条读取自身判定状态切换按住材质，预览不读取。

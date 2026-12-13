@@ -85,7 +85,7 @@ namespace InFalsusChartExt
                         markerNotes++;
                     // bomb / noinput 标记位（同一 bit）：原版 303 张谱里 type1 的 flags 恒为 0、
                     // type5 从无 0x8000，因此该位可作为"本 Mod 扩展谱面"的安全入口判据。
-                    else if (SkynotePlan.IsCarrier(n) ||
+                    else if (FreeGround.IsFree(n) || SkynotePlan.IsCarrier(n) ||
                              ((n.Type == 1 || n.Type == 5) && (n.Flags & ChartExtState.NoInputFlag) != 0))
                         markerNotes++;
                     // timinggroup：组号存在 group 的高 32 位（官谱从未使用；trackmove 的 group
@@ -168,6 +168,11 @@ namespace InFalsusChartExt
                         if (ChartExtState.SceneControlTargetsGroup(mode) &&
                             !ChartExtState.IsSceneControlGroupTarget(note.Group))
                             continue;
+                        if (mode == ChartExtState.SceneHudDisplay)
+                        {
+                            _state.SceneControls.Add(HudDisplay.Read(note, currentNoteOrder));
+                            continue;
+                        }
                         if (mode == ChartExtState.SceneGroupAlpha)
                         {
                             if (!GroupAlphaTimeline.TryReadControl(note, currentNoteOrder, out var groupAlpha))
@@ -585,6 +590,8 @@ namespace InFalsusChartExt
                 var bombIdsBeforeMigration =
                     new System.Collections.Generic.HashSet<long>(
                         _state.BombIds);
+                var freeGround = FreeGround.Prepare(keptNotes, noteTimingGroupBeforeMigration,
+                    bombIdsBeforeMigration, legacyNoInputIds);
                 SkynotePlan skynotes = SkynotePlan.Extract(keptNotes,
                     noteTimingGroupBeforeMigration, _state.NoInputTimingGroups,
                     _state.NoClipTimingGroups);
@@ -649,6 +656,8 @@ namespace InFalsusChartExt
                     if (bombAreaOldKeptIds.Contains(oldId))
                         _state.BombAreaIds.Add(i);
                 }
+
+                FreeGround.Bind(freeGround, oldIdByNew, visualNotes, _state.IndependentNativeVisualIds);
 
                 // L2：组时间线起点 = 组内第一个 note 的 start。
                 _state.GroupOrigins.Clear();
@@ -725,7 +734,7 @@ namespace InFalsusChartExt
                 if (!anomalyOnlyScreen && skynotes == null && _state.TrackMoves.Count == 0 && noInputGroups.Count == 0 &&
                     _state.BombIds.Count == 0 &&
                     _state.BombAreaIds.Count == 0 &&
-                    removedVisualNotes == 0 &&
+                    freeGround == null && removedVisualNotes == 0 &&
                     _state.ShowTextEntries.Count == 0 && _state.NoteTimingGroup.Count == 0 &&
                     _state.GroupSpeeds.Count == 0 &&
                     !_state.HasAudioOffset && _state.SceneControls.Count == 0 &&

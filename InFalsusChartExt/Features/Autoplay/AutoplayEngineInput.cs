@@ -14,54 +14,43 @@ namespace InFalsusChartExt
     {
         private const int LaneCount = 6;
         private const int TapHoldMs = 50;
-        private const int HoldSlackMs = 40;
         private const double CursorSpeed = 3.0;
-        private const double CursorCenter = 0.5;
-        private const double CursorRecenterDelayMs = 200.0;
-        private const double FlickStepCap = 0.02;
         private const double FlickApproachMs = 600.0;
         private const double FlickGroupWindowMs = 16.0;
         private const double FlickEarlyWindowMs = 80.0;
         private const double FlickGestureStepCap = 0.25;
-        private const double FlickMultiStepCap = 2.0;
-        private const double FlickReturnStepCap = 0.04;
         private const double GroundEarlyWindowMs = 20.0;
-        private const double SkyLockMinLeadMs = 200.0;
         private const double SkyLockMaxLeadMs = 300.0;
         private const double BombAreaSafeMargin = 0.005;
         private const int MaxFlickGroup = 16;
-        private const int FlickGestureTargets = 5;
 
         private static readonly Dictionary<long, ActiveInput> Active =
             new Dictionary<long, ActiveInput>();
         private static readonly HashSet<long> SwipedFlicks =
             new HashSet<long>();
-        private static readonly long[] FlickGroupIds =
-            new long[MaxFlickGroup];
         private static readonly double[] FlickGroupCenters =
             new double[MaxFlickGroup];
         private static readonly double[] FlickGroupHalves =
             new double[MaxFlickGroup];
         private static readonly double[] FlickGroupSigns =
             new double[MaxFlickGroup];
-        private static readonly double[] FlickGestureWaypoints =
-            new double[FlickGestureTargets];
         private static int _flickGroupCount;
-        private static int _flickGestureCount;
-        private static int _flickGestureIndex;
-        private static int _flickGestureHold;
-        private static int _flickGestureFrames;
-        private static double _flickGestureStepCap =
-            FlickGestureStepCap;
-        private static bool _flickGestureActive;
+        private static double _gestureClock;
+        private static long _preferredSky = -1;
+        private static readonly long[] SkyIds = new long[MaxActiveSkies];
+        private static double _skyLeft, _skyRight;
         private static int _lastGroundLane = -1;
         private static readonly List<long> Scratch =
             new List<long>();
-        private static int _driveCursor;
+        private static int _groundCursor, _groundPresses, _groundConsumed, _groundConflicts, _hbTicks, _judgeTicks;
+        private static double _lastGroundMs = double.NaN;
+        private static readonly List<ActiveInput> Pending = new(12);
+        private static readonly List<ChartExtState.AutoplayDue> SkyWindow = new(64);
+        private static int _skyCursor;
+        private static double _skyTime = double.NaN;
         private static bool _failed;
         private static bool _cursorMotionLogged;
         private static double _lastCursorMoveTime = -1.0;
-        private static double _cursorIdleMs;
         private static int _cursorInjectedFrame = -1;
         private const int MaxActiveSkies = 16;
         private static readonly double[] ActiveSkyCenters =
@@ -106,20 +95,12 @@ namespace InFalsusChartExt
             _failed = false;
             _cursorMotionLogged = false;
             HasActed = false;
-            _driveCursor = 0;
             _lastCursorMoveTime = -1.0;
-            _cursorIdleMs = 0.0;
             _cursorInjectedFrame = -1;
             _visualTrack = null;
             _visualSyncDisabled = false;
             _visualSyncErrorLogged = false;
             _flickGroupCount = 0;
-            _flickGestureCount = 0;
-            _flickGestureIndex = 0;
-            _flickGestureHold = 0;
-            _flickGestureFrames = 0;
-            _flickGestureStepCap = FlickGestureStepCap;
-            _flickGestureActive = false;
             _lastGroundLane = -1;
             ActiveBombAreas.Clear();
             RestoreCursorVisual();
@@ -141,13 +122,19 @@ namespace InFalsusChartExt
         internal static void DiscardGroundSchedule()
         {
             Active.Clear();
+            ResetGroundWindow();
             _lastGroundLane = -1;
         }
 
         internal static void CancelSkyGesture()
         {
-            _flickGestureActive = false;
-            _cursorIdleMs = 0.0;
+            SkyWindow.Clear();
+            _skyTime = double.NaN;
+            _skyCursor = 0;
+            _preferredSky = -1;
+            _lastCursorMoveTime = -1;
+            _cursorInjectedFrame = -1;
+            SwipedFlicks.Clear();
             RestoreCursorVisual();
         }
 
@@ -164,10 +151,12 @@ namespace InFalsusChartExt
                 }
             }
             Active.Clear();
+            ResetGroundWindow();
+            CancelSkyGesture();
             _cursorInjectedFrame = -1;
         }
 
-        internal static void Tick(double nowMs, bool judgePass)
+        internal static void Tick(double nowMs, bool judgePass, double gestureClock)
         {
             if (!Enabled || _failed)
                 return;
@@ -176,44 +165,15 @@ namespace InFalsusChartExt
                 return;
             try
             {
-                bool ground = !AutoplayRuntime.SkyOnly;
-                if (ground)
-                    ReleaseExpired(nowMs);
-                List<ChartExtState.AutoplayDue> dues =
-                    ChartExtState.AutoplayDues;
-                if (dues.Count == 0)
-                    return;
-                while (_driveCursor < dues.Count &&
-                       dues[_driveCursor].StartMs <
-                       nowMs - 5000.0)
-                    _driveCursor++;
-                if (!judgePass &&
-                    _cursorInjectedFrame !=
-                    UnityEngine.Time.frameCount)
+                if (!AutoplayRuntime.SkyOnly)
                 {
-                    _cursorInjectedFrame =
-                        UnityEngine.Time.frameCount;
-                    UpdateCursor(judge, nowMs);
+                    // _hb may run several times before the judge, or be skipped during a seek.
+                    // _Oz is the only writer, after the native input reset for this evaluation.
+                    if (!judgePass) _hbTicks++;
+                    else DriveGround(judge, nowMs);
                 }
-                if (ground)
-                {
-                    for (int i = _driveCursor; i < dues.Count; i++)
-                    {
-                        ChartExtState.AutoplayDue due = dues[i];
-                        if (due.StartMs > nowMs + 150.0)
-                            break;
-                        if (!ShouldDrive(due))
-                            continue;
-                        Drive(judge, due, nowMs);
-                    }
-                    foreach (ActiveInput input in Active.Values)
-                    {
-                        if (input.Due.StartMs >=
-                            nowMs - 5000.0)
-                            continue;
-                        Drive(judge, input.Due, nowMs);
-                    }
-                }
+                if (!AutoplayRuntime.GroundOnly && judgePass)
+                    TickCursorOnly(nowMs, gestureClock);
                 ClampCursorState(judge);
             }
             catch (Exception exception)
@@ -255,7 +215,7 @@ namespace InFalsusChartExt
             catch { }
         }
 
-        internal static void TickCursorOnly(double nowMs)
+        internal static void TickCursorOnly(double nowMs, double gestureClock)
         {
             if (_failed)
                 return;
@@ -265,6 +225,9 @@ namespace InFalsusChartExt
             int frame = UnityEngine.Time.frameCount;
             if (_cursorInjectedFrame == frame)
                 return;
+            if (!double.IsFinite(gestureClock)) return;
+            if (nowMs < _skyTime - 100d) CancelSkyGesture();
+            _gestureClock = gestureClock;
             _cursorInjectedFrame = frame;
             UpdateCursor(judge, nowMs);
         }
@@ -279,68 +242,95 @@ namespace InFalsusChartExt
             return due.Type == 1 || due.Type == 2;
         }
 
-        private static void Drive(
-            IntPtr judge,
-            ChartExtState.AutoplayDue due,
-            double nowMs)
+        private static void ResetGroundWindow()
         {
-            if (due.Type < 1 || due.Type > 3)
-                return;
-            ActiveInput input = EnsureActive(due);
-            IntPtr note = NotePointer(due);
-            if (note == IntPtr.Zero)
-                return;
-
-            input.IsGround = true;
-            bool press = !input.Pressed;
-            if (press &&
-                !TryPressGroundWhenDue(due, note))
-                return;
-            if (press &&
-                !ChooseGroundLane(input, note))
-                return;
-            if (press)
-            {
-                input.PressFrame = UnityEngine.Time.frameCount;
-                input.ReleaseAtMs = nowMs +
-                    (due.Type == 2
-                        ? (due.EndMs - due.StartMs) +
-                          HoldSlackMs
-                        : TapHoldMs);
-            }
-            bool keepEdge =
-                input.PressFrame == UnityEngine.Time.frameCount;
-            if (!WriteLanes(
-                    judge, input.Lane, press, keepEdge, nowMs))
-                return;
-            input.Pressed = true;
-            HasActed = true;
+            if (_groundPresses != 0 || _groundConflicts != 0)
+                ChartExtMod.Log.Msg($"[EngineGround] hb={_hbTicks} judge={_judgeTicks} presses={_groundPresses} consumed={_groundConsumed} busy={_groundConflicts}");
+            _groundCursor = _groundPresses = _groundConsumed = _groundConflicts = _hbTicks = _judgeTicks = 0;
+            _lastGroundMs = double.NaN;
+            Pending.Clear();
+            _lastGroundLane = -1;
         }
 
-        private static ActiveInput EnsureActive(
-            ChartExtState.AutoplayDue due)
+        private static void DriveGround(IntPtr judge, double nowMs)
         {
-            if (Active.TryGetValue(due.Id, out ActiveInput input))
-                return input;
-            input = new ActiveInput
+            if (nowMs < _lastGroundMs - 100d)
             {
-                Due = due,
-                ReleaseAtMs =
-                    due.Type == 1 || due.Type == 2
-                        ? double.MaxValue
-                        : due.Type == 4
-                            ? due.EndMs + 120.0
-                            : due.EndMs + HoldSlackMs,
-            };
-            Active[due.Id] = input;
-            return input;
+                foreach (var entry in Active.Values) ClearIfGround(entry, false);
+                Active.Clear();
+                ResetGroundWindow();
+            }
+            _judgeTicks++;
+            _lastGroundMs = nowMs;
+            var dues = ChartExtState.AutoplayDues;
+            while (_groundCursor < dues.Count && dues[_groundCursor].StartMs <= nowMs)
+            {
+                var due = dues[_groundCursor++];
+                if (due.Type is not (1 or 2 or 3) || !ShouldDrive(due) ||
+                    due.StartMs < nowMs - 100d || Active.ContainsKey(due.Id)) continue;
+                Active.Add(due.Id, new ActiveInput { Due = due, IsGround = true, ReleaseAtMs = double.MaxValue });
+            }
+            double clock = Il2Cpp_k._sg._A;
+            ReleaseExpired(nowMs, clock);
+            Pending.Clear();
+            foreach (var input in Active.Values)
+            {
+                if (input.Pressed)
+                {
+                    WriteLanes(judge, input.Lane, false, clock);
+                    continue;
+                }
+                var note = NotePointer(input.Due);
+                if (note == IntPtr.Zero || !EngineHeadReady(input.Due, note)) continue;
+                input.First = Marshal.ReadInt32(note + NativeLayoutCatalog.Note.LaneFirst);
+                input.Last = Marshal.ReadInt32(note + NativeLayoutCatalog.Note.LaneLast);
+                if (input.First < 0 || input.Last >= LaneCount || input.First > input.Last) continue;
+                Pending.Add(input);
+            }
+            if (Pending.Count > 1) Pending.Sort(static (a, b) =>
+            {
+                int order = a.Due.StartMs.CompareTo(b.Due.StartMs);
+                if (order != 0) return order;
+                order = (a.Last - a.First).CompareTo(b.Last - b.First);
+                return order != 0 ? order : a.Due.SourceOrder.CompareTo(b.Due.SourceOrder);
+            });
+            foreach (var input in Pending)
+            {
+                int lane = ChooseGroundLane(input);
+                if (lane < 0) { _groundConflicts++; continue; }
+                double timestamp = clock - Math.Max(0d, nowMs - input.Due.StartMs) / 1000d;
+                if (!WriteLanes(judge, lane, true, timestamp)) continue;
+                input.Lane = _lastGroundLane = lane;
+                input.Pressed = input.EdgePending = true;
+                input.ReleaseAtMs = input.Due.Type == 2 ? input.Due.EndMs : nowMs + TapHoldMs;
+                _groundPresses++;
+                HasActed = true;
+            }
+        }
+
+        private static unsafe bool EngineHeadReady(ChartExtState.AutoplayDue due, IntPtr note)
+        {
+            double lead = ReadRuntimeLead(note);
+            if (!double.IsFinite(lead) || lead > 0 || lead < -100) return false;
+            var records = Il2Cppifapp.Game.LogicalNotePlayer._Qe?._ve?._XC;
+            if (records == null || !records.ContainsKey(due.Id)) return false;
+            var memory = records[due.Id];
+            if (memory._object == null || memory._length <= 0 || memory._index < 0) return false;
+            var ptr = memory._object.Pointer;
+            if (ptr == IntPtr.Zero || memory._length > Marshal.ReadInt32(ptr + NativeLayoutCatalog.ArrayLengthOffset) - memory._index)
+                return false;
+            var head = InteropUtil.RecordPointer(ptr, memory._index, 0);
+            if (head[InteropUtil.FinalOffset] != 0) return false;
+            if (due.Type == 2) return true;
+            double offset = *(double*)(head + NativeLayoutCatalog.Record.RelativeTime);
+            return double.IsFinite(offset) && offset + lead <= 0;
         }
 
         private static void UpdateCursor(
             IntPtr judge,
             double nowMs)
         {
-            double now = UnityEngine.Time.time;
+            double now = _gestureClock;
             double dt = _lastCursorMoveTime < 0.0
                 ? 1.0 / 60.0
                 : now - _lastCursorMoveTime;
@@ -355,28 +345,33 @@ namespace InFalsusChartExt
             if (!double.IsFinite(current))
                 current = 0.5;
 
-            if (_flickGestureActive)
+            var dues = ChartExtState.AutoplayDues;
+            _skyTime = nowMs;
+            for (int i = SkyWindow.Count - 1; i >= 0; --i)
             {
-                UpdateFlickGesture(judge, current, dt);
-                return;
+                var item = SkyWindow[i];
+                if (nowMs <= Math.Max(item.StartMs, item.EndMs) + 150d) continue;
+                SwipedFlicks.Remove(item.Id);
+                SkyWindow.RemoveAt(i);
             }
-
-            List<ChartExtState.AutoplayDue> dues =
-                ChartExtState.AutoplayDues;
+            while (_skyCursor < dues.Count && dues[_skyCursor].StartMs <= nowMs + FlickApproachMs)
+            {
+                var item = dues[_skyCursor++];
+                if (item.Type is 4 or 5 && nowMs <= Math.Max(item.StartMs, item.EndMs) + 150d)
+                    SkyWindow.Add(item);
+            }
             _activeSkyCount = 0;
             _flickGroupCount = 0;
             double flickGroupStartMs = double.NaN;
             bool hasNearSky = false;
             double nearSkyLeadMs = double.MaxValue;
-            double nearSkyCenter = 0.0;
+            double nearSkyCenter = 0.0, nearHalf = 0.0;
+            double approach = current, approachMs = double.MaxValue;
             SkyBlockJudgeRuntime.CollectActiveBombAreas(
                 nowMs, ActiveBombAreas);
 
-            for (int i = _driveCursor; i < dues.Count; i++)
+            foreach (var due in SkyWindow)
             {
-                ChartExtState.AutoplayDue due = dues[i];
-                if (due.StartMs > nowMs + FlickApproachMs)
-                    break;
                 bool managedSky =
                     due.Type == 5 &&
                     SkyBlockJudgeRuntime.IsManagedMember(due.Id) &&
@@ -391,19 +386,13 @@ namespace InFalsusChartExt
                     if (SwipedFlicks.Contains(due.Id))
                         continue;
                     double runtimeLead = ReadRuntimeLead(note);
-                    if (!double.IsFinite(runtimeLead) ||
-                        runtimeLead < -200.0)
+                    if (!double.IsFinite(runtimeLead) || runtimeLead < -100 || runtimeLead > SkyLockMaxLeadMs)
+                        continue;
+                    if (FlickFinal(due.Id))
                     {
                         SwipedFlicks.Add(due.Id);
                         continue;
                     }
-                    if (runtimeLead < -100.0)
-                    {
-                        SwipedFlicks.Add(due.Id);
-                        continue;
-                    }
-                    if (runtimeLead > FlickEarlyWindowMs)
-                        continue;
                     if (!TryGetFlickRange(
                             note,
                             out double flickCenter,
@@ -411,6 +400,15 @@ namespace InFalsusChartExt
                             out _,
                             out double flickHalf))
                         continue;
+                    if (runtimeLead > FlickEarlyWindowMs)
+                    {
+                        if (runtimeLead < approachMs)
+                        {
+                            approach = flickCenter - flickSign * Math.Min(.03, flickHalf * .65);
+                            approachMs = runtimeLead;
+                        }
+                        continue;
+                    }
                     if (_flickGroupCount == 0)
                         flickGroupStartMs = due.StartMs;
                     else if (Math.Abs(
@@ -420,7 +418,6 @@ namespace InFalsusChartExt
                         continue;
                     if (_flickGroupCount >= MaxFlickGroup)
                         continue;
-                    FlickGroupIds[_flickGroupCount] = due.Id;
                     FlickGroupCenters[_flickGroupCount] =
                         flickCenter;
                     FlickGroupHalves[_flickGroupCount] =
@@ -444,6 +441,7 @@ namespace InFalsusChartExt
                         {
                             if (skyLeadMs <= 0.0)
                             {
+                                SkyIds[_activeSkyCount] = due.Id;
                                 ActiveSkyCenters[_activeSkyCount] =
                                     skyX;
                                 ActiveSkyHalves[_activeSkyCount] =
@@ -459,6 +457,7 @@ namespace InFalsusChartExt
                                 hasNearSky = true;
                                 nearSkyLeadMs = skyLeadMs;
                                 nearSkyCenter = skyX;
+                                nearHalf = skyHalf;
                             }
                         }
                     }
@@ -471,6 +470,7 @@ namespace InFalsusChartExt
                                  out double activeX,
                                  out double activeHalf))
                     {
+                        SkyIds[_activeSkyCount] = due.Id;
                         ActiveSkyCenters[_activeSkyCount] = activeX;
                         ActiveSkyHalves[_activeSkyCount] =
                             activeHalf;
@@ -487,243 +487,108 @@ namespace InFalsusChartExt
                                  note,
                                  due.StartMs,
                                  out double nextX,
-                                 out _))
+                                 out double nextHalf))
                     {
                         hasNearSky = true;
                         nearSkyLeadMs = due.StartMs - nowMs;
                         nearSkyCenter = nextX;
+                        nearHalf = nextHalf;
                     }
                 }
             }
 
-            bool hasSky = _activeSkyCount > 0;
-            double skyCenter = double.NaN;
-            if (hasSky)
+            _skyLeft = 0;
+            _skyRight = 1;
+            int preferred = -1;
+            for (int i = 0; i < _activeSkyCount; i++)
             {
-                double left = double.NegativeInfinity;
-                double right = double.PositiveInfinity;
-                double fallbackCenter = 0.0;
-                double fallbackAbs = double.MaxValue;
-                for (int i = 0; i < _activeSkyCount; i++)
-                {
-                    double center = ActiveSkyCenters[i];
-                    double half = ActiveSkyHalves[i];
-                    left = Math.Max(left, center - half);
-                    right = Math.Min(right, center + half);
-                    double abs = Math.Abs(ActiveSkyLeads[i]);
-                    if (abs < fallbackAbs)
-                    {
-                        fallbackAbs = abs;
-                        fallbackCenter = center;
-                    }
-                }
-                skyCenter = left <= right
-                    ? (left + right) * 0.5
-                    : fallbackCenter;
-                if (!double.IsFinite(skyCenter))
-                    hasSky = false;
+                _skyLeft = Math.Max(_skyLeft, ActiveSkyCenters[i] - ActiveSkyHalves[i]);
+                _skyRight = Math.Min(_skyRight, ActiveSkyCenters[i] + ActiveSkyHalves[i]);
+                if (preferred < 0 || SkyIds[i] == _preferredSky ||
+                    (SkyIds[preferred] != _preferredSky && ActiveSkyLeads[i] < ActiveSkyLeads[preferred]))
+                    preferred = i;
             }
-
-            if (_flickGroupCount > 0)
+            if (preferred >= 0 && _skyRight < _skyLeft)
             {
-                _cursorIdleMs = 0.0;
-                StartFlickGesture(
-                    current,
-                    hasSky,
-                    skyCenter);
-                int visibleWaypointCount = 0;
-                bool hideWholeFlickGesture = false;
-                for (int i = 0;
-                     i < _flickGestureCount;
-                     i++)
-                {
-                    double waypoint = FlickGestureWaypoints[i];
-                    ApplyBombAreaAvoidance(
-                        nowMs,
-                        ref waypoint,
-                        out bool hideWaypoint);
-                    if (hideWaypoint)
-                    {
-                        // A waypoint centered inside a full-width BombArea
-                        // cannot be drawn as a valid route. Removing only
-                        // that waypoint would create a false flick path.
-                        hideWholeFlickGesture = true;
-                        continue;
-                    }
-                    FlickGestureWaypoints[visibleWaypointCount++] =
-                        waypoint;
-                }
-                _flickGestureCount = visibleWaypointCount;
-                if (hideWholeFlickGesture ||
-                    visibleWaypointCount == 0)
-                {
-                    _flickGestureActive = false;
-                    SetCursorVisualVisible(false);
-                    TeleportCursorSilently(
-                        judge, current, current);
-                    HasActed = true;
-                    return;
-                }
-                RestoreCursorVisual();
-                UpdateFlickGesture(judge, current, dt);
-                return;
+                _skyLeft = Math.Clamp(ActiveSkyCenters[preferred] - ActiveSkyHalves[preferred], 0, 1);
+                _skyRight = Math.Clamp(ActiveSkyCenters[preferred] + ActiveSkyHalves[preferred], 0, 1);
             }
-
+            _preferredSky = preferred < 0 ? -1 : SkyIds[preferred];
+            double margin = Math.Min(.005, (_skyRight - _skyLeft) * .25);
+            if (preferred >= 0) { _skyLeft += margin; _skyRight -= margin; }
             double target = current;
-            if (hasSky)
-            {
-                _cursorIdleMs = 0.0;
-                ApplyBombAreaAvoidance(
-                    nowMs,
-                    ref skyCenter,
-                    out bool hideSkyCursor);
-                if (hideSkyCursor)
-                {
-                    SetCursorVisualVisible(false);
-                    TeleportCursorSilently(
-                        judge, current, current);
-                    HasActed = true;
-                    return;
-                }
-                RestoreCursorVisual();
-                TeleportCursor(judge, skyCenter);
-                return;
-            }
+            bool swipe = _flickGroupCount != 0;
+            if (swipe)
+                target = FlickTarget(current);
+            else if (approachMs < nearSkyLeadMs)
+                target = approach;
             else if (hasNearSky)
             {
-                _cursorIdleMs = 0.0;
-                double lead = Math.Min(
-                    SkyLockMaxLeadMs,
-                    Math.Max(
-                        SkyLockMinLeadMs,
-                        Math.Abs(nearSkyCenter - current) /
-                            CursorSpeed * 1000.0));
-                if (nearSkyLeadMs <= lead)
-                {
-                    ApplyBombAreaAvoidance(
-                        nowMs,
-                        ref nearSkyCenter,
-                        out bool hideNearSkyCursor);
-                    if (hideNearSkyCursor)
-                    {
-                        SetCursorVisualVisible(false);
-                        return;
-                    }
-                    RestoreCursorVisual();
-                    TeleportCursor(judge, nearSkyCenter);
-                    return;
-                }
+                double half = nearHalf * .9;
+                target = Math.Clamp(current, nearSkyCenter - half, nearSkyCenter + half);
             }
-            else if (!AutoplayRuntime.SkyOnly)
-            {
-                _cursorIdleMs += dt * 1000.0;
-                if (_cursorIdleMs >= CursorRecenterDelayMs)
-                {
-                    double clamped = Math.Max(
-                        0.0, Math.Min(1.0, current));
-                    if (Math.Abs(clamped - CursorCenter) > 0.001)
-                    {
-                        target = CursorCenter;
-                        ApplyBombAreaAvoidance(
-                            nowMs,
-                            ref target,
-                            out bool hideRecenteredCursor);
-                        if (hideRecenteredCursor)
-                        {
-                            SetCursorVisualVisible(false);
-                            TeleportCursorSilently(
-                                judge, clamped, clamped);
-                            HasActed = true;
-                            return;
-                        }
-                        RestoreCursorVisual();
-                        MoveCursor(
-                            judge,
-                            clamped,
-                            target,
-                            false,
-                            dt);
-                        return;
-                    }
-                }
-            }
-            if (AutoplayRuntime.SkyOnly && ActiveBombAreas.Count == 0)
-            {
-                RestoreCursorVisual();
-                return;
-            }
-            ApplyBombAreaAvoidance(
-                nowMs,
-                ref target,
-                out bool hideIdleCursor);
-            if (hideIdleCursor)
+            target = Math.Clamp(target, _skyLeft, _skyRight);
+            if (!TrySafeTarget(nowMs, target, _skyLeft, _skyRight, out double safe) &&
+                !TrySafeTarget(nowMs, target, 0, 1, out safe))
             {
                 SetCursorVisualVisible(false);
-                TeleportCursorSilently(
-                    judge,
-                    current, current);
-                HasActed = true;
                 return;
             }
             RestoreCursorVisual();
-            MoveCursor(judge, current, target, false, dt);
+            MoveCursor(judge, current, safe, swipe, dt,
+                Math.Min(FlickGestureStepCap, Math.Max(.04, dt * 9d)));
         }
 
-        private static void ApplyBombAreaAvoidance(
-            double nowMs,
-            ref double target,
-            out bool hideCursor)
+        private static unsafe bool FlickFinal(long id)
         {
-            hideCursor = false;
-            if (ActiveBombAreas.Count == 0)
-                return;
+            var records = Il2Cppifapp.Game.LogicalNotePlayer._Qe?._ve?._XC;
+            if (records == null || !records.ContainsKey(id)) return false;
+            var memory = records[id];
+            if (memory._object == null || memory._length < 1 || memory._index < 0) return false;
+            IntPtr ptr = memory._object.Pointer;
+            if (ptr == IntPtr.Zero || memory._index >= Marshal.ReadInt32(ptr + NativeLayoutCatalog.ArrayLengthOffset))
+                return false;
+            return InteropUtil.RecordPointer(ptr, memory._index, 0)[InteropUtil.FinalOffset] != 0;
+        }
 
-            double value = Math.Max(0.0, Math.Min(1.0, target));
-            for (int guard = 0;
-                 guard < ActiveBombAreas.Count;
-                 guard++)
+        // Re-evaluate after each actual input. Only native finalization retires a flick.
+        private static double FlickTarget(double current)
+        {
+            double sign = FlickGroupSigns[0];
+            double entry = 1, exit = 0;
+            for (int i = 0; i < _flickGroupCount; i++)
             {
-                bool moved = false;
-                for (int i = 0;
-                     i < ActiveBombAreas.Count;
-                     i++)
-                {
-                    SkyBlockMember member = ActiveBombAreas[i];
-                    if (member == null)
-                        continue;
-                    SkyBandRange range = member.RangeAt(nowMs);
-                    double left = range.Lo -
-                        (float)BombAreaSafeMargin;
-                    double right = range.Hi +
-                        (float)BombAreaSafeMargin;
-                    if (value < left || value > right)
-                        continue;
-                    double leftCandidate = left;
-                    double rightCandidate = right;
-                    bool hasLeft = leftCandidate >= 0.0;
-                    bool hasRight = rightCandidate <= 1.0;
-                    if (hasLeft || hasRight)
-                    {
-                        if (!hasLeft)
-                            value = rightCandidate;
-                        else if (!hasRight)
-                            value = leftCandidate;
-                        else
-                            value = Math.Abs(value - leftCandidate) <=
-                                Math.Abs(value - rightCandidate)
-                                ? leftCandidate
-                                : rightCandidate;
-                        value = Math.Max(0.0, Math.Min(1.0, value));
-                        moved = true;
-                        continue;
-                    }
-                    hideCursor = true;
-                    return;
-                }
-                if (!moved)
-                    break;
+                if (FlickGroupSigns[i] != sign) continue;
+                double mid = sign > 0 ? FlickGroupCenters[i] : 1 - FlickGroupCenters[i];
+                double inset = Math.Min(.025, FlickGroupHalves[i] * .7);
+                entry = Math.Min(entry, mid - inset);
+                exit = Math.Max(exit, mid + inset);
             }
-            target = value;
+            double x = sign > 0 ? current : 1 - current;
+            // An existing approach in the requested direction can cross the note directly.
+            double target = x < entry - .04 ? entry : x >= exit - .001 ? entry : exit;
+            return sign > 0 ? target : 1 - target;
+        }
+
+        private static bool TrySafeTarget(double nowMs, double target, double lo, double hi, out double result)
+        {
+            // Walk both ways out of overlapping forbidden ranges. Never alternate between two edges.
+            double left = target, right = target;
+            for (int pass = 0; pass < ActiveBombAreas.Count; pass++)
+            {
+                double beforeLeft = left, beforeRight = right;
+                foreach (var member in ActiveBombAreas)
+                {
+                    if (member == null) continue;
+                    var range = member.RangeAt(nowMs);
+                    double min = range.Lo - BombAreaSafeMargin, max = range.Hi + BombAreaSafeMargin;
+                    if (left > min && left < max) left = min;
+                    if (right > min && right < max) right = max;
+                }
+                if (beforeLeft == left && beforeRight == right) break;
+            }
+            result = left >= lo && (right > hi || target - left <= right - target) ? left : right;
+            return result >= lo && result <= hi;
         }
 
         private static void SetCursorVisualVisible(bool visible)
@@ -787,228 +652,6 @@ namespace InFalsusChartExt
         {
             if (_cursorVisualHidden)
                 SetCursorVisualVisible(true);
-        }
-
-        internal static void TeleportCursor(
-            IntPtr judge,
-            double target)
-        {
-            if (judge == IntPtr.Zero ||
-                !double.IsFinite(target))
-                return;
-            float value = (float)Math.Max(
-                0.0, Math.Min(1.0, target));
-            int bits = BitConverter.SingleToInt32Bits(value);
-            Marshal.WriteInt32(
-                judge + NativeLayoutCatalog.SkyJudge.CursorRaw,
-                bits);
-            Marshal.WriteInt32(
-                judge + NativeLayoutCatalog.SkyJudge.CursorX,
-                bits);
-            SyncVisualCursor(judge);
-            HasActed = true;
-            if (!_cursorMotionLogged)
-            {
-                _cursorMotionLogged = true;
-                ChartExtMod.Log.Msg(
-                    "[AutoplayInput] input event " +
-                    "injection active");
-            }
-        }
-
-        private static void TeleportCursorSilently(
-            IntPtr judge,
-            double current,
-            double target)
-        {
-            if (judge == IntPtr.Zero ||
-                !double.IsFinite(current) ||
-                !double.IsFinite(target))
-                return;
-            float value = (float)Math.Max(
-                0.0, Math.Min(1.0, target));
-            int bits = BitConverter.SingleToInt32Bits(value);
-            Marshal.WriteInt32(
-                judge + NativeLayoutCatalog.SkyJudge.CursorRaw,
-                bits);
-            Marshal.WriteInt32(
-                judge + NativeLayoutCatalog.SkyJudge.CursorX,
-                bits);
-        }
-
-        private static void StartFlickGesture(
-            double current,
-            bool hasSky,
-            double skyCenter)
-        {
-            double left = double.NegativeInfinity;
-            double right = double.PositiveInfinity;
-            double minCenter = double.PositiveInfinity;
-            double maxCenter = double.NegativeInfinity;
-            bool hasLeft = false;
-            bool hasRight = false;
-            for (int i = 0; i < _flickGroupCount; i++)
-            {
-                double center = FlickGroupCenters[i];
-                double half = FlickGroupHalves[i];
-                double sign = FlickGroupSigns[i];
-                left = Math.Max(left, center - half);
-                right = Math.Min(right, center + half);
-                minCenter = Math.Min(minCenter, center);
-                maxCenter = Math.Max(maxCenter, center);
-                if (sign < 0.0)
-                    hasLeft = true;
-                else if (sign > 0.0)
-                    hasRight = true;
-            }
-
-            _flickGestureCount = 0;
-            _flickGestureStepCap =
-                _flickGroupCount > 1
-                    ? FlickMultiStepCap
-                    : FlickGestureStepCap;
-            double skyLeft = 0.0;
-            double skyRight = 1.0;
-            bool hasSkyBounds =
-                hasSky &&
-                TryGetActiveSkyBounds(
-                    out skyLeft,
-                    out skyRight);
-            if (hasSkyBounds)
-            {
-                skyLeft = Math.Max(0.0, Math.Min(1.0, skyLeft));
-                skyRight = Math.Max(0.0, Math.Min(1.0, skyRight));
-                if (skyRight < skyLeft)
-                {
-                    skyLeft = 0.0;
-                    skyRight = 1.0;
-                }
-            }
-            void AddWaypoint(double value)
-            {
-                if (_flickGestureCount >= FlickGestureTargets)
-                    return;
-                value = Math.Max(0.0, Math.Min(1.0, value));
-                value = hasSkyBounds
-                    ? Math.Max(
-                        skyLeft,
-                        Math.Min(skyRight, value))
-                    : Math.Max(
-                        0.0,
-                        Math.Min(1.0, value));
-                FlickGestureWaypoints[_flickGestureCount++] =
-                    value;
-            }
-
-            if (left <= right)
-            {
-                if (hasLeft && !hasRight)
-                {
-                    AddWaypoint(right);
-                    AddWaypoint(left);
-                }
-                else if (hasRight && !hasLeft)
-                {
-                    AddWaypoint(left);
-                    AddWaypoint(right);
-                }
-                else
-                {
-                    AddWaypoint(right);
-                    AddWaypoint(left);
-                    AddWaypoint(right);
-                }
-            }
-            else if (hasLeft && !hasRight)
-            {
-                AddWaypoint(maxCenter);
-                AddWaypoint(minCenter);
-            }
-            else if (hasRight && !hasLeft)
-            {
-                AddWaypoint(minCenter);
-                AddWaypoint(maxCenter);
-            }
-            else
-            {
-                AddWaypoint(maxCenter);
-                AddWaypoint(minCenter);
-                AddWaypoint(maxCenter);
-            }
-            bool needReset =
-                hasSky &&
-                double.IsFinite(skyCenter) &&
-                IsInsideActiveSky(current) &&
-                _flickGestureCount > 0 &&
-                !IsInsideActiveSky(
-                    FlickGestureWaypoints[
-                        _flickGestureCount - 1]);
-            if (needReset)
-                AddWaypoint(skyCenter);
-
-            _flickGestureIndex = 0;
-            _flickGestureHold = 0;
-            _flickGestureFrames = 0;
-            _flickGestureActive = true;
-            for (int i = 0; i < _flickGroupCount; i++)
-                SwipedFlicks.Add(FlickGroupIds[i]);
-        }
-
-        private static void UpdateFlickGesture(
-            IntPtr judge,
-            double current,
-            double dt)
-        {
-            if (_flickGestureActive)
-            {
-                _flickGestureFrames++;
-                if (_flickGestureFrames > 180)
-                {
-                    _flickGestureActive = false;
-                    return;
-                }
-            }
-            for (int guard = 0; guard < 4; guard++)
-            {
-                if (!_flickGestureActive)
-                    return;
-                if (_flickGestureIndex >= _flickGestureCount)
-                {
-                    _flickGestureActive = false;
-                    return;
-                }
-                double target =
-                    FlickGestureWaypoints[_flickGestureIndex];
-                target = Math.Max(0.0, Math.Min(1.0, target));
-                if (Math.Abs(target - current) > 0.0015)
-                {
-                    MoveCursor(
-                        judge,
-                        current,
-                        target,
-                        true,
-                        dt,
-                        _flickGestureIndex ==
-                            _flickGestureCount - 1
-                            ? FlickReturnStepCap
-                            : _flickGestureStepCap);
-                    return;
-                }
-                if (_flickGestureHold > 0)
-                {
-                    _flickGestureHold--;
-                    return;
-                }
-                if (_flickGestureIndex ==
-                    _flickGestureCount - 1)
-                {
-                    _flickGestureActive = false;
-                    return;
-                }
-                _flickGestureIndex++;
-                _flickGestureHold =
-                    _flickGroupCount > 1 ? 0 : 1;
-            }
         }
 
         private static void MoveCursor(
@@ -1081,7 +724,7 @@ namespace InFalsusChartExt
                     new UnityEngine.Vector2(
                         (float)(deltaX / sensitivity),
                         0f);
-                double clock = Il2Cpp_k._sg._A;
+                double clock = _gestureClock;
                 float cursorX = ReadFloat(
                     judge.Pointer,
                     NativeLayoutCatalog.SkyJudge.CursorX);
@@ -1154,8 +797,7 @@ namespace InFalsusChartExt
             IntPtr judge,
             int lane,
             bool press,
-            bool keepEdge,
-            double nowMs)
+            double nowSeconds)
         {
             IntPtr states = Marshal.ReadIntPtr(
                 judge + NativeLayoutCatalog.SkyJudge.InputStates);
@@ -1172,14 +814,13 @@ namespace InFalsusChartExt
                 states, NativeLayoutCatalog.ArrayDataOffset);
             int stride =
                 NativeLayoutCatalog.SkyJudge.InputStateStride;
-            double nowSeconds = nowMs / 1000.0;
             IntPtr entry = IntPtr.Add(
                 data, lane * stride);
             Marshal.WriteByte(
                 entry,
                 NativeLayoutCatalog.SkyJudge.InputHeld,
                 1);
-            if (press || keepEdge)
+            if (press)
             {
                 Marshal.WriteByte(
                     entry,
@@ -1201,47 +842,19 @@ namespace InFalsusChartExt
             return true;
         }
 
-        private static bool ChooseGroundLane(
-            ActiveInput input,
-            IntPtr note)
+        private static int ChooseGroundLane(ActiveInput input)
         {
-            int laneFirst = Marshal.ReadInt32(
-                note + NativeLayoutCatalog.Note.LaneFirst);
-            int laneLast = Marshal.ReadInt32(
-                note + NativeLayoutCatalog.Note.LaneLast);
-            if (laneFirst < 0 || laneLast < laneFirst)
-                return false;
-            if (input.Lane >= laneFirst &&
-                input.Lane <= laneLast)
-                return true;
             int fallback = -1;
-            for (int lane = laneFirst;
-                 lane <= laneLast;
-                 lane++)
+            for (int lane = input.First; lane <= input.Last; lane++)
             {
-                if (lane == _lastGroundLane)
-                {
-                    if (fallback < 0)
-                        fallback = lane;
-                    continue;
-                }
-                if (LaneHeldByOther(input.Due.Id, lane))
-                {
-                    if (fallback < 0)
-                        fallback = lane;
-                    continue;
-                }
-                input.Lane = lane;
-                _lastGroundLane = lane;
-                return true;
+                if (LaneHeldByOther(input.Due.Id, lane)) continue;
+                if (lane != _lastGroundLane) return lane;
+                fallback = lane;
             }
-            if (fallback < 0)
-                fallback = laneFirst;
-            input.Lane = fallback;
-            _lastGroundLane = fallback;
-            return true;
+            return fallback;
         }
 
+        // Auto retains its existing exact-timing correction. Engine never calls this method.
         internal static bool TryPressGroundWhenDue(
             ChartExtState.AutoplayDue due,
             IntPtr note)
@@ -1359,29 +972,14 @@ namespace InFalsusChartExt
             return sign != 0.0;
         }
 
-        private static void ReleaseExpired(double nowMs)
+        private static void ReleaseExpired(double nowMs, double clock)
         {
             Scratch.Clear();
             foreach (KeyValuePair<long, ActiveInput> pair
                      in Active)
             {
-                if (pair.Value.Due.Type == 4 &&
-                    !pair.Value.Swiped &&
-                    nowMs > pair.Value.Due.EndMs + 500.0)
-                {
-                    Scratch.Add(pair.Key);
-                    continue;
-                }
-                bool neverPressed =
-                    pair.Value.ReleaseAtMs ==
-                    double.MaxValue;
-                if (neverPressed)
-                {
-                    if (nowMs <=
-                        pair.Value.Due.EndMs + 5000.0)
-                        continue;
-                }
-                else if (nowMs < pair.Value.ReleaseAtMs)
+                var input = pair.Value;
+                if (input.Pressed ? nowMs < input.ReleaseAtMs : nowMs <= input.Due.StartMs + 100d)
                     continue;
                 Scratch.Add(pair.Key);
             }
@@ -1390,26 +988,31 @@ namespace InFalsusChartExt
                 long id = Scratch[i];
                 if (!Active.TryGetValue(id, out ActiveInput input))
                     continue;
-                ClearIfGround(input, true);
+                // Native _qz clears Held and records the release time. _pz reads
+                // that time for a tail crossed between two judge passes.
+                if (input.Pressed)
+                    ClearIfGround(input, true, clock - Math.Max(0d, nowMs - input.ReleaseAtMs) / 1000d);
                 Active.Remove(id);
             }
         }
 
         private static void ClearIfGround(
             ActiveInput input,
-            bool preserveOtherHeld)
+            bool preserveOtherHeld,
+            double releasedAt = 0d)
         {
             if (input.IsGround)
                 ClearLanes(
                     input.Lane,
                     input.Due.Id,
-                    preserveOtherHeld);
+                    preserveOtherHeld, releasedAt);
         }
 
         private static void ClearLanes(
             int lane,
             long excludedId,
-            bool preserveOtherHeld)
+            bool preserveOtherHeld,
+            double releasedAt = 0d)
         {
             IntPtr judge = JudgePointer();
             if (judge == IntPtr.Zero)
@@ -1452,7 +1055,7 @@ namespace InFalsusChartExt
             Marshal.WriteInt64(
                 entry,
                 NativeLayoutCatalog.SkyJudge.InputLastInput,
-                0);
+                BitConverter.DoubleToInt64Bits(releasedAt));
         }
 
         internal static void ConsumeGroundEdges()
@@ -1474,31 +1077,20 @@ namespace InFalsusChartExt
                 states, NativeLayoutCatalog.ArrayDataOffset);
             int stride =
                 NativeLayoutCatalog.SkyJudge.InputStateStride;
-            int frame = UnityEngine.Time.frameCount;
             foreach (ActiveInput input in Active.Values)
             {
                 if (!input.IsGround ||
-                    input.PressFrame != frame)
+                    !input.EdgePending)
                     continue;
                 int lane = input.Lane;
                 if (lane < 0 || lane >= length)
                     continue;
                 IntPtr entry = IntPtr.Add(
                     data, lane * stride);
-                if (Marshal.ReadByte(
-                        entry,
-                        NativeLayoutCatalog.SkyJudge
-                            .InputConsumed) != 0)
-                {
-                    Marshal.WriteByte(
-                        entry,
-                        NativeLayoutCatalog.SkyJudge.InputPressed,
-                        0);
-                    Marshal.WriteByte(
-                        entry,
-                        NativeLayoutCatalog.SkyJudge.InputConsumed,
-                        1);
-                }
+                if (Marshal.ReadByte(entry, NativeLayoutCatalog.SkyJudge.InputConsumed) != 0)
+                    _groundConsumed++;
+                Marshal.WriteByte(entry, NativeLayoutCatalog.SkyJudge.InputPressed, 0);
+                input.EdgePending = false;
             }
         }
 
@@ -1631,60 +1223,6 @@ namespace InFalsusChartExt
                    double.IsFinite(half);
         }
 
-        private static bool IsInsideActiveSky(double value)
-        {
-            for (int i = 0; i < _activeSkyCount; i++)
-            {
-                if (value >=
-                        ActiveSkyCenters[i] -
-                        ActiveSkyHalves[i] - 0.0005 &&
-                    value <=
-                        ActiveSkyCenters[i] +
-                        ActiveSkyHalves[i] + 0.0005)
-                    return true;
-            }
-            return false;
-        }
-
-        private static bool TryGetActiveSkyBounds(
-            out double left,
-            out double right)
-        {
-            left = double.NegativeInfinity;
-            right = double.PositiveInfinity;
-            if (_activeSkyCount <= 0)
-                return false;
-            for (int i = 0; i < _activeSkyCount; i++)
-            {
-                left = Math.Max(
-                    left,
-                    ActiveSkyCenters[i] -
-                        ActiveSkyHalves[i]);
-                right = Math.Min(
-                    right,
-                    ActiveSkyCenters[i] +
-                        ActiveSkyHalves[i]);
-            }
-            if (left <= right)
-                return true;
-            int nearest = 0;
-            double nearestAbs = double.MaxValue;
-            for (int i = 0; i < _activeSkyCount; i++)
-            {
-                double abs = Math.Abs(ActiveSkyLeads[i]);
-                if (abs < nearestAbs)
-                {
-                    nearestAbs = abs;
-                    nearest = i;
-                }
-            }
-            left = ActiveSkyCenters[nearest] -
-                ActiveSkyHalves[nearest];
-            right = ActiveSkyCenters[nearest] +
-                ActiveSkyHalves[nearest];
-            return left <= right;
-        }
-
         internal static float ReadFloat(
             IntPtr pointer,
             int offset) =>
@@ -1763,8 +1301,8 @@ namespace InFalsusChartExt
             internal ChartExtState.AutoplayDue Due;
             internal bool Pressed;
             internal bool IsGround;
-            internal bool Swiped;
-            internal int PressFrame;
+            internal bool EdgePending;
+            internal int First, Last;
             internal int Lane = -1;
             internal double ReleaseAtMs;
         }

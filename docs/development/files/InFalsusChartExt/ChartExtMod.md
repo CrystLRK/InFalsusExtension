@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`EE2A5FABF7E6B8EE21058CFD87D323AC8A6F7EE3C4E3BD61FD2CF170F357BD44`
-> 代码行数：485
+> SHA256：`1AF10827D5F8FF52E87E2484E9BCFDF80B7BBAC2B5169D87A8FF2C963A64F57D`
+> 代码行数：486
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -115,3 +115,7 @@ MelonLoader 和 BepInEx 均公开 1.0.0 的实际插件版本。
 ## 2026-12-12 练习与回放控制改版
 
 接入判定详情的 LateTick 和退出清理。两种加载器均沿用已有帧事件，不增加独立轮询线程。
+
+## 2026-12-13 HUD、自由地键和自动游玩
+
+在原有 HUD 更新后执行 HudDisplay.LateTick，按谱面时间提交四组显示。无对应指令时直接结束。

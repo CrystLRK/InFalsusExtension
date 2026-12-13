@@ -1,8 +1,8 @@
 # CustomChartCompiler.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs`
-> SHA256：`E1F965B9849CCD5B992A34999D7830119B289C4F585FBD2E800811BF9E1AB40A`
-> 代码行数：1053
+> SHA256：`58470FDAECBFEE8A6DEB2054110BA9C74A866526C1CC2249D04F832D2A82A5F5`
+> 代码行数：1062
 
 ## 1.0.0 SCN mode 6
 
@@ -50,3 +50,7 @@ Validates SCN 5 against the restored ICP1 pairs and collects it in the custom sn
 ## 2026-12-10 回放定位与 SETCOLOR
 
 自制谱编译时把 COL 元数据解码并保留源顺序，运行时可按默认色和正时间色查找。
+
+## 2026-12-13 HUD、自由地键和自动游玩
+
+自制谱扫描识别自由键与 HUD。入分区前计算覆盖，迁移后绑定视觉及 ID。保留原快照字段，纯自由谱也走扩展入口。

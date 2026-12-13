@@ -233,7 +233,8 @@ namespace InFalsusChartExt
             for (int i = 0; i < plan.NativeMembers.Count; i++)
             {
                 BombDescriptor bomb = plan.NativeMembers[i];
-                if (SceneControlRuntime.IsNoteHidden(bomb.NativeId) ||
+                if (ChartExtState.IndependentNativeVisualIds.Contains(bomb.NativeId) ||
+                    SceneControlRuntime.IsNoteHidden(bomb.NativeId) ||
                     IsNativeBombFinal(bomb.NativeId))
                     continue;
 

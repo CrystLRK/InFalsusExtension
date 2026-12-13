@@ -151,7 +151,7 @@ namespace InFalsusChartExt
                         markerNotes++;
                     // bomb / noinput 标记位（同一 bit）：原版 303 张谱里 type1 的 flags 恒为 0、
                     // type5 从无 0x8000，因此该位可作为"本 Mod 扩展谱面"的安全入口判据。
-                    else if (SkynotePlan.IsCarrier(n) ||
+                    else if (FreeGround.IsFree(n) || SkynotePlan.IsCarrier(n) ||
                              ((n.Type == 1 || n.Type == 5) && (n.Flags & ChartExtState.NoInputFlag) != 0))
                         markerNotes++;
                     // timinggroup：组号存在 group 的高 32 位（官谱从未使用；trackmove 的 group
@@ -274,6 +274,11 @@ namespace InFalsusChartExt
                         if (ChartExtState.SceneControlTargetsGroup(mode) &&
                             !ChartExtState.IsSceneControlGroupTarget(note.Group))
                             continue;
+                        if (mode == ChartExtState.SceneHudDisplay)
+                        {
+                            ChartExtState.SceneControls.Add(HudDisplay.Read(note, currentNoteOrder));
+                            continue;
+                        }
                         if (mode == ChartExtState.SceneGroupAlpha)
                         {
                             if (GroupAlphaTimeline.TryReadControl(note, currentNoteOrder, out var groupAlpha))
@@ -674,6 +679,8 @@ namespace InFalsusChartExt
                 var bombIdsBeforeMigration =
                     new System.Collections.Generic.HashSet<long>(
                         ChartExtState.BombIds);
+                var freeGround = FreeGround.Prepare(keptNotes, noteTimingGroupBeforeMigration,
+                    bombIdsBeforeMigration, legacyNoInputIds);
                 SkynotePlan skynotes = SkynotePlan.Extract(keptNotes,
                     noteTimingGroupBeforeMigration, ChartExtState.NoInputTimingGroups,
                     ChartExtState.NoClipTimingGroups);
@@ -736,6 +743,8 @@ namespace InFalsusChartExt
                     if (bombAreaOldKeptIds.Contains(oldId))
                         ChartExtState.BombAreaIds.Add(i);
                 }
+
+                FreeGround.Bind(freeGround, oldIdByNew, visualNotes, ChartExtState.IndependentNativeVisualIds);
 
                 // L2：组时间线起点 = 组内第一个 note 的 start。
                 ChartExtState.GroupOrigins.Clear();
@@ -811,7 +820,7 @@ namespace InFalsusChartExt
                 if (skynotes == null && ChartExtState.TrackMoves.Count == 0 && noInputGroups.Count == 0 &&
                     ChartExtState.BombIds.Count == 0 &&
                     ChartExtState.BombAreaIds.Count == 0 &&
-                    removedVisualNotes == 0 &&
+                    freeGround == null && removedVisualNotes == 0 &&
                     ChartExtState.ShowTextEntries.Count == 0 && ChartExtState.NoteTimingGroup.Count == 0 &&
                     ChartExtState.GroupSpeeds.Count == 0 &&
                     !ChartExtState.HasAudioOffset && ChartExtState.SceneControls.Count == 0 &&
@@ -1301,6 +1310,7 @@ namespace InFalsusChartExt
         private static void Prefix(Il2Cppifapp.Game.LogicalNotePlayer __instance, string __0, ref bool __4)
         {
             PracticeNativeLoad.BindMirror(__instance, __0, ref __4);
+            FreeGround.Mirror = __4;
             if (!BuildProfile.Supports(NativeCapability.ChartIngress) ||
                 !BuildProfile.SupportsNativeRead)
                 return;

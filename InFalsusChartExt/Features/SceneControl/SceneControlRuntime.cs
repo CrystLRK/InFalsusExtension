@@ -98,6 +98,7 @@ namespace InFalsusChartExt
         private static int _screenShadowErrors;
         internal static void ResetForChartSwitch()
         {
+            HudDisplay.Reset();
             SpecialScreenRuntime.Reset();
             ClearTrackTint();
             DestroyScreenShadowResources();

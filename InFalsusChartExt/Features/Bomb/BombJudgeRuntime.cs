@@ -24,6 +24,7 @@ namespace InFalsusChartExt
             internal BombDescriptor Bomb;
             internal bool InputInitialized;
             internal bool WasHeld;
+            internal int HeldMask;
             internal bool PressedInWindow;
             internal int InputIndex;
             internal bool Done;
@@ -173,11 +174,18 @@ namespace InFalsusChartExt
                         continue;
                     int heldIndex = -1;
                     bool held = TryReadHeldState(
-                        judge.Pointer, note, out heldIndex);
+                        judge.Pointer, note, out heldIndex, out int mask);
                     bool newPress = IsNewPress(
                         state.InputInitialized,
                         state.WasHeld,
                         held);
+                    if (ChartExtState.IndependentNativeVisualIds.Contains(bomb.NativeId))
+                    {
+                        int added = mask & ~state.HeldMask;
+                        newPress = state.InputInitialized && added != 0;
+                        if (newPress) heldIndex = System.Numerics.BitOperations.TrailingZeroCount((uint)added);
+                        state.HeldMask = mask;
+                    }
                     state.InputInitialized = true;
                     state.WasHeld = held;
                     if (!state.PressedInWindow &&
@@ -334,9 +342,10 @@ namespace InFalsusChartExt
         private static bool TryReadHeldState(
             IntPtr judge,
             IntPtr note,
-            out int inputIndex)
+            out int inputIndex, out int mask)
         {
             inputIndex = -1;
+            mask = 0;
             if (judge == IntPtr.Zero || note == IntPtr.Zero)
                 return false;
             IntPtr states = Marshal.ReadIntPtr(
@@ -361,11 +370,11 @@ namespace InFalsusChartExt
                         state +
                         NativeLayoutCatalog.SkyJudge.InputHeld) != 0)
                 {
-                    inputIndex = i;
-                    return true;
+                    if (inputIndex < 0) inputIndex = i;
+                    mask |= 1 << i;
                 }
             }
-            return false;
+            return mask != 0;
         }
 
         internal static bool IsNewPress(
