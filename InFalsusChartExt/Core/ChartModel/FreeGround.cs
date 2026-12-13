@@ -53,7 +53,7 @@ namespace InFalsusChartExt
                 var (first, width) = Coverage(d.Pairs[0], d.Pairs[4], d.Pairs[1]);
                 int last = first + width - 1;
                 if (width < 2 || (first > 0 && last < 5)) continue;
-                if (mirror) (first, last) = (5 - last, 5 - first);
+                if (mirror && !ChartExtState.IgnoreMirror(d.TimingGroup)) (first, last) = (5 - last, 5 - first);
                 (result ??= new()).Add(d.SourceId, new Span(first, last,
                     d.Kind == VisualNoteKind.Hold ? 2 : 1, (int)d.StartMs, (int)d.EndMs));
             }

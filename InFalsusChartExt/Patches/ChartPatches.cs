@@ -434,6 +434,8 @@ namespace InFalsusChartExt
                             {
                                 AngleX = (int)ReadLineFraction(note, 0),
                                 AngleY = (int)ReadLineFraction(note, 1),
+                                NoShadow = ReadLineFraction(note, 2) == 1,
+                                IgnoreMirror = ReadLineFraction(note, 3) == 1,
                             };
                         continue;
                     }
@@ -1348,6 +1350,7 @@ namespace InFalsusChartExt
         {
             PracticeNativeLoad.BindMirror(__instance, __0, ref __4);
             FreeGround.Mirror = __4;
+            OwnedNativeChartModel.BindGroupMirror(__0, ref __4);
             if (ChartRuntimeContext.IsActive) ChartRuntimeContext.Current.CrossingsRestored = false;
             if (!BuildProfile.Supports(NativeCapability.ChartIngress) ||
                 !BuildProfile.SupportsNativeRead)

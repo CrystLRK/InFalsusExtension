@@ -86,7 +86,7 @@ namespace InFalsusChartExt
                         CustomSongRuntime.Select(request.Chart);
                         request.Install(installedGeneration);
                         using (SongTitleFontFallback.PrepareGameplayTitle(target, GameScene._dN._LYA.Id))
-                            target._qk(key,request.Model);
+                            request.LoadModel(key, () => target._qk(key,request.Model));
                         SkynoteRuntime.RequireReady();
                         FreeGround.RequireReady();
                         if (bindReplay == null)
@@ -180,7 +180,7 @@ namespace InFalsusChartExt
                         CustomSongRuntime.Select(request.Chart);
                         request.Install(installedGeneration);
                         using (SongTitleFontFallback.PrepareGameplayTitle(target, snapshot._LYA.Id))
-                            target._qk(key,request.Model);
+                            request.LoadModel(key, () => target._qk(key,request.Model));
                         SkynoteRuntime.RequireReady();
                         FreeGround.RequireReady();
                         ReplayPlayerCapture.OnCustomChartInstalled(target, request);

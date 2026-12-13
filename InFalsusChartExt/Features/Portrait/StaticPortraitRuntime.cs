@@ -8,6 +8,8 @@ using FileAction = InFalsusChartExt.PortraitFiles.Action;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -32,13 +34,13 @@ namespace InFalsusChartExt
 
         // The character index and exact main-body C2D material are from the app's
         // four serialized SwappableStandingCharacterContainer arrays.
-        private static readonly (string role, string material)[] Roles =
+        private static readonly (string role, string material, string address, int edge)[] Roles =
         {
-            ("Nia", "Nia_UIcharacterillust"),
-            ("Mei", "Mei_UIcharacterillust"),
-            ("Ayame", "Ayame_UIcharacterillust"),
-            ("Iris", "Iris_UI_characterillust"),
-            ("Story", "Story_UIcharacterillust"),
+            ("Nia", "Nia_UIcharacterillust", "d7bc27cd25fb61745afa381dc642f735", 2048),
+            ("Mei", "Mei_UIcharacterillust", "f27d1c5104063594b96e2f03676ee0d0", 2048),
+            ("Ayame", "Ayame_UIcharacterillust", "e6425c2556ab77c46bde065470a2b52b", 4096),
+            ("Iris", "Iris_UI_characterillust", "e929d3dd9a26a9441ae5c7b8113775b2", 4096),
+            ("Story", "Story_UIcharacterillust", "127cff5af9f1d3043bcb4950059f4586", 4096),
         };
 
         private static UnityAction<Scene, LoadSceneMode> _loaded;
@@ -66,6 +68,11 @@ namespace InFalsusChartExt
                     new Action<Scene>(OnUnloaded));
                 SceneManager.add_sceneLoaded(_loaded);
                 SceneManager.add_sceneUnloaded(_unloaded);
+                Directory.CreateDirectory(root);
+                if (!IsLocalDirectory(root)) throw new IOException("invalid portrait root");
+                Directory.CreateDirectory(directory);
+                if (!IsLocalDirectory(directory)) throw new IOException("invalid portrait directory");
+                _startup = new StartupBatch();
             }
             catch (Exception error)
             {
@@ -86,6 +93,7 @@ namespace InFalsusChartExt
             var unloaded = _unloaded;
             _loaded = null;
             _unloaded = null;
+            CancelStartup();
             _directory = null;
             try { if (loaded != null) SceneManager.remove_sceneLoaded(loaded); }
             catch (Exception error) { Warn(error); }
@@ -124,6 +132,7 @@ namespace InFalsusChartExt
                 try
                 {
                     next.Bind(hub);
+                    if (!Pending) next.ApplyFiles();
                     _active = next;
                 }
                 catch
@@ -136,16 +145,25 @@ namespace InFalsusChartExt
         }
 
         private static Task _lastWriter;
+        private static StartupBatch _startup;
+        internal static bool Pending => _startup != null;
+
+        internal static void CancelStartup()
+        {
+            var current = _startup;
+            _startup = null;
+            current?.Dispose();
+        }
+
         internal static void Tick()
         {
-            var scene = _active;
-            if (scene == null || !scene.Pending) return;
-            try { scene.Advance(); }
-            catch (Exception error)
-            {
-                scene.Cancel();
-                Warn(error);
-            }
+            var batch = _startup;
+            if (batch == null) return;
+            try { if (batch.Advance()) return; }
+            catch (Exception error) { Warn(error); }
+            CancelStartup();
+            try { _active?.ApplyFiles(); }
+            catch (Exception error) { Warn(error); }
         }
 
         private static void OnUnloaded(Scene scene)
@@ -175,18 +193,9 @@ namespace InFalsusChartExt
             private readonly List<Binding> _bindings = new(20);
             private readonly HashSet<int> _nodes = new();
             private readonly Texture2D[] _textures = new Texture2D[Roles.Length];
-            private readonly PortraitFiles _files = new(_directory, GameHash + "/" + MetadataHash);
             private readonly List<(int Index, Constrained2D Body, Material Material, MeshRenderer Renderer)> _targets = new(20);
             private readonly Texture2D[] _sources = new Texture2D[Roles.Length];
             private readonly bool[] _conflict = new bool[Roles.Length];
-            private readonly Queue<(int Index, PortraitFiles.Job Job)> _jobs = new();
-            private readonly CancellationTokenSource _stop = new();
-            private int _checks, _exports, _checked, _exported;
-            private float _start;
-            private bool _showing;
-            private Task<string> _work;
-            private string _temp;
-            internal bool Pending => _jobs.Count != 0;
             private int _pixels;
 
             internal ScenePortraits(int sceneHandle) => SceneHandle = sceneHandle;
@@ -201,31 +210,23 @@ namespace InFalsusChartExt
                     BindSelectionSlot(select, select.leftCharacterContainer);
                     BindSelectionSlot(select, select.rightCharacterContainer);
                 }
-                var checks = new List<(int, PortraitFiles.Job)>();
+            }
+
+            internal void ApplyFiles()
+            {
+                if (!IsLocalDirectory(PluginEnvironment.PluginDataDirectory) || !IsLocalDirectory(_directory)) return;
+                var files = new PortraitFiles(_directory, GameHash + "/" + MetadataHash);
                 for (int i = 0; i < Roles.Length; i++)
                 {
                     var source = _sources[i];
                     if (source == null || _conflict[i]) continue;
                     try
                     {
-                        int w = source.width, h = source.height;
-                        if (w < 1 || h < 1 || w > MaxEdge || h > MaxEdge)
-                            throw new InvalidDataException("invalid original dimensions");
-                        var kind = _files.Inspect(Roles[i].role, w, h, out var png);
-                        if (kind == FileAction.Replace) Apply(i, png);
-                        else if (kind != FileAction.Original)
-                        {
-                            var item = (i, new PortraitFiles.Job(Roles[i].role, w, h, kind));
-                            if (kind == FileAction.Check) checks.Add(item);
-                            else _jobs.Enqueue(item);
-                        }
+                        if (files.Inspect(Roles[i].role, source.width, source.height, out var png) == FileAction.Replace)
+                            Apply(i, png);
                     }
                     catch (Exception error) { Report(i, error); }
                 }
-                _exports = _jobs.Count;
-                _checks = checks.Count;
-                foreach (var check in checks) _jobs.Enqueue(check);
-                if (Pending) _start = Time.realtimeSinceStartup;
             }
 
             private void BindSelectionSlot(CharacterSelectLayer select, SwappableStandingCharacterContainer owner)
@@ -319,77 +320,164 @@ namespace InFalsusChartExt
                 }
             }
 
-            internal void Advance()
-            {
-                if (Time.realtimeSinceStartup - _start >= 60f)
-                    throw new TimeoutException("portrait preparation timed out");
-                var (index, job) = _jobs.Peek();
-                if (!_showing)
-                {
-                    string stage = job.Kind == FileAction.Check
-                        ? $"CHECKING PORTRAITS  {++_checked}/{_checks}"
-                        : $"EXPORTING PORTRAITS  {++_exported}/{_exports}";
-                    if (!StartupLoadingScreen.ShowPortraitProgress(stage + "  " + job.Role.ToUpperInvariant()))
-                        throw new InvalidOperationException("loading canvas unavailable");
-                    _showing = true;
-                    return; // Give the status line a frame before the GPU readback.
-                }
-                if (_work == null && _lastWriter is { IsCompleted: false }) return;
-                if (_work is { IsCompleted: false }) return;
-                try
-                {
-                    if (!IsLocalDirectory(PluginEnvironment.PluginDataDirectory) || !IsLocalDirectory(_directory))
-                        throw new IOException("portrait directory changed");
-                    if (_work == null)
-                    {
-                        var pixels = ReadOriginal(_sources[index]);
-                        var token = _stop.Token;
-                        string path = _temp = _files.TemporaryPath();
-                        _work = Task.Run(() => PortraitFiles.Encode(path, job, pixels, token), token);
-                        _lastWriter = _work;
-                        return;
-                    }
-                    string hash = _work.GetAwaiter().GetResult();
-                    _files.Publish(job, _temp, hash);
-                    if (job.Kind == FileAction.Check &&
-                        _files.Inspect(job.Role, job.Width, job.Height, out var png) == FileAction.Replace)
-                        Apply(index, png);
-                }
-                catch (Exception error) { Report(index, error); }
-                PortraitFiles.Discard(_temp);
-                _temp = null;
-                _work = null;
-                _showing = false;
-                _jobs.Dequeue();
-                if (!Pending) StartupLoadingScreen.EndPortraitProgress();
-            }
-
-            internal void Cancel()
-            {
-                if (!Pending) return;
-                _jobs.Clear();
-                _stop.Cancel();
-                if (_work != null)
-                    _lastWriter = _work.ContinueWith(DiscardCancelled, _temp, CancellationToken.None,
-                        TaskContinuationOptions.None, TaskScheduler.Default);
-                StartupLoadingScreen.EndPortraitProgress();
-            }
-
-            private static void DiscardCancelled(Task<string> done, object temp)
-            {
-                _ = done.Exception;
-                PortraitFiles.Discard((string)temp);
-            }
-
             public void Dispose()
             {
-                Cancel();
-                _stop.Dispose();
                 foreach (var binding in _bindings)
                     binding.Restore();
                 foreach (var texture in _textures)
                     if (texture != null) Object.Destroy(texture);
                 _bindings.Clear();
+            }
+        }
+
+        private sealed class StartupBatch : IDisposable
+        {
+            private readonly PortraitFiles _files = new(_directory, GameHash + "/" + MetadataHash);
+            private readonly Queue<(int index, PortraitFiles.Job job)> _jobs = new();
+            private AsyncOperationHandle<GameObject> _asset;
+            private bool _held;
+            private int _scan, _completed;
+            private float _since;
+            private string _stage, _temp;
+            private CancellationTokenSource _stop;
+            private Task<string> _work;
+
+            internal bool Advance()
+            {
+                if (_scan < Roles.Length)
+                {
+                    int i = _scan++;
+                    var (role, _, _, edge) = Roles[i];
+                    try
+                    {
+                        CheckPath();
+                        var kind = _files.Inspect(role, edge, edge, out _, false);
+                        if (kind != FileAction.Original && kind != FileAction.Replace)
+                            _jobs.Enqueue((i, new PortraitFiles.Job(role, edge, edge, kind)));
+                    }
+                    catch (Exception ex) { Failure(role, "inspect", ex); }
+                    return _scan < Roles.Length || _jobs.Count > 0;
+                }
+                var (index, job) = _jobs.Peek();
+                try
+                {
+                    if (_stage == null)
+                    {
+                        _since = Time.realtimeSinceStartup;
+                        _stage = "loading";
+                        string text = job.Kind == FileAction.Check ? "CHECKING" : "EXPORTING";
+                        StartupLoadingScreen.ShowPortraitProgress(
+                            $"{text} PORTRAITS  {_completed + 1}/{_completed + _jobs.Count}  {job.Role.ToUpperInvariant()}");
+                        _asset = Addressables.LoadAssetAsync<GameObject>((Il2CppSystem.String)Roles[index].address);
+                        _held = true;
+                        return true;
+                    }
+                    if (Time.realtimeSinceStartup - _since >= 11f)
+                        throw new TimeoutException("portrait item timed out");
+                    CheckPath();
+                    if (_work == null)
+                    {
+                        if (!_asset.IsValid()) throw new InvalidOperationException("invalid portrait handle");
+                        if (!_asset.IsDone || _lastWriter is { IsCompleted: false }) return true;
+                        if (_asset.Status != AsyncOperationStatus.Succeeded || _asset.Result == null)
+                            throw new InvalidDataException("portrait asset unavailable");
+                        _stage = "reading";
+                        var source = FindTexture(_asset.Result, index);
+                        var pixels = ReadOriginal(source);
+                        ReleaseAsset();
+                        _stage = "encoding";
+                        _stop = new CancellationTokenSource();
+                        var token = _stop.Token;
+                        string path = _temp = _files.TemporaryPath();
+                        _work = Task.Run(() => PortraitFiles.Encode(path, job, pixels, token), token);
+                        _lastWriter = _work;
+                        return true;
+                    }
+                    if (!_work.IsCompleted) return true;
+                    var hash = _work.GetAwaiter().GetResult();
+                    _stage = "publishing";
+                    _files.Publish(job, _temp, hash);
+                    ChartExtMod.Log.Msg("[Portrait] startup " + job.Kind + " " + job.Role);
+                }
+                catch (Exception ex) { Failure(job.Role, _stage, ex); }
+                FinishItem();
+                _jobs.Dequeue();
+                _completed++;
+                return _jobs.Count != 0;
+            }
+
+            private static void CheckPath()
+            {
+                if (!IsLocalDirectory(PluginEnvironment.PluginDataDirectory) || !IsLocalDirectory(_directory))
+                    throw new IOException("portrait directory changed");
+            }
+
+            private static Texture2D FindTexture(GameObject prefab, int index)
+            {
+                var spec = Roles[index];
+                Texture2D found = null;
+                foreach (var node in prefab.GetComponentsInChildren<Constrained2D>(true))
+                {
+                    if (node == null) continue;
+                    var layout = node.constrained2DTransform;
+                    if (layout == null) continue;
+                    var mat = layout.renderableTargetMaterial;
+                    if (mat == null || mat.name != spec.material || mat.shader == null ||
+                        mat.shader.name != PortraitShader || !mat.HasProperty(TextureProperty)) continue;
+                    var tex = mat.GetTexture(TextureProperty)?.TryCast<Texture2D>();
+                    if (tex == null || tex.width != spec.edge || tex.height != spec.edge || (found != null && found != tex))
+                        throw new InvalidDataException("unexpected portrait texture");
+                    found = tex;
+                }
+                if (found == null) throw new InvalidDataException("portrait material missing");
+                return found;
+            }
+
+            private static void Failure(string role, string stage, Exception error)
+            {
+                try { ChartExtMod.Log.Warning($"[Portrait] startup {role} {stage}: {error.Message}"); }
+                catch { }
+            }
+
+            private void ReleaseAsset()
+            {
+                if (!_held) return;
+                _held = false;
+                try { if (_asset.IsValid()) Addressables.Release(_asset); }
+                catch (Exception ex) { Failure(_jobs.Peek().job.Role, "release", ex); }
+                _asset = default;
+            }
+
+            private void FinishItem()
+            {
+                ReleaseAsset();
+                _stop?.Cancel();
+                if (_work != null && !_work.IsCompleted)
+                {
+                    string path = _temp;
+                    _lastWriter = _work.ContinueWith((Task<string> done) =>
+                    {
+                        _ = done.Exception;
+                        PortraitFiles.Discard(path);
+                    }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+                }
+                else
+                {
+                    _ = _work?.Exception;
+                    PortraitFiles.Discard(_temp);
+                }
+                _stop?.Dispose();
+                _stop = null;
+                _stage = _temp = null;
+                _work = null;
+            }
+
+            public void Dispose()
+            {
+                if (_jobs.Count > 0) Failure(_jobs.Peek().job.Role, _stage ?? "queued", new OperationCanceledException());
+                FinishItem();
+                _jobs.Clear();
+                StartupLoadingScreen.EndPortraitProgress();
             }
         }
 

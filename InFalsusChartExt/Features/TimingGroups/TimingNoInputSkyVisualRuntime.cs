@@ -211,7 +211,7 @@ namespace InFalsusChartExt
                         BuildRenderNote(info, leadMs);
                     if (!Entries.TryGetValue(visualId, out Entry entry))
                     {
-                        entry = CreateEntry(track, visualId, ChartExtState.HasGroupAlphaTarget(info.TimingGroup));
+                        entry = CreateEntry(track, visualId, ChartExtState.HasGroupAlphaTarget(info.TimingGroup), ChartExtState.NoShadow(info.TimingGroup));
                         if (entry == null) continue;
                         entry.IsHead = info.IsFirst;
                         entry.HeadInBounds =
@@ -262,7 +262,7 @@ namespace InFalsusChartExt
             internal PreviewSky(Il2Cppifapp.Game.Scenes.Game.Track track, RangeInfo info)
             {
                 _info = info;
-                _entry = CreateEntry(track, info.Id, ChartExtState.HasGroupAlphaTarget(info.TimingGroup))
+                _entry = CreateEntry(track, info.Id, ChartExtState.HasGroupAlphaTarget(info.TimingGroup), ChartExtState.NoShadow(info.TimingGroup))
                     ?? throw new InvalidOperationException("Sky preview prefab unavailable.");
                 _entry.IsHead = info.IsFirst;
                 _entry.HeadInBounds = IsBracketHeadInBounds(info.StartLo, info.StartHi);
@@ -654,7 +654,7 @@ namespace InFalsusChartExt
         }
 
         private static Entry CreateEntry(
-            Il2Cppifapp.Game.Scenes.Game.Track track, long id, bool groupOpacity)
+            Il2Cppifapp.Game.Scenes.Game.Track track, long id, bool groupOpacity, bool noShadow)
         {
             Entry entry = null;
             try
@@ -664,27 +664,27 @@ namespace InFalsusChartExt
                     track, track.safeAreaPrefab,
                     $"IFCE_NoInputSky_{id}",
                     entry.OwnedMaterials);
-                entry.Shadow = CreateArea(
+                entry.Shadow = noShadow ? null : CreateArea(
                     track, track.safeAreaShadowPrefab,
                     $"IFCE_NoInputSkyShadow_{id}",
                     entry.OwnedMaterials);
-                if (entry.Band is null || entry.Shadow is null)
+                if (entry.Band is null || (!noShadow && entry.Shadow is null))
                 {
                     DestroyEntry(entry);
                     return null;
                 }
                 entry.BandMesh = new OwnedSkyContinuousMesh(entry.Band, false);
-                entry.ShadowMesh = new OwnedSkyContinuousMesh(entry.Shadow, true);
-                if (groupOpacity)
+                entry.ShadowMesh = noShadow ? null : new OwnedSkyContinuousMesh(entry.Shadow, true);
+                if (groupOpacity && !noShadow)
                     entry.ShadowOpacity = SkyAreaOpacity.TryBindLayer(
                         entry.Shadow.GetComponentsInChildren<MeshRenderer>(true), entry.OwnedMaterials, shadow: true);
                 entry.BandTransform = entry.Band.transform;
-                entry.ShadowTransform = entry.Shadow.transform;
+                entry.ShadowTransform = entry.Shadow?.transform;
                 entry.BandArea =
                     entry.Band.GetComponent<
                         Il2Cppifapp.Game.Scenes.Game.SkySafeArea>();
                 entry.ShadowArea =
-                    entry.Shadow.GetComponent<
+                    entry.Shadow?.GetComponent<
                         Il2Cppifapp.Game.Scenes.Game.SkySafeArea>();
                 if (entry.BandArea != null)
                 {
@@ -781,7 +781,7 @@ namespace InFalsusChartExt
                 visualNow, info.Path.Wind[0], visualScale, 0f, info.IsFirst, info.IsLast,
                 info.PreviousRange, info.NextRange, colors, signedSkyEligible: true,
                 flightAxis: angled ? axis : null, groupAlpha: opacity, useGroupOpacity: entry.HasGroupOpacity);
-            entry.ShadowMesh.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,
+            entry.ShadowMesh?.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,
                 descriptor.EndCenter, descriptor.EndWidth, leftEase, rightEase, shadowWidth, zPerMs,
                 visualNow, info.Path.Wind[0], trackScale, 0f, info.IsFirst, info.IsLast,
                 info.PreviousRange, info.NextRange, colors, flightAxis: angled ? shadowAxis : null);
@@ -794,11 +794,11 @@ namespace InFalsusChartExt
                 home.x + (float)((descriptor.StartCenter - 0.5) * shadowWidth), home.y, home.z + z);
             entry.BandTransform.localPosition = angled
                 ? GroupPointFlight.Apply(bandPosition, sky.z, z, axis) : bandPosition;
-            entry.ShadowTransform.localPosition = angled
+            if (entry.ShadowTransform != null) entry.ShadowTransform.localPosition = angled
                 ? GroupPointFlight.Apply(shadowPosition, home.z, z, shadowAxis) : shadowPosition;
             bool visible = opacity != 0f;
             if (entry.Band.activeSelf != visible) entry.Band.SetActive(visible);
-            if (entry.Shadow.activeSelf != visible) entry.Shadow.SetActive(visible);
+            if (entry.Shadow != null && entry.Shadow.activeSelf != visible) entry.Shadow.SetActive(visible);
         }
 
         private static void ApplyOpacity(Entry entry, float opacity)
@@ -810,7 +810,7 @@ namespace InFalsusChartExt
             }
             bool brackets = entry.LeftBracket != null && entry.LeftBracket.activeSelf;
             float value = entry.BandMesh.HasOpacityOutput ? opacity : 1f;
-            bool complete = entry.ShadowOpacity?.TryApply(value) == true;
+            bool complete = entry.Shadow == null || entry.ShadowOpacity?.TryApply(value) == true;
             if (brackets)
             {
                 complete &= entry.LeftBracketOpacity?.TryApply(value) == true;

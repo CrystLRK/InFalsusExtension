@@ -24,7 +24,7 @@ namespace InFalsusChartExt
             [typeof(InFalsusChartExt.ChartExtState.SideSlot)] = new[] { "EndMs", "Id", "Position", "Side", "StartMs" },
             [typeof(InFalsusChartExt.ChartExtState.SkyColorEntry)] = new[] { "EdgeGlow", "Glow", "HasAlpha", "Legacy", "Mode", "Rgba", "SkyGroupId", "SourceOrder", "TimeMs" },
             [typeof(InFalsusChartExt.ChartExtState.SpeedEvent)] = new[] { "Mult", "SourceOrder", "TimeMs" },
-            [typeof(InFalsusChartExt.ChartExtState.TimingGroupAngle)] = new[] { "AngleX", "AngleY" },
+            [typeof(InFalsusChartExt.ChartExtState.TimingGroupAngle)] = new[] { "AngleX", "AngleY", "IgnoreMirror", "NoShadow" },
             [typeof(InFalsusChartExt.ChartExtState.TrackMoveEntry)] = new[] { "AngXoy", "AngXoz", "AngYoz", "DurationMs", "Ease", "SourceOrder", "TimeMs", "X", "Y", "Z" },
             [typeof(InFalsusChartExt.ChartIngressResult)] = new[] { "Bombs", "ChartKey", "Generation", "IsExtension", "NativeChart", "Rules", "SkyBlocks", "Skynotes", "Source", "VisualChart" },
             [typeof(InFalsusChartExt.ChartRuntimeRules)] = new[] { "AudioOffsetMs", "NoClipTimingGroups", "NoInputTimingGroups", "NoteTimingGroups", "SceneControlCount", "ShowTextCount", "SkyColorCount", "TrackMoveCount" },

@@ -591,7 +591,7 @@ namespace InFalsusChartExt
                 _replacement.Install(_replayBlueprint.LibraryGeneration);
                 string key = _replayChart.Song.BaseName + _replayChart.Slot + ".spc";
                 using (SongTitleFontFallback.PrepareGameplayTitle(active, _song.Id))
-                    active._qk(key, _replacement.Model);
+                    _replacement.LoadModel(key, () => active._qk(key, _replacement.Model));
                 SkynoteRuntime.RequireReady();
                 FreeGround.RequireReady();
                 BindScene(active);

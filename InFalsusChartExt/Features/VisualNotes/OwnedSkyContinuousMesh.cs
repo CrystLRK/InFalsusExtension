@@ -25,7 +25,9 @@ namespace InFalsusChartExt
         private Il2CppStructArray<Vector2> _endpointTimes;
         private Il2CppStructArray<int> _triangles;
         private ContinuousVisualPath _path;
-        private int _segments;
+        private int _segments, _boundary = -1;
+        private bool _cached;
+        private long _fills, _computed, _ticks;
         private double _cut = double.NaN, _lastWidth = double.NaN, _lastScale = double.NaN;
         private double _center, _startWidth, _endCenter, _endWidth;
         private int _leftEase, _rightEase;
@@ -90,10 +92,12 @@ namespace InFalsusChartExt
             }
             bool pathChanged = !ReferenceEquals(_path, path);
             bool eligible = signedSkyEligible && !_shadow;
-            bool changed = pathChanged || flightChanged || _cut != authoredCut ||
+            bool geometryChanged = pathChanged || flightChanged ||
                 _lastWidth != horizontalScale || _lastScale != zPerMs ||
                 _center != center || _startWidth != startWidth || _endCenter != endCenter ||
                 _endWidth != endWidth || _leftEase != leftEase || _rightEase != rightEase;
+            if (geometryChanged) _cached = false;
+            bool changed = geometryChanged || _cut != authoredCut;
             bool modeChanged = pathChanged || _eligible != eligible;
             _path = path;
             _center = center; _startWidth = startWidth; _endCenter = endCenter; _endWidth = endWidth;
@@ -247,6 +251,7 @@ namespace InFalsusChartExt
 
         private void Fill(double cut, float horizontalScale, double zPerMs)
         {
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
             double first = Math.Clamp(cut, _path.StartMs, _path.EndMs);
             int segments = _path.Count - 1;
             if (_vertices == null || _segments != segments)
@@ -269,42 +274,61 @@ namespace InFalsusChartExt
             }
             if (_signed && (_endpointTimes == null || _endpointTimes.Length != _vertices.Length))
                 _endpointTimes = new Il2CppStructArray<Vector2>(_vertices.Length);
-            for (int i = 0; i < segments; i++)
+            // Only the cut segment differs from absolute authored rows. Restore
+            // the old boundary even on forward seeks, ready for any rewind.
+            bool rebuild = !_cached || _signedLayout != _signed || _meshDetached;
+            _cached = false;
+            int boundary = Math.Clamp(_path.FirstRowAfter(first) - 1, 0, segments);
+            if (rebuild)
             {
-                // Spent segments become degenerate at the exact authored cut;
-                // fixed-capacity buffers survive every frame and pool reuse.
-                double previous = Math.Max(first, _path.Times[i]);
-                double end = Math.Max(first, _path.Times[i + 1]);
-                WriteRow(i * 4, previous, horizontalScale, zPerMs, false);
-                WriteRow(i * 4 + 1, end, horizontalScale, zPerMs, false);
-                WriteRow(i * 4 + 2, end, horizontalScale, zPerMs, true);
-                WriteRow(i * 4 + 3, previous, horizontalScale, zPerMs, true);
-                // Preserve front-facing winding for each reverse leg, as the
-                // former independent mirrored strip did for a whole span.
-                int b = i * 4, ti = i * 6;
-                bool reverse = _path.WindAt(end) < _path.WindAt(previous);
-                _triangles[ti] = b;
-                _triangles[ti + 1] = b + (reverse ? 3 : 1);
-                _triangles[ti + 2] = b + (reverse ? 1 : 3);
-                _triangles[ti + 3] = b + 3;
-                _triangles[ti + 4] = b + (reverse ? 2 : 1);
-                _triangles[ti + 5] = b + (reverse ? 1 : 2);
+                for (int i = 0; i < segments; ++i)
+                    WriteSegment(i, i == boundary ? first : _path.Times[i], horizontalScale, zPerMs);
+                _mesh.Clear(_signedLayout == _signed);
             }
-            if (_signedLayout != _signed) _mesh.Clear(false);
-            else _mesh.Clear();
-            _signedLayout = _signed;
+            else
+            {
+                if (_boundary != boundary && _boundary >= 0 && _boundary < segments)
+                    WriteSegment(_boundary, _path.Times[_boundary], horizontalScale, zPerMs);
+                if (boundary < segments)
+                    WriteSegment(boundary, first, horizontalScale, zPerMs);
+            }
             if (segments > 0)
             {
                 _mesh.vertices = _vertices;
-                _mesh.normals = _normals;
+                if (rebuild) _mesh.normals = _normals;
                 _mesh.uv = _uv0;
                 _mesh.uv2 = _uv1;
                 _mesh.uv3 = _uv2;
                 if (_signed) _mesh.uv4 = _endpointTimes;
-                _mesh.triangles = _triangles;
+                _mesh.SetTriangles(_triangles, boundary * 6, (segments - boundary) * 6, 0, false, 0);
                 _mesh.RecalculateBounds();
             }
+            _boundary = boundary;
+            _signedLayout = _signed;
+            _cached = true;
             _cut = cut; _lastWidth = horizontalScale; _lastScale = zPerMs;
+            _fills++;
+            _ticks += System.Diagnostics.Stopwatch.GetTimestamp() - started;
+        }
+
+        private void WriteSegment(int i, double previous, float horizontalScale, double zPerMs)
+        {
+            _computed++;
+            double end = _path.Times[i + 1];
+            WriteRow(i * 4, previous, horizontalScale, zPerMs, false);
+            WriteRow(i * 4 + 1, end, horizontalScale, zPerMs, false);
+            WriteRow(i * 4 + 2, end, horizontalScale, zPerMs, true);
+            WriteRow(i * 4 + 3, previous, horizontalScale, zPerMs, true);
+            // Preserve front-facing winding for each reverse leg, as the
+            // former independent mirrored strip did for a whole span.
+            int b = i * 4, ti = i * 6;
+            bool reverse = _path.WindAt(end) < _path.WindAt(previous);
+            _triangles[ti] = b;
+            _triangles[ti + 1] = b + (reverse ? 3 : 1);
+            _triangles[ti + 2] = b + (reverse ? 1 : 3);
+            _triangles[ti + 3] = b + 3;
+            _triangles[ti + 4] = b + (reverse ? 2 : 1);
+            _triangles[ti + 5] = b + (reverse ? 1 : 2);
         }
 
         private void WriteRow(int vertex, double time, float scale, double zPerMs, bool right)
@@ -397,6 +421,8 @@ namespace InFalsusChartExt
         {
             if (_disposed) return;
             _disposed = true;
+            if (_segments >= 1000 && _fills > 1)
+                ChartExtMod.Log.Msg($"[SkyMesh] shadow={_shadow} segments={_segments} fills={_fills} computed={_computed} ms={_ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency:F2}");
             if (_filter != null && _filter.sharedMesh == _mesh) _filter.sharedMesh = null;
             if (_mesh != null) UnityEngine.Object.Destroy(_mesh);
             if (!_shadow)

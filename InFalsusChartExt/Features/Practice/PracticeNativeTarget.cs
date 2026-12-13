@@ -160,7 +160,7 @@ namespace InFalsusChartExt
             prepared.Install(_blueprint);
             SkynoteRuntime.InstallOwnedSource(model.Model, Key);
             using (SongTitleFontFallback.PrepareGameplayTitle(scene, _song.Id))
-                scene._qk(Key, model.Model);
+                model.Load(Key, () => scene._qk(Key, model.Model));
             SkynoteRuntime.RequireReady();
             FreeGround.RequireReady();
             DifficultyPageAppearance.ApplyGameplay(scene, _chart);

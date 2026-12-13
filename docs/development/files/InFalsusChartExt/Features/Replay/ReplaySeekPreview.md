@@ -1,7 +1,7 @@
 # ReplaySeekPreview.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplaySeekPreview.cs`
-> SHA256：`CD5966EB9ED21E5771062FEC7FE16B8A14E94DD820446D9848B4A570A3CA0F3F`
+> SHA256：`E4BED679B0E80A74C1FCD0EBBA1467732133C50A6404838908DEDB6A395FAE6D`
 > 代码行数：749
 
 
@@ -25,3 +25,7 @@ BuildGeometry 只在原生和 SkyBlock 之间用原生 ID 排重，跳过显式�
 ## 2026-12-13 HUD、自由地键和自动游玩
 
 拖动预览自由 Hold 时显示完整段，不读取原局的当前按住状态。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+拖动预览按组关闭天空影子，保留本体。

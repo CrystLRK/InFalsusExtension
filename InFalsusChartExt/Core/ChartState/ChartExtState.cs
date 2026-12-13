@@ -275,7 +275,13 @@ namespace InFalsusChartExt
         {
             public int AngleX;
             public int AngleY;
+            public bool NoShadow, IgnoreMirror;
         }
+        internal static bool NoShadow(int group) => group > 0 &&
+            TimingGroupAngles.TryGetValue(group, out var options) && options.NoShadow;
+        internal static bool IgnoreMirror(int group) => group > 0 &&
+            TimingGroupAngles.TryGetValue(group, out var options) && options.IgnoreMirror;
+
         internal static readonly Dictionary<int, TimingGroupAngle> TimingGroupAngles =
             new Dictionary<int, TimingGroupAngle>();
 

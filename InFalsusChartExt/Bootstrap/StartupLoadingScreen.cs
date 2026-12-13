@@ -50,26 +50,11 @@ namespace InFalsusChartExt
         internal static void ShowLibraryReadyStatus()
         { SetStatus(_jacketsReady ? (_validationSummary ?? "READY") : "LOADING JACKETS..."); }
 
-        // Keep the startup state independent. A Hub may arrive after the original cover closed.
         private static string _portraitStatus;
         private static string DisplayStatus => _portraitStatus ?? _status;
-        internal static bool Visible => !_hidden || _portraitStatus != null;
-
-        internal static bool ShowPortraitProgress(string message)
-        {
-            _portraitStatus = message;
-            EnsureCanvas();
-            if (_canvasRoot != null && _canvasStatus != null && !_canvasFailed)
-                return true;
-            EndPortraitProgress();
-            return false;
-        }
-
-        internal static void EndPortraitProgress()
-        {
-            _portraitStatus = null;
-            if (_hidden) DestroyCanvas();
-        }
+        internal static bool Visible => !_hidden;
+        internal static void ShowPortraitProgress(string message) => _portraitStatus = message;
+        internal static void EndPortraitProgress() => _portraitStatus = null;
 
         internal static void Begin()
         {
@@ -153,6 +138,7 @@ namespace InFalsusChartExt
             float elapsed = now - since;
             if (elapsed >= SafetySeconds)
             {
+                StaticPortraitRuntime.CancelStartup();
                 _hidden = true;
                 try
                 {
@@ -165,6 +151,7 @@ namespace InFalsusChartExt
                 }
                 return;
             }
+            if (StaticPortraitRuntime.Pending) return;
             if (_mainMenuSeen &&
                 _migrationDone &&
                 _libraryReady &&

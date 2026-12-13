@@ -73,6 +73,141 @@ namespace InFalsusChartExt
             GC.KeepAlive(_notes); GC.KeepAlive(_events);
             return true;
         }
+        [ThreadStatic] private static OwnedNativeChartModel _loading;
+        private string _loadingKey;
+        private bool _transformed;
+
+        internal void Load(string key, Action load)
+        {
+            bool selective = false;
+            foreach (var pair in ChartExtState.TimingGroupAngles)
+                if (pair.Value.IgnoreMirror) { selective = true; break; }
+            if (!selective) { load(); return; }
+            if (_loading != null || !IsComplete || !ChartRuntimeContext.IsActive)
+                throw new InvalidOperationException("Invalid custom mirror scope");
+            _loadingKey = key;
+            _loading = this;
+            try { load(); }
+            finally
+            {
+                _loading = null;
+                _loadingKey = null;
+                // The compiler retains the original source lists for subsequent consumers.
+                if (_transformed)
+                {
+                    _transformed = false;
+                    for (int i = 0; i < _values.NoteCount; ++i) CopyRecord(_values.Notes, i, 128, _noteArray);
+                    for (int i = 0; i < _values.EventCount; ++i) CopyRecord(_values.Events, i, 32, _eventArray);
+                }
+            }
+        }
+
+        internal static void BindGroupMirror(string key, ref bool mirror)
+        {
+            var owner = _loading;
+            if (!mirror || owner == null || owner._loadingKey != key || owner._transformed) return;
+            owner._transformed = true;
+            for (int i = 0; i < owner._values.EventCount; i++)
+            {
+                byte* value = (byte*)owner._eventArray + InteropUtil.ArrayDataOffset + i * 32 + 16;
+                *value = unchecked((byte)(5 - *value));
+            }
+            for (int i = 0; i < owner._values.NoteCount; i++)
+            {
+                byte* n = (byte*)owner._noteArray + InteropUtil.ArrayDataOffset + i * 128;
+                if (!ChartExtState.IgnoreMirror(ChartExtState.TimingGroupOf(*(long*)n)))
+                    MirrorRecord((int*)n);
+            }
+            MirrorVisuals(ChartRuntimeContext.Current);
+            mirror = false;
+        }
+
+        private static int Ground(int lane, int width) =>
+            width > 1 ? Math.Min(4 - lane, 6 - lane - width) : 5 - lane;
+        private static uint Side(uint side) => side is 2 or 3 ? 5u - side : side;
+        private static uint Swipe(uint f) => (f & 0x1000) != 0 ? (f & ~0x1400u) | 0x400u :
+            (f & 0x400) != 0 ? (f & ~0x1400u) | 0x1000u : f;
+        private static uint Edges(uint f) => (f & ~0xd8u) | ((f & 0x18) << 3) | ((f & 0xc0) >> 3);
+
+        // _Ib mirror branch on the validated 128-byte private records only.
+        internal static void MirrorRecord(int* n)
+        {
+            int kind = n[5];
+            if (kind is 1 or 2)
+            {
+                n[8] = Ground(n[8], n[14]);
+                n[4] = (int)Side((uint)n[4]);
+            }
+            if (kind is 4 or 5)
+            {
+                n[8] = n[9] - n[8];
+                n[29] = (int)(kind == 4 ? Swipe((uint)n[29]) : Edges((uint)n[29]));
+                if (kind == 5)
+                {
+                    n[11] = n[12] - n[11];
+                    ((float*)n)[13] = (float)n[11] / n[12];
+                }
+            }
+            if (kind is 1 or 2 or 4 or 5) ((float*)n)[10] = (float)n[8] / n[9];
+            n[30] = n[4] switch { 1 => n[8], 2 => 0, 3 => 5, _ => -1 };
+            n[31] = n[4] == 1 ? n[8] + n[14] - 1 : n[30];
+        }
+
+        private static SkyBandRange Reflect(SkyBandRange r) => new(1f - r.Hi, 1f - r.Lo);
+        private static void Reflect(System.Collections.Generic.List<SkyBandRange> ranges)
+        {
+            for (int i = 0; i < ranges.Count; i++) ranges[i] = Reflect(ranges[i]);
+            ranges.Reverse();
+        }
+
+        private static void MirrorVisuals(ChartRuntimeFrame frame)
+        {
+            if (frame.SkyBlocks != null)
+                foreach (var m in frame.SkyBlocks.Members)
+                {
+                    if (ChartExtState.IgnoreMirror(m.TimingGroup)) continue;
+                    m.StartCenter = 1 - m.StartCenter; m.EndCenter = 1 - m.EndCenter;
+                    (m.LeftEase, m.RightEase) = (m.RightEase, m.LeftEase);
+                    m.PreviousRange = Reflect(m.PreviousRange); m.NextRange = Reflect(m.NextRange);
+                    Reflect(m.PreviousInternalRanges); Reflect(m.NextInternalRanges);
+                }
+            if (frame.Skynotes != null)
+                foreach (var s in frame.Skynotes.Notes)
+                    if (!ChartExtState.IgnoreMirror(s.TimingGroup)) s.Center = 1 - s.Center;
+            if (frame.Bombs != null)
+                foreach (var b in frame.Bombs.Descriptors)
+                    if (!ChartExtState.IgnoreMirror(b.TimingGroup))
+                    {
+                        b.Lane = Ground(b.Lane, b.Width);
+                        b.Side = Side(b.Side);
+                        b.StartCenter = b.EndCenter = b.Lane / 4d;
+                    }
+            foreach (var line in ChartExtState.LineEntries)
+                if (!ChartExtState.IgnoreMirror(line.TimingGroup))
+                { line.StartX = 1 - line.StartX; line.EndX = 1 - line.EndX; }
+            foreach (var arc in ChartExtState.ArcEntries)
+                if (!ChartExtState.IgnoreMirror(arc.TimingGroup))
+                { arc.StartX = 1 - arc.StartX; arc.EndX = 1 - arc.EndX; }
+            foreach (var flick in ChartExtState.Flick3DEntries)
+                if (!ChartExtState.IgnoreMirror(flick.TimingGroup))
+                { flick.Center = 1 - flick.Center; flick.Direction = (int)(Swipe((uint)flick.Direction << 8) >> 8); }
+            if (frame.VisualChart == null) return;
+            foreach (var d in frame.VisualChart.Notes)
+            {
+                if (ChartExtState.IgnoreMirror(d.TimingGroup) || FreeGround.IsFree(d)) continue;
+                if (d.Kind is VisualNoteKind.Tap or VisualNoteKind.Hold or VisualNoteKind.Bomb)
+                {
+                    d.StartCenter = d.EndCenter = Ground(VisualNoteObjectUtil.Lane(d), VisualNoteObjectUtil.Width(d)) / 4d;
+                    d.Side = Side(d.Side);
+                }
+                else
+                {
+                    d.StartCenter = 1 - d.StartCenter; d.EndCenter = 1 - d.EndCenter;
+                    d.Flags = d.Kind == VisualNoteKind.Flick ? Swipe(d.Flags) : Edges(d.Flags);
+                }
+            }
+        }
+
         private static double Elapsed(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
         private static void CopyRecord(byte[] bytes, int index, int stride, IntPtr array)
         {

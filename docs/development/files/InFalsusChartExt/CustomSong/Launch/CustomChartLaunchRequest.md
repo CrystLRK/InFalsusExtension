@@ -1,8 +1,8 @@
 # CustomChartLaunchRequest.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs`
-> SHA256：`0D995571964FA45704CB55F11EB6443716E8F3367202D627C52794BB75C85C3B`
-> 代码行数：136
+> SHA256：`EB0DD86FDF843FA754F7531D4A0BCAB1144880AA93A9FB4E0077B69E6C0024E7`
+> 代码行数：137
 
 ## 1.0.0 自制谱异象片头
 
@@ -45,3 +45,7 @@ F02：现有Install后登记本请求实际_R和native key，绑定来源持有�
 ## 2026-12-10 回放定位与 SETCOLOR
 
 回放倒退可在旧局内以现有原生模型分批方式准备独立的新谱请求。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+仅在本次私有模型加载时建立作用域。

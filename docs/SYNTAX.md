@@ -12,7 +12,7 @@
 | -------------------------- | -------- | ----------------------------------------- |
 | `tap_f`、`hold_f`、`bomb_f` | 支持 | 地面自由定位，按实际重叠轨判定 |
 | `bomb(...)`                | 支持     | 独立视觉、独立判定的地雷音符              |
-| `timinggroup(...) { ... }` | 推荐写法 | 独立视觉流速；可附加 `noinput` / `noclip` |
+| `timinggroup(...) { ... }` | 推荐写法 | 独立视觉流速；可附加 `noinput` / `noclip`、`noshadow`、`ignoremirror` |
 | `trackmove(...)`           | 支持     | 移动、旋转或回正游戏轨道                  |
 | `showtext(...)`            | 支持     | 按谱面时间显示文本                        |
 | `setcolor(...)`            | 支持     | 修改指定 authored SkyArea group 的配色    |
@@ -244,6 +244,21 @@ timinggroup()
 - 不判定、不计分、不产生判定反馈；
 - 越过判定线后不立即消失，继续移动直至自然离开可视范围；
 - 可裸写 `timinggroup(id,noclip)`，等价于 `noclip=true`。
+
+### 投影与游玩镜像
+
+```
+timinggroup(7,noshadow=true,ignoremirror=true) {
+    track(0,1)
+    flick(2000,1,4,1,4)
+}
+```
+
+- `noshadow` 关闭组内天空音符的地面投影。适用于 SkyArea、BombArea、Flick、Skynote 和 Line 已有的投影。音符本体、发光及判定保留。
+- `ignoremirror` 让本组音符在系统镜像、练习镜像开启时仍按原方向游玩。轨道事件仍遵循原版规则，编辑器的手动水平镜像仍可用。
+- 两项相互独立，默认关闭。裸写表示开启，也可用 `=true`、`=false`、`=1`、`=0`。同组重复声明应保持配置一致。可与模式和角度同时使用。
+
+### 飞行角度
 
 `anglex` / `angley`：
 

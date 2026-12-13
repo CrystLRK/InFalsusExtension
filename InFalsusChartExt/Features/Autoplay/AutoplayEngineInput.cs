@@ -36,6 +36,22 @@ namespace InFalsusChartExt
             new double[MaxFlickGroup];
         private static int _flickGroupCount;
         private static double _gestureClock;
+        private static double _sequenceSign, _sequenceStart = double.NaN;
+        private static readonly double[] FlickLeads = new double[MaxFlickGroup];
+        private readonly record struct CursorSample(double Time, double X, double Target, double Lead, double Left, double Right);
+        private static readonly CursorSample[] Recent = new CursorSample[8];
+        private static readonly string[] Misses = new string[6];
+        private static int _samples, _missCount;
+        private static void FlushMisses()
+        {
+            if (_missCount != 0)
+            {
+                ChartExtMod.Log.Msg("[EngineCursor] " + string.Join(" | ", Misses, 0, _missCount));
+                Array.Clear(Misses, 0, _missCount);
+            }
+            _samples = _missCount = 0;
+            _sequenceStart = double.NaN;
+        }
         private static long _preferredSky = -1;
         private static readonly long[] SkyIds = new long[MaxActiveSkies];
         private static double _skyLeft, _skyRight;
@@ -128,6 +144,7 @@ namespace InFalsusChartExt
 
         internal static void CancelSkyGesture()
         {
+            FlushMisses();
             SkyWindow.Clear();
             _skyTime = double.NaN;
             _skyCursor = 0;
@@ -386,13 +403,14 @@ namespace InFalsusChartExt
                     if (SwipedFlicks.Contains(due.Id))
                         continue;
                     double runtimeLead = ReadRuntimeLead(note);
-                    if (!double.IsFinite(runtimeLead) || runtimeLead < -100 || runtimeLead > SkyLockMaxLeadMs)
+                    if (!double.IsFinite(runtimeLead) || runtimeLead > SkyLockMaxLeadMs)
                         continue;
                     if (FlickFinal(due.Id))
                     {
                         SwipedFlicks.Add(due.Id);
                         continue;
                     }
+                    if (runtimeLead < -100) continue;
                     if (!TryGetFlickRange(
                             note,
                             out double flickCenter,
@@ -424,6 +442,7 @@ namespace InFalsusChartExt
                         flickHalf;
                     FlickGroupSigns[_flickGroupCount] =
                         flickSign;
+                    FlickLeads[_flickGroupCount] = runtimeLead;
                     _flickGroupCount++;
                 }
                 else if (due.Type == 5)
@@ -508,21 +527,40 @@ namespace InFalsusChartExt
                     (SkyIds[preferred] != _preferredSky && ActiveSkyLeads[i] < ActiveSkyLeads[preferred]))
                     preferred = i;
             }
+            bool swipe = _flickGroupCount != 0;
+            double step = Math.Min(FlickGestureStepCap, Math.Max(.04, dt * 9d));
+            double target = swipe ? FlickTarget(current, flickGroupStartMs) : current;
             if (preferred >= 0 && _skyRight < _skyLeft)
             {
+                // Disjoint active bands cannot both contain the endpoint. Begin
+                // the transfer when only the travel time plus one frame remains.
+                if (swipe && _enabled)
+                {
+                    double best = double.PositiveInfinity;
+                    for (int i = 0; i < _flickGroupCount; ++i)
+                    {
+                        if (FlickGroupSigns[i] != _sequenceSign) continue;
+                        double distance = Math.Abs(FlickGroupCenters[i] - current);
+                        double eta = (Math.Ceiling(distance / step) + 1) * Math.Max(1, dt * 1000);
+                        if (FlickLeads[i] > eta) continue;
+                        for (int j = 0; j < _activeSkyCount; ++j)
+                        {
+                            double gap = Math.Abs(FlickGroupCenters[i] - ActiveSkyCenters[j]);
+                            if (gap > ActiveSkyHalves[j] + FlickGroupHalves[i] || gap >= best) continue;
+                            best = gap;
+                            preferred = j;
+                        }
+                    }
+                }
                 _skyLeft = Math.Clamp(ActiveSkyCenters[preferred] - ActiveSkyHalves[preferred], 0, 1);
                 _skyRight = Math.Clamp(ActiveSkyCenters[preferred] + ActiveSkyHalves[preferred], 0, 1);
             }
             _preferredSky = preferred < 0 ? -1 : SkyIds[preferred];
             double margin = Math.Min(.005, (_skyRight - _skyLeft) * .25);
             if (preferred >= 0) { _skyLeft += margin; _skyRight -= margin; }
-            double target = current;
-            bool swipe = _flickGroupCount != 0;
-            if (swipe)
-                target = FlickTarget(current);
-            else if (approachMs < nearSkyLeadMs)
+            if (!swipe && approachMs < nearSkyLeadMs)
                 target = approach;
-            else if (hasNearSky)
+            else if (!swipe && hasNearSky)
             {
                 double half = nearHalf * .9;
                 target = Math.Clamp(current, nearSkyCenter - half, nearSkyCenter + half);
@@ -535,8 +573,9 @@ namespace InFalsusChartExt
                 return;
             }
             RestoreCursorVisual();
-            MoveCursor(judge, current, safe, swipe, dt,
-                Math.Min(FlickGestureStepCap, Math.Max(.04, dt * 9d)));
+            if (swipe && _enabled)
+                Recent[_samples++ % Recent.Length] = new CursorSample(nowMs, current, safe, FlickLeads[0], _skyLeft, _skyRight);
+            MoveCursor(judge, current, safe, swipe, dt, step);
         }
 
         private static unsafe bool FlickFinal(long id)
@@ -548,13 +587,52 @@ namespace InFalsusChartExt
             IntPtr ptr = memory._object.Pointer;
             if (ptr == IntPtr.Zero || memory._index >= Marshal.ReadInt32(ptr + NativeLayoutCatalog.ArrayLengthOffset))
                 return false;
-            return InteropUtil.RecordPointer(ptr, memory._index, 0)[InteropUtil.FinalOffset] != 0;
+            var record = InteropUtil.RecordPointer(ptr, memory._index, 0);
+            if (record[InteropUtil.FinalOffset] == 0) return false;
+            if (_enabled && record[InteropUtil.JudgmentOffset] == 1 && _missCount < Misses.Length)
+            {
+                var text = new System.Text.StringBuilder();
+                text.Append($"id={id} final={record[InteropUtil.FinalOffset]} time={_skyTime:F1}");
+                for (int i = Math.Max(0, _samples - Recent.Length); i < _samples; ++i)
+                    text.Append(" ").Append(Recent[i % Recent.Length]);
+                Misses[_missCount++] = text.ToString();
+            }
+            return true;
         }
 
         // Re-evaluate after each actual input. Only native finalization retires a flick.
-        private static double FlickTarget(double current)
+        private static double FlickTarget(double current, double groupStart)
         {
-            double sign = FlickGroupSigns[0];
+            double leftMin = 1, leftMax = 0, rightMin = 1, rightMax = 0;
+            bool left = false, right = false;
+            for (int i = 0; _enabled && i < _flickGroupCount; ++i)
+            {
+                double mid = FlickGroupCenters[i], inset = Math.Min(.025, FlickGroupHalves[i] * .7);
+                if (FlickGroupSigns[i] < 0)
+                {
+                    left = true;
+                    leftMin = Math.Min(leftMin, mid - inset);
+                    leftMax = Math.Max(leftMax, mid + inset);
+                }
+                else
+                {
+                    right = true;
+                    rightMin = Math.Min(rightMin, mid - inset);
+                    rightMax = Math.Max(rightMax, mid + inset);
+                }
+            }
+            // Price both sweeps including their turnaround. Once committed,
+            // finish that direction before changing course on native final.
+            if (!_enabled) _sequenceSign = FlickGroupSigns[0];
+            else if (!left || !right) _sequenceSign = left ? -1 : 1;
+            else if (_sequenceStart != groupStart)
+            {
+                double leftFirst = Math.Abs(current - leftMax) + Math.Abs(leftMin - rightMin);
+                double rightFirst = Math.Abs(current - rightMin) + Math.Abs(rightMax - leftMax);
+                _sequenceSign = leftFirst <= rightFirst ? -1 : 1;
+            }
+            _sequenceStart = groupStart;
+            double sign = _sequenceSign;
             double entry = 1, exit = 0;
             for (int i = 0; i < _flickGroupCount; i++)
             {

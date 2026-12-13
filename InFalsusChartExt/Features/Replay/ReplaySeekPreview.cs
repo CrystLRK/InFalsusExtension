@@ -681,7 +681,7 @@ namespace InFalsusChartExt
                     0f, _note.First, _note.Last, _note.Previous, _note.Next, colors,
                     signedSkyEligible: !_note.BombArea, flightAxis: angled ? axis : null,
                     groupAlpha: opacity, useGroupOpacity: opacity != 1f);
-                _shadowMesh.Update(path, n.StartMs, n.StartCenter, n.StartWidth, n.EndCenter, n.EndWidth,
+                if (!ChartExtState.NoShadow(n.TimingGroup)) _shadowMesh.Update(path, n.StartMs, n.StartCenter, n.StartWidth, n.EndCenter, n.EndWidth,
                     leftEase, rightEase, frame.LaneScale, frame.Scale, now, path.Wind[0], frame.BaseScale * 1000d,
                     0f, _note.First, _note.Last, _note.Previous, _note.Next, colors, flightAxis: angled ? shadowAxis : null);
                 float depth = (float)frame.Distance(lead);
@@ -724,7 +724,7 @@ namespace InFalsusChartExt
                 _model?.SetHidden(!active || !_drawModel);
                 if (_skyPoint != null) Show(_skyPoint.Object, active);
                 Show(_band, active && _skyVisible);
-                Show(_shadow, active && (_shadowMesh != null ? _skyVisible : _drawShadow));
+                Show(_shadow, active && !ChartExtState.NoShadow(_note.Descriptor.TimingGroup) && (_shadowMesh != null ? _skyVisible : _drawShadow));
                 Show(_left, active && _brackets);
                 Show(_right, active && _brackets);
             }

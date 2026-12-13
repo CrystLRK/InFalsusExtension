@@ -1,8 +1,8 @@
 # SkyBlockVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs`
-> SHA256：`676D4701381EB00F1BDC187234369D46E8BD759FC3C3BB37C57F481F6E4E337B`
-> 代码行数：1556
+> SHA256：`0E04AE2E6361CB331E02430137B1A3DEF2D62B6E6BE5776C64C68BB978B680FE`
+> 代码行数：1557
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -29,3 +29,7 @@ UpdateEntry/UpdateOwnedMesh 仅给 SkyBlockMode.Normal 的 BandMesh 传入有符
 ## 2026-12-10 回放定位与 SETCOLOR
 
 颜色样式由作者数据驱动，拖动时归还当前激活的天空段，保留曲内索引。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+无影组不创建或更新投影，alpha 仅检查主体，保留判定与颜色。

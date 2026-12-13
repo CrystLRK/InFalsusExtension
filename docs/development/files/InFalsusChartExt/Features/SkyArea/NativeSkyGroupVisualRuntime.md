@@ -1,8 +1,8 @@
 # NativeSkyGroupVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SkyArea/NativeSkyGroupVisualRuntime.cs`
-> SHA256：`20381C910319EB468F71E326DCBD0378528EF27A41083171CFD771002B2C18C7`
-> 代码行数：504
+> SHA256：`CED3EC287EDB42B4742F18F38CE10E678B192EB3806B29BA747DFC25A465237B`
+> 代码行数：514
 
 ## 入口与显示所有权
 
@@ -17,3 +17,7 @@ ABI 限 Steam GameAssembly 0314ADAE…AB98F。Track.Update 只在调用 _gBA 后
 只有副本齐备才临时关闭该对象原 Renderer 的画面提交。源实例无效、队列不一致或材料不支持时继续原画面。副本按原本体池的已见对象复用，按换代或场景退出释放。原 Renderer 限已实际接管的层，下一次原 Track.Update 之前恢复。无新 Hook、无多次绘制、无顶点缓冲副本。每帧遍历本来要绘制的天空列表及有目标时的括号队列。双端真实调用及帧耗由集成构建、用户实机验收确认。
 
 验收映射为混合时间组、谱末原生整串、原生正速和停速、同帧多个括号、Alpha 与组角同时启用、归零后恢复、末尾正常完局和同谱重进。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+仅目标尾段借用已有投影层生命周期，单独关闭地面影子，归还时恢复。

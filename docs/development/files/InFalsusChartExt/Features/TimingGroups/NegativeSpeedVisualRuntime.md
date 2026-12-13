@@ -1,7 +1,7 @@
 # NegativeSpeedVisualRuntime
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs`
-> SHA256：`A7BA99B24B50D3EFE93D238914601EE3F619A1F98DBCFFC8DFA6F8210D949CAD`
+> SHA256：`8944FAD4930D808E726E12CE1E7B3D60E8B057A513A92425ECA9BB4470D65E9A`
 > 代码行数：1637
 
 ## 所有权与生命周期
@@ -37,3 +37,7 @@ IsIndependentSky 只读查询当前谱的独立天空区登记，供预览排除
 ## 2026-12-13 HUD、自由地键和自动游玩
 
 独立长条排除重复的负速 Hold 外观。普通负速长条不变。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+负速独立区按组省去地面投影。

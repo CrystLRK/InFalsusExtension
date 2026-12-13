@@ -337,6 +337,8 @@ namespace InFalsusChartExt
                             {
                                 AngleX = (int)ReadLineFraction(note, 0),
                                 AngleY = (int)ReadLineFraction(note, 1),
+                                NoShadow = ReadLineFraction(note, 2) == 1,
+                                IgnoreMirror = ReadLineFraction(note, 3) == 1,
                             };
                         continue;
                     }

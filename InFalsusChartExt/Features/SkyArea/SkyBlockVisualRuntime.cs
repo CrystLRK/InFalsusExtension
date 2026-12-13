@@ -755,33 +755,34 @@ namespace InFalsusChartExt
                     parent, track.safeAreaPrefab,
                     $"IFCE_SkyBlock_{member.Id}",
                     entry.OwnedMaterials);
-                entry.Shadow = CreateArea(
+                bool noShadow = ChartExtState.NoShadow(member.TimingGroup);
+                entry.Shadow = noShadow ? null : CreateArea(
                     parent, track.safeAreaShadowPrefab,
                     $"IFCE_SkyBlockShadow_{member.Id}",
                     entry.OwnedMaterials);
                 if (entry.Band == null ||
-                    entry.Shadow == null)
+                    (!noShadow && entry.Shadow == null))
                 {
                     DestroyEntry(entry);
                     return null;
                 }
                 entry.BandArea = entry.Band.GetComponent<
                     Il2Cppifapp.Game.Scenes.Game.SkySafeArea>();
-                entry.ShadowArea = entry.Shadow.GetComponent<
+                entry.ShadowArea = entry.Shadow?.GetComponent<
                     Il2Cppifapp.Game.Scenes.Game.SkySafeArea>();
                 entry.BandRenderers =
                     entry.Band.GetComponentsInChildren<
                         UnityEngine.MeshRenderer>(true);
                 entry.ShadowRenderers =
-                    entry.Shadow.GetComponentsInChildren<
+                    entry.Shadow?.GetComponentsInChildren<
                         UnityEngine.MeshRenderer>(true);
                 entry.BandMesh = new OwnedSkyContinuousMesh(entry.Band, false);
-                entry.ShadowMesh = new OwnedSkyContinuousMesh(entry.Shadow, true);
-                if (entry.AlphaRoot != null)
+                entry.ShadowMesh = noShadow ? null : new OwnedSkyContinuousMesh(entry.Shadow, true);
+                if (!noShadow && entry.AlphaRoot != null)
                     entry.ShadowAlpha = SkyAreaOpacity.TryBindLayer(
                         entry.ShadowRenderers, entry.OwnedMaterials, shadow: true);
                 entry.BandActive = true;
-                entry.ShadowActive = true;
+                entry.ShadowActive = !noShadow;
                 entry.RenderSuppressed = false;
                 var details = track.safeAreaColorDetails;
                 if (details == null && entry.BandArea != null)
@@ -1084,7 +1085,7 @@ namespace InFalsusChartExt
 
         private static bool ApplyLayerAlpha(Entry entry, bool bracketsVisible, float factor)
         {
-            bool shadow = entry.ShadowAlpha?.TryApply(factor) == true;
+            bool shadow = entry.Shadow == null || entry.ShadowAlpha?.TryApply(factor) == true;
             float bracketFactor = bracketsVisible ? factor : 1f;
             bool left = entry.LeftBracketAlpha?.TryApply(bracketFactor) == true;
             bool right = entry.RightBracketAlpha?.TryApply(bracketFactor) == true;

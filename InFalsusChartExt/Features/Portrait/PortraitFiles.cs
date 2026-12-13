@@ -73,7 +73,7 @@ namespace InFalsusChartExt
         }
         private string PathFor(string role) => Path.Combine(_directory, role + ".png");
 
-        internal Action Inspect(string role, int width, int height, out byte[] replacement)
+        internal Action Inspect(string role, int width, int height, out byte[] replacement, bool loadReplacement = true)
         {
             replacement = null;
             string path = PathFor(role);
@@ -88,6 +88,7 @@ namespace InFalsusChartExt
             if (original == null || original.Width != width || original.Height != height)
                 return Action.Check;
             if (original.Hash == hash) return Action.Original;
+            if (!loadReplacement) return Action.Replace;
             stream.Position = 0;
             replacement = new byte[(int)stream.Length];
             for (int offset = 0; offset < replacement.Length;)
@@ -99,7 +100,7 @@ namespace InFalsusChartExt
             return Action.Replace;
         }
 
-        // Only the live scene on the main thread can publish a worker's output.
+        // Only the active startup batch on the main thread can publish a worker's output.
         internal void Publish(Job job, string temp, string hash)
         {
             if (!Exists(temp)) throw new FileNotFoundException("portrait output missing");

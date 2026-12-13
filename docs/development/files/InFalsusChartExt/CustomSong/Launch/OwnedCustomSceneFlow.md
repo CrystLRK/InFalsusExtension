@@ -1,7 +1,7 @@
 # OwnedCustomSceneFlow.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs`
-> SHA256：`95D39C373470F78F93A5E4DD2EA2D392A2B3ADC4EFA7FF77BB12C160DB52360E`
+> SHA256：`D9118D24091D92DCD86D1BC14F8268B4ABBBC02942F247FBEF140C4CBC1BBBA3`
 > 代码行数：217
 
 ## 当前难度主题色
@@ -55,3 +55,7 @@ F02：仅自有开始/重开在原_qk返回后确认所需Skynote完整绑定就
 ## 2026-12-13 跨侧键初始化
 
 自制新局及重开在 _qk 返回后、录制或回放绑定前检查 FreeGround.RequireReady。跨侧键未还原时沿原失败出口中止，普通原版入口保持。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+普通和重演的自制模型装载沿作用域进入，退出即释放。

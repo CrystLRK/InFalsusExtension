@@ -1,8 +1,8 @@
 # CustomChartCompiler.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs`
-> SHA256：`58470FDAECBFEE8A6DEB2054110BA9C74A866526C1CC2249D04F832D2A82A5F5`
-> 代码行数：1062
+> SHA256：`2EFA79EC93830AD68A4F85218347C50ABF98D38B2289F321B2D2849E8207B47E`
+> 代码行数：1064
 
 ## 1.0.0 SCN mode 6
 
@@ -54,3 +54,7 @@ Validates SCN 5 against the restored ICP1 pairs and collects it in the custom sn
 ## 2026-12-13 HUD、自由地键和自动游玩
 
 自制谱扫描识别自由键与 HUD。入分区前计算覆盖，迁移后绑定视觉及 ID。保留原快照字段，纯自由谱也走扩展入口。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+自制 TGA 第三、四对分别读取 noshadow、ignoremirror，旧值零。

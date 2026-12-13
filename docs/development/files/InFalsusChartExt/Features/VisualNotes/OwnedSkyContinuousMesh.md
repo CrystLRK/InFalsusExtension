@@ -1,8 +1,8 @@
 # OwnedSkyContinuousMesh.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/SkyColorRuntime.cs`
-> SHA256：`7A1FEEF29D6B12F8F6E794A7FB40803A600B0791731FD9AFB0F6913C99F8A0DB`
-> 代码行数：412
+> SHA256：`95F2930760A730E166E5F31CFAF7AE77212614D10D38CE4E8307A1F4F500783D`
+> 代码行数：438
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -78,3 +78,7 @@ Track 的自有 SkyBlock 在同一作者时刻求值时间组透明度。本体�
 ## 2026-12-10 回放定位与 SETCOLOR
 
 按作者色组和有效时刻选样式。负时间为默认，六位保留原透明度，独立边光通过克隆色表生效。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+保持真实 5ms 行和全部 UV。几何变化全建，裁切恢复前边界，只更新当前段，按索引范围提交。销毁时汇总长条计算量和耗时。

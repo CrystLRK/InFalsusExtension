@@ -1266,7 +1266,7 @@ namespace InFalsusChartExt
                         track, track.safeAreaPrefab,
                         "IFCE_NegSky_" + slot.Id,
                         entry.OwnedMaterials);
-                    entry.Shadow = CreateArea(
+                    entry.Shadow = ChartExtState.NoShadow(slot.Group) ? null : CreateArea(
                         track, track.safeAreaShadowPrefab,
                         "IFCE_NegSkyShadow_" + slot.Id,
                         entry.OwnedMaterials);

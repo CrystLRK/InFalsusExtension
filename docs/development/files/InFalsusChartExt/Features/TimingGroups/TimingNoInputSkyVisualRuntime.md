@@ -1,7 +1,7 @@
 # TimingNoInputSkyVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs`
-> SHA256：`359F3AEAC75FA84365AE69F0F6509E6C8F02147DCCEDE5684278EF9B74368F3E`
+> SHA256：`C60AEAB2C2E06BB6E266C7933AB0CF22DDD1BFD8F104BC5F6B68CF1A6FA7B07C`
 > 代码行数：1086
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -29,3 +29,7 @@ CapturePreviewRanges 用 BuildRanges 构造单独的全谱连接、分组速度�
 ## 2026-12-12 练习预览和预设输入
 
 PreviewSky 按本帧实际可见性显示本体和地影，只有状态变化时才调用 SetActive。保留原括号、组透明度与独立长段更新。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+NOINPUT 和预览投影可空，保留本体和透明度。

@@ -1,8 +1,8 @@
 # ChartPatches.cs
 
 > 源码：`InFalsusChartExt/Patches/ChartPatches.cs`
-> SHA256：`E31EDF749E30A473019335BDFA57C8E3CCFE81D6A04CDDBBF47669C87E079B3F`
-> 代码行数：1551
+> SHA256：`B148F5A4FCB96E5552A5BF93934AE613DBC8B4E77B0D77298859216819E86F74`
+> 代码行数：1554
 
 ## 2026-12-01 当前三项统一修订
 
@@ -102,3 +102,7 @@ Consumes SCN 5 only inside the existing extension record branch. A malformed car
 ## 2026-12-13 跨侧键初始化
 
 ChartCompilePatch 在原 _Ib 后枚举本代槽位，按键号、类型、起止时刻和主轨内存视图核对跨侧目标。ApplyCrossings 预检全部主轨交集后只恢复 LaneFirst/LaneLast 并回读，失败回滚。临时地址列表不跨编译。验证手动、自动、重开和镜像。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+TGA 对应值进入本局组字典，先锁定练习镜像，在自制模型作用域内执行独立镜像。

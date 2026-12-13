@@ -1,7 +1,7 @@
 # PracticeNativeTarget.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeNativeTarget.cs`
-> SHA256：`F3D5765158F25C57180F5FADDF029CCA6FA8BAD0663B7CCF43EFB072FC1661A5`
+> SHA256：`65702014B5F2909B9038C80ED3DC85E0064BAE1826402A235E461CE83CB9A08E`
 > 代码行数：191
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
@@ -13,3 +13,7 @@
 ## 2026-12-13 跨侧键初始化
 
 自制练习模型安装后检查本局跨侧键已恢复，失败由原练习加载流程收束。区间筛选仍先于编译，未改普通谱。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+按练习本次镜像装载，仅自制模型入作用域。

@@ -61,6 +61,7 @@ namespace InFalsusChartExt
             catch { request.Fail(); throw; }
         }
 
+        internal void LoadModel(string key, Action load) => _model.Load(key, load);
         internal bool AdvanceReplayModel() => _model != null && _model.Advance();
         internal bool SourceIsCurrent()
         {

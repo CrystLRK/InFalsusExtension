@@ -1,7 +1,7 @@
 # ReplayNativeWatch.Seek.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.Seek.cs`
-> SHA256：`D099973C441D28F577ED6AD91245F34A9FB586C7FC28E83B011BCA063D931F53`
+> SHA256：`BA7E4F5485D7B3ADB39591050B96579F72E5E2A3A9DF5E1015746C643981B6BD`
 > 代码行数：789
 
 
@@ -44,3 +44,7 @@
 ## 2026-12-13 跨侧键初始化
 
 回放倒退重载的自制分支在 _qk 之后、绑定新局之前核对跨侧键恢复，异常走原重载失败出口，不改变原版分支。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+倒拖后重装私有模型沿同一镜像作用域。

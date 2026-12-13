@@ -1,7 +1,7 @@
 # VisualNoteRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.cs`
-> SHA256：`3961E6ED4E89C98DEB54FEC96438DF308E92EED5B2DDC66F92FFBC0C8603DAA7`
+> SHA256：`9821488A2D4D68402BEE47098E6FDD9D0F4989834F876494A5C80CED28A5CE4A`
 > 代码行数：588
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -17,3 +17,7 @@
 ## 2026-12-13 HUD、自由地键和自动游玩
 
 沿原地面平面换算自由中心与宽度，镜像绕中心翻转。仅对绑定的短键跟踪实际判定退场。
+
+## 2026-12-13 启动立绘、时间组和连续渲染
+
+自由地键按组选择原中心或镜像中心。

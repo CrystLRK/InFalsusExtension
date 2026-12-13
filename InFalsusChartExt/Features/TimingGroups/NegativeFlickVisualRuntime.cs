@@ -366,7 +366,7 @@ namespace InFalsusChartExt
 
         private static void UpdateShadow(Slot slot, in VisualTrackFrame frame, double lead, ref Vector3? shadowHome)
         {
-            if (slot.ShadowUnavailable)
+            if (slot.ShadowUnavailable || ChartExtState.NoShadow(slot.Group))
                 return;
             try
             {

@@ -34,6 +34,7 @@ namespace InFalsusChartExt
         private struct Target
         {
             public SkySafeArea Body, Shadow;
+            public bool NoShadow, ShadowOnly;
             public Vector3 Axis;
             public int AlphaGroup;
             public int BracketIndex;
@@ -148,7 +149,8 @@ namespace InFalsusChartExt
                     continue;
                 bool angled = GroupPointFlight.TryGetAxis(group, out Vector3 axis);
                 bool alpha = ChartExtState.HasGroupAlphaTarget(group);
-                if (!angled && !alpha)
+                bool noShadow = ChartExtState.NoShadow(group);
+                if (!angled && !alpha && !noShadow)
                     continue;
                 var body = band[id].Item4;
                 var ground = shadow.ContainsKey(id) ? shadow[id].Item4 : null;
@@ -161,6 +163,7 @@ namespace InFalsusChartExt
                 {
                     Body = body,
                     Shadow = ground,
+                    NoShadow = noShadow, ShadowOnly = !angled && !alpha,
                     Axis = angled ? axis : Vector3.forward,
                     AlphaGroup = alpha ? group : 0,
                     BracketIndex = bracketIndex,
@@ -284,6 +287,13 @@ namespace InFalsusChartExt
             {
                 bool alpha = target.AlphaGroup > 0;
                 Vector3 shadowAxis = new Vector3(target.Axis.x, 0f, target.Axis.z);
+                if (target.ShadowOnly)
+                {
+                    if (!_shadow.TryPrepare(target.Shadow.transform, AreaRenderer(target.Shadow), shadowAxis, groundZ, false, 1f))
+                        return false;
+                    _shadow.MuteSource();
+                    return true;
+                }
                 if (!_body.TryPrepare(target.Body.transform, AreaRenderer(target.Body), target.Axis, skyZ, alpha, opacity) ||
                     !_shadow.TryPrepare(target.Shadow.transform, AreaRenderer(target.Shadow), shadowAxis, groundZ, alpha, opacity))
                     return false;
@@ -302,7 +312,7 @@ namespace InFalsusChartExt
                 if (opacity > 0f)
                 {
                     _body.Show();
-                    _shadow.Show();
+                    if (!target.NoShadow) _shadow.Show();
                     _left.Show();
                     _right.Show();
                 }

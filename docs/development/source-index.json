@@ -104,8 +104,8 @@
   {
     "source": "InFalsusChartExt/Features/SkyArea/NativeSkyGroupVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/NativeSkyGroupVisualRuntime.md",
-    "sha256": "20381C910319EB468F71E326DCBD0378528EF27A41083171CFD771002B2C18C7",
-    "lines": 504
+    "sha256": "CED3EC287EDB42B4742F18F38CE10E678B192EB3806B29BA747DFC25A465237B",
+    "lines": 514
   },
   {
     "source": "assets/Mods/InFalsusChartExt/ifce-sky-opacity.bundle",
@@ -428,14 +428,14 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.md",
-    "sha256": "58470FDAECBFEE8A6DEB2054110BA9C74A866526C1CC2249D04F832D2A82A5F5",
-    "lines": 1062
+    "sha256": "2EFA79EC93830AD68A4F85218347C50ABF98D38B2289F321B2D2849E8207B47E",
+    "lines": 1064
   },
   {
     "source": "InFalsusChartExt/Patches/ChartPatches.cs",
     "document": "files/InFalsusChartExt/Patches/ChartPatches.md",
-    "sha256": "E31EDF749E30A473019335BDFA57C8E3CCFE81D6A04CDDBBF47669C87E079B3F",
-    "lines": 1551
+    "sha256": "B148F5A4FCB96E5552A5BF93934AE613DBC8B4E77B0D77298859216819E86F74",
+    "lines": 1554
   },
   {
     "source": "InFalsusChartExt/Core/ChartModel/ChartIngress.cs",
@@ -458,7 +458,7 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomSnapshotSchema.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomSnapshotSchema.md",
-    "sha256": "EE8AAD4B54B9C234B392BF78F61D48F67ADC9F636EECC5770F2ECB6F948035BE",
+    "sha256": "A2F25D631AE4520EB247FC73B6A9A3AF2336EE45042DFB9480FD434F0409DB52",
     "lines": 46
   },
   {
@@ -668,8 +668,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.md",
-    "sha256": "0D995571964FA45704CB55F11EB6443716E8F3367202D627C52794BB75C85C3B",
-    "lines": 136
+    "sha256": "EB0DD86FDF843FA754F7531D4A0BCAB1144880AA93A9FB4E0077B69E6C0024E7",
+    "lines": 137
   },
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs",
@@ -740,7 +740,7 @@
   {
     "source": "InFalsusChartExt/Features/TimingGroups/NegativeFlickVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/NegativeFlickVisualRuntime.md",
-    "sha256": "D1A6251A2C3B2FEADB5D0780B4A637D77A5A3D376C040A0A754472DB0E25E0F9",
+    "sha256": "601973CB46B6EB018F5683D10310A0032A0E7E498F8CF08E666F57A0E8E86C7C",
     "lines": 465
   },
   {
@@ -758,7 +758,7 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.md",
-    "sha256": "95D39C373470F78F93A5E4DD2EA2D392A2B3ADC4EFA7FF77BB12C160DB52360E",
+    "sha256": "D9118D24091D92DCD86D1BC14F8268B4ABBBC02942F247FBEF140C4CBC1BBBA3",
     "lines": 217
   },
   {
@@ -872,19 +872,19 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "7A1FEEF29D6B12F8F6E794A7FB40803A600B0791731FD9AFB0F6913C99F8A0DB",
-    "lines": 412
+    "sha256": "95F2930760A730E166E5F31CFAF7AE77212614D10D38CE4E8307A1F4F500783D",
+    "lines": 438
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.md",
-    "sha256": "676D4701381EB00F1BDC187234369D46E8BD759FC3C3BB37C57F481F6E4E337B",
-    "lines": 1556
+    "sha256": "0E04AE2E6361CB331E02430137B1A3DEF2D62B6E6BE5776C64C68BB978B680FE",
+    "lines": 1557
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.md",
-    "sha256": "359F3AEAC75FA84365AE69F0F6509E6C8F02147DCCEDE5684278EF9B74368F3E",
+    "sha256": "C60AEAB2C2E06BB6E266C7933AB0CF22DDD1BFD8F104BC5F6B68CF1A6FA7B07C",
     "lines": 1086
   },
   {
@@ -920,7 +920,7 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.md",
-    "sha256": "3961E6ED4E89C98DEB54FEC96438DF308E92EED5B2DDC66F92FFBC0C8603DAA7",
+    "sha256": "9821488A2D4D68402BEE47098E6FDD9D0F4989834F876494A5C80CED28A5CE4A",
     "lines": 588
   },
   {
@@ -998,8 +998,8 @@
   {
     "source": "InFalsusChartExt/Core/ChartState/ChartExtState.cs",
     "document": "files/InFalsusChartExt/Core/ChartState/ChartExtState.md",
-    "sha256": "6B1D8DFB171FC5B1635E39310DC0CF3F1D1D3384DE49215A45A2C462A6924F06",
-    "lines": 952
+    "sha256": "29EB043576D8EE267A68F49F26C83E0A6E8D9984B9AA9F7D12E62F63AE1D20C7",
+    "lines": 958
   },
   {
     "source": "InFalsusChartExt/Features/Autoplay/AutoplayRuntime.cs",
@@ -1009,8 +1009,8 @@
   },
   {
     "source": "InFalsusChartExt/Features/Autoplay/AutoplayEngineInput.cs",
-    "sha256": "C66FBC9D4947F406A5685B7ACC73464C5EA8AFAA7E756A2BA12D489A1B69A2CB",
-    "lines": 1310,
+    "sha256": "11FEE7719F0C200736E062E7DD8E40DE39B9A7FDD4B42A40F3E6453CDA9BDB5C",
+    "lines": 1388,
     "document": "files/InFalsusChartExt/Features/Autoplay/AutoplayEngineInput.md"
   },
   {
@@ -1063,8 +1063,8 @@
   },
   {
     "source": "InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.cs",
-    "sha256": "EA6CE3CF0B76232CE44CBC867D3AEF0FEBC7154970611C362CDD00FC7698CBEA",
-    "lines": 498,
+    "sha256": "217C4262965EF3320655D81C3009DD3A8A534B8F2192FFB556B8053B5D53296E",
+    "lines": 586,
     "document": "files/InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.md"
   },
   {
@@ -1177,7 +1177,7 @@
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs",
-    "sha256": "A7BA99B24B50D3EFE93D238914601EE3F619A1F98DBCFFC8DFA6F8210D949CAD",
+    "sha256": "8944FAD4930D808E726E12CE1E7B3D60E8B057A513A92425ECA9BB4470D65E9A",
     "lines": 1637,
     "document": "files/InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.md"
   },
@@ -1322,7 +1322,7 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNativeWatch.Seek.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayNativeWatch.Seek.md",
-    "sha256": "D099973C441D28F577ED6AD91245F34A9FB586C7FC28E83B011BCA063D931F53",
+    "sha256": "BA7E4F5485D7B3ADB39591050B96579F72E5E2A3A9DF5E1015746C643981B6BD",
     "lines": 789
   },
   {
@@ -1334,7 +1334,7 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplaySeekPreview.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplaySeekPreview.md",
-    "sha256": "CD5966EB9ED21E5771062FEC7FE16B8A14E94DD820446D9848B4A570A3CA0F3F",
+    "sha256": "E4BED679B0E80A74C1FCD0EBBA1467732133C50A6404838908DEDB6A395FAE6D",
     "lines": 749
   },
   {
@@ -1454,7 +1454,7 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeNativeTarget.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeNativeTarget.md",
-    "sha256": "F3D5765158F25C57180F5FADDF029CCA6FA8BAD0663B7CCF43EFB072FC1661A5",
+    "sha256": "65702014B5F2909B9038C80ED3DC85E0064BAE1826402A235E461CE83CB9A08E",
     "lines": 191
   },
   {
@@ -1526,7 +1526,7 @@
   {
     "source": "InFalsusChartExt/Core/ChartModel/FreeGround.cs",
     "document": "files/InFalsusChartExt/Core/ChartModel/FreeGround.md",
-    "sha256": "DDDDE7C6A4D1021D494855E1F1D9CB89B6EC0F5D61CAF13D1244422070DD8735",
+    "sha256": "CEF96800D69AD2E47D0F2C80B683AFD123E655EA04B8D8ADC336A7FA4E607F47",
     "lines": 135
   },
   {
@@ -1544,13 +1544,19 @@
   {
     "source": "InFalsusChartExt/Bootstrap/StartupLoadingScreen.cs",
     "document": "files/InFalsusChartExt/Bootstrap/StartupLoadingScreen.md",
-    "sha256": "78AA0E19AB42C836787B9F471859B487A3F92B05A904F68E1682B4B9DE926D85",
-    "lines": 479
+    "sha256": "BCE04387B6AA3D95EE29F094B250C83986CCEA9561CB3821E3D8F7C8AD07D742",
+    "lines": 466
   },
   {
     "source": "InFalsusChartExt/Features/Portrait/PortraitFiles.cs",
     "document": "files/InFalsusChartExt/Features/Portrait/PortraitFiles.md",
-    "sha256": "0FDD72DB4C52D25C7E4A7151DABD797173D27E8AFAB6A85D45FA890279FB604C",
-    "lines": 219
+    "sha256": "12FF63C5D021E9DDF8B3715A7B8962B29CEED2F16D5D14482F52F4111DC22903",
+    "lines": 220
+  },
+  {
+    "source": "InFalsusChartExt/CustomSong/Launch/OwnedNativeChartModel.cs",
+    "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedNativeChartModel.md",
+    "sha256": "DED8E1E6A7DDAD8231E8827B891E33D1AD4EE40917972B68D362716524DFF08B",
+    "lines": 277
   }
 ]

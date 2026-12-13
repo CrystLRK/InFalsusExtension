@@ -69,7 +69,7 @@ namespace InFalsusChartExt
         internal float GroundX(VisualNoteDescriptor d, int lane, int width)
         {
             if (!FreeGround.IsFree(d)) return LaneX(lane, width);
-            double center = FreeGround.Mirror ? 1d - d.StartCenter : d.StartCenter;
+            double center = FreeGround.Mirror && !ChartExtState.IgnoreMirror(d.TimingGroup) ? 1d - d.StartCenter : d.StartCenter;
             return LaneCenter(1) + (float)((center - .125d) * LaneScale);
         }
 
