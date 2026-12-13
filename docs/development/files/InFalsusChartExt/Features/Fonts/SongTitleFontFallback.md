@@ -1,8 +1,8 @@
 # SongTitleFontFallback.cs
 
 > 源码：InFalsusChartExt/Features/Fonts/SongTitleFontFallback.cs
-> SHA256：`D4D19C1DDE9E8765F51C7209FB7C928922C363FF9AB61ED359C46F5231DC903C`
-> 代码行数：470
+> SHA256：`42C2B4F9501E70556485017A4AD20B6E5112750791ACD1DD947ED397738F31F1`
+> 代码行数：577
 
 Steam 1.0.7 的选曲大卡 _OS 及小卡 _tS 在原生布局前，为已发布自制曲解析当前语言的 SongTitle。沿 CustomSong 的整标题覆盖判定，有一个或多个需要字形的字符在原活动 face 缺失，且外置字库覆盖全部需要字形的字符时，仅在当前标题绑定使用外置备用字体。FastText 以该字体整形整标题，已有字符的字形和宽度也可能随之变化。原方法继续发布文本、测量、颜色、裁切和滚动。Finalizer 退役临时卡片字段，原卡在正常重绑时重新给标题写家族。
 
@@ -27,3 +27,7 @@ SelectForLevel 按指定来源和角标样式复用原有覆盖检查。来源�
 ## 2026-12-13 普通 Auto 中线与外置字库
 
 两个加载器均从 PluginEnvironment.SharedDataDirectory 下的 resources/fonts/font.otf 取得外置备用字体。SelectFamily 先查当前语言与样式的原字体覆盖，只有缺字才调用 ReadFallback。ReadFontFile 先检查独立 OpenType 文件头、表界限及校验和，再由 SongTitleFontCoverage.Read 经原 HarfBuzz 读取覆盖范围。允许用户更换合规单字体文件。只在备用字体覆盖所需整串时选用私有家族。首次尝试每进程一次，失败保留原字体，记录一次警告，重启可重试。只在首次缺字时读盘和校验。缓存数量与临时绑定释放路径不变。测试包含缺失、截断、损坏、替换、整串覆盖、选曲重绑与重演恢复。
+
+## 2026-12-13 自制曲曲师补字
+
+选曲页 LargeSongCard._OS 与 SmallSongCard._tS，以及曲包 PackSongCardMember._ef 按已发布自制曲的 SongArtist 动态文字绑定，逐节点取实际样式及即将写入的语言。与曲名独立计算完整字形覆盖，沿用外置资源。原版卡片继续设置文本、显隐、位置与裁剪。ArtistBinding 以节点指针、实例 ID 和实际家族记录归属，切回官谱、空值、原字体可显示或备用覆盖失败时只归还自己仍持有的家族。上限 1024，保留已加载场景，退出清除。验证大小卡片、曲包、同节点重绑、曲名与曲师互不牵连、角标借用及字体缺失。

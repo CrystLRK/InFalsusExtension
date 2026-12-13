@@ -236,8 +236,8 @@
   {
     "source": "InFalsusChartExt/Features/Fonts/SongTitleFontFallback.cs",
     "document": "files/InFalsusChartExt/Features/Fonts/SongTitleFontFallback.md",
-    "sha256": "D4D19C1DDE9E8765F51C7209FB7C928922C363FF9AB61ED359C46F5231DC903C",
-    "lines": 470
+    "sha256": "42C2B4F9501E70556485017A4AD20B6E5112750791ACD1DD947ED397738F31F1",
+    "lines": 577
   },
   {
     "source": "InFalsusChartExt/Features/Practice/IIndependentChartVisit.cs",
@@ -836,8 +836,8 @@
   {
     "source": "InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs.md",
-    "sha256": "5A8830C9E2DCE486E25DBD0645AD04DD9CFCC1E372DF6518FFBE877085B52C29",
-    "lines": 1246
+    "sha256": "6BEE8C72C0419A37093CF164A1CC69DE2889D995C5FB6EA9B70292609000A4E6",
+    "lines": 1292
   },
   {
     "source": "InFalsusChartExt/Patches/CustomDifficultyUnlockPatch.cs",

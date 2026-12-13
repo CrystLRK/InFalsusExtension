@@ -92,6 +92,7 @@ namespace InFalsusChartExt
 
         private static void ResetForScene(bool preserveActiveSelection)
         {
+            SongTitleFontFallback.ClearArtists(preserveActiveSelection);
             int? selectionHandle = preserveActiveSelection && _selectionScene != null &&
                 _selectionScene.gameObject.activeInHierarchy && _selectionScene.gameObject.scene.isLoaded
                 ? _selectionScene.gameObject.scene.handle : null;
@@ -483,7 +484,7 @@ namespace InFalsusChartExt
                 shown.Family == (text.fontFamilyAsset?.Pointer ?? IntPtr.Zero) &&
                 (!HasNonAscii(special) || (Originals.TryGetValue(text.Pointer, out var font) &&
                  font.Resolved != null && (donor == null || donor == text || donor.fontFamilyAsset == null ||
-                 (donor.fontFamilyAsset == font.Source && (int)donor.targetLocalization == font.SourceLocale)))))
+                 (SongTitleFontFallback.ArtistSource(donor) == font.Source && (int)donor.targetLocalization == font.SourceLocale)))))
                 return;
 
             if (current != special)
@@ -558,7 +559,7 @@ namespace InFalsusChartExt
                     };
                 }
                 // Never resolve against a replacement left on a recycled card.
-                var borrowed = donor != null && donor != text ? donor.fontFamilyAsset : null;
+                var borrowed = donor != null && donor != text ? SongTitleFontFallback.ArtistSource(donor) : null;
                 var source = borrowed != null ? borrowed : captured.Family;
                 var locale = borrowed != null
                     ? donor.targetLocalization : (Il2CppStr.Strings.Localization)captured.Localization;
@@ -1158,8 +1159,11 @@ namespace InFalsusChartExt
         private static class PackSongCardPatch
         {
             [HarmonyPrefix]
-            private static void Prefix(PackSongCardMember __instance) =>
+            private static void Prefix(PackSongCardMember __instance)
+            {
+                SongTitleFontFallback.BindPackArtist(__instance, null);
                 DifficultyPageAppearance.BeforeFrameBinding(__instance);
+            }
 
             [HarmonyPostfix]
             private static void Postfix(
@@ -1182,8 +1186,11 @@ namespace InFalsusChartExt
         private static class PackSongCardAltPatch
         {
             [HarmonyPrefix]
-            private static void Prefix(PackSongCardMember __instance) =>
+            private static void Prefix(PackSongCardMember __instance, Il2Cpp_K._SH __1)
+            {
+                SongTitleFontFallback.BindPackArtist(__instance, __1);
                 DifficultyPageAppearance.BeforeFrameBinding(__instance);
+            }
 
             [HarmonyPostfix]
             private static void Postfix(

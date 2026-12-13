@@ -23,6 +23,7 @@ using Family = Il2CppFastText.Data.FastTextFontFamily;
 using Selection = Il2Cpp_K._SH;
 using Style = Il2CppFastText.FastText.FastTextStyle;
 using TitleText = Il2CppFastText.FastText;
+using PackCard = Il2Cppifapp.Game.PackSongCardMember;
 using Il2Cppifapp.Game.Scenes.SongSelect;
 #elif BEPINEX
 using Str;
@@ -36,6 +37,7 @@ using Family = FastText.Data.FastTextFontFamily;
 using Selection = GameData::_K._SH;
 using Style = FastText.FastText.FastTextStyle;
 using TitleText = FastText.FastText;
+using PackCard = ifapp.Game.PackSongCardMember;
 using ifapp.Game.Scenes.SongSelect;
 #endif
 
@@ -56,6 +58,99 @@ namespace InFalsusChartExt
         private static HashSet<uint> _fallbackCoverage;
         private static bool _fontRead;
         private static bool _reportedError;
+
+        // Song cards reset the title family themselves, but only set the artist text.
+        private readonly record struct ArtistBinding(TitleText Owner, int Instance, Family Original, Family Applied);
+        private static readonly Dictionary<IntPtr, ArtistBinding> Artists = new();
+
+        internal static Family ArtistSource(TitleText text)
+        {
+            var current = text.fontFamilyAsset;
+            return Artists.TryGetValue(text.Pointer, out var binding) &&
+                current == binding.Applied && binding.Owner != null && binding.Instance == text.GetInstanceID()
+                ? binding.Original : current;
+        }
+
+        private static void RestoreArtist(IntPtr key)
+        {
+            if (!Artists.Remove(key, out var binding)) return;
+            var text = binding.Owner;
+            if (text != null && text.Pointer == key && text.GetInstanceID() == binding.Instance &&
+                text.fontFamilyAsset == binding.Applied && binding.Original != null)
+                text.SetFontFamilyAsset(binding.Original);
+        }
+
+        internal static void ClearArtists(bool keepLoaded)
+        {
+            if (Artists.Count == 0) return;
+            foreach (var key in new List<IntPtr>(Artists.Keys))
+            {
+                try
+                {
+                    var text = Artists[key].Owner;
+                    if (keepLoaded && text != null && text.gameObject.scene.isLoaded) continue;
+                    RestoreArtist(key);
+                }
+                catch (Exception error) { Artists.Remove(key); Report(error); }
+            }
+        }
+
+        private static string ResolveArtist(Selection selection)
+        {
+            try
+            {
+                if (selection == null || !Enabled()) return null;
+                var song = selection._A;
+                return CustomSongRuntime.TryGetSongByRuntimeId(song.Value, out _)
+                    ? Strings.GetDynamic(DynamicStringTypeFlags.SongArtist, song).CreateString() : null;
+            }
+            catch (Exception error) { Report(error); return null; }
+        }
+
+        private static void BindArtist(TitleText text, string artist)
+        {
+            if (text == null) return;
+            var key = text.Pointer;
+            try
+            {
+                if (string.IsNullOrEmpty(artist))
+                {
+                    RestoreArtist(key);
+                    return;
+                }
+                var original = ArtistSource(text);
+                // The binding runs before SetText publishes the new locale.
+                Strings.Get(default(Strings.Key), out var locale);
+                var fallback = SelectFamily(original, text.Style, artist, locale);
+                if (fallback == null)
+                {
+                    RestoreArtist(key);
+                    return;
+                }
+                if (text.fontFamilyAsset == fallback) return;
+                if (Artists.Count >= 1024 && !Artists.ContainsKey(key)) return;
+                Artists[key] = new ArtistBinding(text, text.GetInstanceID(), original, fallback);
+                text.SetFontFamilyAsset(fallback);
+            }
+            catch (Exception error)
+            {
+                RestoreArtist(key);
+                Report(error);
+            }
+        }
+
+        internal static void BindPackArtist(PackCard card, Selection selection)
+        {
+            try
+            {
+                var texts = card?.artistNameTexts;
+                if (texts == null) return;
+                string artist = ResolveArtist(selection);
+                for (int i = 0; i < texts.Length; ++i)
+                    BindArtist(texts[i]?._i, artist);
+            }
+            catch (Exception error) { Report(error); }
+        }
 
         private static bool Enabled()
         {
@@ -396,6 +491,16 @@ namespace InFalsusChartExt
                 __state = default;
                 try
                 {
+                    var texts = __instance?.artistNames;
+                    if (texts != null)
+                    {
+                        string artist = ResolveArtist(__0);
+                        for (int i = 0; i < texts.Length; ++i) BindArtist(texts[i], artist);
+                    }
+                }
+                catch (Exception error) { Report(error); }
+                try
+                {
                     if (__instance == null || __0 == null) return;
                     var titles = __instance.songNames;
                     if (titles == null || titles.Length != 2 || titles[0] == null || titles[1] == null ||
@@ -438,6 +543,8 @@ namespace InFalsusChartExt
                 out (Family Default, Family Alternate, Family DefaultFallback, Family AlternateFallback) __state)
             {
                 __state = default;
+                try { BindArtist(__instance?.artistName, ResolveArtist(__1)); }
+                catch (Exception error) { Report(error); }
                 try
                 {
                     if (__instance == null || __1 == null) return;
