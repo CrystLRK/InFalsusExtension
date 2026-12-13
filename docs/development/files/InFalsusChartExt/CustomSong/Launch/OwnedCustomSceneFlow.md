@@ -1,8 +1,8 @@
 # OwnedCustomSceneFlow.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs`
-> SHA256：`7E196876E2343E83898BD384C26CA59FEB337C005A3435527864B02E2C6E4D3B`
-> 代码行数：215
+> SHA256：`95D39C373470F78F93A5E4DD2EA2D392A2B3ADC4EFA7FF77BB12C160DB52360E`
+> 代码行数：217
 
 ## 当前难度主题色
 
@@ -51,3 +51,7 @@ F02：仅自有开始/重开在原_qk返回后确认所需Skynote完整绑定就
 ## 2026-12-10 回放修订
 
 自制回放仅在提交原加载层前登记其曲档，完成回调结束该归属。普通自制谱不登记。
+
+## 2026-12-13 跨侧键初始化
+
+自制新局及重开在 _qk 返回后、录制或回放绑定前检查 FreeGround.RequireReady。跨侧键未还原时沿原失败出口中止，普通原版入口保持。

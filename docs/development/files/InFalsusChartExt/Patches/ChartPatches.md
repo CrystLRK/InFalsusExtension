@@ -1,8 +1,8 @@
 # ChartPatches.cs
 
 > 源码：`InFalsusChartExt/Patches/ChartPatches.cs`
-> SHA256：`4C6CA7CCE5E964AEAE0261EA997E93D5FFAF552A581E27D4C5504A59D3BE03D5`
-> 代码行数：1481
+> SHA256：`E31EDF749E30A473019335BDFA57C8E3CCFE81D6A04CDDBBF47669C87E079B3F`
+> 代码行数：1551
 
 ## 2026-12-01 当前三项统一修订
 
@@ -98,3 +98,7 @@ Consumes SCN 5 only inside the existing extension record branch. A malformed car
 ## 2026-12-13 HUD、自由地键和自动游玩
 
 常规扩展解析与自制编译共用 HudDisplay.Read 和 FreeGround 分区处理，在本次编译设置镜像方向。
+
+## 2026-12-13 跨侧键初始化
+
+ChartCompilePatch 在原 _Ib 后枚举本代槽位，按键号、类型、起止时刻和主轨内存视图核对跨侧目标。ApplyCrossings 预检全部主轨交集后只恢复 LaneFirst/LaneLast 并回读，失败回滚。临时地址列表不跨编译。验证手动、自动、重开和镜像。

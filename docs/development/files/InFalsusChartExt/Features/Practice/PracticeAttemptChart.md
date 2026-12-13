@@ -1,8 +1,8 @@
 # PracticeAttemptChart.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeAttemptChart.cs`
-> SHA256：`D67B8F9FF24257A8754BFE6C7FBCDAF30203101637E86FBD3E72BF499BEADF42`
-> 代码行数：318
+> SHA256：`910AF1B9F5F9BE75F79E474418CF92D8D30DA814CC569039E998B1FD2D45CCEB`
+> 代码行数：328
 
 ## 职责与入口
 
@@ -36,3 +36,7 @@ Skynote 的实际渲染及判定从私有作者描述读坐标，地面 Tap 载�
 Bomb 和 BombArea 从私有编译分类分派，继续使用原地面槽和天空节拍，纯视觉描述从同一视口支路消费。
 
 私有画面可读取已有 Skynote 高度、Flick3D 作者数据、扩展本体身份和 Arc 描述，均来自本次冻结值。
+
+## 2026-12-13 跨侧键初始化
+
+构造时从当前快照建立跨侧键表。GroundLanes 为 TryReadGroundHead 和 TryDescribeNative 提供完整首尾轨，普通键继续读原记录，镜像归原调用方。覆盖练习和私有回放。

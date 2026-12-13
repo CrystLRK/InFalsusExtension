@@ -28,6 +28,38 @@ namespace InFalsusChartExt
             return (first, count);
         }
 
+        internal readonly record struct Span(int First, int Last, int Type, int Start, int End)
+        {
+            internal int MainFirst => Math.Max(1, First);
+            internal int MainLast => Math.Min(4, Last);
+        }
+
+        internal static void RequireReady()
+        {
+            var frame = ChartRuntimeContext.Current;
+            if (frame != null && !frame.CrossingsRestored && Crossings(frame.VisualChart, false) != null)
+                throw new InvalidDataException("Cross-lane free ground notes failed to initialize");
+        }
+
+        // Use the original integer fractions, never rounded mesh coordinates.
+        // An unbound visual may share its SourceId with a different native note.
+        internal static Dictionary<long, Span> Crossings(VisualChart chart, bool mirror)
+        {
+            Dictionary<long, Span> result = null;
+            if (chart == null) return null;
+            foreach (var d in chart.Notes)
+            {
+                if (!IsBound(d)) continue;
+                var (first, width) = Coverage(d.Pairs[0], d.Pairs[4], d.Pairs[1]);
+                int last = first + width - 1;
+                if (width < 2 || (first > 0 && last < 5)) continue;
+                if (mirror) (first, last) = (5 - last, 5 - first);
+                (result ??= new()).Add(d.SourceId, new Span(first, last,
+                    d.Kind == VisualNoteKind.Hold ? 2 : 1, (int)d.StartMs, (int)d.EndMs));
+            }
+            return result;
+        }
+
         // The existing partition is the only owner of native note ids. Keep geometry
         // on the visual side, and give the judge exactly one regular lane span.
         internal static Dictionary<long, VisualNoteDescriptor> Prepare(
@@ -59,6 +91,14 @@ namespace InFalsusChartExt
                 }
                 n.Flags &= ~Flag;
                 n.Side = count == 1 && first == 0 ? 2u : count == 1 && first == 5 ? 3u : 1u;
+                // Main-lane initialization indexes a four-element histogram.
+                // Keep one native note and restore the playable span after compilation.
+                if (count > 1 && (first == 0 || first + count == 6))
+                {
+                    int last = Math.Min(4, first + count - 1);
+                    first = Math.Max(1, first);
+                    count = last - first + 1;
+                }
                 for (int j = 0; j < 4; ++j)
                 {
                     int value = j < 2 ? first : count;

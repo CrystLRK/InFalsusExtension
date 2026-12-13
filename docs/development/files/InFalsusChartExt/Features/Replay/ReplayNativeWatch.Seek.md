@@ -1,8 +1,8 @@
 # ReplayNativeWatch.Seek.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.Seek.cs`
-> SHA256：`9F8BE40E37D9E9612F8AEC7F85BA95BD9EFC9CECAACE33DA46064A821490449B`
-> 代码行数：788
+> SHA256：`D099973C441D28F577ED6AD91245F34A9FB586C7FC28E83B011BCA063D931F53`
+> 代码行数：789
 
 
 
@@ -40,3 +40,7 @@
 ## 2026-12-12 练习与回放控制改版
 
 载入预设后定位到 A 并暂停。微调使用绝对毫秒。准备加速音频时可取消，回放到末尾仍暂停，退出访问释放缓存。
+
+## 2026-12-13 跨侧键初始化
+
+回放倒退重载的自制分支在 _qk 之后、绑定新局之前核对跨侧键恢复，异常走原重载失败出口，不改变原版分支。

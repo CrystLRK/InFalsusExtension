@@ -11,6 +11,7 @@ namespace InFalsusChartExt
         internal bool IsExtension;
         internal NativeChart NativeChart;
         internal VisualChart VisualChart;
+        internal bool CrossingsRestored;
         internal ChartRuntimeRules Rules;
         internal SkyBlockPlan SkyBlocks;
         internal TimingNoInputSkyVisualRuntime.Geometry SkyGeometry;

@@ -1296,6 +1296,43 @@ namespace InFalsusChartExt
     {
         private static int _logged;
 
+        // Local to this compilation. Never retain a native address across a retry.
+        private readonly record struct LaneUpdate(IntPtr Address, FreeGround.Span Span);
+
+        private static void ApplyCrossings(List<LaneUpdate> updates, int expected,
+            int firstOffset, int lastOffset)
+        {
+            if (updates.Count != expected)
+                throw new InvalidDataException("Missing free ground slots");
+            foreach (var item in updates)
+                if (Marshal.ReadInt32(item.Address, firstOffset) != item.Span.MainFirst ||
+                    Marshal.ReadInt32(item.Address, lastOffset) != item.Span.MainLast)
+                    throw new InvalidDataException("Unexpected free ground initialization span");
+            int touched = 0;
+            try
+            {
+                foreach (var item in updates)
+                {
+                    touched++;
+                    Marshal.WriteInt32(item.Address, firstOffset, item.Span.First);
+                    Marshal.WriteInt32(item.Address, lastOffset, item.Span.Last);
+                    if (Marshal.ReadInt32(item.Address, firstOffset) != item.Span.First ||
+                        Marshal.ReadInt32(item.Address, lastOffset) != item.Span.Last)
+                        throw new InvalidDataException("Free ground lane readback failed");
+                }
+            }
+            catch
+            {
+                while (touched > 0)
+                {
+                    var item = updates[--touched];
+                    Marshal.WriteInt32(item.Address, firstOffset, item.Span.MainFirst);
+                    Marshal.WriteInt32(item.Address, lastOffset, item.Span.MainLast);
+                }
+                throw;
+            }
+        }
+
         [HarmonyPrepare]
         private static bool Prepare() =>
             NativePatchTargetResolver.IsAvailable(
@@ -1311,6 +1348,7 @@ namespace InFalsusChartExt
         {
             PracticeNativeLoad.BindMirror(__instance, __0, ref __4);
             FreeGround.Mirror = __4;
+            if (ChartRuntimeContext.IsActive) ChartRuntimeContext.Current.CrossingsRestored = false;
             if (!BuildProfile.Supports(NativeCapability.ChartIngress) ||
                 !BuildProfile.SupportsNativeRead)
                 return;
@@ -1355,6 +1393,11 @@ namespace InFalsusChartExt
                 }
 
                 ChartExtState.AutoplayDues.Clear();
+                var frame = ChartRuntimeContext.Current;
+                var crossings = ChartRuntimeContext.IsActive
+                    ? FreeGround.Crossings(frame.VisualChart, FreeGround.Mirror) : null;
+                var updates = crossings == null ? null : new List<LaneUpdate>(crossings.Count);
+                int generation = ChartExtState.CompileGeneration;
                 bool allowTimingGroup =
                     BuildProfile.Supports(NativeCapability.TimingGroup);
                 bool allowAutoplay =
@@ -1368,9 +1411,26 @@ namespace InFalsusChartExt
                     int count = list._ze;
                     if (notes == null || count <= 0) continue;
                     IntPtr notesData = notes.Pointer + InteropUtil.ArrayDataOffset;
+                    if (side == 1 && crossings != null)
+                    {
+                        var owner = list.Pointer;
+                        if (!BuildProfile.Current.CoreAbiValidated || count > notes.Length ||
+                            Marshal.ReadIntPtr(owner, NativeLayoutCatalog.CompiledSide.MemoryObject) != notes.Pointer ||
+                            Marshal.ReadInt32(owner, NativeLayoutCatalog.CompiledSide.MemoryIndex) != 0 ||
+                            Marshal.ReadInt32(owner, NativeLayoutCatalog.CompiledSide.MemoryIndex + sizeof(int)) < count)
+                            throw new InvalidDataException("Unsupported free ground slot view");
+                    }
                     for (int i = 0; i < count && i < notes.Length; i++)
                     {
                         long id = notes[i]._ZD;
+                        if (side == 1 && crossings != null && crossings.TryGetValue(id, out var span))
+                        {
+                            if ((int)notes[i]._be != span.Type || notes[i]._Be != span.Start ||
+                                notes[i]._ce != span.End || !ChartExtState.IndependentNativeVisualIds.Contains(id))
+                                throw new InvalidDataException("Mismatched free ground slot " + id);
+                            updates.Add(new LaneUpdate(notesData + checked(i * NativeLayoutCatalog.NoteStride), span));
+                            crossings.Remove(id);
+                        }
                         if ((int)notes[i]._be == 5)
                             ChartExtState.SkyAreaSlots.Add(
                                 new ChartExtState.SideSlot
@@ -1457,6 +1517,16 @@ namespace InFalsusChartExt
                         }
                     }
                 }
+                if (updates != null)
+                {
+                    if (!ChartRuntimeContext.IsActive || !ReferenceEquals(frame, ChartRuntimeContext.Current) ||
+                        generation != ChartExtState.CompileGeneration || __instance._ve?.Pointer != compiled.Pointer)
+                        throw new InvalidDataException("Free ground chart changed during compilation");
+                    ApplyCrossings(updates, updates.Count + crossings.Count,
+                        NativeLayoutCatalog.Note.LaneFirst, NativeLayoutCatalog.Note.LaneLast);
+                }
+                if (frame != null && ChartRuntimeContext.IsActive && ReferenceEquals(frame, ChartRuntimeContext.Current))
+                    frame.CrossingsRestored = true;
                 ChartExtState.AutoplayDues.Sort((a, b) =>
                 {
                     int time = a.StartMs.CompareTo(b.StartMs);

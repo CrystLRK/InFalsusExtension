@@ -88,6 +88,7 @@ namespace InFalsusChartExt
                         using (SongTitleFontFallback.PrepareGameplayTitle(target, GameScene._dN._LYA.Id))
                             target._qk(key,request.Model);
                         SkynoteRuntime.RequireReady();
+                        FreeGround.RequireReady();
                         if (bindReplay == null)
                             ReplayPlayerCapture.OnCustomChartInstalled(target, request);
                         else
@@ -181,6 +182,7 @@ namespace InFalsusChartExt
                         using (SongTitleFontFallback.PrepareGameplayTitle(target, snapshot._LYA.Id))
                             target._qk(key,request.Model);
                         SkynoteRuntime.RequireReady();
+                        FreeGround.RequireReady();
                         ReplayPlayerCapture.OnCustomChartInstalled(target, request);
                         DifficultyPageAppearance.ApplyGameplay(target, request.Chart);
                     }

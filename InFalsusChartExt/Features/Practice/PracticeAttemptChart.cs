@@ -52,6 +52,7 @@ namespace InFalsusChartExt
         }
 
         private readonly CustomSnapshotRoot _chart;
+        private readonly Dictionary<long, FreeGround.Span> _crossings;
         private readonly PracticeSession.Restart _restart;
         private List<BpmStep> _mainBpm;
         private Dictionary<int, List<BpmStep>> _groupBpm;
@@ -61,6 +62,7 @@ namespace InFalsusChartExt
         {
             _chart = chart ?? throw new ArgumentNullException(nameof(chart));
             _restart = restart ?? throw new ArgumentNullException(nameof(restart));
+            _crossings = FreeGround.Crossings(chart.Ingress?.VisualChart, false);
         }
 
         internal int NativeNoteCount => _chart.Native.NoteCount;
@@ -195,11 +197,20 @@ namespace InFalsusChartExt
                 TryGetNativeNote(sourceIndex, out var value) && TryReadGroundHead(value.Span, out head);
         }
 
-        private static bool TryReadGroundHead(ReadOnlySpan<byte> note, out PracticeGroundTap tap)
+        // Private attempts read the snapshot before native compilation. Keep
+        // authored coordinates here; the consuming attempt owns mirroring.
+        private (int First, int Last) GroundLanes(ReadOnlySpan<byte> note)
+        {
+            if (_crossings != null && _crossings.TryGetValue(BinaryPrimitives.ReadInt64LittleEndian(note), out var span))
+                return (span.First, span.Last);
+            return (BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneFirstOffset..]),
+                    BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneLastOffset..]));
+        }
+
+        private bool TryReadGroundHead(ReadOnlySpan<byte> note, out PracticeGroundTap tap)
         {
             tap = default;
-            int first = BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneFirstOffset..]);
-            int last = BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneLastOffset..]);
+            var (first, last) = GroundLanes(note);
             int side = BinaryPrimitives.ReadInt32LittleEndian(note[NoteSideOffset..]);
             if (side is < 1 or > 3 || first < 0 || last < first || last >= PracticeGroundTap.LaneCount)
                 return false;
@@ -294,8 +305,7 @@ namespace InFalsusChartExt
             int tail = BinaryPrimitives.ReadInt32LittleEndian(note[NoteEndOffset..]);
             bool ground = side is >= 1 and <= 3 &&
                 type is VisualNoteKind.Tap or VisualNoteKind.Hold or VisualNoteKind.Bomb;
-            int first = BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneFirstOffset..]);
-            int last = BinaryPrimitives.ReadInt32LittleEndian(note[NoteLaneLastOffset..]);
+            var (first, last) = GroundLanes(note);
             if (ground && (first < 0 || last < first || last >= PracticeGroundTap.LaneCount))
                 return false;
             float center = ground ? (first + last + 1) / 12f : ReadCoordinate(note, 0);
