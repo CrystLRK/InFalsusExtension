@@ -452,8 +452,8 @@
   {
     "source": "InFalsusChartExt/Core/ChartModel/ChartRuntimeContext.cs",
     "document": "files/InFalsusChartExt/Core/ChartModel/ChartRuntimeContext.md",
-    "sha256": "BCD0C0C602A77FF3FBD4EB496733E43AD008093E9AA45355E736169096168071",
-    "lines": 169
+    "sha256": "A333B6BCF845FE9515FB533B4AE112D446B4963C63EC491C4CA58C4FEF423486",
+    "lines": 173
   },
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomSnapshotSchema.cs",
@@ -470,8 +470,8 @@
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs",
     "document": "files/InFalsusChartExt/Features/Skynote/SkynoteRuntime.md",
-    "sha256": "D4381ECB71A403CBB4696DE2E11DA1C2E811CBC344DCA0F2D70AFE636237E9B5",
-    "lines": 405
+    "sha256": "9CD6DC7CC04EA67D1D7EEAF6D3EC4D799A1FA99EF36E054DAC21104DAB4C5F12",
+    "lines": 447
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynoteNativeBridge.cs",
@@ -925,9 +925,9 @@
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyColorRuntime.cs",
-    "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "74D3E72DE0CF2036E9023E05D80A6A7BC4EBA5576A7A02E1643E39790ED65783",
-    "lines": 930
+    "document": "files/InFalsusChartExt/Features/SkyArea/SkyColorRuntime.md",
+    "sha256": "BFB485155F1EFA43A4A94B9C48AB4EEF937C97F2BCEFE84707C13EA194E50CB1",
+    "lines": 944
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs",
@@ -1009,15 +1009,15 @@
   },
   {
     "source": "InFalsusChartExt/Features/Autoplay/AutoplayEngineInput.cs",
-    "sha256": "11FEE7719F0C200736E062E7DD8E40DE39B9A7FDD4B42A40F3E6453CDA9BDB5C",
-    "lines": 1388,
+    "sha256": "C8CC3BB10F543B38CED7603465A83446DFF566EC1E0DAD3ABB3B55E441F46F6F",
+    "lines": 1354,
     "document": "files/InFalsusChartExt/Features/Autoplay/AutoplayEngineInput.md"
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyBlockJudgeRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/SkyBlockJudgeRuntime.md",
-    "sha256": "7369BC66C45261F8CB0DF0A2D3CC0BBA35199A81891DBB130791500C767C64A4",
-    "lines": 1404
+    "sha256": "9A427E5A70A6D846B58228EA988320852E63A06E572A71A320A0DE143CB75527",
+    "lines": 1446
   },
   {
     "source": "InFalsusChartExt/Features/Autoplay/EngineMouseInputLease.cs",
@@ -1556,7 +1556,13 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedNativeChartModel.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedNativeChartModel.md",
-    "sha256": "DED8E1E6A7DDAD8231E8827B891E33D1AD4EE40917972B68D362716524DFF08B",
-    "lines": 277
+    "sha256": "3F7AB973A32596735D16639C6DB716917F2446273F9653D0C502A581BB639654",
+    "lines": 310
+  },
+  {
+    "source": "InFalsusChartExt/Features/SkyArea/SkyBlockPlan.cs",
+    "document": "files/InFalsusChartExt/Features/SkyArea/SkyBlockPlan.md",
+    "sha256": "54E8E6C92945BC53CA59C769F8CA74F21CD2051EA544D3C49BA43504C65BC278",
+    "lines": 1181
   }
 ]

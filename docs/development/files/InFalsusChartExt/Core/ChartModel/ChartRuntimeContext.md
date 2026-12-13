@@ -1,8 +1,8 @@
 # ChartRuntimeContext.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Core/ChartModel/ChartRuntimeContext.cs`
-> SHA256：`BCD0C0C602A77FF3FBD4EB496733E43AD008093E9AA45355E736169096168071`
-> 代码行数：169
+> SHA256：`A333B6BCF845FE9515FB533B4AE112D446B4963C63EC491C4CA58C4FEF423486`
+> 代码行数：173
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -24,3 +24,7 @@ Skynote新增独立Plan/描述符及0x04000000入口。两个编译流程在分�
 ## 2026-12-13 跨侧键初始化
 
 CrossingsRestored 只属于本次 ChartRuntimeFrame。编译开始重置，目标全部恢复后置位。切谱随帧释放，无跨局地址。
+
+## 2026-12-13 天空镜像与自动判定
+
+本局 SkyMirrored / SelectiveVisualsMirrored 防止重复编译反转。IndexBombAreas 只取有判定归属的按起始时间排序的 Members，供滑动窗口使用。释放不跨局。验证整曲、练习重载与切谱。

@@ -21,7 +21,7 @@ namespace InFalsusChartExt
         private const double FlickGestureStepCap = 0.25;
         private const double GroundEarlyWindowMs = 20.0;
         private const double SkyLockMaxLeadMs = 300.0;
-        private const double BombAreaSafeMargin = 0.005;
+        private const double BombAreaSafeMargin = SkyBlockJudgeRuntime.CursorTolerance + 0.003;
         private const int MaxFlickGroup = 16;
 
         private static readonly Dictionary<long, ActiveInput> Active =
@@ -76,10 +76,8 @@ namespace InFalsusChartExt
         private static readonly double[] ActiveSkyLeads =
             new double[MaxActiveSkies];
         private static int _activeSkyCount;
-        private static readonly System.Collections.Generic.List<
-            SkyBlockMember> ActiveBombAreas =
-            new System.Collections.Generic.List<SkyBlockMember>(16);
-        private static bool _cursorVisualHidden;
+        private static readonly List<SkyBandRange> Barriers = new(16);
+        private static readonly List<SkynoteDescriptor> SkyClicks = new(16);
         private static Il2Cppifapp.Game.Scenes.Game.Track
             _visualTrack;
         private static bool _visualSyncDisabled;
@@ -118,8 +116,6 @@ namespace InFalsusChartExt
             _visualSyncErrorLogged = false;
             _flickGroupCount = 0;
             _lastGroundLane = -1;
-            ActiveBombAreas.Clear();
-            RestoreCursorVisual();
         }
 
         internal static bool HasPendingGroundInput
@@ -152,7 +148,8 @@ namespace InFalsusChartExt
             _lastCursorMoveTime = -1;
             _cursorInjectedFrame = -1;
             SwipedFlicks.Clear();
-            RestoreCursorVisual();
+            Barriers.Clear();
+            SkyClicks.Clear();
         }
 
         internal static void ReleaseAll()
@@ -384,8 +381,8 @@ namespace InFalsusChartExt
             double nearSkyLeadMs = double.MaxValue;
             double nearSkyCenter = 0.0, nearHalf = 0.0;
             double approach = current, approachMs = double.MaxValue;
-            SkyBlockJudgeRuntime.CollectActiveBombAreas(
-                nowMs, ActiveBombAreas);
+            double sweepStart = SkyBlockJudgeRuntime.CollectBombWindow(nowMs, Barriers, current);
+            SkynoteRuntime.CollectTargets(nowMs, SkyClicks);
 
             foreach (var due in SkyWindow)
             {
@@ -566,13 +563,8 @@ namespace InFalsusChartExt
                 target = Math.Clamp(current, nearSkyCenter - half, nearSkyCenter + half);
             }
             target = Math.Clamp(target, _skyLeft, _skyRight);
-            if (!TrySafeTarget(nowMs, target, _skyLeft, _skyRight, out double safe) &&
-                !TrySafeTarget(nowMs, target, 0, 1, out safe))
-            {
-                SetCursorVisualVisible(false);
+            if (!ChooseTarget(current, sweepStart, nowMs, target, _skyLeft, _skyRight, swipe, out double safe))
                 return;
-            }
-            RestoreCursorVisual();
             if (swipe && _enabled)
                 Recent[_samples++ % Recent.Length] = new CursorSample(nowMs, current, safe, FlickLeads[0], _skyLeft, _skyRight);
             MoveCursor(judge, current, safe, swipe, dt, step);
@@ -648,88 +640,62 @@ namespace InFalsusChartExt
             return sign > 0 ? target : 1 - target;
         }
 
-        private static bool TrySafeTarget(double nowMs, double target, double lo, double hi, out double result)
+        // Limit the destination to the free interval containing the last judged cursor.
+        // MoveCursor can only shorten that segment, so even a capped step stays on this side.
+        internal static bool ChooseTarget(double current, double previous, double now, double target,
+            double skyLo, double skyHi, bool swipe, out double result)
         {
-            // Walk both ways out of overlapping forbidden ranges. Never alternate between two edges.
-            double left = target, right = target;
-            for (int pass = 0; pass < ActiveBombAreas.Count; pass++)
+            result = current;
+            double lo = 0, hi = 1;
+            bool trapped = false;
+            foreach (var range in Barriers)
             {
-                double beforeLeft = left, beforeRight = right;
-                foreach (var member in ActiveBombAreas)
+                double left = range.Lo - BombAreaSafeMargin, right = range.Hi + BombAreaSafeMargin;
+                if (previous <= left) hi = Math.Min(hi, left);
+                else if (previous >= right) lo = Math.Max(lo, right);
+                else trapped = true;
+            }
+            if (lo > hi) return false;
+            if (trapped)
+            {
+                // A moving or upcoming area can surround us. Escape its connected union
+                // by the shortest path, never through an unrelated strip.
+                double a = previous, b = previous;
+                Barriers.Sort(static (x, y) => x.Lo.CompareTo(y.Lo));
+                for (int i = Barriers.Count - 1; i >= 0; --i)
                 {
-                    if (member == null) continue;
-                    var range = member.RangeAt(nowMs);
-                    double min = range.Lo - BombAreaSafeMargin, max = range.Hi + BombAreaSafeMargin;
-                    if (left > min && left < max) left = min;
-                    if (right > min && right < max) right = max;
+                    var r = Barriers[i];
+                    if (a > r.Lo - BombAreaSafeMargin && a < r.Hi + BombAreaSafeMargin)
+                        a = r.Lo - BombAreaSafeMargin;
                 }
-                if (beforeLeft == left && beforeRight == right) break;
-            }
-            result = left >= lo && (right > hi || target - left <= right - target) ? left : right;
-            return result >= lo && result <= hi;
-        }
-
-        private static void SetCursorVisualVisible(bool visible)
-        {
-            if (!SyncVisualCursorTrack())
-                return;
-            if (_cursorVisualHidden == !visible)
-                return;
-            try
-            {
-                Il2Cppifapp.Game.Scenes.Game.Track track =
-                    _visualTrack;
-                if (track == null || track.Pointer == IntPtr.Zero)
-                    return;
-                SetGameObjectVisible(track.skyCursor, visible);
-                SetGameObjectVisible(track.skyGhostCursor, visible);
-                SetGameObjectVisible(
-                    track.cursorExtrasContainer, visible);
-                _cursorVisualHidden = !visible;
-            }
-            catch
-            {
-                _cursorVisualHidden = false;
-            }
-        }
-
-        private static void SetGameObjectVisible(
-            UnityEngine.Transform transform, bool visible)
-        {
-            if (transform == null ||
-                transform.Pointer == IntPtr.Zero)
-                return;
-            UnityEngine.GameObject gameObject =
-                transform.gameObject;
-            if (gameObject == null ||
-                gameObject.Pointer == IntPtr.Zero)
-                return;
-            gameObject.SetActive(visible);
-        }
-
-        private static bool SyncVisualCursorTrack()
-        {
-            if (_visualTrack != null &&
-                _visualTrack.Pointer != IntPtr.Zero)
+                foreach (var r in Barriers)
+                    if (b > r.Lo - BombAreaSafeMargin && b < r.Hi + BombAreaSafeMargin)
+                        b = r.Hi + BombAreaSafeMargin;
+                if (a < lo && b > hi) return false;
+                result = a >= lo && (b > hi || previous - a <= b - previous) ? a : b;
                 return true;
-            try
-            {
-                _visualTrack =
-                    Il2Cppifapp.Game.Scenes.Game.Track._a;
-                return _visualTrack != null &&
-                       _visualTrack.Pointer != IntPtr.Zero;
             }
-            catch
+            double leftBound = Math.Max(lo, skyLo), rightBound = Math.Min(hi, skyHi);
+            if (leftBound > rightBound) { leftBound = lo; rightBound = hi; }
+            result = Math.Clamp(target, leftBound, rightBound);
+            foreach (var click in SkyClicks)
             {
-                _visualTrack = null;
-                return false;
+                double start = Math.Max(lo, click.Center - click.Width * .5);
+                double end = Math.Min(hi, click.Center + click.Width * .5);
+                if (start > end) continue;
+                // Stay inside the current band whenever the two requirements intersect.
+                if (start <= rightBound && end >= leftBound)
+                {
+                    start = Math.Max(start, leftBound);
+                    end = Math.Min(end, rightBound);
+                }
+                else if (click.TimeMs > now + SkynoteJudgment.WindowMs) continue;
+                if (swipe && click.TimeMs > now && (result < start || result > end)) continue;
+                double inset = Math.Min(.004, (end - start) * .25);
+                result = Math.Clamp(result, start + inset, end - inset);
+                break;
             }
-        }
-
-        private static void RestoreCursorVisual()
-        {
-            if (_cursorVisualHidden)
-                SetCursorVisualVisible(true);
+            return true;
         }
 
         private static void MoveCursor(
@@ -1274,7 +1240,7 @@ namespace InFalsusChartExt
                 ChartRuntimeContext.Current?.SkyBlocks;
             if (plan == null ||
                 !plan.MemberById.TryGetValue(
-                    id, out SkyBlockMember member))
+                    id, out SkyBlockMember member) || member.Mode == SkyBlockMode.BombArea)
                 return false;
             if (!SkyBlockVisualRuntime.TryGetVisualTiming(
                     member,

@@ -12,6 +12,7 @@ namespace InFalsusChartExt
         internal NativeChart NativeChart;
         internal VisualChart VisualChart;
         internal bool CrossingsRestored;
+        internal bool SkyMirrored, SelectiveVisualsMirrored;
         internal ChartRuntimeRules Rules;
         internal SkyBlockPlan SkyBlocks;
         internal TimingNoInputSkyVisualRuntime.Geometry SkyGeometry;
@@ -23,7 +24,9 @@ namespace InFalsusChartExt
         {
             if (SkyBlocks == null) return;
             BombBlocks = SkyBlocks.Blocks.FindAll(b => b.Mode == SkyBlockMode.BombArea).ToArray();
-            BombMembers = SkyBlocks.JudgeMembers.FindAll(m => m.Mode == SkyBlockMode.BombArea).ToArray();
+            // Members are ordered by start time. JudgeMembers are ordered by ID.
+            var ids = SkyBlocks.JudgeMemberIds;
+            BombMembers = SkyBlocks.Members.FindAll(m => m.Mode == SkyBlockMode.BombArea && ids.Contains(m.Id)).ToArray();
         }
 
         internal BombPlan Bombs;
@@ -42,6 +45,7 @@ namespace InFalsusChartExt
             Rules = null;
             SkyBlocks = null;
             SkyGeometry = null;
+            SkyMirrored = SelectiveVisualsMirrored = false;
             Bombs = null;
             Skynotes = null;
         }

@@ -1,8 +1,8 @@
 # SkynoteRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs`
-> SHA256：`D4381ECB71A403CBB4696DE2E11DA1C2E811CBC344DCA0F2D70AFE636237E9B5`
-> 代码行数：405
+> SHA256：`9CD6DC7CC04EA67D1D7EEAF6D3EC4D799A1FA99EF36E054DAC21104DAB4C5F12`
+> 代码行数：447
 
 ## 2026-12-08 自有判定录制观察
 
@@ -162,3 +162,7 @@ F02独立自查：不同Skynote还必须拥有不同record地址，防多个ID�
 ## 2026-12-10 回放定位与 SETCOLOR
 
 历史回放追赶仍发布判定状态，只跳过独立瞬态。
+
+## 2026-12-13 天空镜像与自动判定
+
+CollectTargets 二分取已绑定 Due 的局部时间窗。ENGINE 依据实际 CursorX 在 ±100ms 内产生本帧一次点击，交给既有 Step 处理所有覆盖者。普通 Auto 保持精确，回放保留录制动作。倒退和换谱丢弃帧状态。验证重叠、超窗、纯视觉键和区间重载。

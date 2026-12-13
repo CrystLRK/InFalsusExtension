@@ -132,7 +132,8 @@ namespace InFalsusChartExt
                             item.Value.Pointer != IntPtr.Zero &&
                             BombAreaOriginal.TryGetValue(
                                 item.Key, out IntPtr original) &&
-                            original != IntPtr.Zero)
+                            original != IntPtr.Zero && BombAreaClones.TryGetValue(item.Key, out var owned) &&
+                            owned != null && Marshal.ReadIntPtr(item.Value.Pointer + ColorDetailsOffset) == owned.Pointer)
                         {
                             Marshal.WriteIntPtr(
                                 item.Value.Pointer +
@@ -759,6 +760,14 @@ namespace InFalsusChartExt
                 OwnedAppliedRgba.Remove(target.ToInt64());
         }
 
+        internal static bool IsBombAreaVisible(long id)
+        {
+            if (!BombAreaApplied.TryGetValue(id, out var area) || area == null || area.Pointer == IntPtr.Zero)
+                return false;
+            return Marshal.ReadInt64(area.Pointer + NativeLayoutCatalog.SkySafeArea.NativeNoteId) == id &&
+                FindSafeArea(Il2Cppifapp.Game.Scenes.Game.Track._a, id)?.Pointer == area.Pointer;
+        }
+
         internal static void ApplyBombAreaColor(
             long id, uint rgba, bool edgeGlow)
         {
@@ -773,6 +782,11 @@ namespace InFalsusChartExt
                 if (area == null ||
                     area.Pointer == IntPtr.Zero)
                     return;
+                if (Marshal.ReadInt64(area.Pointer + NativeLayoutCatalog.SkySafeArea.NativeNoteId) != id)
+                    return;
+                if (BombAreaApplied.TryGetValue(id, out var previous) &&
+                    (previous == null || previous.Pointer != area.Pointer))
+                    ReleaseBombAreaColor(id);
                 if (BombAreaApplied.TryGetValue(
                         id, out var oldArea) &&
                     oldArea != null &&
@@ -829,9 +843,9 @@ namespace InFalsusChartExt
             {
                 try
                 {
-                    Marshal.WriteIntPtr(
-                        area.Pointer + ColorDetailsOffset,
-                        original);
+                    if (BombAreaClones.TryGetValue(id, out var owned) && owned != null &&
+                        Marshal.ReadIntPtr(area.Pointer + ColorDetailsOffset) == owned.Pointer)
+                        Marshal.WriteIntPtr(area.Pointer + ColorDetailsOffset, original);
                 }
                 catch { }
             }

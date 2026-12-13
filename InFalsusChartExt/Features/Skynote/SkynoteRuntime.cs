@@ -205,6 +205,46 @@ namespace InFalsusChartExt
             }
         }
 
+        private static int _clickFrame = -1;
+
+        internal static void CollectTargets(double now, List<SkynoteDescriptor> result)
+        {
+            result.Clear();
+            if (!_ready || _failed || Due.Count == 0 || !ReferenceEquals(_plan, CurrentPlan)) return;
+            int lo = 0, hi = Due.Count;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) >> 1;
+                if (Due[mid].Note.TimeMs < now - SkynoteJudgment.WindowMs) lo = mid + 1;
+                else hi = mid;
+            }
+            for (int i = lo; i < Due.Count; ++i)
+            {
+                var binding = Due[i];
+                if (binding.Note.TimeMs > now + 200d) break;
+                if (!binding.Done && !binding.Note.NoInput && !binding.Note.NoClip)
+                    result.Add(binding.Note);
+            }
+        }
+
+        internal static bool CanClick(SkynoteDescriptor note, double now, float cursor)
+            => !note.NoInput && !note.NoClip && SkynoteJudgment.Candidate(now - note.TimeMs) == 6 &&
+                SkynoteJudgment.Covers(note.Center, note.Width, cursor);
+
+        private static bool EngineClick(double now, float cursor)
+        {
+            int frame = Time.frameCount;
+            if (_clickFrame == frame || AutoplayEngineInput.Failed) return false;
+            // A single event is shared by all overlapping candidates, like a manual click.
+            foreach (var binding in Active)
+                if (!binding.Done && CanClick(binding.Note, now, cursor))
+                {
+                    _clickFrame = frame;
+                    return true;
+                }
+            return false;
+        }
+
         internal static unsafe void AfterNativeJudge(Il2Cpp_E._VD judge)
         {
             SkynotePlan plan = CurrentPlan;
@@ -240,7 +280,8 @@ namespace InFalsusChartExt
                     judge.Pointer + NativeLayoutCatalog.SkyJudge.CursorX));
                 bool auto = autoRequested && AutoplayScoreGuard.EnsureRunGuard();
                 if (!replay && !auto && !SkynoteInput.Gate) return;
-                if (!double.IsFinite(now) || (!auto && !float.IsFinite(cursor)))
+                bool engine = auto && AutoplayEngineInput.Enabled;
+                if (!double.IsFinite(now) || ((!auto || engine) && !float.IsFinite(cursor)))
                 {
                     capture?.Cancel();
                     return;
@@ -249,16 +290,17 @@ namespace InFalsusChartExt
                 {
                     CancelReplayCapture();
                     capture = null;
-                    _cursor = 0; Active.Clear(); SkynoteInput.Suppress(); action = false;
+                    _clickFrame = -1; _cursor = 0; Active.Clear(); SkynoteInput.Suppress(); action = false;
                 }
                 _lastNow = now;
                 if (!SkynoteNativeBridge.EnsurePresentationQueue(judge)) return;
                 var track = Il2Cppifapp.Game.Scenes.Game.Track._a;
                 if (track == null) return;
-                if (!replay && action)
+                if (!replay && !auto && action)
                     ReplayPlayerCapture.ObserveSkynoteAction(judge, now);
                 while (_cursor < Due.Count && Due[_cursor].Note.TimeMs - SkynoteJudgment.WindowMs <= now)
                     Active.Add(Due[_cursor++]);
+                if (auto) action = engine && EngineClick(now, cursor);
                 bool consumed = false;
                 for (int i = Active.Count - 1; i >= 0; i--)
                 {
@@ -297,7 +339,7 @@ namespace InFalsusChartExt
                         byte oldGrade = record[InteropUtil.JudgmentOffset];
                         byte grade = oldGrade;
                         bool final = false;
-                        bool automaticAction = auto && now >= binding.Note.TimeMs;
+                        bool automaticAction = auto && !engine && now >= binding.Note.TimeMs;
                         bool hit = automaticAction || (action && SkynoteJudgment.Covers(
                             binding.Note.Center, binding.Note.Width, cursor));
                         // Auto samples the exact target even after a delayed frame.
@@ -328,7 +370,7 @@ namespace InFalsusChartExt
                             capture?.Cancel();
                             continue;
                         }
-                        if (automaticAction) AutoplayScoreGuard.MarkUsed();
+                        if (auto) AutoplayScoreGuard.MarkUsed();
                         Marshal.WriteByte(note + NativeLayoutCatalog.Note.Consumed, 1);
                         binding.Done = true;
                         consumed = true;
@@ -386,7 +428,7 @@ namespace InFalsusChartExt
         {
             CancelReplayCapture();
             _plan = null; _owner = _player = _key = _notes = _events = IntPtr.Zero;
-            _cursor = 0; _failed = false; _ready = false;
+            _clickFrame = -1; _cursor = 0; _failed = false; _ready = false;
             Bindings.Clear(); Due.Clear(); Active.Clear(); _lastNow = double.NaN;
             Array.Clear(SideBases, 0, SideBases.Length); Array.Clear(SideCounts, 0, SideCounts.Length);
             SkynoteInput.Stop(); SkynoteNativeBridge.Reset();

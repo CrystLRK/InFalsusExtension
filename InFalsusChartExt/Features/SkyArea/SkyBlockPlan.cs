@@ -78,11 +78,8 @@ namespace InFalsusChartExt
         internal double PastEndSinceMs = double.NaN;
         internal long GlowSerial;
 
-        internal bool BombAreaRetained =>
-            Mode == SkyBlockMode.BombArea &&
-            JudgementSettled &&
-            !BombAreaFailed &&
-            BombAreaPassedRecords >= BombAreaTotalRecords;
+        // BombArea belongs to the native renderer. It never pins an owned strip.
+        internal bool BombAreaRetained => false;
 
         internal float BombAreaDarkProgress
         {
