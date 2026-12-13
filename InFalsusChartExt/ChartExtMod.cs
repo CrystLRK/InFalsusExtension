@@ -147,6 +147,7 @@ namespace InFalsusChartExt
 
         internal static void Tick()
         {
+            StaticPortraitRuntime.Tick();
             StartupLoadingScreen.Tick();
             ChartRuntimeLifecycle.Tick();
             SpecialScreenRuntime.WatchLifetime();

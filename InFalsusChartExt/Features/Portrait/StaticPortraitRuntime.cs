@@ -2,6 +2,9 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using FileAction = InFalsusChartExt.PortraitFiles.Action;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes;
 using UnityEngine;
@@ -24,9 +27,8 @@ namespace InFalsusChartExt
         private const string MetadataHash = "6232B6F50ED7FA3962BB2F69203F05E4AC919AED1441A0C5C412B69A3749BBB0";
         private const string PortraitShader = "Unlit/StenciledUnlitSpriteVertexColorMaskable";
         private const string TextureProperty = "_MainTex";
-        private const int MaxFileBytes = 8 * 1024 * 1024;
-        private const int MaxEdge = 2048;
-        private const int PixelBudget = 8 * 1024 * 1024;
+        private const int MaxEdge = 4096;
+        private const int PixelBudget = 5 * MaxEdge * MaxEdge;
 
         // The character index and exact main-body C2D material are from the app's
         // four serialized SwappableStandingCharacterContainer arrays.
@@ -57,8 +59,6 @@ namespace InFalsusChartExt
 
                 string root = PluginEnvironment.PluginDataDirectory;
                 string directory = Path.Combine(root, "portraits");
-                if (!IsLocalDirectory(root) || !IsLocalDirectory(directory))
-                    return;
                 _directory = directory;
                 _loaded = DelegateSupport.ConvertDelegate<UnityAction<Scene, LoadSceneMode>>(
                     new Action<Scene, LoadSceneMode>(OnLoaded));
@@ -112,9 +112,12 @@ namespace InFalsusChartExt
                     if (hub != null) return;
                     hub = found;
                 }
-                if (hub == null || !IsLocalDirectory(_directory) ||
-                    !IsLocalDirectory(PluginEnvironment.PluginDataDirectory))
-                    return;
+                if (hub == null) return;
+                string root = PluginEnvironment.PluginDataDirectory;
+                Directory.CreateDirectory(root);
+                if (!IsLocalDirectory(root)) return;
+                Directory.CreateDirectory(_directory);
+                if (!IsLocalDirectory(_directory)) return;
 
                 Release();
                 var next = new ScenePortraits(scene.handle);
@@ -130,6 +133,19 @@ namespace InFalsusChartExt
                 }
             }
             catch (Exception error) { Warn(error); }
+        }
+
+        private static Task _lastWriter;
+        internal static void Tick()
+        {
+            var scene = _active;
+            if (scene == null || !scene.Pending) return;
+            try { scene.Advance(); }
+            catch (Exception error)
+            {
+                scene.Cancel();
+                Warn(error);
+            }
         }
 
         private static void OnUnloaded(Scene scene)
@@ -159,7 +175,18 @@ namespace InFalsusChartExt
             private readonly List<Binding> _bindings = new(20);
             private readonly HashSet<int> _nodes = new();
             private readonly Texture2D[] _textures = new Texture2D[Roles.Length];
-            private readonly bool[] _attempted = new bool[Roles.Length];
+            private readonly PortraitFiles _files = new(_directory, GameHash + "/" + MetadataHash);
+            private readonly List<(int Index, Constrained2D Body, Material Material, MeshRenderer Renderer)> _targets = new(20);
+            private readonly Texture2D[] _sources = new Texture2D[Roles.Length];
+            private readonly bool[] _conflict = new bool[Roles.Length];
+            private readonly Queue<(int Index, PortraitFiles.Job Job)> _jobs = new();
+            private readonly CancellationTokenSource _stop = new();
+            private int _checks, _exports, _checked, _exported;
+            private float _start;
+            private bool _showing;
+            private Task<string> _work;
+            private string _temp;
+            internal bool Pending => _jobs.Count != 0;
             private int _pixels;
 
             internal ScenePortraits(int sceneHandle) => SceneHandle = sceneHandle;
@@ -168,11 +195,37 @@ namespace InFalsusChartExt
             {
                 BindContainer(hub.characterContainer);
                 var select = hub.characterSelectLayer;
-                if (!InScene(select))
-                    return;
-                BindSelectionSlot(select, select.centerCharacterContainer);
-                BindSelectionSlot(select, select.leftCharacterContainer);
-                BindSelectionSlot(select, select.rightCharacterContainer);
+                if (InScene(select))
+                {
+                    BindSelectionSlot(select, select.centerCharacterContainer);
+                    BindSelectionSlot(select, select.leftCharacterContainer);
+                    BindSelectionSlot(select, select.rightCharacterContainer);
+                }
+                var checks = new List<(int, PortraitFiles.Job)>();
+                for (int i = 0; i < Roles.Length; i++)
+                {
+                    var source = _sources[i];
+                    if (source == null || _conflict[i]) continue;
+                    try
+                    {
+                        int w = source.width, h = source.height;
+                        if (w < 1 || h < 1 || w > MaxEdge || h > MaxEdge)
+                            throw new InvalidDataException("invalid original dimensions");
+                        var kind = _files.Inspect(Roles[i].role, w, h, out var png);
+                        if (kind == FileAction.Replace) Apply(i, png);
+                        else if (kind != FileAction.Original)
+                        {
+                            var item = (i, new PortraitFiles.Job(Roles[i].role, w, h, kind));
+                            if (kind == FileAction.Check) checks.Add(item);
+                            else _jobs.Enqueue(item);
+                        }
+                    }
+                    catch (Exception error) { Report(i, error); }
+                }
+                _exports = _jobs.Count;
+                _checks = checks.Count;
+                foreach (var check in checks) _jobs.Enqueue(check);
+                if (Pending) _start = Time.realtimeSinceStartup;
             }
 
             private void BindSelectionSlot(CharacterSelectLayer select, SwappableStandingCharacterContainer owner)
@@ -210,43 +263,40 @@ namespace InFalsusChartExt
                         !original.HasProperty(TextureProperty) ||
                         original.GetTexture(TextureProperty) == null) continue;
 
-                    var texture = GetTexture(i);
-                    if (texture == null) continue;
-                    var copy = new Material(original)
-                    {
-                        name = "Ifce.StaticPortrait." + Roles[i].role,
-                    };
-                    var binding = new Binding(body, renderer, original, copy);
-                    _bindings.Add(binding);
-                    copy.SetTexture(TextureProperty, texture);
-                    // false lets the game create its normal C2D render-queue,
-                    // blend and stencil variant from this private template.
-                    body._irA(copy, false);
+                    var source = original.GetTexture(TextureProperty).TryCast<Texture2D>();
+                    if (source == null) continue;
+                    if (_sources[i] != null && _sources[i] != source) _conflict[i] = true;
+                    _sources[i] = source;
+                    _targets.Add((i, body, original, renderer));
                 }
             }
 
-            private Texture2D GetTexture(int index)
+            private static void Report(int index, Exception error)
             {
-                if (_attempted[index]) return _textures[index];
-                _attempted[index] = true;
-                string path = Path.Combine(_directory, Roles[index].role + ".png");
-                if (!File.Exists(path)) return null;
+                try { ChartExtMod.Log.Warning("[Portrait] " + Roles[index].role + " skipped: " + error.Message); }
+                catch { }
+            }
 
+            private void Apply(int index, byte[] png)
+            {
+                var texture = Decode(index, png);
+                foreach (var target in _targets)
+                {
+                    if (target.Index != index || !InScene(target.Body) || target.Renderer == null ||
+                        target.Material == null || target.Body._H != target.Material ||
+                        target.Material.GetTexture(TextureProperty) != _sources[index]) continue;
+                    var copy = new Material(target.Material) { name = "Ifce.StaticPortrait." + Roles[index].role };
+                    _bindings.Add(new Binding(target.Body, target.Renderer, target.Material, copy));
+                    copy.SetTexture(TextureProperty, texture);
+                    target.Body._irA(copy, false);
+                }
+            }
+
+            private Texture2D Decode(int index, byte[] png)
+            {
                 Texture2D texture = null;
                 try
                 {
-                    if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-                        throw new InvalidDataException("portrait symlinks are unsupported");
-                    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-                    if (stream.Length < 45 || stream.Length > MaxFileBytes)
-                        throw new InvalidDataException("portrait exceeds its encoded size limit");
-                    byte[] png = new byte[(int)stream.Length];
-                    for (int offset = 0; offset < png.Length;)
-                    {
-                        int count = stream.Read(png, offset, png.Length - offset);
-                        if (count == 0) throw new EndOfStreamException();
-                        offset += count;
-                    }
                     var (width, height) = GetPngDimensions(png);
                     int pixels = width * height;
                     if (pixels > PixelBudget - _pixels)
@@ -262,21 +312,113 @@ namespace InFalsusChartExt
                     _textures[index] = texture;
                     return texture;
                 }
-                catch (Exception error)
+                catch
                 {
                     if (texture != null) Object.Destroy(texture);
-                    Warn(error);
-                    return null;
+                    throw;
                 }
+            }
+
+            internal void Advance()
+            {
+                if (Time.realtimeSinceStartup - _start >= 60f)
+                    throw new TimeoutException("portrait preparation timed out");
+                var (index, job) = _jobs.Peek();
+                if (!_showing)
+                {
+                    string stage = job.Kind == FileAction.Check
+                        ? $"CHECKING PORTRAITS  {++_checked}/{_checks}"
+                        : $"EXPORTING PORTRAITS  {++_exported}/{_exports}";
+                    if (!StartupLoadingScreen.ShowPortraitProgress(stage + "  " + job.Role.ToUpperInvariant()))
+                        throw new InvalidOperationException("loading canvas unavailable");
+                    _showing = true;
+                    return; // Give the status line a frame before the GPU readback.
+                }
+                if (_work == null && _lastWriter is { IsCompleted: false }) return;
+                if (_work is { IsCompleted: false }) return;
+                try
+                {
+                    if (!IsLocalDirectory(PluginEnvironment.PluginDataDirectory) || !IsLocalDirectory(_directory))
+                        throw new IOException("portrait directory changed");
+                    if (_work == null)
+                    {
+                        var pixels = ReadOriginal(_sources[index]);
+                        var token = _stop.Token;
+                        string path = _temp = _files.TemporaryPath();
+                        _work = Task.Run(() => PortraitFiles.Encode(path, job, pixels, token), token);
+                        _lastWriter = _work;
+                        return;
+                    }
+                    string hash = _work.GetAwaiter().GetResult();
+                    _files.Publish(job, _temp, hash);
+                    if (job.Kind == FileAction.Check &&
+                        _files.Inspect(job.Role, job.Width, job.Height, out var png) == FileAction.Replace)
+                        Apply(index, png);
+                }
+                catch (Exception error) { Report(index, error); }
+                PortraitFiles.Discard(_temp);
+                _temp = null;
+                _work = null;
+                _showing = false;
+                _jobs.Dequeue();
+                if (!Pending) StartupLoadingScreen.EndPortraitProgress();
+            }
+
+            internal void Cancel()
+            {
+                if (!Pending) return;
+                _jobs.Clear();
+                _stop.Cancel();
+                if (_work != null)
+                    _lastWriter = _work.ContinueWith(DiscardCancelled, _temp, CancellationToken.None,
+                        TaskContinuationOptions.None, TaskScheduler.Default);
+                StartupLoadingScreen.EndPortraitProgress();
+            }
+
+            private static void DiscardCancelled(Task<string> done, object temp)
+            {
+                _ = done.Exception;
+                PortraitFiles.Discard((string)temp);
             }
 
             public void Dispose()
             {
+                Cancel();
+                _stop.Dispose();
                 foreach (var binding in _bindings)
                     binding.Restore();
                 foreach (var texture in _textures)
                     if (texture != null) Object.Destroy(texture);
                 _bindings.Clear();
+            }
+        }
+
+        private static byte[] ReadOriginal(Texture2D source)
+        {
+            int width = source.width, height = source.height;
+            var previous = RenderTexture.active;
+            bool srgb = GL.sRGBWrite;
+            var staging = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32,
+                RenderTextureReadWrite.sRGB);
+            Texture2D reader = null;
+            try
+            {
+                GL.sRGBWrite = QualitySettings.activeColorSpace == ColorSpace.Linear;
+                Graphics.Blit(source, staging);
+                RenderTexture.active = staging;
+                reader = new Texture2D(width, height, TextureFormat.RGBA32, false, false);
+                reader.ReadPixels(new Rect(0, 0, width, height), 0, 0, false);
+                var pixels = reader.GetRawTextureData();
+                if (pixels == null || pixels.Length != width * height * 4)
+                    throw new InvalidOperationException("Incomplete portrait texture");
+                return pixels.AsSpan().ToArray();
+            }
+            finally
+            {
+                GL.sRGBWrite = srgb;
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(staging);
+                if (reader != null) Object.Destroy(reader);
             }
         }
 
@@ -331,7 +473,7 @@ namespace InFalsusChartExt
             int height = BinaryPrimitives.ReadInt32BigEndian(png[20..]);
             if (width < 1 || height < 1 || width > MaxEdge || height > MaxEdge ||
                 png[24] != 8 || png[25] != 6 || png[26] != 0 || png[27] != 0 || png[28] != 0)
-                throw new InvalidDataException("portrait must be an 8-bit RGBA PNG at most 2048 pixels per side");
+                throw new InvalidDataException("portrait must be an 8-bit RGBA PNG at most 4096 pixels per side");
 
             bool hasData = false;
             for (int offset = 33; offset <= png.Length - 12;)

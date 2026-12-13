@@ -506,8 +506,8 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "1AF10827D5F8FF52E87E2484E9BCFDF80B7BBAC2B5169D87A8FF2C963A64F57D",
-    "lines": 486
+    "sha256": "809B8531362DED7BD0F2600849D5BF6AB9BBF28A4C03209EBF28C1AC1A1C9886",
+    "lines": 487
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
@@ -1063,8 +1063,8 @@
   },
   {
     "source": "InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.cs",
-    "sha256": "204E55465C52E50C5B339E152AFC159BA0F2DF1F03645053B611BC227E83AC4A",
-    "lines": 356,
+    "sha256": "EA6CE3CF0B76232CE44CBC867D3AEF0FEBC7154970611C362CDD00FC7698CBEA",
+    "lines": 498,
     "document": "files/InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.md"
   },
   {
@@ -1540,5 +1540,17 @@
     "document": "files/InFalsusChartExt/Features/SceneControl/HudDrawCopy.md",
     "sha256": "5C46FD4C6B02723357298AAEF927FA2798527EB3D16726832940E7E437EE0531",
     "lines": 133
+  },
+  {
+    "source": "InFalsusChartExt/Bootstrap/StartupLoadingScreen.cs",
+    "document": "files/InFalsusChartExt/Bootstrap/StartupLoadingScreen.md",
+    "sha256": "78AA0E19AB42C836787B9F471859B487A3F92B05A904F68E1682B4B9DE926D85",
+    "lines": 479
+  },
+  {
+    "source": "InFalsusChartExt/Features/Portrait/PortraitFiles.cs",
+    "document": "files/InFalsusChartExt/Features/Portrait/PortraitFiles.md",
+    "sha256": "0FDD72DB4C52D25C7E4A7151DABD797173D27E8AFAB6A85D45FA890279FB604C",
+    "lines": 219
   }
 ]
