@@ -555,7 +555,11 @@ namespace InFalsusChartExt
             _preferredSky = preferred < 0 ? -1 : SkyIds[preferred];
             double margin = Math.Min(.005, (_skyRight - _skyLeft) * .25);
             if (preferred >= 0) { _skyLeft += margin; _skyRight -= margin; }
-            if (!swipe && approachMs < nearSkyLeadMs)
+            // Auto follows the active band even while the cursor is still inside.
+            // Upcoming notes must not pull it away before an actual flick gesture.
+            if (!_enabled && !swipe && preferred >= 0)
+                target = (_skyLeft + _skyRight) * 0.5;
+            else if (!swipe && approachMs < nearSkyLeadMs)
                 target = approach;
             else if (!swipe && hasNearSky)
             {

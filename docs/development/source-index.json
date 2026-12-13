@@ -236,8 +236,8 @@
   {
     "source": "InFalsusChartExt/Features/Fonts/SongTitleFontFallback.cs",
     "document": "files/InFalsusChartExt/Features/Fonts/SongTitleFontFallback.md",
-    "sha256": "2EFD52FCFDA89E5906DC99191CA6C9F29990AEF971F286809DA12D6A81C7DCA0",
-    "lines": 429
+    "sha256": "D4D19C1DDE9E8765F51C7209FB7C928922C363FF9AB61ED359C46F5231DC903C",
+    "lines": 470
   },
   {
     "source": "InFalsusChartExt/Features/Practice/IIndependentChartVisit.cs",
@@ -410,8 +410,8 @@
   {
     "source": "InFalsusChartExt/InFalsusChartExt.csproj",
     "document": "files/InFalsusChartExt/InFalsusChartExt.csproj.md",
-    "sha256": "10B030A885C326C0883F2DF322FB786D87F72D4EC1E3310F9DE93DF380315E95",
-    "lines": 179
+    "sha256": "EFC80D8168E0BDBB726AE8181D17C008FC69AB76BC08F899765D8A4D40815BCD",
+    "lines": 183
   },
   {
     "source": "InFalsusChartExt/Features/Skynote/SkynotePlan.cs",
@@ -1009,8 +1009,8 @@
   },
   {
     "source": "InFalsusChartExt/Features/Autoplay/AutoplayEngineInput.cs",
-    "sha256": "C8CC3BB10F543B38CED7603465A83446DFF566EC1E0DAD3ABB3B55E441F46F6F",
-    "lines": 1354,
+    "sha256": "ACA7804199F97CC80ADDCA8230C0FB1F97629622A0A372BB6E7EA84F13C96231",
+    "lines": 1358,
     "document": "files/InFalsusChartExt/Features/Autoplay/AutoplayEngineInput.md"
   },
   {

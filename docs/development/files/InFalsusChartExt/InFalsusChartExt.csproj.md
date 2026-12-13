@@ -1,8 +1,8 @@
 # InFalsusChartExt.csproj
 
 > 源码：`InFalsusChartExt/InFalsusChartExt.csproj`
-> SHA256：`10B030A885C326C0883F2DF322FB786D87F72D4EC1E3310F9DE93DF380315E95`
-> 代码行数：179
+> SHA256：`EFC80D8168E0BDBB726AE8181D17C008FC69AB76BC08F899765D8A4D40815BCD`
+> 代码行数：183
 
 ## 当前职责与入口
 
@@ -36,3 +36,7 @@ SETCOLOR使用glow-fill-alpha-v2：作者Alpha覆写基础填充；glow关闭移
 ## 2026-12-10 回放定位与 SETCOLOR
 
 两加载器以安装版本已有的 Game.NativeTime 包装读取原生音频时钟。
+
+## 2026-12-13 普通 Auto 中线与外置字库
+
+两种加载器都将 assets/fonts/song-title 下未修改的思源黑体及其完整 OFL 许可用 None 和 CopyToOutputDirectory 复制到 InFalsusChartExt/resources/fonts。文件名分别为 font.otf 和 SourceHanSans-LICENSE.txt。部署以游戏根为起点，共用一份资源，不把字体和许可嵌进 DLL，不在运行时覆盖用户替换的字库。其他嵌入资源和 profile 保持原输出。交付核对双版资源哈希与程序集资源清单。

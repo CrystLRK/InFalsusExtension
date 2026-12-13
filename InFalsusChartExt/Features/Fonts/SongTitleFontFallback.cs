@@ -2,6 +2,7 @@
 extern alias GameData;
 #endif
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -44,7 +45,7 @@ namespace InFalsusChartExt
     {
         private const string GameHash = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private const string MetadataHash = "6232B6F50ED7FA3962BB2F69203F05E4AC919AED1441A0C5C412B69A3749BBB0";
-        private const string FontResource = "IFCE.SongTitle.SourceHanSansSC.otf";
+        private const string FallbackFile = "font.otf";
         private const int FaceCount = 6;
         private const int SourceLimit = 32;
         private const int FamilyLimit = 8;
@@ -135,7 +136,7 @@ namespace InFalsusChartExt
             if (PrivateFamilies.Count >= FamilyLimit) return null;
 
             var fallback = ScriptableObject.CreateInstance<Asset>();
-            fallback.Identifier = "IFCE.SongTitle.SourceHanSansSC";
+            fallback.Identifier = "IFCE.SongTitle.ExternalFallback";
             fallback.RawBytes = _fallbackBytes;
             fallback.PointSizeMultiplier = multiplier;
             var faces = new Il2CppReferenceArray<Asset>(FaceCount);
@@ -171,14 +172,54 @@ namespace InFalsusChartExt
         {
             if (_fontRead) return;
             _fontRead = true;
-            using Stream resource = typeof(SongTitleFontFallback).Assembly.GetManifestResourceStream(FontResource);
-            if (resource == null) return;
-            using var buffer = new MemoryStream((int)resource.Length);
-            resource.CopyTo(buffer);
-            byte[] font = buffer.ToArray();
-            _fallbackCoverage = SongTitleFontCoverage.Read(font);
-            if (_fallbackCoverage != null)
+            try
+            {
+                string path = Path.Combine(PluginEnvironment.SharedDataDirectory, "resources", "fonts", FallbackFile);
+                byte[] font = ReadFontFile(path);
+                var coverage = SongTitleFontCoverage.Read(font);
+                if (coverage == null) throw new InvalidDataException("No usable glyphs");
+                // Publish only after the native byte array has also been created.
                 _fallbackBytes = new Il2CppStructArray<byte>(font);
+                _fallbackCoverage = coverage;
+            }
+            catch (Exception error)
+            {
+                ChartExtMod.Log?.Warning("[ChartExt] resources/fonts/font.otf unavailable (" +
+                    error.GetType().Name + "). Keeping original fonts until restart.");
+            }
+        }
+
+        private static byte[] ReadFontFile(string path)
+        {
+            // Check the font's own OpenType checksum, not a hash of the packaged face.
+            using var file = File.OpenRead(path);
+            if (file.Length < 28 || file.Length > Array.MaxLength)
+                throw new InvalidDataException("Invalid font length");
+            using var reader = new BinaryReader(file);
+            byte[] header = reader.ReadBytes(12);
+            uint signature = BinaryPrimitives.ReadUInt32BigEndian(header);
+            int tables = BinaryPrimitives.ReadUInt16BigEndian(header.AsSpan(4));
+            if ((signature != 0x4F54544F && signature != 0x00010000) ||
+                tables == 0 || 12 + tables * 16 > file.Length)
+                throw new InvalidDataException("Invalid OpenType directory");
+            file.Position = 0;
+            byte[] font = reader.ReadBytes((int)file.Length);
+            if (font.Length != file.Length) throw new EndOfStreamException();
+            for (int i = 12; i < 12 + tables * 16; i += 16)
+            {
+                uint offset = BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(i + 8));
+                uint size = BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(i + 12));
+                if ((long)offset + size > font.Length)
+                    throw new InvalidDataException("Truncated OpenType table");
+            }
+            uint sum = 0;
+            int pos = 0;
+            for (; pos <= font.Length - 4; pos += 4)
+                sum = unchecked(sum + BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(pos)));
+            for (int shift = 24; pos < font.Length; pos++, shift -= 8)
+                sum = unchecked(sum + ((uint)font[pos] << shift));
+            if (sum != 0xB1B0AFBA) throw new InvalidDataException("Invalid OpenType checksum");
+            return font;
         }
 
         private static (Family Default, Family Alternate, Family DefaultFallback, Family AlternateFallback)

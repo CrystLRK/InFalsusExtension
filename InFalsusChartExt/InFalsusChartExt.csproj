@@ -142,8 +142,12 @@
     <EmbeddedResource Include="..\assets\Mods\InFalsusChartExt\ifce-hold-opacity.bundle" LogicalName="IFCE.HoldOpacity.bundle" />
     <EmbeddedResource Include="..\assets\Mods\InFalsusChartExt\ifce-sky-opacity.bundle" LogicalName="IFCE.SkyAreaOpacity.bundle" />
     <EmbeddedResource Include="..\assets\Mods\InFalsusChartExt\skynote.png" LogicalName="IFCE.Skynote.png" />
-    <EmbeddedResource Include="..\assets\fonts\song-title\SourceHanSansSC-Medium.otf" LogicalName="IFCE.SongTitle.SourceHanSansSC.otf" />
-    <EmbeddedResource Include="..\assets\fonts\song-title\SourceHanSans-LICENSE.txt" LogicalName="IFCE.SongTitle.OFL.txt" />
+    <None Include="..\assets\fonts\song-title\SourceHanSansSC-Medium.otf"
+          Link="InFalsusChartExt\resources\fonts\font.otf"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\assets\fonts\song-title\SourceHanSans-LICENSE.txt"
+          Link="InFalsusChartExt\resources\fonts\SourceHanSans-LICENSE.txt"
+          CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\assets\Mods\InFalsusChartExt\bomb.png"
           Link="InFalsusChartExt\bomb.png"
           CopyToOutputDirectory="PreserveNewest" />
