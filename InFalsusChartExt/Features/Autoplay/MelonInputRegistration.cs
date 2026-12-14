@@ -42,13 +42,8 @@ namespace InFalsusChartExt
             string name = settings ? "Game.UI.Common" : "Game.Input";
             Type[] types = settings ? new[] { typeof(UIButton) } :
                 new[] { typeof(CurrentKeyboardModifiersState), typeof(InputReceiverMouseButton) };
-            bool Resolves(Type t) => Type.GetType(t.FullName + ", " + name, false) == t;
-            if (Array.TrueForAll(types, Resolves))
-            {
-                register();
-                return;
-            }
-
+            // The in-memory runtime has no path for LoadFrom resolution.
+            // Resolve native assembly names only inside the forwarding scope.
             var context = new AssemblyLoadContext("IFCE:" + name, isCollectible: true);
             try
             {
@@ -65,7 +60,7 @@ namespace InFalsusChartExt
                 context.LoadFromStream(buffer);
                 using var scope = context.EnterContextualReflection();
                 foreach (Type t in types)
-                    if (!Resolves(t))
+                    if (Type.GetType(t.FullName + ", " + name, false) != t)
                         throw new TypeLoadException($"Cannot resolve {t.FullName} through {name}.");
                 register();
             }

@@ -1574,8 +1574,8 @@
   {
     "source": "InFalsusChartExt/Features/Autoplay/MelonInputRegistration.cs",
     "document": "files/InFalsusChartExt/Features/Autoplay/MelonInputRegistration.md",
-    "sha256": "0CDCC69B72E4A5BA6A1718A913C2F014B73127D2D66A70BBAE7D65B3AF3326C3",
-    "lines": 76
+    "sha256": "F879254A889E78642274FE29087E6174558720094BEA6ECB1E76762FBBD2BF0C",
+    "lines": 71
   },
   {
     "source": "InFalsusChartExt/Features/OutsideGround.cs",
