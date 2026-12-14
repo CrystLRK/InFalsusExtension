@@ -1,10 +1,6 @@
 # InFalsusExtension 扩展谱面语句总览
 
 > 适用版本：InFalsusExtension 1.0.0 开发候选
->
-> 转换工具：随 1.0.0 候选交付的 SPCConverter NEW
->
-> 本文以当前 V0 解析器、ChartIngress 和运行时实现为准。
 
 ## 语句状态速查
 
@@ -15,7 +11,7 @@
 | `timinggroup(...) { ... }` | 推荐写法 | 独立视觉流速；可附加 `noinput` / `noclip`、`noshadow`、`ignoremirror` |
 | `trackmove(...)`           | 支持     | 移动、旋转或回正游戏轨道                  |
 | `showtext(...)`            | 支持     | 按谱面时间显示文本                        |
-| `setcolor(...)`            | 支持     | 修改指定 authored SkyArea group 的配色    |
+| `setcolor(...)`            | 支持     | 修改指定 SkyArea 或 Line 组的配色    |
 | `line(...)`                | 支持     | 不判定、不计分的装饰线                    |
 | `scenecontrol(...)`        | 支持     | 控制轨道、HUD 和时间组的呈现，触发 SCREEN 效果 |
 | `audiooffset(...)`         | 支持     | 调整 gameplay 音乐起播位置                |
@@ -24,18 +20,14 @@
 
 ## 1. 基本规则
 
-扩展语句写入 SPC V0 明文谱面。SPCConverter 将 V0 转为 SPC V1 后才可导入
-游戏。
+扩展语句写入 SPC V0 明文谱面。
 
 - 时间单位均为毫秒；
 - 小数毫秒按四舍五入处理；
 - 空行、整行注释会被忽略。`#config` 谱头指令按声明解析；
 - 其他行内第一个 `//` 及其后内容作为注释；`#` 只在行首具有注释语义；
 - 语句名大小写不敏感；
-- 未知语句、未知 V1 类型或非法参数会明确报错，不会静默忽略；
-- V1 使用最终文件名作为滚动加密种子，生成后不要手动改名；
-- 扩展 marker 会在送入原版音符、判定和计分系统前被分离；
-- 普通官谱和不含扩展语句的普通音符继续使用原版路径。
+- 未知语句或非法参数会报错。
 
 推荐文本编码为 UTF-8；读取时也兼容 UTF-8 BOM 和 GB18030。
 
@@ -71,7 +63,7 @@ hold(time_ms, lane, width, duration_ms)
 - `duration_ms`：持续长度，不能为负数；
 - `lane`：`0..5`。
 
-### 自由地键
+### 自由地键 `tap_f`、`bomb_f`、`hold_f`
 
 ```text
 tap_f(time_ms, width, center, denominator)
@@ -85,7 +77,16 @@ hold_f(time_ms, center, width, denominator, duration_ms)
 
 - Tap 与 Hold 各交给游戏一颗覆盖相同轨道的普通键。一次按下只消费一次。Hold 可在范围内换手，保持至少一轨按下。
 - Bomb 沿用地雷判定，在触发窗内任一覆盖轨新按下即 BREAK。已按住另一轨也一样。
-- `tap_f(5000,1,1,8)` 位于第 1 轨中央，宽半轨。`hold_f(6500,4,10,8,1800)` 覆盖六轨，持续 1800 毫秒。
+
+示例：
+
+```text
+tap_f(5000, 1, 1, 8)
+bomb_f(6000, 2, 4, 8)
+hold_f(6500, 4, 10, 8, 1800)
+```
+
+第一颗 Tap 位于第 1 轨中央，宽半轨。Bomb 以第 2、3 轨接缝为中心，覆盖这两轨。Hold 覆盖全部六轨，持续 1800 毫秒。
 
 ### `flick`
 
@@ -257,6 +258,17 @@ timinggroup(7,noshadow=true,ignoremirror=true) {
 - `noshadow` 关闭组内天空音符的地面投影。适用于 SkyArea、BombArea、Flick、Skynote 和 Line 已有的投影。音符本体、发光及判定保留。
 - `ignoremirror` 让本组音符在系统镜像、练习镜像开启时仍按原方向游玩。轨道事件仍遵循原版规则，编辑器的手动水平镜像仍可用。
 - 两项相互独立，默认关闭。裸写表示开启，也可用 `=true`、`=false`、`=1`、`=0`。同组重复声明应保持配置一致。可与模式和角度同时使用。
+
+示例：
+
+```text
+timinggroup(8, noinput=true, noshadow=true, ignoremirror=true, anglex(150)) {
+    track(0, 1)
+    flick(3000, 1, 4, 1, 4)
+}
+```
+
+上例中的 Flick 不参与判定，不显示投影，开启镜像后仍从原方向飞入。`noinput` 和 `noclip` 只需选用其中一种。
 
 ### 飞行角度
 
@@ -519,6 +531,15 @@ setcolor(0, 20, #FF3050, line)
 
 ## 9. `scenecontrol`
 
+第二个参数指定子模式。`trackdisplay` 控制轨道，`huddisplay` 控制游玩信息，`hidegroup` 和 `alpha` 控制时间组，`screen` 控制画面效果。
+
+```text
+#config ONLY_ANOMALY=true
+chart(150, 4)
+```
+
+`#config ONLY_ANOMALY=true` 写在 `chart(...)` 之前，作用于整张谱面的 `screen` 和 `huddisplay`。两者仅在异象重演时生效，普通游玩、独立练习和独立回放均不执行。省略或设为 `false` 时不作此限制。其他子模式不受影响。
+
 ### HUD 透明度
 
 ```text
@@ -530,9 +551,7 @@ scenecontrol(3000, huddisplay, 1500, 255)
 
 省略目标等同于 all。score 为分数，song 为歌曲信息，clear 为通关状态，combo 为连击。仅这四组受控，轨道、判定提示和操作按钮保留。透明度为 0 到 255 的整数，0 隐藏，255 恢复原显示。持续时间为非负毫秒，0 立即切换。每组从当前透明度继续线性过渡，同刻按书写顺序处理。
 
-在 chart 之前写 `#config ONLY_ANOMALY=true` 时，全部 huddisplay 和 SCREEN 共用异象重演条件，即使谱面没有 SCREEN 也生效。普通局、独立练习和独立回放不执行这些淡化。省略配置或设为 false 时照常执行。编辑器预览不受此配置限制。
-
-上例在第 1 秒开始隐藏 HUD，歌曲信息保持显示，第 3 秒起全部恢复。Falsum 可编辑所有目标，编辑器内只预览已有的连击显示。
+上例在第 1 秒开始隐藏 HUD，歌曲信息保持显示，第 3 秒起全部恢复。
 
 ### 轨道透明度
 
@@ -582,8 +601,11 @@ scenecontrol(2500, alpha, "verse", 300, 255)
 
 ```text
 scenecontrol(time_ms, screen, source.effect, params..., transition_ms)
+scenecontrol(time_ms, screen, stop, source.effect)
+scenecontrol(time_ms, screen, clear, 0)
 ```
 
+- `stop` 停止指定效果，`clear` 清除全部画面效果。
 - 子效果、过渡参数和自制谱重演开关见 [SCREEN 作者手册](SYNTAX_SCREEN.md)。
 
 ## 10. `audiooffset`
@@ -615,12 +637,24 @@ audiooffset(-500)
 
 ## 11. `bombarea`
 
-- 语法与 `skyarea()` 一致，此处不做过多说明。
+```text
+bombarea(time_ms, start_center_num, start_den, start_width_num,
+         end_center_num, end_den, end_width_num,
+         left_ease, right_ease, duration_ms[, groupId])
+```
+
+各参数与 `skyarea(...)` 相同。
 
 判定规则：
 
-- 与正常 Skyarea 相反。
-- 游标在 BombArea 范围内时，每个判定点会出现 BREAK，反之出现大 EXACT。
+- 每个判定点独立判定。游标位于雷区内，或两帧之间扫过雷区，记 BREAK；避开则记大 EXACT。
+- 画面按最近一次判定更新。前一次碰雷不影响后续判定，尾点判定后结束。
+
+示例：
+
+```text
+bombarea(4000, 1, 4, 1, 3, 4, 1, 0, 0, 1500, 10)
+```
 
 ## 12. `skynote`
 
@@ -636,19 +670,3 @@ skynote(time_ms, center_num, denominator, width_num)
 - 鼠标位于音符横向范围内时，左键按下或滚轮上／下均可判定；长按左键不会重复触发。
 - 仅接受含边界的 ±100ms，命中即为大 EXACT；过早输入忽略，晚于 100ms 仍未命中才判 Miss。同一操作允许命中多个重叠 Skynote。
 - Skynote 的具体判定数量在最终结算中归属于 Tap 一栏。
-
-
-## 歌曲配置中的难度外观
-
-歌曲目录的 if 可写 difficulty_style。数组依次对应 MIN、EVO、ULT、FBD。每槽用 null 沿用原样，也可单独设置 name、short_name、color。name 与 short_name 接受单行文本或使用 sc、tc、en、ja、ko 的多语对象。color 使用 #RRGGBB，适用于该谱档的难度主题装饰，保留原界面透明度动画。自制档同时设置 `short_name` 和 `color` 时，选曲页右上角各交互状态的难度短名使用主题浅色。歌曲卡片左上角梯形内的等级数字也按各自档位的主题色计算浅色。省略的字段沿用游戏原值。
-
-~~~json
-{
-  "difficulty_style": [
-    null, null, null,
-    {"name": {"en": "INSCRIBED", "sc": "铭刻"}, "short_name": "INS", "color": "#CE747F"}
-  ]
-}
-~~~
-
-选曲和曲包逐曲卡显示缩写，成绩页显示全名。显示字段不参与谱面难度索引、解锁或计分。

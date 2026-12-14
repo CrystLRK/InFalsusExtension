@@ -24,9 +24,15 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
   - 提供 Ground-Only 选项，开启时只会自动判定地面 Note。
   - 默认情况下，只要开启任何形式的自动游玩模式，该次游玩**将不会记录成绩**。
 
+- 练习模式，支持调整区间、倍速、镜像、保持流速和循环练习。
+- 本地回放，支持拖动定位、调整倍速和与练习模式共用预设。
+
 - 新增了对以下自定义语句的支持：
 
   - `bomb(timems, width, lane)`
+  - `tap_f(time_ms, width, center, denominator)`
+  - `bomb_f(time_ms, width, center, denominator)`
+  - `hold_f(time_ms, center, width, denominator, duration_ms)`
 
   - `trackmove(time_ms, x, y, z, angle_xoz, angle_yoz, angle_xoy, ease, duration_ms)`
 
@@ -53,9 +59,12 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
   - `scenecontrol(time_ms, params[params...])`
 
     - `scenecontrol(time_ms, trackdisplay, duration_ms, alpha)`
+    - `scenecontrol(time_ms, huddisplay, duration_ms, alpha[, target])`
     - `scenecontrol(time_ms, hidegroup, groupId, flag)`
+    - `scenecontrol(time_ms, alpha, groupId, duration_ms, alphaByte)`
     - `scenecontrol(time_ms, screen, source.effect, params..., transition_ms)`
-      - 支持公共效果及来源命名的专属效果；参数和图片清单详见`docs/SYNTAX_SCREEN.md` 。
+      - 支持公共效果及来源命名的专属效果；参数和图片清单详见 [SCREEN 作者手册](docs/SYNTAX_SCREEN.md)。
+    - 在谱头写入 `#config ONLY_ANOMALY=true` 后，`screen` 和 `huddisplay` 仅在异象重演时生效。
     
   - `audiooffset(offset_ms)`
   
@@ -65,7 +74,7 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
   - `bombarea(time_ms, start_center_num, start_den, start_width_num, end_center_num, end_den, end_width_num, left_ease, right_ease, duration_ms, groupId)`
   
-  - 以上语句的具体使用方法及语义请查看 `docs/SYNTAX.md` 。
+  - 以上语句的具体使用方法及语义请查看 [扩展谱面语句总览](docs/SYNTAX.md)。
   
 - 在显示设置中新增了独占全屏模式选项。
 
@@ -131,6 +140,43 @@ In Falsus/
 建议使用 [SPCConverter](https://github.com/CrystLRK/SPCConverter) 项目一键导入In Falsus Studio 工程或 Falsum 歌曲包。
 
 导入后需**重启游戏**才可以正常游玩导入的自制谱面。
+
+明文谱面（SPC V0）需先用 SPCConverter 转换为 SPC V1。生成后请勿手动修改 `.spc` 文件名，否则游戏可能无法读取。
+
+## 练习模式
+
+- 在设置中开启练习模式，或在正常游玩的暂停菜单中点击「练习」。
+- 拖动红色游标 A 和蓝色游标 B 选择区间，白色游标用于预览。松手后保持暂停，点击「从 A 开始」重新游玩所选区间。
+- 练习中按 `Esc` 暂停。选择「继续原局」可返回暂停时刻，保留本轮判定和分数。开启循环后，每轮从 A 重新计分。
+- 「保持流速」可在调整倍速时维持音符移动速度。练习内的镜像设置不改变普通游玩的镜像设置。
+- 在「预设」中保存区间和倍速。选择「重置谱面」可恢复整曲范围。
+- 练习成绩不会保存。需要正常结算时，在练习菜单中选择「正常游玩」重新开始。
+
+## 本地回放
+
+- 默认开启「自动保存本地回放」。支持录制的玩家局自然完成后，回放文件保存在游戏目录的 `InFalsusChartExt/Replays/` 下。
+- 在设置中打开「本地回放」选择记录。也可以在结算页按住左 `Shift` 再点击「重试」观看本局回放。如果结算前已经按住左 `Shift`，请先松开再按。
+- 点击画面右侧的按钮展开进度条。空格键切换播放与暂停，拖动定位后点击「播放」继续。回放结束时停在末尾，点击「退出回放」返回结算页。
+
+## 自定义立绘与字体
+
+- 启动游戏时，模组会将缺少的原版静态立绘导出到 `InFalsusChartExt/portraits/`。直接编辑同名 PNG，建议保留原尺寸和透明背景，最高支持 4096 × 4096。删除对应 PNG 后重新启动即可恢复原图。
+- 可将备用字体放在 `InFalsusChartExt/resources/fonts/font.otf`。游戏原字体缺字时才尝试替换，备用字体需能显示整段文字。仍有缺字时会尝试本机已安装的字体。
+
+## 歌曲配置中的难度外观
+
+歌曲目录的 if 可写 difficulty_style。数组依次对应 MIN、EVO、ULT、FBD。每槽用 null 沿用原样，也可单独设置 name、short_name、color。name 与 short_name 接受单行文本或使用 sc、tc、en、ja、ko 的多语对象。color 使用 #RRGGBB，适用于该谱档的难度主题装饰，保留原界面透明度动画。自制档同时设置 `short_name` 和 `color` 时，选曲页右上角各交互状态的难度短名使用主题浅色。歌曲卡片左上角梯形内的等级数字也按各自档位的主题色计算浅色。省略的字段沿用游戏原值。
+
+~~~json
+{
+  "difficulty_style": [
+    null, null, null,
+    {"name": {"en": "INSCRIBED", "sc": "铭刻"}, "short_name": "INS", "color": "#CE747F"}
+  ]
+}
+~~~
+
+选曲和曲包逐曲卡显示缩写，成绩页显示全名。显示字段不参与谱面难度索引、解锁或计分。
 
 ## 注意事项
 
