@@ -1,7 +1,7 @@
 # AutoplayEngineInput.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplayEngineInput.cs`
-> SHA256：`8C2FD52C53809FA54B4A78F0440C88F89F587C09173C8C54097259333B04FD19`
+> SHA256：`BEB24837002ED2B925FDAF3C4751F9AF7B319BD6D356B7400ADFCAD0BF2F10E7`
 > 代码行数：1491
 
 以 Active 中 IsGround/Pressed 的成功写入判据报告占用，未写候选可无原生操作丢弃。Sky 跳过地面 drive/过期和 consume，保留同一原天空定位及 BombArea 避让。Sky 未有目标及 BombArea 时停止空闲归中以避免无对象的模拟使用。跨到 Ground 退役自己的天空手势。
@@ -35,3 +35,11 @@ UpdateCursor 同时读取当前雷区窗口及待点天空键，TryGetManagedSky
 ## 2026-12-14 曲师全场景及同向多 Flick
 
 UpdateCursor 在原 SkyWindow 内用 FlickChord 记录最早同刻同向 Flick 的方向和两端。TrackChord 保留已启动组的范围，RouteChord 按实际位置确认预定位、单向扫过与着陆，按剩余帧分配位移并保留 0.25 上限。成员提前 final 不会让游标折返。单键、混向、相邻但不同刻的组沿用原路径。活跃天区、雷区及 Skynote 仍限制目标。只使用既有模拟输入，ENGINE 不改判定记录。普通 Auto 与 ENGINE 沿用各自时钟，取消、倒退、重开和关闭由 CancelSkyGesture 清理值类型状态，无新集合。局部验证包含 Testify 第四档双向密集组、低帧率、撤销、部分退役、普通及混向、EOM 天区。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0004`, `IfceRef0008`, `IfceRef0010`, `IfceRef0012`, `IfceRef0021`, `IfceRef0024`, `IfceRef0026`, `IfceRef0028`, `IfceRef0034`, `IfceRef0041`, `IfceRef0203`, `IfceRef0222`, `IfceRef0223`, `IfceRef0224`, `IfceRef0230`, `IfceRef0231`, `IfceRef0232`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

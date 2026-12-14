@@ -1,8 +1,8 @@
 # SongLibraryInstaller.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongLibraryInstaller.cs`
-> SHA256：`CEDD4967C3E7C91A1A1EC8E62577A3070621F10A585999A812E47AC19158949F`
-> 代码行数：859
+> SHA256：`89C1D31DB1CEF11814518289C290FC0662C491C3F1DD2CDA86437328FDB90C53`
+> 代码行数：723
 
 ## custom一次性原生安装与模板绑定
 
@@ -15,3 +15,11 @@ Tick等待迁移/单次启动验证、DataAccess三份资源和CustomSong能力�
 ## 目标重载绑定
 
 新增ReloadBinding只由整代事务构造/调用，捕获旧自有运行引用/字典，提前建新代索引。Publish核原所有者后同代替换，Restore归还旧映射；不触Generations提交/原版算法或普通启动。Runtime同时保存原validated/prepared/plan/installed/report及Mod选择；Installer保留官方基线，不调用ResetInstalledSongInfo清除它。只有最终菜单就绪才能提交资源代，任何中途错误需逐项恢复。O(n)在主动准备，纳入外层综合预算；T13/T14原生及所有权故障仍待验。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0053`, `IfceRef0054`, `IfceRef0055`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

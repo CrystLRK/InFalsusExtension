@@ -97,16 +97,16 @@ namespace InFalsusChartExt
 
         private static int CollectTargets(Track track)
         {
-            var spawn = track._QnA;
-            var side = (Il2Cpp_b._CA)SkySide;
-            var sides = LogicalNotePlayer._Qe?._ve?._vC;
+            var spawn = track.IfceRef0333;
+            var side = (IfceRef0008.IfceRef0030)SkySide;
+            var sides = LogicalNotePlayer.IfceRef0028?.IfceRef0222?.IfceRef0248;
             if (spawn == null || !spawn.ContainsKey(side) || sides == null || !sides.ContainsKey(side))
                 return 0;
             var positions = spawn[side];
             var compiled = sides[side];
-            var notes = compiled?._ye;
-            var band = track._UMA?._QXA;
-            var shadow = track._vMA?._QXA;
+            var notes = compiled?.IfceRef0249;
+            var band = track.IfceRef0346?.IfceRef0349;
+            var shadow = track.IfceRef0347?.IfceRef0349;
             IntPtr slots = NativeNoteSlotTable.SlotBase(SkySide);
             if (positions == null || notes == null || slots == IntPtr.Zero || band == null || shadow == null)
                 return -1;
@@ -115,7 +115,7 @@ namespace InFalsusChartExt
             IntPtr items = Marshal.ReadIntPtr(positions.Pointer + NativeLayoutCatalog.Runtime.ListItems);
             if (count < 0 || items == IntPtr.Zero || count > Marshal.ReadInt32(items + NativeLayoutCatalog.ArrayLengthOffset))
                 return -1;
-            int noteCount = Math.Min(compiled._ze, notes.Length);
+            int noteCount = Math.Min(compiled.IfceRef0250, notes.Length);
             int bracketCount = 0;
             for (int i = 0; i < count; i++)
             {
@@ -123,11 +123,11 @@ namespace InFalsusChartExt
                 if ((uint)position >= (uint)noteCount)
                     return -1;
                 var note = notes[position];
-                if ((int)note._be != SkyAreaType || !band.ContainsKey(note._ZD))
+                if ((int)note.IfceRef0366 != SkyAreaType || !band.ContainsKey(note.IfceRef0265))
                     continue;
 
                 IntPtr slot = slots + position * NativeLayoutCatalog.NoteStride;
-                long id = note._ZD;
+                long id = note.IfceRef0265;
                 if (Marshal.ReadInt64(slot + NativeLayoutCatalog.Note.Id) != id)
                     return -1;
 

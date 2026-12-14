@@ -74,7 +74,7 @@ namespace InFalsusChartExt.CustomSong.Install
                 CustomSongPlan song = null;
                 library?.TryGetSongByRuntimeId(songId, out song);
                 if (_active == null && (song == null || !HasAppearance(song))) return;
-                if (scene == null || scene._sr.Value != songId) return;
+                if (scene == null || scene.IfceRef0056.Value != songId) return;
                 int language = observedLanguage ??
                     CustomSongSchema.LanguageIndex((int)Strings.GetCurrentLocalization());
                 if (_active != null && !_active.Matches(scene, library, songId, language))
@@ -160,7 +160,7 @@ namespace InFalsusChartExt.CustomSong.Install
                 var active = _active;
                 var library = CustomSongRuntime.Installed;
                 if (active?.OwnsPlayButton(button) != true || !active.OwnsLibrary(library) ||
-                    active.Scene._sr.Value != active.SongId || active.Scene._Sr != difficulty ||
+                    active.Scene.IfceRef0056.Value != active.SongId || active.Scene.IfceRef0057 != difficulty ||
                     !library.TryGetSongByRuntimeId(active.SongId, out var song))
                     return;
                 active.RefreshPlayMaterials(active.FindChart(song), button);
@@ -184,18 +184,18 @@ namespace InFalsusChartExt.CustomSong.Install
             if (library == null || card == null || SmallCards.Count >= 128 || !IsSupportedBuild()) return;
             try
             {
-                var selection = card._py;
-                if (selection == null || !library.TryGetSongByRuntimeId(selection._A.Value, out var song) ||
-                    !string.Equals(selection._a.BaseName, song.BaseName, StringComparison.Ordinal)) return;
+                var selection = card.IfceRef0058;
+                if (selection == null || !library.TryGetSongByRuntimeId(selection.IfceRef0041.Value, out var song) ||
+                    !string.Equals(selection.IfceRef0001.BaseName, song.BaseName, StringComparison.Ordinal)) return;
                 foreach (var chart in song.Charts)
                 {
-                    if (chart.Difficulty != selection._e || chart.Appearance?.TitleColor is not DifficultyTitleRgb rgb)
+                    if (chart.Difficulty != selection.IfceRef0042 || chart.Appearance?.TitleColor is not DifficultyTitleRgb rgb)
                         continue;
                     Scene scene = card.gameObject.scene;
                     if (!scene.IsValid()) return;
                     EnsureUnload();
                     var binding = SmallMaterials.BindSmallCard(card.difficultyBacking,
-                        card.gameResultAssets?._sn(chart.Difficulty), chart.Slot, rgb);
+                        card.gameResultAssets?.IfceRef0059(chart.Difficulty), chart.Slot, rgb);
                     var boundCard = new SmallCardBinding(scene.handle, binding, default);
                     try
                     {
@@ -284,7 +284,7 @@ namespace InFalsusChartExt.CustomSong.Install
                     var button = buttons[slot];
                     var control = button == null ? null : button.difficultyButton;
                     // _Sp enables the slot (1), then _MN promotes the selection to 2.
-                    if (control == null || (int)control._F is not (1 or 2))
+                    if (control == null || (int)control.IfceRef0060 is not (1 or 2))
                     {
                         RestoreSlot(slot);
                         continue;
@@ -313,7 +313,7 @@ namespace InFalsusChartExt.CustomSong.Install
 
             internal CustomChartPlan FindChart(CustomSongPlan song)
             {
-                var difficulty = Scene._Sr;
+                var difficulty = Scene.IfceRef0057;
                 foreach (var chart in song.Charts)
                     if (chart.Difficulty == difficulty) return chart;
                 return null;
@@ -332,16 +332,16 @@ namespace InFalsusChartExt.CustomSong.Install
                 if (current?.Appearance?.TitleColor is not DifficultyTitleRgb rgb) return;
                 int slot = current.Slot;
                 var card = Scene.largeSongCard;
-                BindAccent(_accents, card?.frame, card?.largeSongCardAssets?._pS(current.Difficulty), slot, rgb);
+                BindAccent(_accents, card?.frame, card?.largeSongCardAssets?.IfceRef0061(current.Difficulty), slot, rgb);
                 if (card != null)
                 {
                     _bracket = DifficultyFrameMaterials.TintColor(card.brackets, rgb);
                     _cardBacking = DifficultyFrameMaterials.TintColor(card.backing, rgb);
                     _songInfo = DifficultyFrameMaterials.TintColor(card.selectedSongInfo, rgb);
-                    var selection = card._A;
+                    var selection = card.IfceRef0041;
                     var numbers = card.difficultyNumbers;
-                    if (selection != null && selection._A.Value == SongId && selection._e == current.Difficulty &&
-                        string.Equals(selection._a.BaseName, current.Song.BaseName, StringComparison.Ordinal) &&
+                    if (selection != null && selection.IfceRef0041.Value == SongId && selection.IfceRef0042 == current.Difficulty &&
+                        string.Equals(selection.IfceRef0001.BaseName, current.Song.BaseName, StringComparison.Ordinal) &&
                         numbers != null && numbers.Length == 2 && numbers[0] != null &&
                         numbers[0] != numbers[1] && numbers[0].transform.parent == card.transform)
                         _largeRating = DifficultyFrameMaterials.TintRatingText(numbers[0], rgb);

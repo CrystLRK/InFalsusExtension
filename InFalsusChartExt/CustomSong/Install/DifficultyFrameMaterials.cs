@@ -51,7 +51,7 @@ namespace InFalsusChartExt
         internal Binding Bind(Constrained2D node, Material original, int slot, bool results, DifficultyTitleRgb rgb)
         {
             if (node == null || original == null || slot < 0 || slot >= PackFrames.Length ||
-                node._d != (results ? Constrained2DType.Sprite : Constrained2DType.Sprite9Slice) ||
+                node.IfceRef0035 != (results ? Constrained2DType.Sprite : Constrained2DType.Sprite9Slice) ||
                 original.shader == null || original.shader.name != Shader ||
                 original.name != (results ? ResultsFrames : PackFrames)[slot]) return null;
             var source = original.GetTexture(MainTexture)?.TryCast<Texture2D>();
@@ -64,7 +64,7 @@ namespace InFalsusChartExt
 
         internal Binding BindSmallCard(Constrained2D node, Material original, int slot, DifficultyTitleRgb rgb)
         {
-            if (node == null || node._d != Constrained2DType.Sprite || (uint)slot >= PackFrames.Length ||
+            if (node == null || node.IfceRef0035 != Constrained2DType.Sprite || (uint)slot >= PackFrames.Length ||
                 original == null || original.name != PackFrames[slot])
                 return null;
             return BindLayer(node, original, slot, rgb);
@@ -74,7 +74,7 @@ namespace InFalsusChartExt
             bool neutral = false, bool bindSpriteSource = false)
         {
             if (node == null || (uint)paletteSlot >= PackFrames.Length ||
-                node._d is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice) ||
+                node.IfceRef0035 is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice) ||
                 original == null || original.shader == null || original.shader.name != Shader)
                 return null;
             var source = original.GetTexture(MainTexture)?.TryCast<Texture2D>();
@@ -137,14 +137,14 @@ namespace InFalsusChartExt
 
         internal static ColorBinding TintColor(Constrained2D node, DifficultyTitleRgb rgb, bool keepBrightness = false)
         {
-            if (node == null || node._d is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice))
+            if (node == null || node.IfceRef0035 is not (Constrained2DType.Sprite or Constrained2DType.Sprite9Slice))
                 return default;
             return ApplyLocalTint(node, rgb, keepBrightness);
         }
 
         internal static ColorBinding TintDifficultyText(Constrained2D node, DifficultyTitleRgb theme)
         {
-            if (node == null || node._d != Constrained2DType.FastText)
+            if (node == null || node.IfceRef0035 != Constrained2DType.FastText)
                 return default;
             return ApplyLocalTint(node, SelectedNameColor(theme), keepBrightness: false);
         }
@@ -157,11 +157,11 @@ namespace InFalsusChartExt
 
         internal static ColorBinding TintRatingText(Constrained2D node, DifficultyTitleRgb theme)
         {
-            if (node == null || node._d != Constrained2DType.FastText || node.constrained2DTransform.disableColor)
+            if (node == null || node.IfceRef0035 != Constrained2DType.FastText || node.constrained2DTransform.disableColor)
                 return default;
-            var original = node._E;
+            var original = node.IfceRef0011;
             var tint = ThemeTextColor(theme, original.a);
-            node._KrA(tint);
+            node.IfceRef0036(tint);
             return new ColorBinding(node, original, tint, Rating: true);
         }
 
@@ -180,10 +180,10 @@ namespace InFalsusChartExt
         private static ColorBinding ApplyLocalTint(Constrained2D node, DifficultyTitleRgb rgb, bool keepBrightness)
         {
             if (node.constrained2DTransform.disableColor) return default;
-            var original = node._E;
+            var original = node.IfceRef0011;
             float scale = (keepBrightness ? Mathf.Max(original.r, Mathf.Max(original.g, original.b)) : 1f) / 255f;
             var tint = new Color(rgb.Red * scale, rgb.Green * scale, rgb.Blue * scale);
-            node._grA(tint.r, tint.g, tint.b);
+            node.IfceRef0037(tint.r, tint.g, tint.b);
             return new ColorBinding(node, original, tint);
         }
 
@@ -194,11 +194,11 @@ namespace InFalsusChartExt
                 try
                 {
                     if (Node == null) return;
-                    var current = Node._E;
+                    var current = Node.IfceRef0011;
                     if (current.r == Tint.r && current.g == Tint.g && current.b == Tint.b)
                     {
-                        if (Rating) Node._KrA(new Color(Original.r, Original.g, Original.b, current.a));
-                        else Node._grA(Original.r, Original.g, Original.b);
+                        if (Rating) Node.IfceRef0036(new Color(Original.r, Original.g, Original.b, current.a));
+                        else Node.IfceRef0037(Original.r, Original.g, Original.b);
                     }
                 }
                 catch (Exception error) { Warn(error); }
@@ -232,7 +232,7 @@ namespace InFalsusChartExt
 
         internal static Material SpriteTemplate(Constrained2D node)
         {
-            var current = node._H;
+            var current = node.IfceRef0038;
             foreach (var binding in Retiring)
                 if (binding.TryGetSpriteTemplate(node, current, out var template)) return template;
             return current;
@@ -541,7 +541,7 @@ namespace InFalsusChartExt
             private bool PublishSpriteSource()
             {
                 if (!_renderer.gameObject.activeInHierarchy) return false;
-                if (_node._H != _original || PendingSpriteSource() != IntPtr.Zero)
+                if (_node.IfceRef0038 != _original || PendingSpriteSource() != IntPtr.Zero)
                 {
                     if (--_wait > 0) return false;
                     _pending = false;
@@ -555,7 +555,7 @@ namespace InFalsusChartExt
                 _privateMaterial.SetTexture(MainTexture, _entry.Texture);
                 // Let C2D derive its normal blend, masking and queue state
                 // from our private source during the actual native publish.
-                _node._irA(_privateMaterial, false);
+                _node.IfceRef0039(_privateMaterial, false);
                 if (!OwnsSpriteSource()) Dispose();
                 return true;
             }
@@ -565,7 +565,7 @@ namespace InFalsusChartExt
             private IntPtr PendingSpriteSource() => Marshal.ReadIntPtr(_node.Pointer, 0x40);
 
             private bool OwnsSpriteSource() =>
-                _privateMaterial != null && (_node._H == _privateMaterial ||
+                _privateMaterial != null && (_node.IfceRef0038 == _privateMaterial ||
                     PendingSpriteSource() == _privateMaterial.Pointer);
 
             internal bool TryGetSpriteTemplate(Constrained2D node, Material current, out Material template)
@@ -578,7 +578,7 @@ namespace InFalsusChartExt
             private bool HasOriginalLayer()
             {
                 var rendered = _renderer.sharedMaterial;
-                return _original != null && _source != null && _node._H == _original && rendered != null &&
+                return _original != null && _source != null && _node.IfceRef0038 == _original && rendered != null &&
                     rendered.shader == _original.shader && rendered.GetTexture(MainTexture) == _source;
             }
 
@@ -608,8 +608,8 @@ namespace InFalsusChartExt
                         {
                             var pending = PendingSpriteSource();
                             if (pending == _privateMaterial.Pointer ||
-                                (pending == IntPtr.Zero && _node._H == _privateMaterial))
-                                _node._irA(_original, false);
+                                (pending == IntPtr.Zero && _node.IfceRef0038 == _privateMaterial))
+                                _node.IfceRef0039(_original, false);
                             if (OwnsSpriteSource() || (_renderer != null &&
                                 _renderer.sharedMaterial?.GetTexture(MainTexture) == _entry.Texture))
                                 return false;

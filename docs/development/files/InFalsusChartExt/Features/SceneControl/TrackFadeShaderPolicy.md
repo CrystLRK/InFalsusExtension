@@ -1,8 +1,8 @@
 # TrackFadeShaderPolicy.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/TrackFadeShaderPolicy.cs`
-> SHA256：`367FB28B6C238EFC4DC6BFCA63DAA795D880E48D85EAB863B63CF31736CF1566`
-> 代码行数：155
+> SHA256：`7C4A7F5408C2EE16444692BBF4F632EE11560CB2D4FEE987C8764BD2E0A46CCF`
+> 代码行数：160
 
 ## 2026-12-01 当前三项统一修订
 
@@ -44,3 +44,9 @@ F03：显式提供pending状态，拒绝缓存不把正在校验当永久不支�
 ## 2026-12-14 版本校验
 
 版本准入改读已选 Profile 的 `TrackFadeShaderPolicy`。轨道淡化独立于公共 SCREEN 授权，仍需材质资源、D3D11 和前向通道匹配。
+
+## 2026-12-14 启动映射
+
+原后台验证改读 TrackAssets 两个文件名及独立摘要。只允许文件名，保持公共资源与图形后端检查。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

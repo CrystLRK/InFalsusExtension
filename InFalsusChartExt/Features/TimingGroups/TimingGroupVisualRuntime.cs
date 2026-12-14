@@ -30,7 +30,7 @@ namespace InFalsusChartExt
         private static List<Material> _spanTemplateMaterials;
         private static List<Material> _sideLeftTemplateMaterials;
         private static List<Material> _sideRightTemplateMaterials;
-        private static Il2Cppifapp.Game.Scenes.Game.Track.__c
+        private static Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252
             _tapPoolCallback;
         private static Transform _parent;
         private static float _rootY;
@@ -317,7 +317,7 @@ namespace InFalsusChartExt
 
                     float alpha = frame.Alpha(lead, false);
                     if (e.Note != null && e.Note.Pointer != IntPtr.Zero)
-                        e.Note._ybA(e.GroupAlpha.Apply(e.Note, slot.Group, nowMs, alpha));
+                        e.Note.IfceRef0253(e.GroupAlpha.Apply(e.Note, slot.Group, nowMs, alpha));
                     if (!e.Visible)
                     {
                         e.Go.SetActive(true);
@@ -635,13 +635,13 @@ namespace InFalsusChartExt
             try
             {
                 _tapPoolCallback ??= new
-                    Il2Cppifapp.Game.Scenes.Game.Track.__c();
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252();
                 var tuple = new Il2CppSystem.ValueTuple<
                     GameObject,
                     Transform,
                     Il2Cppifapp.Game.Scenes.Game.TapNote>(
                         gameObject, root, note);
-                _tapPoolCallback._LBA(tuple);
+                _tapPoolCallback.IfceRef0255(tuple);
             }
             catch { }
         }

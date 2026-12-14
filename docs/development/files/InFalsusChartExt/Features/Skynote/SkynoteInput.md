@@ -1,7 +1,7 @@
 # SkynoteInput.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteInput.cs`
-> SHA256：99EF1AE354B7630CB67EC5E0B86449F78F7286E8C931BE3F39A4D854878E84CE
+> SHA256：`AECBF82512DA19E906D0F48CECF9D3F18F6BED51A562C0B8D9EBAE6B7768ED80`
 > 代码行数：108
 
 ## 现行职责（2026-12-01 直接材质Shader引用）
@@ -29,3 +29,11 @@
 设备动作另受 ENGINE 天空输入归属门禁，既在读取 InputSystem 事件时检查，也在消费缓存动作时检查。GROUND ONLY 的左键与滚轮保持；不修改 Unity 全局输入事件和菜单。
 
 观看局拒绝设备左键和滚轮进入游玩动作，保留独立程序输入。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0010`, `IfceRef0026`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

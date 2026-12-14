@@ -1,7 +1,7 @@
 # TrackPatches.03.HbJudgeListPatch.cs
 
 > 源码：`InFalsusChartExt/Patches/TrackPatches.03.HbJudgeListPatch.cs`
-> SHA256：`84F1914390410D7F37213C62AACB190B74843714C494FB8CA50038AB29B1F449`
+> SHA256：`38BB77F1AFCFBE8926754A5A546600AEE31C6923B74C7DF0790746CA95C651FC`
 > 代码行数：192
 
 ## Skynote 当前实现（2026-11-29）
@@ -23,3 +23,11 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 ## 2026-12-14 本轮变更与验证
 
 _hb 判定相即使只有无轨键也会过滤。生成相仍由独立视觉持有，回放清理保持。验证纯界外与混合谱。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0008`, `IfceRef0030`, `IfceRef0333`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

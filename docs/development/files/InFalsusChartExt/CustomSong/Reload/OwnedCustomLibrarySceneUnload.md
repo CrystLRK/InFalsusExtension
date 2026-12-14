@@ -1,7 +1,7 @@
 # OwnedCustomLibrarySceneUnload.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/OwnedCustomLibrarySceneUnload.cs`
-> SHA256：`6C8B1B8463FF8F641014B0B9627A2805137FC7D4D1ACABDF47FFBA7F8E3FBA2A`
+> SHA256：`5C85D522849CA0BAE66D2724373860C28C2D6FE4BA4CEC8BA6D472A5815831AE`
 > 代码行数：119
 
 ## 职责与生命周期
@@ -11,3 +11,11 @@
 回退：214732b源码前像/backups/hotreload_scene_operations_20261130；旧版含已知重载失败，不标安全稳定。
 
 参数独立复核：原_RdA调用0x181E71CC0三参重载，第二参数1对应UnloadAllEmbeddedSceneObjects，不能使用省略卸载选项的二参重载。当前复制体显式保留此选项，仅autoReleaseHandle=false按自有终态观察/单次归还实现所有权适配。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0090`, `IfceRef0091`, `IfceRef0092`, `IfceRef0093`, `IfceRef0094`, `IfceRef0219`, `IfceRef0220`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

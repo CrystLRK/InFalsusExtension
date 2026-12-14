@@ -71,10 +71,10 @@ namespace InFalsusChartExt
             IDisposable lease = null;
             if (_replayOfficial != null)
             {
-                var container = Il2Cpp_k._BG._RxA;
+                var container = IfceRef0004.IfceRef0014.IfceRef0015;
                 string key = _replayOfficial.Target.SongId + ".wav";
-                if (container == null || !container._DJA(key, out int index) ||
-                    (uint)index > 0xffffff || !container._fJA(index, out int descriptor))
+                if (container == null || !container.IfceRef0016(key, out int index) ||
+                    (uint)index > 0xffffff || !container.IfceRef0323(index, out int descriptor))
                     throw new InvalidOperationException("The replay's installed music source was not found.");
                 context = PracticeAudioAsset.OfficialFile(index, descriptor).FileContext;
             }

@@ -1,7 +1,15 @@
 # PracticeCustomSelection.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeCustomSelection.cs`
-> SHA256：BAFDF57E35D3F9BF5D548B844C8D26497F89649180D4EACADFB6EFCFA41225D1D
+> SHA256：`74A570815C3494966BD1D21A016D9F584604DDF36316F59F0D406ECD52D51CC6`D
 > 代码行数：194
 
 复用真实可输入选曲列表的当前行，校对行曲 ID 与实际选中 ID，输出曲 ID、BaseName 和难度标志。自制捕获继续核库世代、曲目、实际槽和已冻结蓝图，音频继续取相应槽的本地路径及现有租约。原曲适配仅复用公共行读取。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0056`, `IfceRef0057`, `IfceRef0066`, `IfceRef0067`, `IfceRef0068`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

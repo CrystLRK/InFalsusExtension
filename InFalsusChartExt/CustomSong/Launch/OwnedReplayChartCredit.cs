@@ -79,7 +79,7 @@ namespace InFalsusChartExt
             if (_root == null) return;
 
             Show(true);
-            _root._jrA(0f);
+            _root.IfceRef0108(0f);
             _label.Set(ExtensionLocalization.Get(ExtensionLocalization.Key.LoadingChartDesigner, language));
             _value.Set(author.Trim().Replace('\r', ' ').Replace('\n', ' '));
             _fitted = false;
@@ -89,7 +89,7 @@ namespace InFalsusChartExt
         internal void Tick()
         {
             if (_scene == null) return;
-            if (_scene._oP()) Prepare(StorySongTransitionScene._OP());
+            if (_scene.IfceRef0173()) Prepare(StorySongTransitionScene.IfceRef0174());
             if (!_hasAuthor || _root == null || !_root.gameObject.activeInHierarchy) return;
             if (!_fitted)
             {
@@ -103,10 +103,10 @@ namespace InFalsusChartExt
             // Start deactivates the three donor leaves when illustrator credit
             // is absent. Both columns otherwise share the jacket animation parent.
             bool donorHasCredit = _donorValue.gameObject.activeSelf;
-            _root._jrA(donorHasCredit ? (_donor.gameObject.activeSelf ? _donor._E.a : 0f) : 1f);
-            _label.Node._jrA(donorHasCredit ? _donorLabel._E.a : 1f);
-            _value.Node._jrA(donorHasCredit ? _donorValue._E.a : 1f);
-            _backing._jrA(donorHasCredit ? _donorBacking._E.a : 1f);
+            _root.IfceRef0108(donorHasCredit ? (_donor.gameObject.activeSelf ? _donor.IfceRef0011.a : 0f) : 1f);
+            _label.Node.IfceRef0108(donorHasCredit ? _donorLabel.IfceRef0011.a : 1f);
+            _value.Node.IfceRef0108(donorHasCredit ? _donorValue.IfceRef0011.a : 1f);
+            _backing.IfceRef0108(donorHasCredit ? _donorBacking.IfceRef0011.a : 1f);
         }
 
         private void Show(bool visible)
@@ -118,7 +118,7 @@ namespace InFalsusChartExt
         {
             var nodes = _scene.illustratorElements;
             var value = _scene.illustratorText;
-            if (value == null || nodes == null || nodes.Length != 3 || value._d != Constrained2DType.FastText)
+            if (value == null || nodes == null || nodes.Length != 3 || value.IfceRef0035 != Constrained2DType.FastText)
                 return;
             var group = value.transform.parent;
             var parent = group == null ? null : group.parent;
@@ -133,11 +133,11 @@ namespace InFalsusChartExt
             {
                 if (node == null || node.transform.parent != group || node.transform.childCount != 0) return;
                 if (node == value) continue;
-                if (node._d == Constrained2DType.FastText) label = node;
-                else if (node._d == Constrained2DType.Sprite) backing = node;
+                if (node.IfceRef0035 == Constrained2DType.FastText) label = node;
+                else if (node.IfceRef0035 == Constrained2DType.Sprite) backing = node;
             }
             if (donor == null || label == null || backing == null) return;
-            var original = backing._H;
+            var original = backing.IfceRef0038;
             var texture = original?.GetTexture("_MainTex")?.TryCast<Texture2D>();
             if (texture == null || texture.width != 1024 || texture.height != 64) return;
 
@@ -234,7 +234,7 @@ namespace InFalsusChartExt
                 if (_text.FontFamilyAsset != _font) _text.SetFontFamilyAsset(_font);
                 var fallback = SongTitleFontFallback.SelectForText(_text, value);
                 if (fallback != null) _text.SetFontFamilyAsset(fallback);
-                Node._crA(_scale.x, _scale.y);
+                Node.IfceRef0051(_scale.x, _scale.y);
                 OwnedLoadingChartCredit.SubmitText(_text, value);
             }
 
@@ -245,7 +245,7 @@ namespace InFalsusChartExt
                 float available = width - 2f * Math.Abs(Node.constrained2DTransform.offset.x);
                 float measured = Math.Abs(Node.transform.localScale.x) * _text.Bounds.size.x;
                 if (available > 0f && measured > available)
-                    Node._crA(_scale.x * (available / measured), _scale.y);
+                    Node.IfceRef0051(_scale.x * (available / measured), _scale.y);
             }
         }
 

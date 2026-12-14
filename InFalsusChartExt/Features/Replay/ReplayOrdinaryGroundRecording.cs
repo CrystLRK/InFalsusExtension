@@ -22,7 +22,7 @@ namespace InFalsusChartExt
         {
             if (capture.Official is { } official)
                 return new Subscription(scene, capture, official.FirstNoteMs, false,
-                    armedBeforeJudging: (byte)Il2Cpp_E._VD._a != 2);
+                    armedBeforeJudging: (byte)IfceRef0010.IfceRef0026.IfceRef0001 != 2);
 
             var frame = capture.Frame;
             var chart = frame.NativeChart;
@@ -85,7 +85,7 @@ namespace InFalsusChartExt
                 _armedBeforeJudging = armedBeforeJudging;
             }
 
-            public bool BeforeJudge(Il2Cpp_E._VD judge, double chartTimeMs)
+            public bool BeforeJudge(IfceRef0010.IfceRef0026 judge, double chartTimeMs)
             {
                 _terminal = default;
                 if (_disposed)
@@ -101,7 +101,7 @@ namespace InFalsusChartExt
                 if (!_started)
                 {
                     bool late = !_armedBeforeJudging && chartTimeMs > _first - 150.0;
-                    bool alreadyJudged = !late && judge._Lz()?._CCb != 0;
+                    bool alreadyJudged = !late && judge.IfceRef0270()?.IfceRef0294 != 0;
                     if (late || alreadyJudged ||
                         !_capture.TryBegin(ReplayVersions.LocalRulesSha256, ReplayPrivateChartWatch.GroundParameters, _groundOnly))
                     {
@@ -163,11 +163,11 @@ namespace InFalsusChartExt
                     _paused = true;
                     return;
                 }
-                if (!_started || _paused || (byte)Il2Cpp_E._VD._NEA == 2)
+                if (!_started || _paused || (byte)IfceRef0010.IfceRef0026.IfceRef0229 == 2)
                     return;
 
                 var diag = _capture.Diagnostics;
-                if (_tick != 0 && ReplayNaturalGroundEnd.TryConfirm(_scene, GameScene._DN, _terminal, out var confirmed, diag))
+                if (_tick != 0 && ReplayNaturalGroundEnd.TryConfirm(_scene, GameScene.IfceRef0224, _terminal, out var confirmed, diag))
                 {
                     if (diag != null) diag.Terminal = "confirmed";
                     _capture.ObserveVerifiedCompletion(_tick, confirmed);

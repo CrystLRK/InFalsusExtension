@@ -207,7 +207,7 @@ namespace InFalsusChartExt
                         continue;
                     }
 
-                    Il2Cpp_b._fA note =
+                    IfceRef0008.IfceRef0022 note =
                         BuildRenderNote(info, leadMs);
                     if (!Entries.TryGetValue(visualId, out Entry entry))
                     {
@@ -590,7 +590,7 @@ namespace InFalsusChartExt
             return index;
         }
 
-        private static unsafe Il2Cpp_b._fA BuildRenderNote(
+        private static unsafe IfceRef0008.IfceRef0022 BuildRenderNote(
             RangeInfo info, double leadMs)
         {
             byte* buffer = stackalloc byte[
@@ -636,7 +636,7 @@ namespace InFalsusChartExt
                 ptr + NativeLayoutCatalog.Note.Flags,
                 unchecked((int)flags));
 
-            return Unsafe.ReadUnaligned<Il2Cpp_b._fA>(
+            return Unsafe.ReadUnaligned<IfceRef0008.IfceRef0022>(
                 (void*)buffer);
         }
 
@@ -750,7 +750,7 @@ namespace InFalsusChartExt
 
         private static void UpdateEntry(
             Il2Cppifapp.Game.Scenes.Game.Track track,
-            Entry entry, RangeInfo info, ref Il2Cpp_b._fA note,
+            Entry entry, RangeInfo info, ref IfceRef0008.IfceRef0022 note,
             double nowMs, double leadMs, double durationMs, double progress, float opacity)
         {
             float bandWidth = BitConverter.Int32BitsToSingle(Marshal.ReadInt32(
@@ -825,7 +825,7 @@ namespace InFalsusChartExt
 
         private static void UpdateBrackets(
             Il2Cppifapp.Game.Scenes.Game.Track track,
-            Entry entry, ref Il2Cpp_b._fA note,
+            Entry entry, ref IfceRef0008.IfceRef0022 note,
             double leadMs, double maxLeadMs)
         {
             if (HideBrackets)
@@ -835,7 +835,7 @@ namespace InFalsusChartExt
             }
             bool visible = entry.IsHead &&
                            entry.HeadInBounds &&
-                           note._Ee > BracketLeadMinMs &&
+                           note.IfceRef0369 > BracketLeadMinMs &&
                            leadMs <= maxLeadMs;
             if (!visible)
             {
@@ -863,7 +863,7 @@ namespace InFalsusChartExt
                 ReadQuaternion(
                     track.Pointer + NativeLayoutCatalog.Track.RestRotation);
             float halfWidth =
-                bandScale * Math.Abs(note._De._LD) * 0.5f;
+                bandScale * Math.Abs(note.IfceRef0372.IfceRef0371) * 0.5f;
 
             Transform leftBracket = entry.LeftBracketTransform;
             if (leftBracket == null)

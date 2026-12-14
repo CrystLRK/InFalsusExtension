@@ -36,8 +36,8 @@ namespace InFalsusChartExt
 
         [HarmonyPrefix]
         private static bool Prefix(
-            Il2Cpp_K._NH __instance,
-            Il2CppSystem.Action<Il2Cpp_K._rH> __0)
+            IfceRef0012.IfceRef0043 __instance,
+            Il2CppSystem.Action<IfceRef0012.IfceRef0195> __0)
         {
             if (ReplayResultWrites.ProtectSave(__instance?.Pointer ?? System.IntPtr.Zero,
                 __0?.Pointer ?? System.IntPtr.Zero))
@@ -46,7 +46,7 @@ namespace InFalsusChartExt
                 return true;
             try
             {
-                __0?.Invoke(Il2Cpp_K._rH._REb);
+                __0?.Invoke(IfceRef0012.IfceRef0195.IfceRef0383);
             }
             catch (System.Exception exception)
             {

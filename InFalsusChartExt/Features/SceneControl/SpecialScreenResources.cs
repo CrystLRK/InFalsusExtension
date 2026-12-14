@@ -106,7 +106,7 @@ namespace InFalsusChartExt
                         // would also enter the existing shared BackgroundSkin postfix.
                         var quad = Background.outputQuad;
                         if (quad == null) throw new InvalidOperationException("独立背景缺少输出quad");
-                        quad._irA(BackgroundMaterial, true);
+                        quad.IfceRef0039(BackgroundMaterial, true);
                     }
                     Ready = true;
                     // Temporary acceptance probe: one per family/load, never per frame.
@@ -361,7 +361,7 @@ namespace InFalsusChartExt
             if (current != null) return current;
             if (_sourceBackground != null && _sourceBackground.gameObject.activeInHierarchy &&
                 _sourceBackground.gameObject.scene.handle == SceneHandle && _sourceBackground.outputQuad != null)
-                return ReadTexture(_sourceBackground.outputQuad._H);
+                return ReadTexture(_sourceBackground.outputQuad.IfceRef0038);
             _sourceBackground = null;
             if (_sourceSearches >= 6 || Time.frameCount < _nextSourceSearchFrame) return null;
             _sourceSearches++;
@@ -374,7 +374,7 @@ namespace InFalsusChartExt
                 foreach (Family family in Families.Values)
                     if (family.Background != null && family.Background.Pointer == background.Pointer) { owned = true; break; }
                 if (owned || !background.gameObject.activeInHierarchy || background.gameObject.scene.handle != SceneHandle || background.outputQuad == null) continue;
-                Material material = background.outputQuad._H;
+                Material material = background.outputQuad.IfceRef0038;
                 if (ReadTexture(material) == null) continue;
                 if (candidate != null && candidate.Pointer != material.Pointer) return null;
                 candidate = material; candidateOwner = background;

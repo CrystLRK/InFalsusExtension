@@ -5,11 +5,11 @@ using InFalsusChartExt.CustomSong.Discovery;
 using InFalsusChartExt.CustomSong.Install;
 using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
-using Il2Cpp_k;
-using Il2Cpp_n;
+using IfceRef0004;
+using IfceRef0006;
 #elif BEPINEX
-using _k;
-using _n;
+using IfceRef0005;
+using IfceRef0007;
 #endif
 
 namespace InFalsusChartExt.CustomSong.Chart

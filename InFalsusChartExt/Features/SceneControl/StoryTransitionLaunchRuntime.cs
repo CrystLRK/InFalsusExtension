@@ -6,8 +6,8 @@ using InFalsusChartExt.CustomSong.Lifecycle;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 #if MELONLOADER
-using Il2Cpp_b;
-using Il2Cpp_d;
+using IfceRef0008;
+using IfceRef0063;
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Data.Story;
@@ -15,8 +15,8 @@ using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.UI.Common;
 using TextKey = Il2CppStr.Strings.Key;
 #elif BEPINEX
-using _b;
-using _d;
+using IfceRef0009;
+using IfceRef0035;
 using ifapp.Game;
 using ifapp.Game.Data;
 using ifapp.Game.Data.Story;
@@ -55,7 +55,7 @@ namespace InFalsusChartExt
             internal string CustomSongName;
             internal long CustomGeneration;
             internal SongSelectScene CustomSource;
-            internal _nG CustomPayload;
+            internal IfceRef0064 CustomPayload;
             internal OwnedCustomReplayIntro CustomIntro;
             internal OwnedReplayDifficultyAppearance DifficultyAppearance;
             internal OwnedReplayChartCredit ChartCredit;
@@ -114,13 +114,13 @@ namespace InFalsusChartExt
                     !StoryReplayNativeRoutePatch.IsReady)
                     return false;
                 // Genuine story selections keep their own native start.
-                if (SongSelectScene._xr._GYA.underlyingValue != 0)
+                if (SongSelectScene.IfceRef0146.IfceRef0073.underlyingValue != 0)
                 {
                     Skip("existing original story context");
                     return false;
                 }
-                var rows = scene._rr;
-                int index = scene._Rr;
+                var rows = scene.IfceRef0066;
+                int index = scene.IfceRef0067;
                 if (rows is null || index < 0 || index >= rows.Count)
                 {
                     Skip("invalid song selection index");
@@ -132,13 +132,13 @@ namespace InFalsusChartExt
                     Skip("selected song row is null");
                     return false;
                 }
-                SongInfo song = row._WEb;
-                ChartDifficultyFlag difficulty = scene._Sr;
+                SongInfo song = row.IfceRef0068;
+                ChartDifficultyFlag difficulty = scene.IfceRef0057;
                 DataAccess access = scene.dataAccess;
-                CoreScene core = CoreScene._c;
+                CoreScene core = CoreScene.IfceRef0084;
                 if (access is null || access.StoryDetails is null ||
                     core is null || song.Id.Value == 0 ||
-                    song.Id.Value != scene._sr.Value ||
+                    song.Id.Value != scene.IfceRef0056.Value ||
                     string.IsNullOrWhiteSpace(song.BaseName))
                 {
                     Skip("selection data unavailable or stale");
@@ -161,15 +161,15 @@ namespace InFalsusChartExt
                     return false;
                 }
                 // Same playability gate as _tN; no invented state whitelist.
-                if (!scene._sN())
+                if (!scene.IfceRef0069())
                 {
                     Skip("original playability gate rejected selection");
                     return false;
                 }
-                _nG payload = new();
-                payload._fKA(access, story);
-                if (payload._GYA.underlyingValue != story.underlyingValue ||
-                    !string.Equals(payload._hYA.SongId, song.BaseName,
+                IfceRef0064 payload = new();
+                payload.IfceRef0357(access, story);
+                if (payload.IfceRef0073.underlyingValue != story.underlyingValue ||
+                    !string.Equals(payload.IfceRef0075.SongId, song.BaseName,
                         StringComparison.Ordinal))
                 {
                     Skip("original story payload does not match selection");
@@ -211,23 +211,23 @@ namespace InFalsusChartExt
         }
 
         private static void StartOriginalChallenge(
-            CoreScene core, ref _nG payload, SongInfo song,
+            CoreScene core, ref IfceRef0064 payload, SongInfo song,
             ChartDifficultyFlag difficulty, StoryIdentifier story,
             ReplayRequest request, ref bool handoffStarted)
         {
             // Full original _hD handoff: _eKA -> _pP -> _cj. Pass the
             // selected difficulty explicitly instead of automatic selection.
-            payload._eKA(song, difficulty);
-            if (payload._GYA.underlyingValue != story.underlyingValue ||
-                payload._LYA.Id.Value != song.Id.Value ||
-                payload._mYA != difficulty)
+            payload.IfceRef0147(song, difficulty);
+            if (payload.IfceRef0073.underlyingValue != story.underlyingValue ||
+                payload.IfceRef0070.Id.Value != song.Id.Value ||
+                payload.IfceRef0071 != difficulty)
                 throw new InvalidOperationException(
                     "original challenge payload validation failed");
-            StorySongTransitionScene._pP(ref payload, difficulty);
+            StorySongTransitionScene.IfceRef0083(ref payload, difficulty);
             _current = request;
             handoffStarted = true;
-            core._cj<StorySongTransitionScene>(
-                (_AB)2, null, request.Loaded, null, null);
+            core.IfceRef0085<StorySongTransitionScene>(
+                (IfceRef0086)2, null, request.Loaded, null, null);
         }
 
         internal static bool OwnsCustomSource(SongSelectScene source)
@@ -242,17 +242,17 @@ namespace InFalsusChartExt
         internal static void StartCustomChallenge(SongSelectScene source, SongInfo song,
             ChartDifficultyFlag difficulty, long generation)
         {
-            var core = CoreScene._c;
+            var core = CoreScene.IfceRef0084;
             var scene = source.gameObject.scene;
             if (_current != null || !StoryReplayNativeRoutePatch.IsReady || core == null ||
-                !scene.IsValid() || !scene.isLoaded || song.Id.Value != source._sr.Value ||
+                !scene.IsValid() || !scene.isLoaded || song.Id.Value != source.IfceRef0056.Value ||
                 difficulty == 0 || string.IsNullOrEmpty(song.BaseName) ||
                 generation != CustomSongRuntime.ValidatedGeneration)
                 throw new InvalidOperationException("自制谱重演的选曲场景或曲库已变化");
 
-            var payload = new _nG();
-            payload._IKA();
-            payload._eKA(song, difficulty);
+            var payload = new IfceRef0064();
+            payload.IfceRef0135();
+            payload.IfceRef0147(song, difficulty);
             var request = new ReplayRequest
             {
                 Id = ++_nextRequest,
@@ -299,8 +299,8 @@ namespace InFalsusChartExt
                     Fail("observe custom replay scene", error, true);
                 }
                 var payload = request.CustomPayload;
-                StorySongTransitionScene._pP(ref payload, request.Difficulty);
-                request.Core._cj<StorySongTransitionScene>((_AB)2, null, request.Loaded, null, null);
+                StorySongTransitionScene.IfceRef0083(ref payload, request.Difficulty);
+                request.Core.IfceRef0085<StorySongTransitionScene>((IfceRef0086)2, null, request.Loaded, null, null);
                 request.CustomSource = null;
             }
             catch
@@ -315,8 +315,8 @@ namespace InFalsusChartExt
             if (!ReferenceEquals(_current, request) || mode != LoadSceneMode.Additive) return;
             try
             {
-                var payload = StorySongTransitionScene._rT;
-                if (!PayloadBelongs(request, payload) || payload._mYA != request.Difficulty ||
+                var payload = StorySongTransitionScene.IfceRef0176;
+                if (!PayloadBelongs(request, payload) || payload.IfceRef0071 != request.Difficulty ||
                     !OwnedCustomReplayIntro.MatchesNativeLoad(scene)) return;
                 var target = OwnedCustomReplayIntro.FindSceneController(scene);
                 if (target == null) return;
@@ -325,7 +325,7 @@ namespace InFalsusChartExt
                 {
                     if (!target.didStart)
                     {
-                        request.TitleFonts = SongTitleFontFallback.PrepareRehearsalTitle(target, payload._LYA.Id);
+                        request.TitleFonts = SongTitleFontFallback.PrepareRehearsalTitle(target, payload.IfceRef0070.Id);
                         if (request.TitleFonts != null) request.TitleOwner = target;
                     }
                 }
@@ -362,7 +362,7 @@ namespace InFalsusChartExt
         private static void AdvanceCustomIntro(ReplayRequest request)
         {
             var source = request.CustomSource;
-            if (source == null || source._sr.Value != request.SongId || source._Sr != request.Difficulty ||
+            if (source == null || source.IfceRef0056.Value != request.SongId || source.IfceRef0057 != request.Difficulty ||
                 !source.gameObject.scene.isLoaded || source.gameObject.scene.handle != request.SourceSceneHandle ||
                 request.CustomGeneration != CustomSongRuntime.ValidatedGeneration)
             {
@@ -378,7 +378,7 @@ namespace InFalsusChartExt
             OpenCustomChallenge(request);
         }
 
-        internal static StorySongTransitionScene FindCustomChallenge(_nG payload)
+        internal static StorySongTransitionScene FindCustomChallenge(IfceRef0064 payload)
         {
             var request = _current;
             if (request == null || request.CustomSongName == null || request.Returning ||
@@ -416,7 +416,7 @@ namespace InFalsusChartExt
                 {
                     if (CustomSongRuntime.TryGetSongByRuntimeId(request.SongId, out var song) &&
                         song.BaseName == request.CustomSongName &&
-                        PayloadBelongs(request, StorySongTransitionScene._rT))
+                        PayloadBelongs(request, StorySongTransitionScene.IfceRef0176))
                     {
                         request.DifficultyAppearance = OwnedReplayDifficultyAppearance.Bind(scene, song);
                     }
@@ -424,7 +424,7 @@ namespace InFalsusChartExt
                 catch (Exception error) { Fail("custom replay difficulty appearance", error, true); }
                 try
                 {
-                    if (PayloadBelongs(request, StorySongTransitionScene._rT))
+                    if (PayloadBelongs(request, StorySongTransitionScene.IfceRef0176))
                         PrepareCustomChartCredit(request, scene);
                 }
                 catch (Exception error)
@@ -437,13 +437,13 @@ namespace InFalsusChartExt
             {
                 try
                 {
-                    var payload = StorySongTransitionScene._rT;
+                    var payload = StorySongTransitionScene.IfceRef0176;
                     if (PayloadBelongs(request, payload) &&
-                        OwnedLoadingChartCredit.FindOfficialSong(payload._LYA) is SongInfo officialSong)
+                        OwnedLoadingChartCredit.FindOfficialSong(payload.IfceRef0070) is SongInfo officialSong)
                     {
                         request.ChartCredit = new OwnedReplayChartCredit(scene, officialSong);
-                        if (scene._oP())
-                            request.ChartCredit.Prepare(StorySongTransitionScene._OP());
+                        if (scene.IfceRef0173())
+                            request.ChartCredit.Prepare(StorySongTransitionScene.IfceRef0174());
                     }
                 }
                 catch (Exception error)
@@ -585,9 +585,9 @@ namespace InFalsusChartExt
             // later consumes it with _IKA before requesting the return scene.
             request.OwnerPayloadVerified = kind switch
             {
-                StoryReplayReturnSource.Game => PayloadBelongs(request, GameScene._dN),
+                StoryReplayReturnSource.Game => PayloadBelongs(request, GameScene.IfceRef0088),
                 StoryReplayReturnSource.Results => verifiedGame &&
-                    PayloadBelongs(request, ResultsScene._Mq),
+                    PayloadBelongs(request, ResultsScene.IfceRef0072),
                 _ => false,
             };
             if (kind != StoryReplayReturnSource.Challenge &&
@@ -634,7 +634,7 @@ namespace InFalsusChartExt
                 request.Returning = true;
                 try
                 {
-                    request.Core._Bj<StorySongTransitionScene, SongSelectScene>((_AB)2, null, null, null, null);
+                    request.Core.IfceRef0134<StorySongTransitionScene, SongSelectScene>((IfceRef0086)2, null, null, null, null);
                 }
                 catch (Exception error)
                 {
@@ -680,7 +680,7 @@ namespace InFalsusChartExt
                     return;
                 if (target.mainActionButton == null)
                     return;
-                target.mainActionButton._zl(
+                target.mainActionButton.IfceRef0358(
                     Il2CppStr.TextParameters.Create(TextKey.PlayUpper));
                 request.LabelApplied = true;
                 SafeLog("[ChartExt] story replay unlinked manual start button " +
@@ -696,11 +696,11 @@ namespace InFalsusChartExt
             try
             {
                 var target = request.Target;
-                if (target == null || !target._oP() || !IsLiveOwner(request)) return;
+                if (target == null || !target.IfceRef0173() || !IsLiveOwner(request)) return;
                 request.ReadyTitleChecked = true;
-                var payload = StorySongTransitionScene._rT;
+                var payload = StorySongTransitionScene.IfceRef0176;
                 if (!PayloadBelongs(request, payload)) return;
-                request.TitleFonts = SongTitleFontFallback.ApplyReadyRehearsalTitle(target, payload._LYA.Id);
+                request.TitleFonts = SongTitleFontFallback.ApplyReadyRehearsalTitle(target, payload.IfceRef0070.Id);
                 if (request.TitleFonts != null) request.TitleOwner = target;
             }
             catch (Exception error)
@@ -734,53 +734,53 @@ namespace InFalsusChartExt
                 // _uT is a skip window that can survive the end of the video.
                 if (target.DisableInputEvents)
                     return true;
-                _nG payload = StorySongTransitionScene._rT;
+                IfceRef0064 payload = StorySongTransitionScene.IfceRef0176;
                 if (!PayloadBelongs(request, payload))
                     return false;
-                var state = Il2Cpp_K._NH._CEb;
+                var state = IfceRef0012.IfceRef0043.IfceRef0044;
                 if (state is null || target.dataAccess is null)
                     return false;
-                ChartDifficultyFlag difficulty = StorySongTransitionScene._OP();
+                ChartDifficultyFlag difficulty = StorySongTransitionScene.IfceRef0174();
                 // The original _rP shows these tutorial/availability dialogs.
                 // Let that complete native branch run instead of bypassing it.
                 if ((difficulty == (ChartDifficultyFlag)4 &&
-                        state._woA(TutorialFlags.UltGameplayTutorialSeen)) ||
+                        state.IfceRef0157(TutorialFlags.UltGameplayTutorialSeen)) ||
                     (difficulty == (ChartDifficultyFlag)8 &&
-                        state._woA(TutorialFlags.FbdGameplayTutorialSeen)))
+                        state.IfceRef0157(TutorialFlags.FbdGameplayTutorialSeen)))
                     return false;
                 if (difficulty == 0)
                     return false;
                 // Copy the original assist-confirm preparation, with a local
                 // read view instead of _foA/save. All gameplay stays native.
-                SongInfo song = payload._LYA;
-                StoryIdentifier story = payload._GYA;
+                SongInfo song = payload.IfceRef0070;
+                StoryIdentifier story = payload.IfceRef0073;
                 request.StartConsumed = true;
                 request.AssistState = state.Pointer;
                 request.AssistActive = true;
-                payload._fKA(target.dataAccess, story);
-                payload._eKA(song, difficulty);
+                payload.IfceRef0357(target.dataAccess, story);
+                payload.IfceRef0147(song, difficulty);
                 if (!PayloadBelongs(request, payload) ||
-                    payload._mYA != difficulty ||
-                    !string.Equals(payload._hYA.SongId, song.BaseName,
+                    payload.IfceRef0071 != difficulty ||
+                    !string.Equals(payload.IfceRef0075.SongId, song.BaseName,
                         StringComparison.Ordinal))
                     throw new InvalidOperationException("assist replay payload mismatch");
-                StorySongTransitionScene._rT = payload;
+                StorySongTransitionScene.IfceRef0176 = payload;
                 request.Difficulty = difficulty;
                 SafeLog("[ChartExt] story replay per-play assist enabled " +
                     $"request={request.Id} savedAssistUnchanged=true");
-                var audio = Il2Cpp_J._zf._psA;
-                audio._oFA((Il2Cpp_J._fg)5, (Il2Cpp_J._IF._jF)8);
-                audio._rFA(target._ST, 0.3);
+                var audio = IfceRef0002.IfceRef0076.IfceRef0077;
+                audio.IfceRef0080((IfceRef0002.IfceRef0081)5, (IfceRef0002.IfceRef0033.IfceRef0082)8);
+                audio.IfceRef0078(target.IfceRef0097, 0.3);
                 try
                 {
                     gameHandoffStarted = true;
-                    _s._wA<StorySongTransitionScene>(
+                    IfceRef0065.IfceRef0087<StorySongTransitionScene>(
                         target.dataAccess, state, ref payload, default);
                 }
                 finally
                 {
                     // _wA consumes the original by-ref payload in its tail.
-                    StorySongTransitionScene._rT = payload;
+                    StorySongTransitionScene.IfceRef0176 = payload;
                 }
                 SafeLog("[ChartExt] story replay unlinked manual start submitted " +
                     $"request={request.Id} difficulty={difficulty}");
@@ -813,7 +813,7 @@ namespace InFalsusChartExt
             {
                 var target = request.Target;
                 if (target is null || request.OwnerKind != StoryReplayReturnSource.Challenge ||
-                    !IsLiveOwner(request) || !target._oP() || target.DisableInputEvents)
+                    !IsLiveOwner(request) || !target.IfceRef0173() || target.DisableInputEvents)
                     return false;
                 var hand = target.handSelectLayer;
                 if (hand == null)
@@ -822,9 +822,9 @@ namespace InFalsusChartExt
                     return true;
                 submitted = true;
                 if (key == 60)
-                    target._QP();
+                    target.IfceRef0359();
                 else
-                    target._rP();
+                    target.IfceRef0360();
                 return true;
             }
             catch (Exception error)
@@ -861,7 +861,7 @@ namespace InFalsusChartExt
             {
                 SafeLog("[ChartExt] story replay manual input " +
                     $"request={request.Id} disabled={target.DisableInputEvents} " +
-                    $"ready={target._oP()} skipWindow={target._uT}");
+                    $"ready={target.IfceRef0173()} skipWindow={target.IfceRef0109}");
             }
             catch { }
         }
@@ -882,7 +882,7 @@ namespace InFalsusChartExt
                     request.Core is null)
                     return false;
                 var results = new ResultsScene(instance);
-                var audio = Il2Cpp_J._zf._psA;
+                var audio = IfceRef0002.IfceRef0076.IfceRef0077;
                 if (audio is null)
                     return false;
                 if (!TryClaimReturn(request.Core.Pointer,
@@ -893,9 +893,9 @@ namespace InFalsusChartExt
                     return true;
                 // Complete original ordinary-result return tail. The story
                 // continuation in _bM is never entered for this owned replay.
-                audio._rFA(results._oq, 1.0);
-                audio._oFA((Il2Cpp_J._fg)6, (Il2Cpp_J._IF._jF)8);
-                ResultsScene._Xm();
+                audio.IfceRef0078(results.IfceRef0079, 1.0);
+                audio.IfceRef0080((IfceRef0002.IfceRef0081)6, (IfceRef0002.IfceRef0033.IfceRef0082)8);
+                ResultsScene.IfceRef0361();
                 StoryReplayNativeRoutePatch.ReturnResultsToSongSelect(
                     request.Core.Pointer);
                 SafeLog("[ChartExt] story replay results leave submitted " +
@@ -928,11 +928,11 @@ namespace InFalsusChartExt
                 }
                 if (!IsLiveOwner(request))
                     return false;
-                _nG payload = kind switch
+                IfceRef0064 payload = kind switch
                 {
-                    StoryReplayReturnSource.Challenge => StorySongTransitionScene._rT,
-                    StoryReplayReturnSource.Game => GameScene._dN,
-                    _ => ResultsScene._Mq,
+                    StoryReplayReturnSource.Challenge => StorySongTransitionScene.IfceRef0176,
+                    StoryReplayReturnSource.Game => GameScene.IfceRef0088,
+                    _ => ResultsScene.IfceRef0072,
                 };
                 if (kind == StoryReplayReturnSource.Results &&
                     !request.OwnerPayloadVerified)
@@ -957,24 +957,24 @@ namespace InFalsusChartExt
             }
         }
 
-        private static bool IsOriginalConsumedResult(ReplayRequest request, _nG payload)
+        private static bool IsOriginalConsumedResult(ReplayRequest request, IfceRef0064 payload)
         {
             // Match the original _IKA marker, including the retained song.
             // Never treat default/foreign results as an owned replay return.
-            return payload._LYA.Id.Value == request.SongId &&
-                payload._GYA.underlyingValue == 0 && payload._mYA == 0 &&
-                payload._hYA.StoryIdentifier.underlyingValue == 0 &&
-                payload._hYA.SongId is null && payload._HYA.Value == 0 &&
-                (int)payload._iYA == 3 && (int)payload._NYA == -1;
+            return payload.IfceRef0070.Id.Value == request.SongId &&
+                payload.IfceRef0073.underlyingValue == 0 && payload.IfceRef0071 == 0 &&
+                payload.IfceRef0075.StoryIdentifier.underlyingValue == 0 &&
+                payload.IfceRef0075.SongId is null && payload.IfceRef0116.Value == 0 &&
+                (int)payload.IfceRef0117 == 3 && (int)payload.IfceRef0126 == -1;
         }
 
-        private static bool PayloadBelongs(ReplayRequest request, _nG payload)
+        private static bool PayloadBelongs(ReplayRequest request, IfceRef0064 payload)
         {
-            return payload._GYA.underlyingValue == request.StoryId &&
-                payload._LYA.Id.Value == request.SongId && payload._mYA != 0 &&
+            return payload.IfceRef0073.underlyingValue == request.StoryId &&
+                payload.IfceRef0070.Id.Value == request.SongId && payload.IfceRef0071 != 0 &&
                 (request.CustomSongName == null ||
                     (request.CustomGeneration == CustomSongRuntime.ValidatedGeneration &&
-                     string.Equals(payload._LYA.BaseName, request.CustomSongName, StringComparison.Ordinal)));
+                     string.Equals(payload.IfceRef0070.BaseName, request.CustomSongName, StringComparison.Ordinal)));
         }
 
         private static bool TryFindStory(

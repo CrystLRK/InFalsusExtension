@@ -1,7 +1,7 @@
 # ReplayNativeWatchDriver.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatchDriver.cs`
-> SHA256：`6E63339B6A68C6821EEEF9508E3E1356D9257ABBC03F2482D0CA6718B49DE9AA`
+> SHA256：`76B31621ED4D16CABB6C578DC320D4BE96764EE7D8478ABCBA18A74C70FC7E91`
 > 代码行数：392
 
 仅驱动经自有回放请求安装的真实 GameScene。目标场景停原 Update 与设备入口，沿音频谱时顺序送入已录输入。_Mz 消费同一原位移和录制灵敏度；_Oz 消费当前谱时与按键状态，地面时钟差映射到本机钟。仅转发普通反馈，正式终止事件由自有退场处理。写入范围是本实例的六槽及游标。
@@ -32,3 +32,11 @@
 ## 2026-12-11 练习与存取区间
 
 仅在当前回放应用区间时恢复 A，按原事件顺序推进至 B 并暂停。正式录像末尾保持原流程。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0004`, `IfceRef0010`, `IfceRef0012`, `IfceRef0026`, `IfceRef0028`, `IfceRef0034`, `IfceRef0041`, `IfceRef0084`, `IfceRef0203`, `IfceRef0222`, `IfceRef0224`, `IfceRef0230`, `IfceRef0231`, `IfceRef0232`, `IfceRef0269`, `IfceRef0270`, `IfceRef0271`, `IfceRef0273`, `IfceRef0274`, `IfceRef0275`, `IfceRef0284`, `IfceRef0285`, `IfceRef0288`, `IfceRef0289`, `IfceRef0290`, `IfceRef0291`, `IfceRef0302`, `IfceRef0303`, `IfceRef0315`, `IfceRef0316`, `IfceRef0317`, `IfceRef0334`, `IfceRef0335`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

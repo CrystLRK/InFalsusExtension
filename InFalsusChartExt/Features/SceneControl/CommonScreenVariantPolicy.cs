@@ -13,7 +13,7 @@ namespace InFalsusChartExt
     /// <summary>Actual installed pixel programs, not the shader keyword declaration list.</summary>
     internal static class CommonScreenVariantPolicy
     {
-        internal const string AssetSha256 = "C9406B8955856E67A7A70CB69CE3677AED08BF475C71EDB3D4B541027D0E23EF";
+        internal static string AssetSha256 => NativeAbiProfileStore.Selected.String("TrackAssets", "globalAssets");
         internal const string UberShader = "Hidden/Universal Render Pipeline/UberPost";
         internal const string BloomShader = "Hidden/Universal Render Pipeline/Bloom";
         internal const int PixelGpuProgramType = 17;

@@ -109,19 +109,19 @@ namespace InFalsusChartExt
             {
                 if (!_playing)
                 {
-                    _director._IfA();
+                    _director.IfceRef0171();
                     _playing = true;
                     _deadline = Time.realtimeSinceStartupAsDouble + PlaybackTimeout;
                 }
-                if (!_revealing && _director._A)
+                if (!_revealing && _director.IfceRef0041)
                 {
                     _root.SetActive(false);
                     _revealRoot.SetActive(true);
-                    _revealDirector._IfA();
+                    _revealDirector.IfceRef0171();
                     _revealing = true;
                     _deadline = Time.realtimeSinceStartupAsDouble + PlaybackTimeout;
                 }
-                if (_revealing && _revealDirector._A)
+                if (_revealing && _revealDirector.IfceRef0041)
                 {
                     Dispose();
                     return true;
@@ -221,7 +221,7 @@ namespace InFalsusChartExt
                 PrepareVariant(transition);
                 PrepareReveal(transition);
                 _root.SetActive(true);
-                _director._JfA(false);
+                _director.IfceRef0172(false);
                 _preparedFrame = Time.frameCount;
             }
             catch (Exception error) { Warn(error); Dispose(); }
@@ -268,11 +268,11 @@ namespace InFalsusChartExt
             Material jacket = null;
             foreach (var image in card.jackets)
             {
-                if (image == null || !image.gameObject.activeInHierarchy || image._H == null) continue;
-                jacket = image._H;
+                if (image == null || !image.gameObject.activeInHierarchy || image.IfceRef0038 == null) continue;
+                jacket = image.IfceRef0038;
                 break;
             }
-            if (jacket != null) transition.jacket._irA(jacket, false);
+            if (jacket != null) transition.jacket.IfceRef0039(jacket, false);
             else DisableInReveal(transition.jacket, _revealRoot);
         }
 
@@ -282,10 +282,10 @@ namespace InFalsusChartExt
             var parameters = values[0].textParameters;
             foreach (var target in targets)
             {
-                if (!IsInRoot(target, _revealRoot) || target._i == null) continue;
+                if (!IsInRoot(target, _revealRoot) || target.IfceRef0048 == null) continue;
                 var family = values[0].FontFamilyAsset;
-                if (family != null) target._i.SetFontFamilyAsset(family);
-                target._i.SetText(ref parameters);
+                if (family != null) target.IfceRef0048.SetFontFamilyAsset(family);
+                target.IfceRef0048.SetText(ref parameters);
             }
         }
 
@@ -301,7 +301,7 @@ namespace InFalsusChartExt
                 for (int j = 0; j < mapping.Targets.Length; j++)
                 {
                     var target = mapping.Targets[j];
-                    if (BelongsToAnimation(target)) target._irA(material, false);
+                    if (BelongsToAnimation(target)) target.IfceRef0039(material, false);
                 }
             }
 
@@ -315,13 +315,13 @@ namespace InFalsusChartExt
                     var target = mapping.Targets[j];
                     if (!BelongsToAnimation(target)) continue;
                     var main = details.MainColor;
-                    target._FrA(ref main);
+                    target.IfceRef0110(ref main);
                     switch ((int)details.TargetBlendEffect)
                     {
-                        case 0: target._orA(); break;
-                        case 1: target._MrA(details.BlendEffectColor); break;
-                        case 2: target._nrA(details.BlendEffectColor); break;
-                        case 3: target._NrA(details.BlendEffectColor); break;
+                        case 0: target.IfceRef0111(); break;
+                        case 1: target.IfceRef0112(details.BlendEffectColor); break;
+                        case 2: target.IfceRef0113(details.BlendEffectColor); break;
+                        case 3: target.IfceRef0114(details.BlendEffectColor); break;
                     }
                 }
             }
@@ -330,8 +330,8 @@ namespace InFalsusChartExt
             {
                 var color = mapping.Colors[_variant];
                 foreach (var target in mapping.Targets)
-                    if (BelongsToAnimation(target) && target._i != null)
-                        target._i.SetTextColor(color.Top, color.Bottom);
+                    if (BelongsToAnimation(target) && target.IfceRef0048 != null)
+                        target.IfceRef0048.SetTextColor(color.Top, color.Bottom);
             }
         }
 

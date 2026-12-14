@@ -99,14 +99,14 @@ namespace InFalsusChartExt
                 if (ReplayRecordingPreference.Current?.Enabled != true) { Admission("disabled"); return; }
                 if (AutoplayRuntime.Enabled) { Admission("auto"); return; }
                 var frame = ChartRuntimeContext.Current;
-                var player = LogicalNotePlayer._Qe;
-                var compiled = player?._ve;
-                if (scene == null || scene.enabled == practice || GameScene._xn?.Pointer != scene.Pointer ||
+                var player = LogicalNotePlayer.IfceRef0028;
+                var compiled = player?.IfceRef0222;
+                if (scene == null || scene.enabled == practice || GameScene.IfceRef0034?.Pointer != scene.Pointer ||
                     frame == null || !ChartRuntimeContext.IsActive || compiled == null ||
                     player.gameObject.Pointer != scene.gameObject.Pointer)
                     return;
                 ReplayOfficialChart official = null;
-                if (chart == null ? !ReplayOfficialChart.TryForRecording(GameScene._dN, frame, out official) :
+                if (chart == null ? !ReplayOfficialChart.TryForRecording(GameScene.IfceRef0088, frame, out official) :
                     library == null || library.Retired || !ReferenceEquals(library, CustomSongRuntime.Generations.Active))
                     return;
                 Arm(new ReplayPlayerCapture(scene, frame, player.Pointer, compiled.Pointer, library, chart, official, practice));
@@ -195,15 +195,15 @@ namespace InFalsusChartExt
                 Stop();
                 if (ReplayRecordingPreference.Current?.Enabled != true) { Admission("disabled"); return; }
                 if (AutoplayRuntime.Enabled) { Admission("auto"); return; }
-                var payload = GameScene._dN;
+                var payload = GameScene.IfceRef0088;
                 var frame = ChartRuntimeContext.Current;
                 var library = CustomSongRuntime.Generations.Active;
-                var player = LogicalNotePlayer._Qe;
-                var compiled = player?._ve;
+                var player = LogicalNotePlayer.IfceRef0028;
+                var compiled = player?.IfceRef0222;
                 if (target == null || request.Phase != CustomChartLaunchPhase.Installed ||
                     !OwnedCustomSceneFlow.Matches(request, payload)) { Admission("custom-payload"); return; }
-                if ((byte)payload._iYA != 3 || (byte)payload._IYA != 0 ||
-                    payload._GYA.underlyingValue != 0 || payload._HYA.Value != 0) { Admission("custom-mode"); return; }
+                if ((byte)payload.IfceRef0117 != 3 || (byte)payload.IfceRef0118 != 0 ||
+                    payload.IfceRef0073.underlyingValue != 0 || payload.IfceRef0116.Value != 0) { Admission("custom-mode"); return; }
                 if (frame == null || !ChartRuntimeContext.IsActive) { Admission("custom-frame"); return; }
                 if (library == null || library.Retired || library.Number != request.LibraryGeneration)
                     { Admission("custom-generation"); return; }
@@ -256,7 +256,7 @@ namespace InFalsusChartExt
 
         private static void TryArmOfficial()
         {
-            var scene = GameScene._xn;
+            var scene = GameScene.IfceRef0034;
             if (scene == null)
             {
                 _officialExamined = default;
@@ -277,15 +277,15 @@ namespace InFalsusChartExt
                 return;
             }
 
-            var payload = GameScene._dN;
+            var payload = GameScene.IfceRef0088;
             var frame = ChartRuntimeContext.Current;
-            var player = LogicalNotePlayer._Qe;
-            var compiled = player?._ve;
+            var player = LogicalNotePlayer.IfceRef0028;
+            var compiled = player?.IfceRef0222;
             string unavailable = payload == null ? "payload" :
                 frame == null || !ChartRuntimeContext.IsActive ? "frame" : player == null ? "player" :
-                compiled == null || compiled._Dd <= 0 ? "compiled" : GameScene._DN == null ? "judge" :
+                compiled == null || compiled.IfceRef0267 <= 0 ? "compiled" : GameScene.IfceRef0224 == null ? "judge" :
                 player.gameObject.Pointer != scene.gameObject.Pointer ? "player-owner" :
-                CustomSongRuntime.TryGetSongByRuntimeId(payload._LYA.Id.Value, out _) ? "custom" : null;
+                CustomSongRuntime.TryGetSongByRuntimeId(payload.IfceRef0070.Id.Value, out _) ? "custom" : null;
             if (unavailable != null)
             {
                 if (pending?.Stage == "installed" && pending.Route == "not-armed" &&
@@ -316,7 +316,7 @@ namespace InFalsusChartExt
             string skip = capture._practiceSealed || capture._practiceNeedsResume ? "practice-paused" :
                 judge == IntPtr.Zero || (capture._judge != IntPtr.Zero && capture._judge != judge) ? "judge" :
                 capture._ownerThread != Environment.CurrentManagedThreadId ? "thread" :
-                !capture.OwnsSession() ? "owner" : (byte)Il2Cpp_E._VD._a != 2 ? "phase" :
+                !capture.OwnsSession() ? "owner" : (byte)IfceRef0010.IfceRef0026.IfceRef0001 != 2 ? "phase" :
                 TimingGroupRuntime.IsPauseLayerActive() ? "pause" : null;
             if (skip != null)
             {
@@ -335,14 +335,14 @@ namespace InFalsusChartExt
             if (!OwnsSession()) return Reject("begin-owner");
             if (_attempt != null) return Reject("duplicate-attempt");
             if (_publication is { IsCompleted: false }) return Reject("publication-busy");
-            var judge = GameScene._DN;
-            var mode = judge._wEA;
-            var score = judge._Lz();
+            var judge = GameScene.IfceRef0224;
+            var mode = judge.IfceRef0271;
+            var score = judge.IfceRef0270();
             var profile = BuildProfile.Current;
-            if (!profile.CoreAbiValidated || (byte)Il2Cpp_E._VD._a != 2 ||
+            if (!profile.CoreAbiValidated || (byte)IfceRef0010.IfceRef0026.IfceRef0001 != 2 ||
                 TimingGroupRuntime.IsPauseLayerActive() || mode == null ||
-                IL2CPP.il2cpp_object_get_class(mode.Pointer) != Il2CppClassPointerStore<Il2Cpp_E._xe>.NativeClassPtr ||
-                score == null || (byte)score._bCb != 3 || score._aCb)
+                IL2CPP.il2cpp_object_get_class(mode.Pointer) != Il2CppClassPointerStore<IfceRef0010.IfceRef0226>.NativeClassPtr ||
+                score == null || (byte)score.IfceRef0277 != 3 || score.IfceRef0276)
             {
                 Reject("begin-mode-or-score");
                 Abort();
@@ -367,12 +367,12 @@ namespace InFalsusChartExt
                 Abort();
                 return false;
             }
-            if ((_pointerObservation != null || _practice) && double.IsFinite(judge._vEA) && judge._vEA > 0)
+            if ((_pointerObservation != null || _practice) && double.IsFinite(judge.IfceRef0334) && judge.IfceRef0334 > 0)
             {
                 var target = _official?.Target ?? new ReplayTarget(ReplaySongSource.Custom, _chart.Song.Config.Id,
                     (byte)_chart.Slot, ReplayVersions.WithJudgmentVersion(identity.ChartSha256,
                         profile.GameAssemblyHash, profile.MetadataHash, ReplayVersions.VersionTwoRulesSha256));
-                _versionTwo = new ReplayVersionTwoGroundCapture(target, gameplayParameters, judge._vEA, Diagnostics);
+                _versionTwo = new ReplayVersionTwoGroundCapture(target, gameplayParameters, judge.IfceRef0334, Diagnostics);
             }
             _allowVersionOne = allowVersionOne;
             if (!allowVersionOne && _versionTwo == null)
@@ -394,7 +394,7 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static void ObserveSkynoteAction(Il2Cpp_E._VD judge, double chartTimeMs)
+        internal static void ObserveSkynoteAction(IfceRef0010.IfceRef0026 judge, double chartTimeMs)
         {
             var capture = _current;
             if (capture?._versionTwo != null && judge != null && capture._judge == judge.Pointer &&
@@ -426,14 +426,14 @@ namespace InFalsusChartExt
             try
             {
                 if (_ownerThread != Environment.CurrentManagedThreadId || !OwnsSession() ||
-                    (byte)Il2Cpp_E._VD._a != 2 || TimingGroupRuntime.IsPauseLayerActive())
+                    (byte)IfceRef0010.IfceRef0026.IfceRef0001 != 2 || TimingGroupRuntime.IsPauseLayerActive())
                     return;
-                var judge = GameScene._DN;
+                var judge = GameScene.IfceRef0224;
                 float raw = BitConverter.Int32BitsToSingle(
                     Marshal.ReadInt32(judge.Pointer, NativeLayoutCatalog.SkyJudge.CursorRaw));
                 float limited = BitConverter.Int32BitsToSingle(
                     Marshal.ReadInt32(judge.Pointer, NativeLayoutCatalog.SkyJudge.CursorX));
-                if (!_versionTwo.ObservePointer(displacement, seconds, judge._vEA, raw, limited))
+                if (!_versionTwo.ObservePointer(displacement, seconds, judge.IfceRef0334, raw, limited))
                     _versionTwo = null;
             }
             catch (Exception error)
@@ -507,10 +507,10 @@ namespace InFalsusChartExt
         private bool TryPublishVersionTwo(DateTime completedUtc)
         {
             if (_versionTwo == null) return Reject("no-v2");
-            if (_scene._jo is not { } owner || owner.Pointer == IntPtr.Zero) return Reject("missing-result-owner");
-            if (ResultsScene._qrA?.Pointer != owner.Pointer) return Reject("result-owner-mismatch");
+            if (_scene.IfceRef0272 is not { } owner || owner.Pointer == IntPtr.Zero) return Reject("missing-result-owner");
+            if (ResultsScene.IfceRef0332?.Pointer != owner.Pointer) return Reject("result-owner-mismatch");
 
-            GameResultV4 result = ResultsScene._gq;
+            GameResultV4 result = ResultsScene.IfceRef0047;
             if (result.SongId.Value != (_official?.RuntimeSongId ?? _chart.Song.RuntimeSongId) ||
                 result.Difficulty != (_official?.Difficulty ?? _chart.Difficulty))
                 return Reject("result-chart-mismatch");
@@ -546,18 +546,18 @@ namespace InFalsusChartExt
                 ReplayRecordingPreference.Current?.Enabled != true ||
                 AutoplayRuntime.Enabled || AutoplayScoreGuard.UsedAutoplayThisChart)
                 return false;
-            var scene = GameScene._xn;
-            var judge = GameScene._DN;
-            var player = LogicalNotePlayer._Qe;
+            var scene = GameScene.IfceRef0034;
+            var judge = GameScene.IfceRef0224;
+            var player = LogicalNotePlayer.IfceRef0028;
             return scene != null && scene.Pointer == _scene.Pointer &&
                 judge != null && (_judge == IntPtr.Zero || judge.Pointer == _judge) && player != null &&
-                player.Pointer == _player && player._ve?.Pointer == _compiled;
+                player.Pointer == _player && player.IfceRef0222?.Pointer == _compiled;
         }
 
         private bool StillInstalled() =>
             _scene != null && _scene.gameObject.scene.isLoaded &&
             ChartRuntimeContext.IsActive && ReferenceEquals(ChartRuntimeContext.Current, _frame) &&
-            (_official != null ? _official.Matches(GameScene._dN) : !_library.Retired);
+            (_official != null ? _official.Matches(GameScene.IfceRef0088) : !_library.Retired);
 
         internal static void ObserveFrameEnd()
         {
@@ -596,7 +596,7 @@ namespace InFalsusChartExt
                 Abort();
                 return;
             }
-            if (ResultsScene._qrA?.Pointer != _scene._jo?.Pointer || _scene._jo == null)
+            if (ResultsScene.IfceRef0332?.Pointer != _scene.IfceRef0272?.Pointer || _scene.IfceRef0272 == null)
                 return;
             End(_completionTick, ReplayRunEnd.Natural);
         }

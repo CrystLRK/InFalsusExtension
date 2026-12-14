@@ -713,9 +713,9 @@ namespace InFalsusChartExt
 
         private static double NowMs()
         {
-            var judge = Il2Cppifapp.Game.Scenes.GameScene._DN;
+            var judge = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
             if (judge == null || judge.Pointer == IntPtr.Zero) return double.NaN;
-            return PracticeRuntime.DisplayedPreviewTime() ?? ReplayNativeWatch.DisplayedPreviewTime() ?? judge._c * 1000.0;
+            return PracticeRuntime.DisplayedPreviewTime() ?? ReplayNativeWatch.DisplayedPreviewTime() ?? judge.IfceRef0084 * 1000.0;
         }
 
         private static bool EnsureFastRenderer()

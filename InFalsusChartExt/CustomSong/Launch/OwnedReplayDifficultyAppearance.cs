@@ -136,7 +136,7 @@ namespace InFalsusChartExt
                     _text.SetFontFamilyAsset(_fallbackFamily);
                 OwnedLoadingChartCredit.SubmitText(_text, _value);
                 _text.EnsureDirtyFlagsProcessed();
-                _node._qQA();
+                _node.IfceRef0175();
             }
 
             internal void RestoreFont()
@@ -150,7 +150,7 @@ namespace InFalsusChartExt
         {
             var originalBase = button.difficultyToBackingMaterial;
             var originalAlternate = button.difficultyToBackingSelectedMaterial;
-            var originalColors = button.difficultyToColor;
+            var originalColors = OptionalAppearance.ReadColors(button);
             if (originalBase == null || originalAlternate == null || originalColors == null ||
                 originalBase.Length != Slots || originalAlternate.Length != Slots || originalColors.Length != Slots + 1)
                 return;
@@ -167,11 +167,11 @@ namespace InFalsusChartExt
                 if (button == null) return;
                 if (button.difficultyToBackingMaterial?.Pointer == primary.Pointer) button.difficultyToBackingMaterial = originalBase;
                 if (button.difficultyToBackingSelectedMaterial?.Pointer == alternate.Pointer) button.difficultyToBackingSelectedMaterial = originalAlternate;
-                if (button.difficultyToColor?.Pointer == colors.Pointer) button.difficultyToColor = originalColors;
+                if (OptionalAppearance.ReadColors(button)?.Pointer == colors.Pointer) OptionalAppearance.WriteColors(button, originalColors);
             });
             button.difficultyToBackingMaterial = primary;
             button.difficultyToBackingSelectedMaterial = alternate;
-            button.difficultyToColor = colors;
+            OptionalAppearance.WriteColors(button, colors);
         }
 
         private void BindAction(MainActionButton button, DifficultyTitleRgb?[] themes)
@@ -247,17 +247,17 @@ namespace InFalsusChartExt
         private void Refresh()
         {
             if (_scene == null || !_scene.gameObject.scene.isLoaded) return;
-            var payload = StorySongTransitionScene._rT;
-            if (payload == null || payload._LYA.Id.Value != _song.RuntimeSongId ||
-                !string.Equals(payload._LYA.BaseName, _song.BaseName, StringComparison.Ordinal))
+            var payload = StorySongTransitionScene.IfceRef0176;
+            if (payload == null || payload.IfceRef0070.Id.Value != _song.RuntimeSongId ||
+                !string.Equals(payload.IfceRef0070.BaseName, _song.BaseName, StringComparison.Ordinal))
                 return;
-            var difficulty = StorySongTransitionScene._OP();
+            var difficulty = StorySongTransitionScene.IfceRef0174();
             if ((int)difficulty is not (1 or 2 or 4 or 8)) return;
             var buttons = _scene.difficultyButtons;
-            if (_scene._oP() || (buttons != null && buttons.Length == Slots && buttons[0] != null && buttons[0]._Hs != 0))
-                _scene._PP();
+            if (_scene.IfceRef0173() || (buttons != null && buttons.Length == Slots && buttons[0] != null && buttons[0].IfceRef0177 != 0))
+                _scene.IfceRef0178();
             if (_actionAssets != null && _scene.mainActionButton != null)
-                _scene.mainActionButton._Yl(difficulty);
+                _scene.mainActionButton.IfceRef0179(difficulty);
         }
 
         private static Il2CppReferenceArray<Material> Copy(Il2CppReferenceArray<Material> source)

@@ -1,7 +1,7 @@
 # StoryTransitionLaunchRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs`
-> SHA256：`6D5E748EA71BE63EA19CBF918AF5A93C5CA9300D4C182DEE084A8CB30B0502B3`
+> SHA256：`A2333D01581F073DE85171347A2997F0F491E5996EC8B0E617E6E8453BA1C095`
 > 代码行数：1082
 
 ## 自制谱原生重演接入
@@ -28,3 +28,11 @@
 从已核验的目标 sceneLoaded 提前准备右栏，保留已加载回调补偿。当前自制请求在原重演难度刷新时局部发布角标，退场统一释放。
 
 既有重演请求接入原版曲目的分档署名。界面、播放与返回继续由现有重演状态处理。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0002`, `IfceRef0008`, `IfceRef0009`, `IfceRef0012`, `IfceRef0033`, `IfceRef0035`, `IfceRef0043`, `IfceRef0044`, `IfceRef0056`, `IfceRef0057`, `IfceRef0063`, `IfceRef0064`, `IfceRef0065`, `IfceRef0066`, `IfceRef0067`, `IfceRef0068`, `IfceRef0069`, `IfceRef0070`, `IfceRef0071`, `IfceRef0072`, `IfceRef0073`, `IfceRef0075`, `IfceRef0076`, `IfceRef0077`, `IfceRef0078`, `IfceRef0079`, `IfceRef0080`, `IfceRef0081`, `IfceRef0082`, `IfceRef0083`, `IfceRef0084`, `IfceRef0085`, `IfceRef0086`, `IfceRef0087`, `IfceRef0088`, `IfceRef0097`, `IfceRef0109`, `IfceRef0116`, `IfceRef0117`, `IfceRef0126`, `IfceRef0134`, `IfceRef0135`, `IfceRef0146`, `IfceRef0147`, `IfceRef0157`, `IfceRef0173`, `IfceRef0174`, `IfceRef0176`, `IfceRef0357`, `IfceRef0358`, `IfceRef0359`, `IfceRef0360`, `IfceRef0361`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

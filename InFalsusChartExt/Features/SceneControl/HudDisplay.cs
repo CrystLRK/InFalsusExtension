@@ -117,7 +117,7 @@ namespace InFalsusChartExt
             {
                 if (_generation != ChartExtState.ChartGeneration) Prepare();
                 if (!_active) return;
-                var scene = GameScene._xn;
+                var scene = GameScene.IfceRef0034;
                 double time = scene ? TimingGroupRuntime.CurrentMs() : double.NaN;
                 for (int i = 0; i < Layers.Length; ++i)
                 {

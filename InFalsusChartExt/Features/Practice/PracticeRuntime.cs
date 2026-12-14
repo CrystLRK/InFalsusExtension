@@ -61,7 +61,7 @@ namespace InFalsusChartExt
         internal static double? DisplayedPreviewTime() => _native?.DisplayedPreviewTime();
         internal static bool UsesPreviewOutput(Il2Cppifapp.Game.Scenes.Game.Track track) =>
             _native?.UsesPreviewOutput(track) == true;
-        internal static void FilterPreviewBuckets(Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._CA,
+        internal static void FilterPreviewBuckets(Il2CppSystem.Collections.Generic.Dictionary<IfceRef0008.IfceRef0030,
             Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists) => _native?.FilterPreviewBuckets(lists);
 
         internal static bool TryOpenDefault(IntPtr scene) =>
@@ -102,7 +102,7 @@ namespace InFalsusChartExt
 
         private static GameScene CurrentPausedGame()
         {
-            var scene = GameScene._xn;
+            var scene = GameScene.IfceRef0034;
             return ReadyPause(scene) && InputManager.Instance?.GetCurrentInputReceiverHead()?.Pointer ==
                 scene.pauseLayer.Pointer ? scene : null;
         }
@@ -110,15 +110,15 @@ namespace InFalsusChartExt
         internal static bool ReadyPause(GameScene scene)
         {
             if (scene == null || !scene.enabled || !scene.gameObject.scene.isLoaded ||
-                GameScene._xn?.Pointer != scene.Pointer || (int)GameScene._Nk() != 3 ||
-                CoreScene._C || StoryTransitionLaunchRuntime.StoryReplayMode ||
-                !PracticeNativeTarget.IsFreePlay(GameScene._dN))
+                GameScene.IfceRef0034?.Pointer != scene.Pointer || (int)GameScene.IfceRef0275() != 3 ||
+                CoreScene.IfceRef0184 || StoryTransitionLaunchRuntime.StoryReplayMode ||
+                !PracticeNativeTarget.IsFreePlay(GameScene.IfceRef0088))
                 return false;
             var pause = scene.pauseLayer;
-            var judge = GameScene._DN;
+            var judge = GameScene.IfceRef0224;
             return pause != null && pause.gameObject.activeInHierarchy && !pause.DisableInputEvents &&
                 pause.resumeButton != null && pause.resumeButton.gameObject.activeInHierarchy &&
-                judge != null && pause._EEA?.Pointer == judge.Pointer &&
+                judge != null && pause.IfceRef0324?.Pointer == judge.Pointer &&
                 PracticeNativeFrame.SupportsJudge(judge) && NativeAvailable &&
                 !ReplayNativeWatch.BlocksHotReload && !CustomSongLaunchRoutes.HasPendingChartLaunch;
         }
@@ -127,7 +127,7 @@ namespace InFalsusChartExt
         {
             if (scene == null || CurrentPausedGame()?.Pointer != scene.Pointer)
                 return false;
-            var payload = GameScene._dN;
+            var payload = GameScene.IfceRef0088;
             var target = PracticeNativeTarget.Capture(scene, payload);
             if (target == null)
                 return false;
@@ -166,7 +166,7 @@ namespace InFalsusChartExt
         private static bool TryOpenNative(SongSelectScene selection)
         {
             if (!NativeAvailable || _visit != null || _native != null || selection == null || !TutorialFinished(selection) ||
-                ReplayNativeWatch.BlocksHotReload || CustomSongLaunchRoutes.HasPendingChartLaunch || CoreScene._C ||
+                ReplayNativeWatch.BlocksHotReload || CustomSongLaunchRoutes.HasPendingChartLaunch || CoreScene.IfceRef0184 ||
                 !PracticeCustomSelection.TryReadSelectedSlot(selection, out _, out _, out _))
                 return false;
             var payload = OwnedCustomSongSelectFlow.PreparePayload(selection);
@@ -189,11 +189,11 @@ namespace InFalsusChartExt
 
         private static bool TutorialFinished(SongSelectScene selection)
         {
-            if (selection == null || Il2Cpp_K._NH._CEb is not { } settings ||
-                !settings._VoA((TutorialFlags)256))
+            if (selection == null || IfceRef0012.IfceRef0043.IfceRef0044 is not { } settings ||
+                !settings.IfceRef0150((TutorialFlags)256))
                 return false;
-            int difficultyTutorial = (byte)selection._Sr switch { 2 => 4, 4 => 32, 8 => 64, _ => 0 };
-            return difficultyTutorial == 0 || settings._VoA((TutorialFlags)difficultyTutorial);
+            int difficultyTutorial = (byte)selection.IfceRef0057 switch { 2 => 4, 4 => 32, 8 => 64, _ => 0 };
+            return difficultyTutorial == 0 || settings.IfceRef0150((TutorialFlags)difficultyTutorial);
         }
 
         private static void Offer(bool allowed)
@@ -253,7 +253,7 @@ namespace InFalsusChartExt
             try
             {
                 ArgumentNullException.ThrowIfNull(create);
-                IntPtr system = Il2Cpp_J._IF._ZSA.handle;
+                IntPtr system = IfceRef0002.IfceRef0033.IfceRef0325.handle;
                 if (system == IntPtr.Zero)
                 {
                     error = "The audio system is still loading.";

@@ -1,7 +1,7 @@
 # TrackPatches.02.JudgeListFilter.cs
 
 > 源码：`InFalsusChartExt/Patches/TrackPatches.02.JudgeListFilter.cs`
-> SHA256：`9760170D54DAE88C8650FE98855530F0117211F8FFE6B8618D35A535750E61F6`
+> SHA256：`D007EE1AEF3C06E2F42DDE87FE413C74041FC1177C628229CDBACFA924486133`
 > 代码行数：101
 
 ## 职责与拆分性质
@@ -30,3 +30,11 @@ output/analysis/code_split_20261129中的Roslyn源码token双条件比对、双�
 ## 2026-12-14 本轮变更与验证
 
 StripList 只压缩本局主轨列表中命中无轨索引的槽位，保留同刻普通键。沿原列表遍历，无额外复制。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0008`, `IfceRef0030`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

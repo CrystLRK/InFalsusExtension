@@ -8,21 +8,21 @@ using Il2CppInterop.Runtime.InteropTypes;
 using InFalsusChartExt.CustomSong.Install;
 using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
-using Il2Cpp_b;
-using Il2Cpp_d;
+using IfceRef0008;
+using IfceRef0063;
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
-using SceneFlags = Il2Cpp._K;
+using SceneFlags = Il2Cpp.IfceRef0013;
 #elif BEPINEX
-using _b;
-using _d;
+using IfceRef0009;
+using IfceRef0035;
 using ifapp.Game;
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
 using TransitionLayer = global::SongTransitionLayer;
-using SceneFlags = GameCore::_K;
+using SceneFlags = GameCore::IfceRef0013;
 #endif
 
 namespace InFalsusChartExt
@@ -30,50 +30,50 @@ namespace InFalsusChartExt
     /// <summary>Complete custom-target copies of _wA and _Uk; originals remain the normal route.</summary>
     internal static class OwnedCustomSceneFlow
     {
-        internal static _nG CopyPayload(_nG source)
+        internal static IfceRef0064 CopyPayload(IfceRef0064 source)
         {
             if (source==null) throw new ArgumentNullException(nameof(source));
             // Complete 440-byte value inventory, copied through typed fields.
             // These are original request values, not startup graph objects.
-            return new _nG {
-                _GYA=source._GYA, _hYA=source._hYA, _HYA=source._HYA,
-                _iYA=source._iYA, _IYA=source._IYA, _jYA=source._jYA, _JYA=source._JYA,
-                _kYA=source._kYA, _KYA=source._KYA, _lYA=source._lYA,
-                _LYA=source._LYA, _mYA=source._mYA, _MYA=source._MYA,
-                _nYA=source._nYA, _NYA=source._NYA,
+            return new IfceRef0064 {
+                IfceRef0073=source.IfceRef0073, IfceRef0075=source.IfceRef0075, IfceRef0116=source.IfceRef0116,
+                IfceRef0117=source.IfceRef0117, IfceRef0118=source.IfceRef0118, IfceRef0119=source.IfceRef0119, IfceRef0120=source.IfceRef0120,
+                IfceRef0121=source.IfceRef0121, IfceRef0122=source.IfceRef0122, IfceRef0123=source.IfceRef0123,
+                IfceRef0070=source.IfceRef0070, IfceRef0071=source.IfceRef0071, IfceRef0124=source.IfceRef0124,
+                IfceRef0125=source.IfceRef0125, IfceRef0126=source.IfceRef0126,
             };
         }
-        private static void RefreshPayload(_nG target,_nG source)
+        private static void RefreshPayload(IfceRef0064 target,IfceRef0064 source)
         {
-            target._GYA=source._GYA; target._hYA=source._hYA; target._HYA=source._HYA;
-            target._iYA=source._iYA; target._IYA=source._IYA; target._jYA=source._jYA; target._JYA=source._JYA;
-            target._kYA=source._kYA; target._KYA=source._KYA; target._lYA=source._lYA; target._LYA=source._LYA;
-            target._mYA=source._mYA; target._MYA=source._MYA; target._nYA=source._nYA; target._NYA=source._NYA;
+            target.IfceRef0073=source.IfceRef0073; target.IfceRef0075=source.IfceRef0075; target.IfceRef0116=source.IfceRef0116;
+            target.IfceRef0117=source.IfceRef0117; target.IfceRef0118=source.IfceRef0118; target.IfceRef0119=source.IfceRef0119; target.IfceRef0120=source.IfceRef0120;
+            target.IfceRef0121=source.IfceRef0121; target.IfceRef0122=source.IfceRef0122; target.IfceRef0123=source.IfceRef0123; target.IfceRef0070=source.IfceRef0070;
+            target.IfceRef0071=source.IfceRef0071; target.IfceRef0124=source.IfceRef0124; target.IfceRef0125=source.IfceRef0125; target.IfceRef0126=source.IfceRef0126;
         }
 
-        internal static bool Matches(CustomChartLaunchRequest request, _nG payload)
+        internal static bool Matches(CustomChartLaunchRequest request, IfceRef0064 payload)
         {
             if (request?.Chart==null || payload==null) return false;
-            return payload._LYA.Id.Value==request.Chart.Song.RuntimeSongId &&
-                payload._mYA==request.Chart.Difficulty &&
-                string.Equals(payload._LYA.BaseName,request.Chart.Song.BaseName,StringComparison.Ordinal);
+            return payload.IfceRef0070.Id.Value==request.Chart.Song.RuntimeSongId &&
+                payload.IfceRef0071==request.Chart.Difficulty &&
+                string.Equals(payload.IfceRef0070.BaseName,request.Chart.Song.BaseName,StringComparison.Ordinal);
         }
 
-        internal delegate void PreparedLoadDelegate(ref _nG payload, SceneFlags flags, long generation, Action sourceEffects);
+        internal delegate void PreparedLoadDelegate(ref IfceRef0064 payload, SceneFlags flags, long generation, Action sourceEffects);
 
-        internal static PreparedLoadDelegate PrepareLoad<TFromScene>(DataAccess access, Il2Cpp_K._NH settings,
-            _nG initialPayload, CustomChartLaunchRequest request,
+        internal static PreparedLoadDelegate PrepareLoad<TFromScene>(DataAccess access, IfceRef0012.IfceRef0043 settings,
+            IfceRef0064 initialPayload, CustomChartLaunchRequest request,
             Action<Exception> failure, Action<GameScene> bindReplay = null, Action<GameScene> trackReplayScene = null)
             where TFromScene : MonoBehaviour
         {
             if (!Matches(request,initialPayload))
                 throw new InvalidOperationException("Custom final target/blueprint generation mismatch");
-            if (access==null || settings==null || CoreScene._c==null || TransitionLayer._zB==null)
+            if (access==null || settings==null || CoreScene.IfceRef0084==null || TransitionLayer.IfceRef0127==null)
                 throw new InvalidOperationException("Custom original loading context is unavailable");
             long installedGeneration=request.LibraryGeneration;
-            _nG snapshot=CopyPayload(initialPayload);
-            SongInfo song=snapshot._LYA;
-            ChartDifficultyFlag difficulty=snapshot._mYA;
+            IfceRef0064 snapshot=CopyPayload(initialPayload);
+            SongInfo song=snapshot.IfceRef0070;
+            ChartDifficultyFlag difficulty=snapshot.IfceRef0071;
             string key=song.BaseName+request.Chart.Slot+".spc";
             var loaded=request.RetainCallback(DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameScene>>(
                 new Action<GameScene>(target =>
@@ -81,12 +81,12 @@ namespace InFalsusChartExt
                     if (request.Phase!=CustomChartLaunchPhase.Submitted) return;
                     try
                     {
-                        if (target==null || !Matches(request,GameScene._dN)) throw new InvalidOperationException("Custom loaded scene target changed");
+                        if (target==null || !Matches(request,GameScene.IfceRef0088)) throw new InvalidOperationException("Custom loaded scene target changed");
                         trackReplayScene?.Invoke(target);
                         CustomSongRuntime.Select(request.Chart);
                         request.Install(installedGeneration);
-                        using (SongTitleFontFallback.PrepareGameplayTitle(target, GameScene._dN._LYA.Id))
-                            request.LoadModel(key, () => target._qk(key,request.Model));
+                        using (SongTitleFontFallback.PrepareGameplayTitle(target, GameScene.IfceRef0088.IfceRef0070.Id))
+                            request.LoadModel(key, () => target.IfceRef0128(key,request.Model));
                         SkynoteRuntime.RequireReady();
                         FreeGround.RequireReady();
                         if (bindReplay == null)
@@ -107,7 +107,7 @@ namespace InFalsusChartExt
                         if (request.Phase==CustomChartLaunchPhase.Installed)
                         {
                             if (target==null) throw new InvalidOperationException("Custom completion scene missing");
-                            target._eVA();
+                            target.IfceRef0129();
                             OwnedLoadingChartCredit.Complete(request.Id);
                             request.Complete();
                         }
@@ -115,44 +115,44 @@ namespace InFalsusChartExt
                     }
                     catch(Exception error) { OwnedLoadingChartCredit.Abort(request.Id); request.Fail(); Notify(failure,error); }
                 })));
-            return (ref _nG payload, SceneFlags flags, long generation, Action sourceEffects) =>
+            return (ref IfceRef0064 payload, SceneFlags flags, long generation, Action sourceEffects) =>
             {
             if (generation!=installedGeneration || !Matches(request,payload))
                 throw new InvalidOperationException("Custom final target/blueprint generation mismatch");
             RefreshPayload(snapshot,payload);
-            song=snapshot._LYA;
+            song=snapshot.IfceRef0070;
             if (request.Phase!=CustomChartLaunchPhase.Submitted) request.Submit(installedGeneration);
             sourceEffects?.Invoke();
             // Original _wA order: context -> crash metadata -> best result ->
             // original song/encounter transition -> two callbacks -> consume input.
-            GameScene._dN=snapshot;
+            GameScene.IfceRef0088=snapshot;
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_song_id",song.BaseName);
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_song_diff_raw",((byte)difficulty).ToString());
-            UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_encounter_id_raw",((byte)snapshot._HYA.Value).ToString());
+            UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_encounter_id_raw",((byte)snapshot.IfceRef0116.Value).ToString());
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_visual_flags_raw",((byte)flags).ToString());
-            settings._vNA().TryGetResult(ref song,difficulty,out GameResultV4 best);
-            var layer = TransitionLayer._zB;
+            settings.IfceRef0130().TryGetResult(ref song,difficulty,out GameResultV4 best);
+            var layer = TransitionLayer.IfceRef0127;
             OwnedLoadingDifficultyAppearance.Clear();
             if (bindReplay != null)
                 ReplayNativeWatch.BindCustomLoadingDifficulty(request, layer);
             using (SongTitleFontFallback.PrepareLoadingTitle(layer, song, difficulty, request))
             {
-                if (snapshot._HYA.Value<=0 || ((byte)flags & 2)!=0)
-                    layer._GA(ref song,difficulty,ref best,flags);
+                if (snapshot.IfceRef0116.Value<=0 || ((byte)flags & 2)!=0)
+                    layer.IfceRef0131(ref song,difficulty,ref best,flags);
                 else
                 {
-                    EncounterDetail encounter=access.EncounterDetails._amA(snapshot._HYA);
-                    settings._xNA().TryGetResult(snapshot._HYA,out EncounterResult previous);
-                    var hand=snapshot._NYA;
-                    layer._hA(ref hand,ref song,difficulty,ref best,ref encounter,ref previous,flags);
+                    EncounterDetail encounter=access.EncounterDetails.IfceRef0132(snapshot.IfceRef0116);
+                    settings.IfceRef0133().TryGetResult(snapshot.IfceRef0116,out EncounterResult previous);
+                    var hand=snapshot.IfceRef0126;
+                    layer.IfceRef0023(ref hand,ref song,difficulty,ref best,ref encounter,ref previous,flags);
                 }
             }
             OwnedLoadingDifficultyAppearance.Apply(layer, request.Chart.Appearance, request.Chart.Slot);
             OwnedLoadingChartCredit.Begin(layer, request);
             try
             {
-                CoreScene._c._Bj<TFromScene,GameScene>((_AB)6,null,loaded,completed,null);
-                payload._IKA();
+                CoreScene.IfceRef0084.IfceRef0134<TFromScene,GameScene>((IfceRef0086)6,null,loaded,completed,null);
+                payload.IfceRef0135();
             }
             catch
             {
@@ -167,21 +167,21 @@ namespace InFalsusChartExt
         internal static void Restart(GameScene source, CustomChartLaunchRequest request,
             long installedGeneration, Action<Exception> failure)
         {
-            _nG snapshot=CopyPayload(GameScene._dN);
-            if (!Matches(request,snapshot) || installedGeneration!=request.LibraryGeneration || source._gN==null || CoreScene._c==null)
+            IfceRef0064 snapshot=CopyPayload(GameScene.IfceRef0088);
+            if (!Matches(request,snapshot) || installedGeneration!=request.LibraryGeneration || source.IfceRef0136==null || CoreScene.IfceRef0084==null)
                 throw new InvalidOperationException("Custom restart source/target changed");
-            string key=snapshot._LYA.BaseName+request.Chart.Slot+".spc";
+            string key=snapshot.IfceRef0070.BaseName+request.Chart.Slot+".spc";
             var loaded=request.RetainCallback(DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameScene>>(
                 new Action<GameScene>(target =>
                 {
                     if (request.Phase!=CustomChartLaunchPhase.Submitted) return;
                     try
                     {
-                        if (target==null || !Matches(request,GameScene._dN)) throw new InvalidOperationException("Custom restart loaded target changed");
+                        if (target==null || !Matches(request,GameScene.IfceRef0088)) throw new InvalidOperationException("Custom restart loaded target changed");
                         CustomSongRuntime.Select(request.Chart);
                         request.Install(installedGeneration);
-                        using (SongTitleFontFallback.PrepareGameplayTitle(target, snapshot._LYA.Id))
-                            request.LoadModel(key, () => target._qk(key,request.Model));
+                        using (SongTitleFontFallback.PrepareGameplayTitle(target, snapshot.IfceRef0070.Id))
+                            request.LoadModel(key, () => target.IfceRef0128(key,request.Model));
                         SkynoteRuntime.RequireReady();
                         FreeGround.RequireReady();
                         ReplayPlayerCapture.OnCustomChartInstalled(target, request);
@@ -199,7 +199,7 @@ namespace InFalsusChartExt
                             if (target==null) throw new InvalidOperationException("Custom restart completion scene missing");
                             // Original _CM creates _UB; _rk creates a different
                             // enumerator. Never substitute it by similar name.
-                            var routine=new GameScene._UB(0) { _rO=target };
+                            var routine=new GameScene.IfceRef0137(0) { IfceRef0138=target };
                             target.StartCoroutine(routine.Cast<Il2CppSystem.Collections.IEnumerator>());
                             request.Complete();
                         }
@@ -208,9 +208,9 @@ namespace InFalsusChartExt
                     catch(Exception error) { request.Fail(); Notify(failure,error); }
                 })));
             request.Submit(installedGeneration);
-            source._gN._kiA(0);
-            Il2Cpp_J._zf._psA._oFA((Il2Cpp_J._fg)6,(Il2Cpp_J._IF._jF)8);
-            CoreScene._c._Bj<GameScene,GameScene>((_AB)65,null,loaded,completed,null);
+            source.IfceRef0136.IfceRef0139(0);
+            IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0080((IfceRef0002.IfceRef0081)6,(IfceRef0002.IfceRef0033.IfceRef0082)8);
+            CoreScene.IfceRef0084.IfceRef0134<GameScene,GameScene>((IfceRef0086)65,null,loaded,completed,null);
         }
         private static void Notify(Action<Exception> notify,Exception error)
         { try { notify?.Invoke(error); } catch { } }

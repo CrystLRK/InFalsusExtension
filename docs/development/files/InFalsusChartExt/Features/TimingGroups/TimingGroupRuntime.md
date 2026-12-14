@@ -1,8 +1,8 @@
 # TimingGroupRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/TimingGroupRuntime.cs`
-> SHA256：`5DA77E5CDC7CD464BB7D7D442391E0B4DB089D451C7953879E7254D7454EFEAF`
-> 代码行数：1696
+> SHA256：`A7E8AA003D2DF1D4C7534AC00148BCC0E8E399268A1E36174BA81A61A81753F2`
+> 代码行数：1711
 
 ## 现行职责
 
@@ -47,3 +47,11 @@ SpeedCurve 可由独立练习的同程序集按实例复用，曲线积分和正
 ## 2026-12-12 练习与回放游标、预览表演
 
 在 Track 的呈现作用域向已有视觉消费者提供所选时间，保留实时音频入口。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0008`, `IfceRef0010`, `IfceRef0024`, `IfceRef0026`, `IfceRef0028`, `IfceRef0034`, `IfceRef0084`, `IfceRef0222`, `IfceRef0224`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

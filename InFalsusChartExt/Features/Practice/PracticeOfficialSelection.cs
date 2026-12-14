@@ -84,7 +84,7 @@ namespace InFalsusChartExt
                 8 => 3,
                 _ => -1,
             };
-            return slot >= 0 && scene._sN();
+            return slot >= 0 && scene.IfceRef0069();
         }
     }
 }

@@ -47,7 +47,7 @@ namespace InFalsusChartExt
         {
             _source = source;
             _sourceHandle = source.gameObject.scene.handle;
-            _resultOwner = source._jo?.Pointer ?? IntPtr.Zero;
+            _resultOwner = source.IfceRef0272?.Pointer ?? IntPtr.Zero;
             _song = song;
             _difficulty = difficulty;
             _summary = summary;
@@ -82,41 +82,41 @@ namespace InFalsusChartExt
 
         internal void Submit(bool early)
         {
-            if (!ReferenceEquals(_active, this) || _submitted || !MatchesSource() || (int)GameScene._Nk() != 3)
+            if (!ReferenceEquals(_active, this) || _submitted || !MatchesSource() || (int)GameScene.IfceRef0275() != 3)
                 throw new InvalidOperationException("Replay GameScene is not ready for native completion.");
             _submitted = true;
-            _source._Zk(early);
-            if ((int)GameScene._Nk() == 3)
+            _source.IfceRef0331(early);
+            if ((int)GameScene.IfceRef0275() == 3)
                 throw new InvalidOperationException("Native completion did not accept this replay.");
         }
 
         private bool MatchesSource() => _source != null && _source.gameObject.scene.isLoaded &&
-            _source.gameObject.scene.handle == _sourceHandle && GameScene._xn?.Pointer == _source.Pointer &&
-            _source._jo?.Pointer == _resultOwner && MatchesPayload(GameScene._dN);
+            _source.gameObject.scene.handle == _sourceHandle && GameScene.IfceRef0034?.Pointer == _source.Pointer &&
+            _source.IfceRef0272?.Pointer == _resultOwner && MatchesPayload(GameScene.IfceRef0088);
 
         private bool MatchesPayload(
 #if MELONLOADER
-            Il2Cpp_b._nG
+            IfceRef0008.IfceRef0064
 #else
-            _b._nG
+            IfceRef0009.IfceRef0064
 #endif
-            payload) => payload != null && payload._iYA == (Il2Cpp_K._wh)3 && payload._HYA.Value <= 0 &&
-            payload._LYA.Id.Value == _song.Id.Value && payload._mYA == _difficulty &&
-            string.Equals(payload._LYA.BaseName, _song.BaseName, StringComparison.Ordinal);
+            payload) => payload != null && payload.IfceRef0117 == (IfceRef0012.IfceRef0167)3 && payload.IfceRef0116.Value <= 0 &&
+            payload.IfceRef0070.Id.Value == _song.Id.Value && payload.IfceRef0071 == _difficulty &&
+            string.Equals(payload.IfceRef0070.BaseName, _song.BaseName, StringComparison.Ordinal);
 
         private bool MatchesPublishedResult()
         {
-            if (ResultsScene._qrA?.Pointer != _resultOwner || !MatchesPayload(ResultsScene._Mq))
+            if (ResultsScene.IfceRef0332?.Pointer != _resultOwner || !MatchesPayload(ResultsScene.IfceRef0072))
                 return false;
-            var result = ResultsScene._gq;
+            var result = ResultsScene.IfceRef0047;
             return result.SongId.Value == _song.Id.Value && result.Difficulty == _difficulty;
         }
 
         private bool IsTargetScene(Scene scene) => _submitted && !_disposed && !Unloaded &&
             string.Equals(scene.name, SceneId, StringComparison.OrdinalIgnoreCase) &&
             (_sceneHandle == scene.handle ||
-                (!_sceneHandle.HasValue && (ResultsScene._qrA?.Pointer == _resultOwner ||
-                    (MatchesSource() && (int)GameScene._Nk() == 4))));
+                (!_sceneHandle.HasValue && (ResultsScene.IfceRef0332?.Pointer == _resultOwner ||
+                    (MatchesSource() && (int)GameScene.IfceRef0275() == 4))));
 
         private void OnLoaded(Scene scene, LoadSceneMode mode)
         {
@@ -190,9 +190,9 @@ namespace InFalsusChartExt
                 }
 
                 active._writes.Enter();
-                var result = ResultsScene._gq;
+                var result = ResultsScene.IfceRef0047;
                 active.FillRecordedSummary(ref result);
-                ResultsScene._gq = result;
+                ResultsScene.IfceRef0047 = result;
                 active._validPresentation = true;
                 ChartExtMod.Log.Msg("[Replay] native ResultsScene.Start entered for recorded result.");
                 return true;

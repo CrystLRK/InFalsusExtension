@@ -147,7 +147,7 @@ namespace InFalsusChartExt
         }
 
         internal static void AfterNativeJudge(
-            Il2Cpp_E._VD judge)
+            IfceRef0010.IfceRef0026 judge)
         {
             if (!BuildProfile.Supports(NativeCapability.SkyBlock))
                 return;
@@ -160,7 +160,7 @@ namespace InFalsusChartExt
 
             try
             {
-                if ((byte)Il2Cpp_E._VD._a != 2)
+                if ((byte)IfceRef0010.IfceRef0026.IfceRef0001 != 2)
                     return;
                 double now = BitConverter.Int64BitsToDouble(
                     Marshal.ReadInt64(
@@ -218,15 +218,15 @@ namespace InFalsusChartExt
         private static readonly List<long> RetiredBombs = new();
         private static void RefreshBombColors(SkyBlockPlan plan)
         {
-            var spawn = Il2Cppifapp.Game.Scenes.Game.Track._a?._QnA;
-            var sides = Il2Cppifapp.Game.LogicalNotePlayer._Qe?._ve?._vC;
-            var side = (Il2Cpp_b._CA)4;
+            var spawn = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001?.IfceRef0333;
+            var sides = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028?.IfceRef0222?.IfceRef0248;
+            var side = (IfceRef0008.IfceRef0030)4;
             if (spawn == null || sides == null || !spawn.ContainsKey(side) || !sides.ContainsKey(side)) return;
             var positions = spawn[side];
             var compiled = sides[side];
-            var notes = compiled?._ye;
+            var notes = compiled?.IfceRef0249;
             if (positions == null || notes == null) return;
-            int limit = Math.Min(compiled._ze, notes.Length);
+            int limit = Math.Min(compiled.IfceRef0250, notes.Length);
             int count = Marshal.ReadInt32(positions.Pointer + NativeLayoutCatalog.Runtime.ListCount);
             IntPtr items = Marshal.ReadIntPtr(positions.Pointer + NativeLayoutCatalog.Runtime.ListItems);
             if (count < 0 || items == IntPtr.Zero ||
@@ -235,7 +235,7 @@ namespace InFalsusChartExt
             {
                 int slot = Marshal.ReadInt32(items + NativeLayoutCatalog.ArrayDataOffset + i * sizeof(int));
                 if ((uint)slot >= (uint)limit) continue;
-                long id = notes[slot]._ZD;
+                long id = notes[slot].IfceRef0265;
                 if (!plan.MemberById.TryGetValue(id, out var member) ||
                     member.Mode != SkyBlockMode.BombArea || member.JudgementSettled || member.BombAreaFailed)
                     continue;
@@ -414,19 +414,19 @@ namespace InFalsusChartExt
             bool auto)
         {
             Il2Cppifapp.Game.LogicalNotePlayer player =
-                Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
             if (player == null || player.Pointer == IntPtr.Zero)
                 return;
-            Il2Cpp_b._T compiled = player._ve;
+            IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
             if (compiled == null ||
                 compiled.Pointer == IntPtr.Zero)
                 return;
-            var records = compiled._XC;
+            var records = compiled.IfceRef0223;
             if (records == null ||
                 records.Pointer == IntPtr.Zero)
                 return;
             Il2Cppifapp.Game.Scenes.Game.Track track =
-                Il2Cppifapp.Game.Scenes.Game.Track._a;
+                Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
             if (track == null || track.Pointer == IntPtr.Zero)
                 return;
 
@@ -474,7 +474,7 @@ namespace InFalsusChartExt
         private static unsafe void ConsumeLayerRecords(
             SkyJudgmentLayer layer,
             Il2CppSystem.Collections.Generic.Dictionary<
-                long, Il2CppSystem.Memory<Il2Cpp_K._cH>> records,
+                long, Il2CppSystem.Memory<IfceRef0012.IfceRef0021>> records,
             Il2Cppifapp.Game.Scenes.Game.Track track,
             float cursorX,
             SkyBandRange sweptRange,
@@ -497,7 +497,7 @@ namespace InFalsusChartExt
                     continue;
                 if (!records.ContainsKey(member.Id))
                     continue;
-                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                     records[member.Id];
                 if (memory._object == null ||
                     memory._object.Pointer == IntPtr.Zero)
@@ -579,7 +579,7 @@ namespace InFalsusChartExt
                 {
                     byte bombGrade = BombGrade(range, cursorX, sweptRange, cursorMoved,
                         auto && !AutoplayEngineInput.Enabled);
-                    Vector3 bombPosition = track._dBA(
+                    Vector3 bombPosition = track.IfceRef0233(
                         (range.Lo + range.Hi) * 0.5f);
                     byte* bombRecord = (byte*)due.Record;
                     byte bombOldJudgment =
@@ -637,7 +637,7 @@ namespace InFalsusChartExt
                 {
                     grade = ChartExtState.JudgeShiny;
                 }
-                Vector3 position = track._dBA(
+                Vector3 position = track.IfceRef0233(
                     (range.Lo + range.Hi) * 0.5f);
                 byte* record = (byte*)due.Record;
                 byte oldJudgment =
@@ -1104,7 +1104,7 @@ namespace InFalsusChartExt
         }
 
         private static void UpdateSkyHoldFeedback(
-            Il2Cpp_E._VD judge)
+            IfceRef0010.IfceRef0026 judge)
         {
             bool independentActive = false;
             for (int li = 0; li < ActiveLayers.Count; li++)
@@ -1217,7 +1217,7 @@ namespace InFalsusChartExt
         }
 
         private static bool EnsurePresentationQueue(
-            Il2Cpp_E._VD judge)
+            IfceRef0010.IfceRef0026 judge)
         {
             IntPtr queuePtr = Marshal.ReadIntPtr(
                 judge.Pointer +
@@ -1236,7 +1236,7 @@ namespace InFalsusChartExt
                     _queueErrorLogged = true;
                     ChartExtMod.Log.Error(
                         "[ChartExt] skyblock judge: " +
-                        "_PEA Enqueue signature was not found");
+                        "IfceLookup0038 Enqueue signature was not found");
                 }
                 return false;
             }
@@ -1406,7 +1406,7 @@ namespace InFalsusChartExt
         }
 
         internal static bool EnsureNativePresentationQueue(
-            Il2Cpp_E._VD judge) =>
+            IfceRef0010.IfceRef0026 judge) =>
             judge is not null &&
             judge.Pointer != IntPtr.Zero &&
             EnsurePresentationQueue(judge);

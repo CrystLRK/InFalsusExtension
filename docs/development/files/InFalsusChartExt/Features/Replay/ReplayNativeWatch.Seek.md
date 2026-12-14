@@ -1,7 +1,7 @@
 # ReplayNativeWatch.Seek.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.Seek.cs`
-> SHA256：`BA7E4F5485D7B3ADB39591050B96579F72E5E2A3A9DF5E1015746C643981B6BD`
+> SHA256：`6FAE7EB9B54D071A6D11F12FE7DE2047764730F4233681A86B4785791C19F526`
 > 代码行数：789
 
 
@@ -48,3 +48,11 @@
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 倒拖后重装私有模型沿同一镜像作用域。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0008`, `IfceRef0009`, `IfceRef0010`, `IfceRef0026`, `IfceRef0030`, `IfceRef0034`, `IfceRef0035`, `IfceRef0063`, `IfceRef0064`, `IfceRef0065`, `IfceRef0088`, `IfceRef0128`, `IfceRef0224`, `IfceRef0275`, `IfceRef0318`, `IfceRef0320`, `IfceRef0321`, `IfceRef0333`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

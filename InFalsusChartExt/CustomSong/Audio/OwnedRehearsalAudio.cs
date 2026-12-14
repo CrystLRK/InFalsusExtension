@@ -142,11 +142,11 @@ namespace InFalsusChartExt.CustomSong.Audio
         private static bool TryReadGameOutput(out IntPtr system, out IntPtr group)
         {
             // _IF._oGA selects _DtA._aTA for the group used by the native boss intro.
-            Type type = typeof(Il2Cpp_J._IF);
-            object selectedGroups = ReadMember(type, "_DtA", null);
-            system = ReadMember(type, "_ZSA", null) is Il2CppFMOD.System native ? native.handle : IntPtr.Zero;
+            Type type = typeof(IfceRef0002.IfceRef0033);
+            object selectedGroups = ReadMember(type, "IfceLookup0069", null);
+            system = ReadMember(type, "IfceLookup0067", null) is Il2CppFMOD.System native ? native.handle : IntPtr.Zero;
             group = selectedGroups != null &&
-                ReadMember(selectedGroups.GetType(), "_aTA", selectedGroups) is Il2CppFMOD.ChannelGroup target
+                ReadMember(selectedGroups.GetType(), "IfceLookup0070", selectedGroups) is Il2CppFMOD.ChannelGroup target
                 ? target.handle : IntPtr.Zero;
             return system != IntPtr.Zero && group != IntPtr.Zero;
         }

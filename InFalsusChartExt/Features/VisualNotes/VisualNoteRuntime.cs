@@ -380,19 +380,19 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null || player.Pointer == IntPtr.Zero)
                     return false;
-                Il2Cpp_b._T compiled = player._ve;
+                IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
                 if (compiled == null ||
                     compiled.Pointer == IntPtr.Zero)
                     return false;
-                var records = compiled._XC;
+                var records = compiled.IfceRef0223;
                 if (records == null ||
                     records.Pointer == IntPtr.Zero ||
                     !records.ContainsKey(nativeId))
                     return false;
-                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                     records[nativeId];
                 if (memory._object == null ||
                     memory._object.Pointer == IntPtr.Zero)

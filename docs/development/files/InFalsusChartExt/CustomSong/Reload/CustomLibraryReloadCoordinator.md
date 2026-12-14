@@ -1,7 +1,7 @@
 # CustomLibraryReloadCoordinator.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs`
-> SHA256：`4B31458091D6DB510BA86035EA1B184C8E71DC794F3532AC2EA891FA363EC8F0`
+> SHA256：`434104512B3293EF18DBCC2FAAB2C5D186DFD3050822B0218CCA0BFCD55FBB56`
 > 代码行数：282
 
 ## 单请求事务
@@ -41,3 +41,11 @@ T01–T16及U组合要求真实输入/handle、坏难度/空库、同路径资�
 ## 2026-11-30 本轮变更
 
 交付前按仓库文本合同规范化换行并重新绑定源码SHA/行数，逻辑不变；此前各项结论保留，待最终构建与冻结输入核对。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0084`, `IfceRef0184`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

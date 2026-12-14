@@ -32,7 +32,7 @@ namespace InFalsusChartExt.CustomSong.Install
             bool available =
                 AccessTools.Method(
                     typeof(SongSelectScene),
-                    "_MN") is not null;
+                    "IfceLookup0071") is not null;
             if (!available && !_warned)
             {
                 _warned = true;
@@ -47,7 +47,7 @@ namespace InFalsusChartExt.CustomSong.Install
         private static MethodBase TargetMethod() =>
             AccessTools.Method(
                 typeof(SongSelectScene),
-                "_MN");
+                "IfceLookup0071");
 
         [HarmonyPrefix]
         private static void Prefix(
@@ -68,11 +68,11 @@ namespace InFalsusChartExt.CustomSong.Install
         private static void Postfix(SongSelectScene __instance, SongId __0, bool __result)
         {
             if (__instance != null)
-                SongSelectDifficultyAppearance.Refresh(__instance, __result ? __0.Value : __instance._sr.Value);
+                SongSelectDifficultyAppearance.Refresh(__instance, __result ? __0.Value : __instance.IfceRef0056.Value);
         }
     }
 
-    [HarmonyPatch(typeof(MainActionButton), "_Yl")]
+    [HarmonyPatch(typeof(MainActionButton), "IfceLookup0072")]
     internal static class SongSelectPlayDifficultyPatch
     {
         [HarmonyPrepare]
@@ -87,7 +87,7 @@ namespace InFalsusChartExt.CustomSong.Install
             SongSelectDifficultyAppearance.AfterPlayRebind(__instance, __0);
     }
 
-    [HarmonyPatch(typeof(SmallSongCard), "_tS")]
+    [HarmonyPatch(typeof(SmallSongCard), "IfceLookup0073")]
     internal static class SmallSongCardDifficultyPatch
     {
         [HarmonyPrepare]

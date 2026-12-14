@@ -1,7 +1,7 @@
 # CustomLibraryTextMappings.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryTextMappings.cs`
-> SHA256：`91E2394269F81261B033C9E275090647F3388A40E424F55FDA7049F69289B66B`
+> SHA256：`5CD53C76DA38D2C533C50087226DCA5E6686FF13D5F35F750509A03D1A9AA172`
 > 代码行数：159
 
 ## 职责、数据流和方法
@@ -21,3 +21,11 @@ Publish只通过预先完整捕获的NativeState替换四个引用，再调用�
 已新核当前原生OnAfterDeserialize完整254行（0x48ADE0），派发表固定16槽，四目标槽为1标题/2作者/6曲包/14插画。准备时复制原16槽，仅换四候选，未重跑所有表的_TZA以免修改未拥有表。私有ScriptableObject承载四个新mapping供完整现有DisplayMetadataInstaller.Apply填新行，finally销毁scratch；候选对象有独立强根。Publish只写预捕获四表+_pAb，无原位改旧表，不通过普通反序列化Hook重放旧plan。Prepare调用现有Apply仍有多次索引重建成本，不能宣称硬2ms，后续预算/性能自查需列出。
 
 性能修订：撤去私有scratch/逐行重建Apply路线，完整复制原新行语言取值/loader写入分支为自有AddText；旧custom已滤去后新ID仅允许追加，HashSet拒绝未知所有者撞ID，四derived映射每表一次重建。语言回退/IdStr/null/真实TextMappingValues插入保持，避免IndexOf和每行_TZA平方成本。正文旧scratch描述为中间历史，以本节为准，当前真实代码已移除scratch。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceLookup0103`, `IfceRef0052`, `IfceRef0185`, `IfceRef0186`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

@@ -1,7 +1,7 @@
 # CustomDifficultyUnlockPatch.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/CustomDifficultyUnlockPatch.cs`
-> SHA256：`18E87E49BD02A91FC02FE7379FF40BBB358FFE8C8483ACFA8D687C2EC7090C8E`
+> SHA256：`04C4758F5EBBDD7EC507903A1C80582D50A5E259C9CFCBCA8E5B9196718D47B9`
 > 代码行数：142
 
 ## 当前职责与入口
@@ -11,3 +11,11 @@
 ## 所有权、边界和验证
 
 仅本轮明确自制目标使用新路径；普通对象维持原入口。数据、输入输出、状态及生命周期见上述职责。源码绑定检查、双加载器构建、原生完整复制体重定位与字体恢复专项记录在output/candidates/20261201_disk_font_availability。用户中文流程见internal-docs/测试_大曲包字体恢复与自制可用性_2026-12-01.md。无需重导，原if/base_bpm/正式谱面和成绩不改。回退dev6eaed1be及backups/disk_font_availability_20261201/before，不以离线通过替代实机验收。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0012`, `IfceRef0384`, `IfceRef0385`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

@@ -1,7 +1,7 @@
 # SkyBlockVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs`
-> SHA256：`2D8FD1056A5BA85907B3121D710A0F346FF9F2C077C6F739E8DCACEDC22CA196`
+> SHA256：`6F444BCC9FA9DD146B3C3F63FE710E72D63515A1EF56A7A015546D353CF11B07`
 > 代码行数：1558
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -37,3 +37,11 @@ UpdateEntry/UpdateOwnedMesh 仅给 SkyBlockMode.Normal 的 BandMesh 传入有符
 ## 2026-12-14 性能优化收尾
 
 AcquireEntry 从普通或透明度池取回独立本体后清除上一成员的材质写入缓存。原生池、判定和生成窗口不变。验证相同几何的连续成员和跨色复用。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0008`, `IfceRef0012`, `IfceRef0021`, `IfceRef0022`, `IfceRef0024`, `IfceRef0028`, `IfceRef0222`, `IfceRef0223`, `IfceRef0369`, `IfceRef0370`, `IfceRef0371`, `IfceRef0372`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

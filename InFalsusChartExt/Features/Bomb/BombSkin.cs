@@ -65,7 +65,7 @@ namespace InFalsusChartExt
         private static readonly VisualPool SideRightPool = new VisualPool();
         private static bool _templatesReady;
         private static Transform _parent;
-        private static Il2Cppifapp.Game.Scenes.Game.Track.__c _tapPoolCallback;
+        private static Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252 _tapPoolCallback;
         private static IntPtr _cachedTrack;
         private static int _chartGeneration = -1;
 
@@ -337,19 +337,19 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null || player.Pointer == IntPtr.Zero)
                     return false;
-                Il2Cpp_b._T compiled = player._ve;
+                IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
                 if (compiled == null ||
                     compiled.Pointer == IntPtr.Zero)
                     return false;
-                var records = compiled._XC;
+                var records = compiled.IfceRef0223;
                 if (records == null ||
                     records.Pointer == IntPtr.Zero ||
                     !records.ContainsKey(nativeId))
                     return false;
-                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                     records[nativeId];
                 if (memory._object == null ||
                     memory._object.Pointer == IntPtr.Zero)
@@ -427,7 +427,7 @@ namespace InFalsusChartExt
                         {
                             if (!slot.GroupAlphaPrepared && ChartExtState.HasGroupAlphaTarget(pose.TimingGroup))
                                 PrepareGroupAlpha(slot, side: !central);
-                            slot.Note._ybA(slot.GroupAlpha.Apply(slot.Note, pose.TimingGroup, _sharedNow, pose.TapState));
+                            slot.Note.IfceRef0253(slot.GroupAlpha.Apply(slot.Note, pose.TimingGroup, _sharedNow, pose.TapState));
                         }
                     }
                     else if (slot.Go.activeSelf)
@@ -473,11 +473,11 @@ namespace InFalsusChartExt
                 if (source == null || source.Pointer == IntPtr.Zero)
                     return false;
                 originalMaterial = source;
-                originalRuntimeMaterial = note._bMA;
+                originalRuntimeMaterial = note.IfceRef0254;
                 ownedMaterial = new Material(source);
                 TryHardenMaterial(ownedMaterial);
                 main.sharedMaterial = ownedMaterial;
-                note._bMA = ownedMaterial;
+                note.IfceRef0254 = ownedMaterial;
                 ApplyNativeTapPoolVisuals(gameObject, root, note);
                 main.forceRenderingOff = false;
                 main.enabled = true;
@@ -487,7 +487,7 @@ namespace InFalsusChartExt
             catch (Exception e)
             {
                 try { main.sharedMaterial = originalMaterial; } catch { }
-                try { note._bMA = originalRuntimeMaterial; } catch { }
+                try { note.IfceRef0254 = originalRuntimeMaterial; } catch { }
                 DestroyBombVisualResources(null, ownedMaterial);
                 material = null;
                 if (_errorLogs < 20)
@@ -553,7 +553,7 @@ namespace InFalsusChartExt
                 material = new Material(source);
                 TryHardenMaterial(material);
                 main.sharedMaterial = material;
-                note._bMA = material;
+                note.IfceRef0254 = material;
                 ApplyNativeTapPoolVisuals(go, root, note);
 
                 // Only the bomb body renderer is ours to force visible. The
@@ -610,11 +610,11 @@ namespace InFalsusChartExt
         {
             if (_tapPoolCallback == null)
                 _tapPoolCallback =
-                    new Il2Cppifapp.Game.Scenes.Game.Track.__c();
+                    new Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252();
             var tuple = new Il2CppSystem.ValueTuple<
                 GameObject, Transform,
                 Il2Cppifapp.Game.Scenes.Game.TapNote>(go, root, note);
-            _tapPoolCallback._LBA(tuple);
+            _tapPoolCallback.IfceRef0255(tuple);
         }
 
         private static void TryPrepareTemplates(

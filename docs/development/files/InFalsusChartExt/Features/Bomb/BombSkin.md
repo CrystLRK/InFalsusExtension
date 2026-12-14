@@ -1,7 +1,7 @@
 # 普通 Bomb 自有姿态
 
 > 源码：`InFalsusChartExt/Features/Bomb/BombSkin.cs`
-> SHA256：`BF94B5398B90266F02C3D4126EAA6EA9848FDD0C1824FAE76D2EBC298E72AEDD`
+> SHA256：`351FA6E1751134DDF3E30C7AC983408D0FA09C69B8028DEE9E00D924BB16C144`
 > 代码行数：924
 
 BombPlan 在现有判定载体之外拥有四套可见模板。CollectActive 先按原计划、判定终态和现有速度窗口选择请求，然后以原中心或侧轨锚及现有飞行距离调用 GroupPointFlight.Apply。只提交自有 Position，保留原角度、缩放、_ybA、材质、原选择/计分与回池。零角和零深沿原结果。原 span<0 的可见门仍由既有 Bomb 合同负责。
@@ -17,3 +17,11 @@ BombPlan 在现有判定载体之外拥有四套可见模板。CollectActive 先
 ## 2026-12-13 HUD、自由地键和自动游玩
 
 独立外观的地雷由自由地键显示，跳过重复生成原皮肤。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0008`, `IfceRef0012`, `IfceRef0021`, `IfceRef0024`, `IfceRef0028`, `IfceRef0222`, `IfceRef0223`, `IfceRef0252`, `IfceRef0253`, `IfceRef0254`, `IfceRef0255`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

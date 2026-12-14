@@ -17,19 +17,19 @@ namespace InFalsusChartExt
     {
         public PracticeInputReceiver(IntPtr pointer) : base(pointer) { }
 
-        public bool _ivA() => true;
+        public bool IfceRef0243() => true;
 
-        public override bool _OvA(Key key, double seconds, ref CurrentKeyboardModifiersState modifiers)
+        public override bool IfceRef0244(Key key, double seconds, ref CurrentKeyboardModifiersState modifiers)
         {
             return PracticeNativeInput.For(this)?.ReadKey(key, true, seconds, ref modifiers) == true;
         }
 
-        public override void _fwA(Key key, double seconds, ref CurrentKeyboardModifiersState modifiers)
+        public override void IfceRef0245(Key key, double seconds, ref CurrentKeyboardModifiersState modifiers)
         {
             PracticeNativeInput.For(this)?.ReadKey(key, false, seconds, ref modifiers);
         }
 
-        public override void _FwA(Vector2 position, Vector2 auxiliary, Vector2 delta, double seconds, ref Ray ray)
+        public override void IfceRef0286(Vector2 position, Vector2 auxiliary, Vector2 delta, double seconds, ref Ray ray)
         {
             PracticeNativeInput.For(this)?.ReadPointer(position, auxiliary, delta, seconds, ref ray);
         }
@@ -65,7 +65,7 @@ namespace InFalsusChartExt
         internal static PracticeNativeInput Take(GameScene scene, PracticeNativeFrame frame, ReadClock clock,
             Action<Exception> failure)
         {
-            if (_current != null || scene == null || scene.enabled || GameScene._xn?.Pointer != scene.Pointer ||
+            if (_current != null || scene == null || scene.enabled || GameScene.IfceRef0034?.Pointer != scene.Pointer ||
                 !ReplayNativeGroundReceipt.SupportsCurrentProfile() || InputManager.Instance == null)
                 throw new InvalidOperationException("Practice does not own the native gameplay input.");
             if (!_registered)
@@ -113,7 +113,7 @@ namespace InFalsusChartExt
             var owner = _current;
             return owner?._open == true && owner._receiver != null && sender.Pointer == owner._receiver.Pointer &&
                 Application.isFocused && owner._scene != null && !owner._scene.enabled &&
-                GameScene._xn?.Pointer == owner._scene.Pointer && InputManager.Instance?.Pointer == owner._input.Pointer &&
+                GameScene.IfceRef0034?.Pointer == owner._scene.Pointer && InputManager.Instance?.Pointer == owner._input.Pointer &&
                 owner._input.IsAllInputEnabled() ? owner : null;
         }
 
@@ -154,7 +154,7 @@ namespace InFalsusChartExt
             IntPtr baseType = Il2CppClassPointerStore<InputReceiver>.NativeClassPtr;
             IntPtr actualType = IL2CPP.il2cpp_object_get_class(receiver.Pointer);
             return baseType != IntPtr.Zero && actualType != IntPtr.Zero && actualType != baseType &&
-                Overrides("_ivA", 0) && Overrides("_OvA", 3) && Overrides("_fwA", 3) && Overrides("_FwA", 5);
+                Overrides("IfceLookup0111", 0) && Overrides("IfceLookup0112", 3) && Overrides("IfceLookup0113", 3) && Overrides("IfceLookup0114", 5);
 
             bool Overrides(string name, int count)
             {

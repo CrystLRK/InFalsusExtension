@@ -1,7 +1,7 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`65F86E3BDB5718C74ABFA60F216651A048DB808CC74C875BD69B458827596ABA`
+> SHA256：`11DCE07D1861173D04A8ACD340A7416EE80177593FC45A66BFE4BF7F891F75E0`
 > 代码行数：647
 
 ## 选曲页名称与小卡浅色
@@ -71,3 +71,11 @@
 ## 2026-12-14 版本校验
 
 版本准入改读已选 Profile 的 `SongSelectDifficultyAppearance`。选曲难度外观的原组件和样式检查不变。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0041`, `IfceRef0042`, `IfceRef0056`, `IfceRef0057`, `IfceRef0058`, `IfceRef0059`, `IfceRef0060`, `IfceRef0061`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

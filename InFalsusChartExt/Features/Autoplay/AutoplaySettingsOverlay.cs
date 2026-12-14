@@ -121,7 +121,7 @@ namespace InFalsusChartExt
 
         internal static void OnGUI()
         {
-            if (!_visible || _root is null || !_root.activeSelf || AutoplaySettingsPointer.SupportsCurrentProfile)
+            if (!_visible || _root == null || !_root.activeSelf || AutoplaySettingsPointer.SupportsCurrentProfile)
                 return;
             Event current = Event.current;
             if (current is null ||
@@ -183,8 +183,12 @@ namespace InFalsusChartExt
                 ReleaseNativePointer();
                 _nativePointerFailed = false;
             }
-            if (_root is null)
+            if (_root == null)
+            {
+                _visible = false;
+                _root = null;
                 return;
+            }
             if (_root.activeSelf != visible)
                 _root.SetActive(visible);
             _visible = visible;
@@ -192,7 +196,7 @@ namespace InFalsusChartExt
 
         private static void Ensure()
         {
-            if (_root is not null || _failed)
+            if (_root != null || _failed)
                 return;
             try
             {
@@ -373,7 +377,7 @@ namespace InFalsusChartExt
 
         private static void Refresh()
         {
-            if (_root is null ||
+            if (_root == null ||
                 _none is null ||
                 _auto is null ||
                 _engine is null ||

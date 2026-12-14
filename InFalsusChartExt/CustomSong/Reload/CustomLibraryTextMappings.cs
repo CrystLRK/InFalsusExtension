@@ -18,7 +18,7 @@ namespace InFalsusChartExt
     {
         private readonly DynamicStringMapping.StringTypeMapping<PackId> _packs;
         private readonly DynamicStringMapping.StringTypeMapping<SongId> _titles, _artists, _illustrators;
-        private readonly Il2CppReferenceArray<DynamicStringMapping._jh> _derived;
+        private readonly Il2CppReferenceArray<DynamicStringMapping.IfceRef0185> _derived;
 
         internal CustomLibraryTextMappings(DynamicStringMapping source, CustomLibraryPlan oldPlan, CustomLibraryPlan candidate)
         {
@@ -34,16 +34,16 @@ namespace InFalsusChartExt
             _titles = Clone(source.songIdTitleTypeMapping, id => songs.Contains(id.Value));
             _artists = Clone(source.songIdArtistTypeMapping, id => songs.Contains(id.Value));
             _illustrators = Clone(source.jacketIllustratorNameTypeMapping, id => songs.Contains(id.Value));
-            if (source._pAb == null || source._pAb.Length != 16)
+            if (source.IfceRef0186 == null || source.IfceRef0186.Length != 16)
                 throw new InvalidOperationException("Native dynamic text dispatch is not initialized");
-            _derived = new Il2CppReferenceArray<DynamicStringMapping._jh>(16);
-            for (int i = 0; i < 16; i++) _derived[i] = source._pAb[i];
+            _derived = new Il2CppReferenceArray<DynamicStringMapping.IfceRef0185>(16);
+            for (int i = 0; i < 16; i++) _derived[i] = source.IfceRef0186[i];
             // Complete current native dispatch slot order, with only our four
             // replaced tables changed; unrelated table dictionaries stay intact.
-            _derived[1] = _titles.Cast<DynamicStringMapping._jh>();
-            _derived[2] = _artists.Cast<DynamicStringMapping._jh>();
-            _derived[6] = _packs.Cast<DynamicStringMapping._jh>();
-            _derived[14] = _illustrators.Cast<DynamicStringMapping._jh>();
+            _derived[1] = _titles.Cast<DynamicStringMapping.IfceRef0185>();
+            _derived[2] = _artists.Cast<DynamicStringMapping.IfceRef0185>();
+            _derived[6] = _packs.Cast<DynamicStringMapping.IfceRef0185>();
+            _derived[14] = _illustrators.Cast<DynamicStringMapping.IfceRef0185>();
             var packIds = KnownIds(_packs); var titleIds = KnownIds(_titles);
             var artistIds = KnownIds(_artists); var illustratorIds = KnownIds(_illustrators);
             foreach (CustomPackPlan pack in candidate.Packs)
@@ -57,7 +57,7 @@ namespace InFalsusChartExt
                     AddText(_illustrators, illustratorIds, id, song.Illustrators);
                 }
             }
-            _packs._TZA(); _titles._TZA(); _artists._TZA(); _illustrators._TZA();
+            _packs.IfceRef0052(); _titles.IfceRef0052(); _artists.IfceRef0052(); _illustrators.IfceRef0052();
         }
 
         internal void Publish(DynamicStringMapping target, CustomLibraryNativeState state)
@@ -66,7 +66,7 @@ namespace InFalsusChartExt
             state.Write(target, "songIdTitleTypeMapping", _titles);
             state.Write(target, "songIdArtistTypeMapping", _artists);
             state.Write(target, "jacketIllustratorNameTypeMapping", _illustrators);
-            state.Write(target, "_pAb", _derived);
+            state.Write(target, "IfceLookup0103", _derived);
             // Only candidate lists/values are changed. The old mapping objects and
             // their derived dictionaries remain intact for exact restoration.
         }
@@ -98,7 +98,7 @@ namespace InFalsusChartExt
 #endif
                 result.IdStr?.Add(source.IdStr.Count == 0 ? value.English : source.IdStr[i]);
             }
-            result._TZA();
+            result.IfceRef0052();
             GC.KeepAlive(source);
             return result;
         }

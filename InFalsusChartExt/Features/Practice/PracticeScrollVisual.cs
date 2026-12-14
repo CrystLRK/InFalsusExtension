@@ -47,8 +47,8 @@ namespace InFalsusChartExt
             try
             {
                 int frame = Time.frameCount;
-                var left = track._TnA;
-                var right = track._unA;
+                var left = track.IfceRef0326;
+                var right = track.IfceRef0327;
                 if (left == null || right == null) return;
                 if (!_started)
                 {
@@ -58,7 +58,7 @@ namespace InFalsusChartExt
                 }
                 else if (playing && _running && frame != _lastFrame)
                 {
-                    double delta = BeforeUpdateHook._iWA;
+                    double delta = BeforeUpdateHook.IfceRef0328;
                     if (double.IsFinite(delta) && delta > 0)
                         _phase = (_phase + delta * Depth * .5d) % 1d;
                 }

@@ -247,16 +247,16 @@ namespace InFalsusChartExt
                 for (int i = 0; i < characters.Length; i++)
                 {
                     var standing = characters[i];
-                    if (!InScene(standing) || (int)standing._b != i ||
+                    if (!InScene(standing) || (int)standing.IfceRef0009 != i ||
                         !standing.transform.IsChildOf(owner.transform)) continue;
-                    var parts = standing._A;
+                    var parts = standing.IfceRef0041;
                     if (parts == null || parts.Length == 0) continue;
                     var body = parts[0];
-                    if (!InScene(body) || body._d != Constrained2DType.Sprite ||
+                    if (!InScene(body) || body.IfceRef0035 != Constrained2DType.Sprite ||
                         !body.transform.IsChildOf(standing.transform) ||
                         !_nodes.Add(body.GetInstanceID())) continue;
 
-                    var original = body._H;
+                    var original = body.IfceRef0038;
                     var renderer = body.GetComponent<MeshRenderer>();
                     if (original == null || original.shader == null || renderer == null ||
                         original.shader.name != PortraitShader ||
@@ -284,12 +284,12 @@ namespace InFalsusChartExt
                 foreach (var target in _targets)
                 {
                     if (target.Index != index || !InScene(target.Body) || target.Renderer == null ||
-                        target.Material == null || target.Body._H != target.Material ||
+                        target.Material == null || target.Body.IfceRef0038 != target.Material ||
                         target.Material.GetTexture(TextureProperty) != _sources[index]) continue;
                     var copy = new Material(target.Material) { name = "Ifce.StaticPortrait." + Roles[index].role };
                     _bindings.Add(new Binding(target.Body, target.Renderer, target.Material, copy));
                     copy.SetTexture(TextureProperty, texture);
-                    target.Body._irA(copy, false);
+                    target.Body.IfceRef0039(copy, false);
                 }
             }
 
@@ -530,7 +530,7 @@ namespace InFalsusChartExt
                 try
                 {
                     if (_node == null || _original == null) return;
-                    var material = _node._H;
+                    var material = _node.IfceRef0038;
                     if (material != _copy && material != _original) return;
                     // Cancel a pending C2D write as well as restoring a published
                     // one. Detach the private texture before queuing its destroy.
@@ -544,7 +544,7 @@ namespace InFalsusChartExt
                             rendered.GetTexture(TextureProperty) == replacement)
                             rendered.SetTexture(TextureProperty, originalTexture);
                     }
-                    _node._irA(_original, false);
+                    _node.IfceRef0039(_original, false);
                 }
                 catch (Exception error) { Warn(error); }
                 finally { if (_copy != null) Object.Destroy(_copy); }

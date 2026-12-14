@@ -1,7 +1,7 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`0DABD529A78FD12BFC17C67673B6DF299B1769E1FB67A43310A7FD485F332908`
+> SHA256：`FCEFDE06CA0A31BBD0BFF79445C7A9B57184734B7C9EF0D45826F98355A393C6`
 > 代码行数：431
 
 ## 自制谱原生重演接入
@@ -57,3 +57,11 @@
 ## 2026-12-11 练习与存取区间
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceLookup0074`, `IfceLookup0075`, `IfceLookup0076`, `IfceLookup0077`, `IfceLookup0078`, `IfceLookup0079`, `IfceLookup0080`, `IfceLookup0081`, `IfceLookup0082`, `IfceRef0002`, `IfceRef0008`, `IfceRef0009`, `IfceRef0012`, `IfceRef0013`, `IfceRef0033`, `IfceRef0035`, `IfceRef0043`, `IfceRef0044`, `IfceRef0057`, `IfceRef0063`, `IfceRef0064`, `IfceRef0065`, `IfceRef0066`, `IfceRef0067`, `IfceRef0068`, `IfceRef0069`, `IfceRef0070`, `IfceRef0071`, `IfceRef0072`, `IfceRef0073`, `IfceRef0074`, `IfceRef0075`, `IfceRef0076`, `IfceRef0077`, `IfceRef0078`, `IfceRef0079`, `IfceRef0080`, `IfceRef0081`, `IfceRef0082`, `IfceRef0083`, `IfceRef0084`, `IfceRef0085`, `IfceRef0086`, `IfceRef0087`, `IfceRef0088`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

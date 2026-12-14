@@ -86,8 +86,8 @@ namespace InFalsusChartExt
                             desired = clone.Pointer;
                     }
 
-                    ApplyPoolColor(track._UMA, id, desired);
-                    ApplyPoolColor(track._vMA, id, desired);
+                    ApplyPoolColor(track.IfceRef0346, id, desired);
+                    ApplyPoolColor(track.IfceRef0347, id, desired);
                 }
             }
             catch (Exception e)
@@ -99,22 +99,22 @@ namespace InFalsusChartExt
         }
 
         private static void ApplyPoolColor(
-            Il2Cpp_k._JG<long,
+            IfceRef0004.IfceRef0348<long,
                 Il2Cppifapp.Game.Scenes.Game.SkySafeArea> pool,
             long id, IntPtr details)
         {
             if (pool == null || pool.Pointer == IntPtr.Zero ||
                 details == IntPtr.Zero)
                 return;
-            ApplyEntryColor(pool._QXA, id, details);
-            ApplyEntryColor(pool._rXA, id, details);
+            ApplyEntryColor(pool.IfceRef0349, id, details);
+            ApplyEntryColor(pool.IfceRef0350, id, details);
         }
 
         private static void ApplyEntryColor(
             Il2CppSystem.Collections.Generic.Dictionary<
                 long,
                 Il2CppSystem.ValueTuple<
-                    Il2Cpp_k._Sg,
+                    IfceRef0004.IfceRef0351,
                     UnityEngine.GameObject,
                     UnityEngine.Transform,
                     Il2Cppifapp.Game.Scenes.Game.SkySafeArea>> entries,

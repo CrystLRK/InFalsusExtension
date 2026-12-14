@@ -20,13 +20,13 @@ using Il2Cppifapp.Game.UI.Common;
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
 using Asset = Il2CppFastText.Data.FastTextAsset;
 using Family = Il2CppFastText.Data.FastTextFontFamily;
-using Selection = Il2Cpp_K._SH;
+using Selection = IfceRef0012.IfceRef0259;
 using Style = Il2CppFastText.FastText.FastTextStyle;
 using TitleText = Il2CppFastText.FastText;
 using PackCard = Il2Cppifapp.Game.PackSongCardMember;
 using LargePack = Il2Cppifapp.Game.PackVisualMemberLarge;
 using SmallPack = Il2Cppifapp.Game.PackVisualMemberSmall;
-using PackData = Il2Cpp_K._iH;
+using PackData = IfceRef0012.IfceRef0260;
 using Il2Cppifapp.Game.Scenes.SongSelect;
 #elif BEPINEX
 using Str;
@@ -37,13 +37,13 @@ using ifapp.Game.UI.Common;
 using TransitionLayer = global::SongTransitionLayer;
 using Asset = FastText.Data.FastTextAsset;
 using Family = FastText.Data.FastTextFontFamily;
-using Selection = GameData::_K._SH;
+using Selection = GameData::IfceRef0013.IfceRef0259;
 using Style = FastText.FastText.FastTextStyle;
 using TitleText = FastText.FastText;
 using PackCard = ifapp.Game.PackSongCardMember;
 using LargePack = ifapp.Game.PackVisualMemberLarge;
 using SmallPack = ifapp.Game.PackVisualMemberSmall;
-using PackData = GameData::_K._iH;
+using PackData = GameData::IfceRef0013.IfceRef0260;
 using ifapp.Game.Scenes.SongSelect;
 #endif
 
@@ -175,7 +175,7 @@ namespace InFalsusChartExt
             try
             {
                 if (selection == null || !Enabled()) return null;
-                return ResolveArtist(selection._A);
+                return ResolveArtist(selection.IfceRef0041);
             }
             catch (Exception error) { Report(error); return null; }
         }
@@ -235,7 +235,7 @@ namespace InFalsusChartExt
         {
             if (nodes == null) return;
             for (int i = 0; i < nodes.Length; ++i)
-                BindArtist(nodes[i]?._i, artist, published);
+                BindArtist(nodes[i]?.IfceRef0048, artist, published);
         }
 
         private static void BindArtists(Il2CppReferenceArray<TitleText> nodes, SongId song)
@@ -266,7 +266,7 @@ namespace InFalsusChartExt
             var library = CustomSongRuntime.Installed;
             if (pack != null && library != null)
             {
-                PackId id = pack._RDb.Id;
+                PackId id = pack.IfceRef0261.Id;
                 foreach (var candidate in library.Plan.Packs)
                 {
                     if (candidate.RuntimePackId != id.Value) continue;
@@ -287,35 +287,35 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(LargePack), "_tc")]
+        [HarmonyPatch(typeof(LargePack), "IfceLookup0121")]
         private static class SelectedPackTitle
         {
             [HarmonyPrepare] private static bool Prepare() => Enabled();
             [HarmonyPostfix] private static void Apply(LargePack __instance)
             {
-                try { BindPackTitle(__instance.selectedPackTitle, __instance._Lf); }
+                try { BindPackTitle(__instance.selectedPackTitle, __instance.IfceRef0262); }
                 catch (Exception error) { Report(error); }
             }
         }
 
-        [HarmonyPatch(typeof(SmallPack), "_cC")]
+        [HarmonyPatch(typeof(SmallPack), "IfceLookup0122")]
         private static class OtherPackTitle
         {
             [HarmonyPrepare] private static bool Prepare() => Enabled();
             [HarmonyPostfix] private static void Apply(SmallPack __instance)
             {
-                try { BindPackTitle(__instance.nonSelectedPackTitle, __instance._Pf); }
+                try { BindPackTitle(__instance.nonSelectedPackTitle, __instance.IfceRef0263); }
                 catch (Exception error) { Report(error); }
             }
         }
 
-        [HarmonyPatch(typeof(PackSelectButtonContainer), "_Tn")]
+        [HarmonyPatch(typeof(PackSelectButtonContainer), "IfceLookup0123")]
         private static class PackButtonTitle
         {
             [HarmonyPrepare] private static bool Prepare() => Enabled();
             [HarmonyPostfix] private static void Apply(PackSelectButtonContainer __instance)
             {
-                try { BindPackTitle(__instance.packTitleText, __instance._dr); }
+                try { BindPackTitle(__instance.packTitleText, __instance.IfceRef0264); }
                 catch (Exception error) { Report(error); }
             }
         }
@@ -373,13 +373,13 @@ namespace InFalsusChartExt
             {
                 var layer = binding.Layer;
                 if (entering != null && entering != layer) return;
-                if (layer == null || layer != TransitionLayer._zB || layer.GetInstanceID() != binding.Instance ||
+                if (layer == null || layer != TransitionLayer.IfceRef0127 || layer.GetInstanceID() != binding.Instance ||
                     CustomSongRuntime.Generations.Active?.Number != binding.Generation)
                 {
                     ReleaseLoading();
                     return;
                 }
-                int phase = (int)layer._A;
+                int phase = (int)layer.IfceRef0041;
                 if (phase == 0 && !binding.Entered) return;
                 if (phase < 1 || phase > 3)
                 {
@@ -387,10 +387,10 @@ namespace InFalsusChartExt
                     return;
                 }
                 if (binding.Entered) return;
-                var payload = GameScene._dN;
-                if (payload == null || payload._LYA.Id.Value != binding.Song.Value ||
-                    payload._mYA != binding.Difficulty ||
-                    !string.Equals(payload._LYA.BaseName, binding.BaseName, StringComparison.Ordinal))
+                var payload = GameScene.IfceRef0088;
+                if (payload == null || payload.IfceRef0070.Id.Value != binding.Song.Value ||
+                    payload.IfceRef0071 != binding.Difficulty ||
+                    !string.Equals(payload.IfceRef0070.BaseName, binding.BaseName, StringComparison.Ordinal))
                 {
                     ReleaseLoading();
                     return;
@@ -411,7 +411,7 @@ namespace InFalsusChartExt
 
         private static bool TryResolveTitle(Selection selection, out string title, out Strings.Localization locale)
         {
-            if (selection != null) return TryResolveTitle(selection._A, out title, out locale);
+            if (selection != null) return TryResolveTitle(selection.IfceRef0041, out title, out locale);
             title = null;
             locale = default;
             return false;
@@ -608,10 +608,10 @@ namespace InFalsusChartExt
             internal static TitleFamilies Begin(SongId song, Il2CppReferenceArray<Constrained2D> titles,
                 Family normal, Family alternate, Action<Family> setNormal, Action<Family> setAlternate)
             {
-                if (titles == null || titles.Length == 0 || titles[0]?._i == null) return null;
-                var style = titles[0]._i.Style;
+                if (titles == null || titles.Length == 0 || titles[0]?.IfceRef0048 == null) return null;
+                var style = titles[0].IfceRef0048.Style;
                 for (int i = 1; i < titles.Length; i++)
-                    if (titles[i]?._i == null || titles[i]._i.Style != style) return null;
+                    if (titles[i]?.IfceRef0048 == null || titles[i].IfceRef0048.Style != style) return null;
                 return Begin(song, style, normal, alternate, setNormal, setAlternate);
             }
 
@@ -689,7 +689,7 @@ namespace InFalsusChartExt
 
         internal static TitleFamilies PrepareRehearsalTitle(StorySongTransitionScene scene, SongId song)
         {
-            try { BindArtists(scene.artistText, ResolveArtist(song), false); BindArtist(scene.illustratorText?._i, Illustrator(song)); }
+            try { BindArtists(scene.artistText, ResolveArtist(song), false); BindArtist(scene.illustratorText?.IfceRef0048, Illustrator(song)); }
             catch (Exception error) { Report(error); }
             return TitleFamilies.Begin(song, scene.songTitle, scene.defaultSongFontFamily, scene.tokonagiFontFamily,
                 family => { if (scene != null) scene.defaultSongFontFamily = family; },
@@ -698,12 +698,12 @@ namespace InFalsusChartExt
 
         internal static TitleFamilies ApplyReadyRehearsalTitle(StorySongTransitionScene scene, SongId song)
         {
-            try { BindArtists(scene.artistText, ResolveArtist(song), true); BindArtist(scene.illustratorText?._i, Illustrator(song), true); }
+            try { BindArtists(scene.artistText, ResolveArtist(song), true); BindArtist(scene.illustratorText?.IfceRef0048, Illustrator(song), true); }
             catch (Exception error) { Report(error); }
             var nodes = scene.songTitle;
             if (nodes == null || nodes.Length != 2 || !TryResolveTitle(song, out var content, out _)) return null;
-            var title = nodes[0]?._i;
-            var shadow = nodes[1]?._i;
+            var title = nodes[0]?.IfceRef0048;
+            var shadow = nodes[1]?.IfceRef0048;
             if (title == null || shadow == null || title == shadow ||
                 title.FontFamilyAsset != shadow.FontFamilyAsset ||
                 !DisplaysTitle(title, content) || !DisplaysTitle(shadow, content))
@@ -745,16 +745,16 @@ namespace InFalsusChartExt
             {
                 __state = null;
                 if (__instance == null) return;
-                var payload = ResultsScene._Mq;
-                if (payload == null || !CustomSongRuntime.TryGetSongByRuntimeId(payload._LYA.Id.Value, out _)) return;
-                try { BindArtists(__instance.textMapping?.Artist, payload._LYA.Id); }
+                var payload = ResultsScene.IfceRef0072;
+                if (payload == null || !CustomSongRuntime.TryGetSongByRuntimeId(payload.IfceRef0070.Id.Value, out _)) return;
+                try { BindArtists(__instance.textMapping?.Artist, payload.IfceRef0070.Id); }
                 catch (Exception error) { Report(error); }
                 var titles = __instance.textMapping?.SongTitle;
                 if (titles == null || titles.Length == 0 || titles[0] == null) return;
                 var style = titles[0].Style;
                 for (int i = 1; i < titles.Length; i++)
                     if (titles[i] == null || titles[i].Style != style) return;
-                __state = TitleFamilies.Begin(payload._LYA.Id, style, __instance.defaultSongFontFamily,
+                __state = TitleFamilies.Begin(payload.IfceRef0070.Id, style, __instance.defaultSongFontFamily,
                     __instance.tokonagiFontFamily, family => __instance.defaultSongFontFamily = family,
                     family => __instance.tokonagiFontFamily = family);
             }
@@ -763,7 +763,7 @@ namespace InFalsusChartExt
             private static void Restore(TitleFamilies __state) => __state?.Dispose();
         }
 
-        [HarmonyPatch(typeof(LargeSongCard), "_OS")]
+        [HarmonyPatch(typeof(LargeSongCard), "IfceLookup0124")]
         private static class LargeCard
         {
             [HarmonyPrepare]
@@ -817,7 +817,7 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(SmallSongCard), "_tS")]
+        [HarmonyPatch(typeof(SmallSongCard), "IfceLookup0073")]
         private static class SmallCard
         {
             [HarmonyPrepare]

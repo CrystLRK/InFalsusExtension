@@ -1,7 +1,7 @@
 # SkynoteRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/Skynote/SkynoteRuntime.cs`
-> SHA256：`9CD6DC7CC04EA67D1D7EEAF6D3EC4D799A1FA99EF36E054DAC21104DAB4C5F12`
+> SHA256：`6C188B06C71E027D36DDD376792ACE00C91123A3C6D2BAA0D6BDE70285633308`
 > 代码行数：447
 
 ## 2026-12-08 自有判定录制观察
@@ -166,3 +166,11 @@ F02独立自查：不同Skynote还必须拥有不同record地址，防多个ID�
 ## 2026-12-13 天空镜像与自动判定
 
 CollectTargets 二分取已绑定 Due 的局部时间窗。ENGINE 依据实际 CursorX 在 ±100ms 内产生本帧一次点击，交给既有 Step 处理所有覆盖者。普通 Auto 保持精确，回放保留录制动作。倒退和换谱丢弃帧状态。验证重叠、超窗、纯视觉键和区间重载。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0008`, `IfceRef0010`, `IfceRef0012`, `IfceRef0021`, `IfceRef0024`, `IfceRef0026`, `IfceRef0028`, `IfceRef0030`, `IfceRef0034`, `IfceRef0062`, `IfceRef0222`, `IfceRef0223`, `IfceRef0224`, `IfceRef0233`, `IfceRef0248`, `IfceRef0266`, `IfceRef0267`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

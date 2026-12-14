@@ -82,7 +82,7 @@ namespace InFalsusChartExt
             _backingTexture = backingTexture;
             _caption = caption;
             _author = author;
-            _backingWidth = backing._a.x;
+            _backingWidth = backing.IfceRef0001.x;
             _labelPadding = Math.Abs(label.constrained2DTransform.offset.x);
             _valuePadding = Math.Abs(value.constrained2DTransform.offset.x);
         }
@@ -92,7 +92,7 @@ namespace InFalsusChartExt
             Clear();
             try
             {
-                if (!IsSupportedBuild() || layer == null || (int)layer._A != Idle ||
+                if (!IsSupportedBuild() || layer == null || (int)layer.IfceRef0041 != Idle ||
                     request.Phase != CustomChartLaunchPhase.Submitted)
                     return;
 
@@ -138,11 +138,11 @@ namespace InFalsusChartExt
                 if (c2d == null || child.childCount != 0)
                     return null;
 
-                if (i == valueIndex && c2d._d == Constrained2DType.FastText && c2d._i != null)
+                if (i == valueIndex && c2d.IfceRef0035 == Constrained2DType.FastText && c2d.IfceRef0048 != null)
                     continue;
-                if (c2d._d == Constrained2DType.Sprite && backingIndex < 0)
+                if (c2d.IfceRef0035 == Constrained2DType.Sprite && backingIndex < 0)
                     backingIndex = i;
-                else if (c2d._d == Constrained2DType.FastText && c2d._i != null && labelIndex < 0)
+                else if (c2d.IfceRef0035 == Constrained2DType.FastText && c2d.IfceRef0048 != null && labelIndex < 0)
                     labelIndex = i;
                 else
                     return null;
@@ -190,7 +190,7 @@ namespace InFalsusChartExt
                         plateLayout.offset.y - nameLayout.offset.y);
                 backing.constrained2DTransform = plateLayout;
                 var donorBacking = source.GetChild(backingIndex).GetComponent<Constrained2D>();
-                var original = donorBacking._H;
+                var original = donorBacking.IfceRef0038;
                 var texture = original?.GetTexture("_MainTex")?.TryCast<Texture2D>();
                 if (original == null || texture == null || texture.width > 2048 || texture.height > 2048)
                     return null;
@@ -335,9 +335,9 @@ namespace InFalsusChartExt
                 return;
             try
             {
-                var layer = TransitionLayer._zB;
+                var layer = TransitionLayer.IfceRef0127;
                 IntPtr identity = layer == null ? IntPtr.Zero : layer.Pointer;
-                int phase = identity == IntPtr.Zero ? Idle : (int)layer._A;
+                int phase = identity == IntPtr.Zero ? Idle : (int)layer.IfceRef0041;
                 bool entered = phase == Entering &&
                     (_observedLayer != identity || _observedPhase == Idle);
                 _observedLayer = identity;
@@ -348,18 +348,18 @@ namespace InFalsusChartExt
                 if (!entered || _current != null)
                     return;
 
-                var payload = GameScene._dN;
+                var payload = GameScene.IfceRef0088;
                 if (payload == null)
                     return;
-                var song = FindOfficialSong(payload._LYA);
+                var song = FindOfficialSong(payload.IfceRef0070);
                 if (song == null)
                     return;
-                string author = ReadOfficialAuthor(song, payload._mYA);
+                string author = ReadOfficialAuthor(song, payload.IfceRef0071);
                 if (author == null)
                     return;
                 string caption = ExtensionLocalization.Get(ExtensionLocalization.Key.LoadingChartDesigner,
                     ExtensionLocalization.CurrentLanguage);
-                _current = Create(layer, 0, song.Id.Value, payload._mYA, song.BaseName, caption, author);
+                _current = Create(layer, 0, song.Id.Value, payload.IfceRef0071, song.BaseName, caption, author);
                 if (_current != null && !_current.Update())
                     Clear();
             }
@@ -372,10 +372,10 @@ namespace InFalsusChartExt
 
         private bool Update()
         {
-            if (_layer == null || _layer != TransitionLayer._zB || _donor == null || _container == null)
+            if (_layer == null || _layer != TransitionLayer.IfceRef0127 || _donor == null || _container == null)
                 return false;
 
-            int phase = (int)_layer._A;
+            int phase = (int)_layer.IfceRef0041;
             if (phase == Idle)
                 return _phase == Idle && !_completed;
             if (phase < Entering || phase > Leaving || phase < _phase)
@@ -385,10 +385,10 @@ namespace InFalsusChartExt
             {
                 // The actual game payload is checked once before this persistent layer can
                 // display the credit. A later original launch can reuse the same layer.
-                var payload = GameScene._dN;
-                if (payload == null || payload._LYA.Id.Value != _songId ||
-                    payload._mYA != _difficulty ||
-                    !string.Equals(payload._LYA.BaseName, _baseName, StringComparison.Ordinal))
+                var payload = GameScene.IfceRef0088;
+                if (payload == null || payload.IfceRef0070.Id.Value != _songId ||
+                    payload.IfceRef0071 != _difficulty ||
+                    !string.Equals(payload.IfceRef0070.BaseName, _baseName, StringComparison.Ordinal))
                     return false;
 
                 // Both clones are independent, even when the left credit is
@@ -396,41 +396,41 @@ namespace InFalsusChartExt
                 _label.gameObject.SetActive(true);
                 _value.gameObject.SetActive(true);
                 _container.gameObject.SetActive(true);
-                PrepareText(_label._i, _caption);
-                PrepareText(_value._i, _author);
+                PrepareText(_label.IfceRef0048, _caption);
+                PrepareText(_value.IfceRef0048, _author);
                 _boundFrame = Time.frameCount;
             }
             _phase = phase;
 
             if (!_labelFitted || !_valueFitted)
             {
-                bool titleReady = IsTextReady(_label._i, _labelMesh, _caption);
-                bool authorReady = IsTextReady(_value._i, _valueMesh, _author);
+                bool titleReady = IsTextReady(_label.IfceRef0048, _labelMesh, _caption);
+                bool authorReady = IsTextReady(_value.IfceRef0048, _valueMesh, _author);
                 if (!_retriedText && Time.frameCount != _boundFrame)
                 {
                     // FastText registers both nodes on enable. Resubmit once if
                     // its initial mesh still belongs to the cloned placeholder.
                     _retriedText = true;
-                    if (!titleReady) SubmitText(_label._i, _caption);
-                    if (!authorReady) SubmitText(_value._i, _author);
+                    if (!titleReady) SubmitText(_label.IfceRef0048, _caption);
+                    if (!authorReady) SubmitText(_value.IfceRef0048, _author);
                 }
                 float width = Math.Abs(_backing.transform.localScale.x);
                 if (width > 0f)
                 {
                     if (!_labelFitted && titleReady)
                     {
-                        FitLine(_label, _label._i.Bounds, _labelPadding, width);
+                        FitLine(_label, _label.IfceRef0048.Bounds, _labelPadding, width);
                         _labelFitted = true;
                     }
                     if (!_valueFitted && authorReady)
                     {
-                        FitLine(_value, _value._i.Bounds, _valuePadding, width);
+                        FitLine(_value, _value.IfceRef0048.Bounds, _valuePadding, width);
                         _valueFitted = true;
                     }
                 }
             }
 
-            _container._jrA(_labelFitted && _valueFitted ? _donor._E.a : 0f);
+            _container.IfceRef0108(_labelFitted && _valueFitted ? _donor.IfceRef0011.a : 0f);
             return true;
         }
 
@@ -478,8 +478,8 @@ namespace InFalsusChartExt
             float measured = Math.Abs(node.transform.localScale.x) * bounds.size.x;
             if (available > 0f && measured > available)
             {
-                Vector2 scale = node._D;
-                node._crA(scale.x * (available / measured), scale.y);
+                Vector2 scale = node.IfceRef0168;
+                node.IfceRef0051(scale.x * (available / measured), scale.y);
             }
         }
 

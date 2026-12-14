@@ -1,8 +1,8 @@
 # AutoplaySettingsOverlay.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplaySettingsOverlay.cs`
-> SHA256：`15AF700686F3D8F355D31D51FAFC2FC4B89FD0F799C9DA0550B7D65ABF343B1E`
-> 代码行数：647
+> SHA256：`D6FE81339158699550D3173B0CE381AF47DAB6343F73F5E579CBCDB0565BFAD8`
+> 代码行数：651
 
 设置Gameplay页自有Canvas覆盖层：Attach/Sync/Hide绑定实际panel，Ensure创建模式/地面限制/剧情重演按钮，Refresh按语言更新标签，Tick/OnGUI与TryClick用原有输入去重，不修改原设置组件/存档模式。失败日志限次，不让附加UI带偏普通设置。
 
@@ -33,3 +33,9 @@
 ## 2026-12-12 练习与回放控制改版
 
 设置面板加入实时判定统计，按钮回调与指针点击共用配置接口，刷新时读取当前值。
+
+## 2026-12-14 启动映射
+
+退出先释放指针。显示、刷新和重入检查 Unity 对象有效性，避免访问已销毁根。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

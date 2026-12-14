@@ -12,7 +12,7 @@ namespace InFalsusChartExt
 
         internal static PracticeDeviceInput TryCreate()
         {
-            var configured = Il2Cpp_E._YD._JfA;
+            var configured = IfceRef0010.IfceRef0268.IfceRef0172;
             if (configured == null || configured.Length < PracticeGroundTap.LaneCount)
                 return null;
             var keys = new Key[PracticeGroundTap.LaneCount];

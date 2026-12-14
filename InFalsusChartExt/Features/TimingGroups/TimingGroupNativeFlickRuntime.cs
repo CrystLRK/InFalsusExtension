@@ -22,13 +22,13 @@ namespace InFalsusChartExt
 
         internal static void InjectSpawnList(
             Il2CppSystem.Collections.Generic.Dictionary<
-                Il2Cpp_b._CA,
+                IfceRef0008.IfceRef0030,
                 Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
             try
             {
                 if (lists == null || lists.Pointer == IntPtr.Zero) return;
-                var track = Il2Cppifapp.Game.Scenes.Game.Track._a;
+                var track = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 if (track == null || track.Pointer == IntPtr.Zero) return;
                 IntPtr tp = track.Pointer;
                 double a = BitConverter.Int64BitsToDouble(
@@ -63,7 +63,7 @@ namespace InFalsusChartExt
                         visualLead > maxLeadMs)
                         continue;
 
-                    var key = (Il2Cpp_b._CA)slot.Side;
+                    var key = (IfceRef0008.IfceRef0030)slot.Side;
                     if (!lists.ContainsKey(key)) continue;
                     var list = lists[key];
                     if (list == null || list.Pointer == IntPtr.Zero) continue;

@@ -31,8 +31,8 @@ namespace InFalsusChartExt
             if (container == null || required <= 0) return;
             Prune();
             var initial = container.initialPooledPacks;
-            var free = container._Ir;
-            var active = container._jr;
+            var free = container.IfceRef0031;
+            var active = container.IfceRef0032;
             if (initial == null || free == null || active == null)
                 throw new InvalidOperationException("曲包卡片池尚未构造");
 

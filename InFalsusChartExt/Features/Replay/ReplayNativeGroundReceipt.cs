@@ -8,7 +8,7 @@ namespace InFalsusChartExt
     // encoded here, and a call does not imply a judgment was produced.
     internal interface IReplayNativeInputReceiptSink
     {
-        bool BeforeJudge(Il2Cpp_E._VD judge, double chartTimeMs);
+        bool BeforeJudge(IfceRef0010.IfceRef0026 judge, double chartTimeMs);
         void ObserveFrameEnd();
         void ObserveJudgeInput(in ReplayNativeInputReceipt receipt);
     }
@@ -61,7 +61,7 @@ namespace InFalsusChartExt
                 NativePatchTargetResolver.IsAvailable("judgeOz");
         }
 
-        internal static Probe BeforeJudge(Il2Cpp_E._VD judge, double evaluationTimeSeconds)
+        internal static Probe BeforeJudge(IfceRef0010.IfceRef0026 judge, double evaluationTimeSeconds)
         {
             ReplayPlayerCapture capture = null;
             try
@@ -70,8 +70,8 @@ namespace InFalsusChartExt
                     out capture, out var sink))
                     return default;
 
-                double chartTimeMs = judge._c * 1000.0;
-                double groundClockSeconds = Il2Cpp_k._sg._A;
+                double chartTimeMs = judge.IfceRef0084 * 1000.0;
+                double groundClockSeconds = IfceRef0004.IfceRef0203.IfceRef0041;
                 if (!double.IsFinite(evaluationTimeSeconds) || !double.IsFinite(chartTimeMs) ||
                     !double.IsFinite(groundClockSeconds) ||
                     !TryReadState(judge.Pointer, out var array, out var positive, out var negative, out var before))
@@ -94,7 +94,7 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static void AfterJudge(Il2Cpp_E._VD judge, in Probe probe)
+        internal static void AfterJudge(IfceRef0010.IfceRef0026 judge, in Probe probe)
         {
             if (probe.Owner == null)
                 return;

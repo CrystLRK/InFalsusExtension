@@ -169,10 +169,10 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null || player.Pointer == IntPtr.Zero)
                     return;
-                Il2Cpp_b._T compiled = player._ve;
+                IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
                 if (!TimingGroupRuntime.TryResolveWarpTable(
                         compiled, out IntPtr iaBase, out int iaLen))
                     return;
@@ -186,7 +186,7 @@ namespace InFalsusChartExt
                 try
                 {
                     var activeTrack =
-                        Il2Cppifapp.Game.Scenes.Game.Track._a;
+                        Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                     if (activeTrack != null &&
                         activeTrack.Pointer != IntPtr.Zero)
                         warpLeadMs = VisualSpawnTiming.MaxLeadMs(
@@ -870,9 +870,9 @@ namespace InFalsusChartExt
                 // _KZ caches and updates its native-owned _zfA, not the current
                 // renderer material. Leave that cache untouched and copy its
                 // complete prepared properties into our target-only clone.
-                Material source = visual.Area?._zfA;
+                Material source = visual.Area?.IfceRef0377;
                 if (source == null || source.Pointer == IntPtr.Zero)
-                    return; // Shadows do not own a prepared _zfA.
+                    return; // Shadows do not own a prepared IfceRef0377.
                 Material current = renderer.sharedMaterial;
                 if (visual.OwnedMaterial != null &&
                     (visual.OriginalMaterial == null ||
@@ -1082,17 +1082,17 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                Il2Cpp_b._T compiled = player?._ve;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                IfceRef0008.IfceRef0024 compiled = player?.IfceRef0222;
                 if (compiled == null ||
                     compiled.Pointer == IntPtr.Zero)
                     return false;
-                var records = compiled._XC;
+                var records = compiled.IfceRef0223;
                 if (records == null ||
                     records.Pointer == IntPtr.Zero ||
                     !records.ContainsKey(id))
                     return false;
-                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                     records[id];
                 if (memory._object == null ||
                     memory._object.Pointer == IntPtr.Zero)
@@ -1167,7 +1167,7 @@ namespace InFalsusChartExt
             tr.localPosition = position;
             tr.localRotation = rotation;
             tr.localScale = entry.BaseScale;
-            entry.Hold._cZ(
+            entry.Hold.IfceRef0378(
                 length,
                 (float)(PracticeRuntime.ScrollFor(frame.TypedTrack)?.Depth ?? frame.DepthFactor),
                 0f,
@@ -1186,9 +1186,9 @@ namespace InFalsusChartExt
             float length, double now)
         {
             if (entry.BandArea == null || entry.Root == null) return;
-            Il2Cpp_b._fA note =
+            IfceRef0008.IfceRef0022 note =
                 System.Runtime.CompilerServices.Unsafe
-                    .ReadUnaligned<Il2Cpp_b._fA>((void*)notePtr);
+                    .ReadUnaligned<IfceRef0008.IfceRef0022>((void*)notePtr);
             float bandScale = frame.TrackWidth;
             float shadowScale = BitConverter.Int32BitsToSingle(
                 Marshal.ReadInt32(
@@ -1209,7 +1209,7 @@ namespace InFalsusChartExt
             double noteStartSeconds =
                 chartSeconds + leadEnd / 1000.0;
             Vector2 zero = Vector2.zero;
-            entry.BandArea._KZ(
+            entry.BandArea.IfceRef0379(
                 ref note,
                 bandScale,
                 chartSeconds,
@@ -1223,12 +1223,12 @@ namespace InFalsusChartExt
             Vector3 rest = frame.RestPosition;
             entry.Root.localPosition = new Vector3(
                 rest.x + (-bandScale * 0.5f +
-                          bandScale * note._Ce._LD),
+                          bandScale * note.IfceRef0370.IfceRef0371),
                 rest.y,
                 rest.z + (float)zEnd);
             if (entry.ShadowArea != null && entry.ShadowRoot != null)
             {
-                entry.ShadowArea._KZ(
+                entry.ShadowArea.IfceRef0379(
                     ref note,
                     shadowScale,
                     chartSeconds,
@@ -1244,7 +1244,7 @@ namespace InFalsusChartExt
                     NativeLayoutCatalog.Track.HomePosition);
                 entry.ShadowRoot.localPosition = new Vector3(
                     home.x + (-shadowScale * 0.5f +
-                              shadowScale * note._Ce._LD),
+                              shadowScale * note.IfceRef0370.IfceRef0371),
                     home.y,
                     home.z + (float)zEnd);
             }
@@ -1334,7 +1334,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static Il2Cppifapp.Game.Scenes.Game.Track.__c
+        private static Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252
             _holdGuideCallback;
 
         private static void ApplyHoldGuide(
@@ -1344,12 +1344,12 @@ namespace InFalsusChartExt
             try
             {
                 _holdGuideCallback ??= new
-                    Il2Cppifapp.Game.Scenes.Game.Track.__c();
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252();
                 var tuple = new Il2CppSystem.ValueTuple<
                     GameObject, Transform,
                     Il2Cppifapp.Game.Scenes.Game.HoldNoteV2>(
                         go, root, note);
-                _holdGuideCallback._MBA(tuple);
+                _holdGuideCallback.IfceRef0380(tuple);
             }
             catch { }
         }
@@ -1471,7 +1471,7 @@ namespace InFalsusChartExt
 
         internal static void StripSpawnList(
             Il2CppSystem.Collections.Generic.Dictionary<
-                Il2Cpp_b._CA,
+                IfceRef0008.IfceRef0030,
                 Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
             if (!Enabled) return;
@@ -1486,7 +1486,7 @@ namespace InFalsusChartExt
                      side < NativeLayoutCatalog.SideCount;
                      side++)
                 {
-                    var key = (Il2Cpp_b._CA)side;
+                    var key = (IfceRef0008.IfceRef0030)side;
                     if (!lists.ContainsKey(key)) continue;
                     StripList(lists[key], side);
                 }

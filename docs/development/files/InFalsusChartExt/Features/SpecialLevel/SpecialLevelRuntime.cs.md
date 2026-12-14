@@ -1,8 +1,8 @@
 # SpecialLevelRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`1C1A1066437795B46659BE91A0962DF6D465D074D15146DBAD2F29C39AF9ABC4`
-> 代码行数：1348
+> SHA256：`BC0C4DC79B376F0BC6F57B56690737E76E4057C7D34C733A4E07BEF94C8B1276`
+> 代码行数：1366
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -59,3 +59,11 @@ OnWillRenderCanvases 撤掉临时采样。TickHud 在确认归属后由 CanSkipO
 ## 2026-12-14 性能优化收尾
 
 特殊角标也记住不能快退的决定，避免在原生恢复核验前再读取一次谱面信息。无效元数据不缓存，原值被覆盖时继续按原逻辑重绘。
+
+## 2026-12-14 启动映射
+
+难度绑定改用 Appearance 中给出的名字和完整参数签名，要求唯一公开实例入口。保持复用和恢复。
+
+本文件涉及的标识为 `IfceLookup0071`, `IfceLookup0073`, `IfceLookup0124`, `IfceLookup0142`, `IfceLookup0143`, `IfceLookup0144`, `IfceLookup0145`, `IfceLookup0146`, `IfceLookup0147`, `IfceLookup0148`, `IfceLookup0149`, `IfceLookup0157`, `IfceRef0001`, `IfceRef0012`, `IfceRef0040`, `IfceRef0041`, `IfceRef0042`, `IfceRef0048`, `IfceRef0057`, `IfceRef0058`, `IfceRef0175`, `IfceRef0259`, `IfceRef0373`, `IfceRef0374`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

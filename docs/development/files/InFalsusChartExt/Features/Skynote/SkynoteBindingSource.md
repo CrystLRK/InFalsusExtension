@@ -1,7 +1,7 @@
 # SkynoteBindingSource.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteBindingSource.cs`
-> SHA256：`3777ED3C1CE69029E6B7120753DA050F6566D1A6D30C34E922EAB5814DE4B927`
+> SHA256：`849AC0C67ABD21890AB46B53E9F17F74B49F642B2F3C4A5046EB202217DA7CB4`
 > 代码行数：120
 
 ## 当前职责与入口（四项修复）
@@ -29,3 +29,11 @@ F02：当前frame/key/代次来源凭据；自有_R强引用列表身份，旧�
 ## 2026-11-30 四项修复实施
 
 F02独立自查：side Memory偏移使用64位乘法，避免大capacity/index下int溢出，既有边界检查和零分配快路径保持。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceLookup0139`, `IfceLookup0140`, `IfceLookup0141`, `IfceRef0008`, `IfceRef0022`, `IfceRef0023`, `IfceRef0062`, `IfceRef0169`, `IfceRef0170`, `IfceRef0250`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

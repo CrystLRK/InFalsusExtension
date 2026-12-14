@@ -1,9 +1,17 @@
 # ReplayNativeResults.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeResults.cs`
-> SHA256：`501B5F5B692D57C92CC3F493687852A381BE725DE22D64981FBE13D7B3637234`
-> 代码行数：274
+> SHA256：`C7BC2BAF0E2CC7EF4EE71FC13DE7ABD82FB58F9F67B4B15BBE2CA336827ACB09`
+> 代码行数：275
 
 ## 2026-12-10 回放修订
 
 认领该原版回放结算实际实例的重开。源场景卸载时立即释放自己的事件和作用域，允许同一录像的新结果接管。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0008`, `IfceRef0009`, `IfceRef0012`, `IfceRef0034`, `IfceRef0047`, `IfceRef0064`, `IfceRef0070`, `IfceRef0071`, `IfceRef0072`, `IfceRef0088`, `IfceRef0116`, `IfceRef0117`, `IfceRef0167`, `IfceRef0272`, `IfceRef0275`, `IfceRef0331`, `IfceRef0332`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

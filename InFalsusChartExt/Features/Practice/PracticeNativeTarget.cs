@@ -3,12 +3,12 @@ using System.IO;
 using InFalsusChartExt.CustomSong.Discovery;
 using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
-using Il2Cpp_b;
+using IfceRef0008;
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
 #elif BEPINEX
-using _b;
+using IfceRef0009;
 using ifapp.Game;
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
@@ -61,23 +61,23 @@ namespace InFalsusChartExt
                 _libraryLease = generation.Acquire();
         }
 
-        internal static PracticeNativeTarget Capture(SongSelectScene source, _nG payload)
+        internal static PracticeNativeTarget Capture(SongSelectScene source, IfceRef0064 payload)
         {
-            if (source == null || !IsFreePlay(payload) || !source._sN())
+            if (source == null || !IsFreePlay(payload) || !source.IfceRef0069())
                 return null;
-            SongInfo song = payload._LYA;
-            if (source._sr.Value != song.Id.Value || source._Sr != payload._mYA)
+            SongInfo song = payload.IfceRef0070;
+            if (source.IfceRef0056.Value != song.Id.Value || source.IfceRef0057 != payload.IfceRef0071)
                 return null;
             return Capture(source.dataAccess, payload);
         }
 
-        internal static PracticeNativeTarget Capture(GameScene source, _nG payload) =>
+        internal static PracticeNativeTarget Capture(GameScene source, IfceRef0064 payload) =>
             PracticeRuntime.ReadyPause(source) ? Capture(source.dataAccess, payload) : null;
 
-        private static PracticeNativeTarget Capture(DataAccess access, _nG payload)
+        private static PracticeNativeTarget Capture(DataAccess access, IfceRef0064 payload)
         {
-            SongInfo song = payload._LYA;
-            byte slot = (byte)payload._mYA switch { 1 => 0, 2 => 1, 4 => 2, 8 => 3, _ => 255 };
+            SongInfo song = payload.IfceRef0070;
+            byte slot = (byte)payload.IfceRef0071 switch { 1 => 0, 2 => 1, 4 => 2, 8 => 3, _ => 255 };
             if (slot >= 4)
                 return null;
 
@@ -113,9 +113,9 @@ namespace InFalsusChartExt
             return null;
         }
 
-        internal bool Matches(_nG payload) => !_disposed && IsFreePlay(payload) &&
-            payload._LYA.Id.Value == _song.Id.Value && payload._mYA == _difficulty &&
-            string.Equals(payload._LYA.BaseName, _song.BaseName, StringComparison.Ordinal);
+        internal bool Matches(IfceRef0064 payload) => !_disposed && IsFreePlay(payload) &&
+            payload.IfceRef0070.Id.Value == _song.Id.Value && payload.IfceRef0071 == _difficulty &&
+            string.Equals(payload.IfceRef0070.BaseName, _song.BaseName, StringComparison.Ordinal);
 
         internal IDisposable RetainAudioSource()
         {
@@ -144,12 +144,12 @@ namespace InFalsusChartExt
         internal void Install(GameScene scene, CustomSnapshotRoot root, OwnedNativeChartModel model)
         {
             RequireSource();
-            if (scene == null || GameScene._xn?.Pointer != scene.Pointer || !Matches(GameScene._dN))
+            if (scene == null || GameScene.IfceRef0034?.Pointer != scene.Pointer || !Matches(GameScene.IfceRef0088))
                 throw new InvalidOperationException("The practice scene target changed before installation.");
 
             if (_blueprint == null)
             {
-                scene._qk(_official.Key, model?.Model ?? _s._VA(_official.Key));
+                scene.IfceRef0128(_official.Key, model?.Model ?? IfceRef0065.IfceRef0318(_official.Key));
                 return;
             }
 
@@ -160,7 +160,7 @@ namespace InFalsusChartExt
             prepared.Install(_blueprint);
             SkynoteRuntime.InstallOwnedSource(model.Model, Key);
             using (SongTitleFontFallback.PrepareGameplayTitle(scene, _song.Id))
-                model.Load(Key, () => scene._qk(Key, model.Model));
+                model.Load(Key, () => scene.IfceRef0128(Key, model.Model));
             SkynoteRuntime.RequireReady();
             FreeGround.RequireReady();
             DifficultyPageAppearance.ApplyGameplay(scene, _chart);
@@ -175,9 +175,9 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("The practice chart is no longer installed.");
         }
 
-        internal static bool IsFreePlay(_nG payload) => payload != null &&
-            (byte)payload._iYA == 3 && (byte)payload._IYA == 0 &&
-            payload._GYA.underlyingValue == 0 && payload._HYA.Value == 0;
+        internal static bool IsFreePlay(IfceRef0064 payload) => payload != null &&
+            (byte)payload.IfceRef0117 == 3 && (byte)payload.IfceRef0118 == 0 &&
+            payload.IfceRef0073.underlyingValue == 0 && payload.IfceRef0116.Value == 0;
 
         public void Dispose()
         {

@@ -39,10 +39,10 @@ namespace InFalsusChartExt
             internal void Restore()
             {
                 if (Node == null) return;
-                var current = Node._E;
+                var current = Node.IfceRef0011;
                 if (current.r != Published.r || current.g != Published.g || current.b != Published.b) return;
                 var restore = new Color(Original.r, Original.g, Original.b, current.a);
-                Node._FrA(ref restore);
+                Node.IfceRef0110(ref restore);
             }
         }
 
@@ -50,7 +50,7 @@ namespace InFalsusChartExt
         {
             if (layer == null || style == null) return;
             _layer = layer;
-            _started = (int)layer._A != 0;
+            _started = (int)layer.IfceRef0041 != 0;
             try
             {
                 var elements = layer.difficultyElements;
@@ -60,7 +60,7 @@ namespace InFalsusChartExt
                     string title = style.ReadName(language, abbreviated: false);
                     for (int i = 0; i < labels.Length; i++)
                     {
-                        var text = labels[i]?._i;
+                        var text = labels[i]?.IfceRef0048;
                         if (title == null || text == null) continue;
                         var fallback = SongTitleFontFallback.SelectForText(text, title);
                         Labels.Add(new LabelState(text, text.FontFamilyAsset, fallback, text.textParameters, title));
@@ -96,9 +96,9 @@ namespace InFalsusChartExt
         private static void ApplyTitleColor(ref TitleColorBinding binding, Constrained2D node, string name,
             DifficultyTitleRgb theme, bool shadow)
         {
-            if (node == null || node.gameObject.name != name || node._d != Constrained2DType.FastText ||
+            if (node == null || node.gameObject.name != name || node.IfceRef0035 != Constrained2DType.FastText ||
                 node.constrained2DTransform.disableColor) return;
-            var original = node._E;
+            var original = node.IfceRef0011;
             var published = DifficultyFrameMaterials.ThemeTextColor(theme, original.a);
             if (shadow)
             {
@@ -107,7 +107,7 @@ namespace InFalsusChartExt
                 published = new Color(theme.Red * scale, theme.Green * scale, theme.Blue * scale, original.a);
             }
             binding = new TitleColorBinding(node, original, published);
-            node._FrA(ref published);
+            node.IfceRef0110(ref published);
         }
 
         private static void Tint(Constrained2D node, Il2CppReferenceArray<Material> originals,
@@ -123,9 +123,9 @@ namespace InFalsusChartExt
         internal static void Tick()
         {
             if (_layer == null) return;
-            if (TransitionLayer._zB != _layer || (_started && (int)_layer._A == 0))
+            if (TransitionLayer.IfceRef0127 != _layer || (_started && (int)_layer.IfceRef0041 == 0))
                 Clear();
-            else if ((int)_layer._A != 0)
+            else if ((int)_layer.IfceRef0041 != 0)
                 _started = true;
         }
 

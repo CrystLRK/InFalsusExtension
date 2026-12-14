@@ -6,12 +6,12 @@ using UnityEngine;
 using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.UI.Common;
 using Il2Cppifapp.Game.UI.Settings;
-using ButtonMode = Il2Cpp_m._dI;
+using ButtonMode = IfceRef0140.IfceRef0234;
 #elif BEPINEX
 using ifapp.Game.Input;
 using ifapp.Game.UI.Common;
 using ifapp.Game.UI.Settings;
-using ButtonMode = _m._dI;
+using ButtonMode = IfceRef0144.IfceRef0234;
 #endif
 
 namespace InFalsusChartExt
@@ -23,9 +23,9 @@ namespace InFalsusChartExt
 
         public AutoplaySettingsButtonSideCar(IntPtr pointer) : base(pointer) { }
 
-        public override void _HVA(UIButton button)
+        public override void IfceRef0235(UIButton button)
         {
-            if (button != null && (int)button._g == 5)
+            if (button != null && (int)button.IfceRef0091 == 5)
                 Surface?.Queue(Target);
         }
     }
@@ -60,7 +60,7 @@ namespace InFalsusChartExt
         internal bool IsCurrent => _root != null && _owner != null && _owner.gameObject.activeInHierarchy &&
             _input != null && InputManager.Instance?.Pointer == _input.Pointer &&
             _camera != null && _input.camera2d?.Pointer == _camera.Pointer &&
-            _ui != null && UIManager._sjb?.Pointer == _ui.Pointer;
+            _ui != null && UIManager.IfceRef0236?.Pointer == _ui.Pointer;
 
         private bool CanReceive => IsCurrent && Application.isFocused && !_owner.DisableInputEvents &&
             _input.GetCurrentInputReceiverHead()?.Pointer == _owner.Pointer &&
@@ -80,7 +80,7 @@ namespace InFalsusChartExt
             RuntimeCanvasUi.CanvasButton[] buttons)
         {
             var input = InputManager.Instance;
-            var ui = UIManager._sjb;
+            var ui = UIManager.IfceRef0236;
             var camera = input?.camera2d;
             if (!SupportsCurrentProfile || !Application.isFocused || owner == null || ui == null || camera == null ||
                 input.GetCurrentInputReceiverHead()?.Pointer != owner.Pointer)
@@ -140,20 +140,20 @@ namespace InFalsusChartExt
             item.SetActive(true);
             if (native.ButtonCollider?.Pointer != shape.Pointer)
                 throw new InvalidOperationException("The native settings button selected an unexpected collider.");
-            native._dSA((ButtonMode)1);
+            native.IfceRef0237((ButtonMode)1);
             _targets[index] = new Target { Canvas = target, Native = native, Shape = shape };
-            _ui._mtA(native, _owner);
-            var registered = _ui._Sjb[shape];
-            if (registered?._Ojb?.Pointer != _owner.Pointer || registered._ojb?.Pointer != native.Pointer)
+            _ui.IfceRef0238(native, _owner);
+            var registered = _ui.IfceRef0239[shape];
+            if (registered?.IfceRef0240?.Pointer != _owner.Pointer || registered.IfceRef0241?.Pointer != native.Pointer)
                 throw new InvalidOperationException("The native settings button did not register with its page.");
         }
 
         private static bool HasDispatch(AutoplaySettingsButtonSideCar sideCar)
         {
             var original = IL2CPP.il2cpp_class_get_method_from_name(
-                Il2CppClassPointerStore<UIButtonSideCar>.NativeClassPtr, "_HVA", 1);
+                Il2CppClassPointerStore<UIButtonSideCar>.NativeClassPtr, "IfceLookup0110", 1);
             var actualType = IL2CPP.il2cpp_object_get_class(sideCar.Pointer);
-            var replacement = IL2CPP.il2cpp_class_get_method_from_name(actualType, "_HVA", 1);
+            var replacement = IL2CPP.il2cpp_class_get_method_from_name(actualType, "IfceLookup0110", 1);
             return original != IntPtr.Zero && replacement != IntPtr.Zero && replacement != original &&
                 IL2CPP.il2cpp_object_get_virtual_method(sideCar.Pointer, original) == replacement;
         }
@@ -236,10 +236,10 @@ namespace InFalsusChartExt
             root.SetActive(false);
             try
             {
-                if (_ui != null && UIManager._sjb?.Pointer == _ui.Pointer)
+                if (_ui != null && UIManager.IfceRef0236?.Pointer == _ui.Pointer)
                     foreach (var target in _targets)
                         if (target?.Native != null)
-                            _ui._ktA(target.Native);
+                            _ui.IfceRef0242(target.Native);
             }
             finally { UnityEngine.Object.Destroy(root); }
         }

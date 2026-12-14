@@ -1,7 +1,7 @@
 # CustomLibraryNavigation.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryNavigation.cs`
-> SHA256：`DC496A05C732BA75F0022B63E65391D7E945CE3D17CD349656AA82617629318C`
+> SHA256：`35C590DB93D5C440B1D1F7FFD265B7FCADDEB70EA3BCE1E570E27D292FB5FEFD`
 > 代码行数：161
 
 仅为手动重载重新绑定GeneralSaveState的LastSelectedPackId和PackIdToSelectedSongId；读取真实metadata和已有封闭原生值字典，不调用缺键会写入的导航getter。构造复制非旧custom项，custom包/歌按已安装逻辑ID映射新runtime ID，删除项采用原版Invalid。保存旧两字段强根，不冻结其它一般存档。Publish验证save owner/两字段未变，以新读取GeneralSaveState盒写两项后写回，保留官方最新无关字段；Restore重新读取当前值再只还原两项，故不回滚教程、DLC、角色或设置。
@@ -15,3 +15,11 @@
 当前 GameAssembly 的 il2cpp_field_set_value 引用分支直接接收对象指针，不接收指针缓冲地址；getter 则必须接收输出缓冲。引用写入已改为 (void*)pointer，保留类型/owner/写屏障/强根/回读和全写集恢复门禁。PackId 与 GeneralSaveState 仍传实际拆箱值缓冲，不套引用参数规则。
 
 独立核验：当前 PE 未修改 setter/getter 机器码隔离仿真26项通过（五类非泛型引用与Int32/Int64）；正确合同夹具先复现旧代码失败，再验证实际发布源码。导航由实际双版候选IL区分引用/值缓冲，模拟不等同Unity/GC或真实导航执行。局部纠错无新循环/分配，原谱/语义不变；实机重载与往返待验。6b8a116/ADA024AB是已知失败前像，仅用于追溯；完整正式安全资产和消费者备份仍保留。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0012`, `IfceRef0043`, `IfceRef0044`, `IfceRef0180`, `IfceRef0181`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

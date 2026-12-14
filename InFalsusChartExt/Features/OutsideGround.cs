@@ -45,8 +45,8 @@ namespace InFalsusChartExt
                 var plan = ChartRuntimeContext.Current?.Outside;
                 if (plan == null || !ChartRuntimeContext.IsActive ||
                     plan._generation != ChartExtState.CompileGeneration) return null;
-                var player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                return player?.Pointer == plan._player && player._ve?.Pointer == plan._compiled ? plan : null;
+                var player = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                return player?.Pointer == plan._player && player.IfceRef0222?.Pointer == plan._compiled ? plan : null;
             }
         }
 
@@ -74,14 +74,14 @@ namespace InFalsusChartExt
                 throw new InvalidDataException("Incomplete outside ground binding");
         }
 
-        internal static void AfterNativeJudge(Il2Cpp_E._VD judge)
+        internal static void AfterNativeJudge(IfceRef0010.IfceRef0026 judge)
         {
             var plan = ChartRuntimeContext.Current?.Outside;
             if (plan == null) return;
             try
             {
                 if (judge == null || judge.Pointer == IntPtr.Zero || Current != plan ||
-                    Il2Cppifapp.Game.Scenes.GameScene._DN?.Pointer != judge.Pointer) return;
+                    Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224?.Pointer != judge.Pointer) return;
                 double now = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(
                     judge.Pointer + NativeLayoutCatalog.SkyJudge.ChartTime)) * 1000.0;
                 if (!double.IsFinite(now)) return;
@@ -95,7 +95,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private void Advance(Il2Cpp_E._VD judge, double now)
+        private void Advance(IfceRef0010.IfceRef0026 judge, double now)
         {
             if ((!_keys.TryPeek(out _, out var k) || k.Time > now) &&
                 (!_bombs.TryPeek(out _, out var b) || b.Time > now)) return;
@@ -103,9 +103,9 @@ namespace InFalsusChartExt
             bool auto = !ReplayNativeWatch.OwnsActiveGame && AutoplayRuntime.Enabled &&
                 !AutoplayRuntime.SkyOnly && !AutoplayEngineInput.Enabled &&
                 BuildProfile.Supports(NativeCapability.Autoplay) && AutoplayScoreGuard.EnsureRunGuard();
-            var track = Il2Cppifapp.Game.Scenes.Game.Track._a;
+            var track = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
             if (track == null || !SkynoteNativeBridge.EnsurePresentationQueue(judge)) return;
-            var compiled = Il2Cppifapp.Game.LogicalNotePlayer._Qe._ve;
+            var compiled = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028.IfceRef0222;
             while (true)
             {
                 bool key = _keys.TryPeek(out _, out k) && Due(now, k.Time, auto);
@@ -127,19 +127,19 @@ namespace InFalsusChartExt
 
         // Re-resolve the entire slice on every point. A density rebuild can replace
         // both the record array and the global index without changing the chart.
-        private static unsafe double Step(Il2Cpp_b._T compiled, Il2Cppifapp.Game.Scenes.Game.Track track,
+        private static unsafe double Step(IfceRef0008.IfceRef0024 compiled, Il2Cppifapp.Game.Scenes.Game.Track track,
             Target target, double now, bool shiny)
         {
             long id = target.Note.SourceId;
-            var side = compiled._vC[(Il2Cpp_b._CA)1];
-            var notes = side._ye;
-            if (target.Slot >= side._ze || target.Slot >= notes.Length ||
-                notes[target.Slot]._ZD != id || !compiled._XC.ContainsKey(id))
+            var side = compiled.IfceRef0248[(IfceRef0008.IfceRef0030)1];
+            var notes = side.IfceRef0249;
+            if (target.Slot >= side.IfceRef0250 || target.Slot >= notes.Length ||
+                notes[target.Slot].IfceRef0265 != id || !compiled.IfceRef0223.ContainsKey(id))
                 throw new InvalidDataException("Stale outside ground slot " + id);
-            var memory = compiled._XC[id];
-            var pool = compiled._cd;
+            var memory = compiled.IfceRef0223[id];
+            var pool = compiled.IfceRef0266;
             var array = memory?._object;
-            int count = compiled._Dd;
+            int count = compiled.IfceRef0267;
             if (array == null || array.Pointer == IntPtr.Zero || pool?._object?.Pointer != array.Pointer ||
                 pool._index < 0 || count <= 0 || count > pool._length ||
                 (long)pool._index + pool._length > Marshal.ReadInt32(array.Pointer + NativeLayoutCatalog.ArrayLengthOffset) ||
@@ -165,7 +165,7 @@ namespace InFalsusChartExt
                 }
                 if (record[InteropUtil.FinalOffset] == 0)
                 {
-                    var position = track._dBA(0.5f);
+                    var position = track.IfceRef0233(0.5f);
                     byte old = record[InteropUtil.JudgmentOffset];
                     record[InteropUtil.JudgmentOffset] = shiny ? ChartExtState.JudgeShiny : ChartExtState.JudgeMiss;
                     record[InteropUtil.FinalOffset] = 1;

@@ -38,7 +38,7 @@ namespace InFalsusChartExt
 
         internal static SkynotePlan CurrentPlan => ChartRuntimeContext.IsActive
             ? ChartRuntimeContext.Current?.Skynotes : null;
-        internal static SkynotePlan OwnedPlan => IsCurrent(Il2Cppifapp.Game.LogicalNotePlayer._Qe) ? _plan : null;
+        internal static SkynotePlan OwnedPlan => IsCurrent(Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028) ? _plan : null;
         internal static bool IsManaged(long id) => OwnedPlan?.NativeIds.Contains(id) == true;
         internal static bool IsManagedFor(Il2Cppifapp.Game.LogicalNotePlayer player, long id) =>
             IsCurrent(player) && _plan.NativeIds.Contains(id);
@@ -46,7 +46,7 @@ namespace InFalsusChartExt
             Bindings.TryGetValue(id, out var binding) && binding.Done;
         internal static bool IsVisualCurrent(SkynotePlan plan) => _ready && ReferenceEquals(plan, OwnedPlan);
 
-        internal static void InstallOwnedSource(Il2Cpp_b._R model, string key)
+        internal static void InstallOwnedSource(IfceRef0008.IfceRef0062 model, string key)
         {
             if (CurrentPlan == null) return;
             var source = new SkynoteBindingSource(ChartRuntimeContext.Current, key, model);
@@ -75,7 +75,7 @@ namespace InFalsusChartExt
 
         // Only an authenticated player recorder can opt in. A chart install or
         // device event alone never opens an attempt.
-        internal static bool TryAttachReplayCapture(ChartRuntimeFrame frame, Il2Cpp_E._VD judge,
+        internal static bool TryAttachReplayCapture(ChartRuntimeFrame frame, IfceRef0010.IfceRef0026 judge,
             ReplayAutoRecording<ReplayConsumedInput> recorder, IReplayPlayerAttempt<ReplayConsumedInput> attempt)
         {
             if (ReplayRecordingPreference.Current?.Enabled != true || !_ready || _failed || frame == null ||
@@ -83,9 +83,9 @@ namespace InFalsusChartExt
                 _replayCapture?.IsActive == true || AutoplayRuntime.Enabled)
                 return false;
 
-            var activeJudge = GameScene._DN;
-            var scene = GameScene._xn;
-            var player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+            var activeJudge = GameScene.IfceRef0224;
+            var scene = GameScene.IfceRef0034;
+            var player = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
             if (judge == null || judge.Pointer == IntPtr.Zero || activeJudge == null ||
                 activeJudge.Pointer != judge.Pointer || scene == null || !scene.isActiveAndEnabled ||
                 !IsCurrent(player) || !player.isActiveAndEnabled || scene.gameObject.Pointer != player.gameObject.Pointer)
@@ -132,7 +132,7 @@ namespace InFalsusChartExt
             // A foreign/pre-install compile must not reset a valid chart's table.
             if (_source == null || player == null || !_source.Matches(player.Pointer)) return;
             SkynotePlan plan = CurrentPlan;
-            var compiled = player._ve;
+            var compiled = player.IfceRef0222;
             if (plan == null || compiled == null) return;
             ResetBindings();
             _plan = plan; _player = player.Pointer; _owner = compiled.Pointer;
@@ -150,12 +150,12 @@ namespace InFalsusChartExt
                 var descriptors = new Dictionary<long, SkynoteDescriptor>();
                 foreach (var note in plan.Notes)
                     if (note.NativeId >= 0) descriptors.Add(note.NativeId, note);
-                var sides = compiled._vC;
+                var sides = compiled.IfceRef0248;
                 var views = new IntPtr[SideBases.Length];
                 var counts = new int[SideCounts.Length];
                 for (int side = 0; side < views.Length; side++)
                 {
-                    var key = (Il2Cpp_b._CA)side;
+                    var key = (IfceRef0008.IfceRef0030)side;
                     if (!sides.ContainsKey(key)) continue;
                     views[side] = SkynoteBindingSource.SideView(sides[key], out counts[side]);
                 }
@@ -173,7 +173,7 @@ namespace InFalsusChartExt
                             Marshal.ReadInt32(native + NativeLayoutCatalog.Note.StartMs) != descriptor.TimeMs ||
                             Marshal.ReadInt32(native + NativeLayoutCatalog.Note.EndMs) != descriptor.TimeMs ||
                             Marshal.ReadInt32(native + NativeLayoutCatalog.Note.PackedStartWidth) != 1 ||
-                            !compiled._XC.ContainsKey(id))
+                            !compiled.IfceRef0223.ContainsKey(id))
                             throw new InvalidOperationException("Invalid native Skynote carrier");
                         var memory = ResolveCurrentRecord(compiled, id, out IntPtr record, out _, out string recordError);
                         if (memory == null) throw new InvalidOperationException(recordError);
@@ -245,7 +245,7 @@ namespace InFalsusChartExt
             return false;
         }
 
-        internal static unsafe void AfterNativeJudge(Il2Cpp_E._VD judge)
+        internal static unsafe void AfterNativeJudge(IfceRef0010.IfceRef0026 judge)
         {
             SkynotePlan plan = CurrentPlan;
             if (plan == null || plan.NativeIds.Count == 0) return;
@@ -263,8 +263,8 @@ namespace InFalsusChartExt
                     !BuildProfile.Supports(NativeCapability.BombJudge)) return;
                 bool autoRequested = AutoplayRuntime.CanAutomateSky;
                 if (!replay && !autoRequested && !SkynoteInput.Gate) return;
-                var player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                var compiled = player?._ve;
+                var player = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                var compiled = player?.IfceRef0222;
                 if (compiled == null) return;
                 if (!_ready || _failed || !IsCurrent(player) || !ReferenceEquals(plan, _plan)) return;
                 if (_replayCapture?.Matches(judge.Pointer, _bindingSequence) == true)
@@ -294,7 +294,7 @@ namespace InFalsusChartExt
                 }
                 _lastNow = now;
                 if (!SkynoteNativeBridge.EnsurePresentationQueue(judge)) return;
-                var track = Il2Cppifapp.Game.Scenes.Game.Track._a;
+                var track = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 if (track == null) return;
                 if (!replay && !auto && action)
                     ReplayPlayerCapture.ObserveSkynoteAction(judge, now);
@@ -346,7 +346,7 @@ namespace InFalsusChartExt
                         double judgedDelta = automaticAction ? 0.0 : delta;
                         SkynoteJudgment.Step(judgedDelta, hit, ref grade, ref final);
                         Vector3 position = final
-                            ? track._dBA(grade == 1 || automaticAction ? (float)binding.Note.Center : cursor)
+                            ? track.IfceRef0233(grade == 1 || automaticAction ? (float)binding.Note.Center : cursor)
                             : default;
                         record[InteropUtil.JudgmentOffset] = grade;
                         record[InteropUtil.FinalOffset] = final ? (byte)1 : (byte)0;
@@ -396,15 +396,15 @@ namespace InFalsusChartExt
 
         // The generated Memory wrappers keep the current array rooted for the
         // entire judge transaction. No record pointer survives this operation.
-        private static Il2CppSystem.Memory<Il2Cpp_K._cH> ResolveCurrentRecord(
-            Il2Cpp_b._T compiled, long id, out IntPtr record, out long recordIndex, out string error)
+        private static Il2CppSystem.Memory<IfceRef0012.IfceRef0021> ResolveCurrentRecord(
+            IfceRef0008.IfceRef0024 compiled, long id, out IntPtr record, out long recordIndex, out string error)
         {
             record = IntPtr.Zero; recordIndex = -1; error = null;
-            if (!compiled._XC.ContainsKey(id))
+            if (!compiled.IfceRef0223.ContainsKey(id))
                 { error = "Missing current Skynote record"; return null; }
-            var memory = compiled._XC[id];
-            var pool = compiled._cd;
-            int count = compiled._Dd;
+            var memory = compiled.IfceRef0223[id];
+            var pool = compiled.IfceRef0266;
+            int count = compiled.IfceRef0267;
             var array = memory?._object;
             var poolArray = pool?._object;
             if (array == null || poolArray == null || array.Pointer == IntPtr.Zero ||

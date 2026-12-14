@@ -23,7 +23,7 @@ namespace InFalsusChartExt
         private const int EventsPerUpdate = 8192;
         private readonly ReplayRecordedGame _recording;
         private readonly GameScene _scene;
-        private readonly Il2Cpp_E._VD _judge;
+        private readonly IfceRef0010.IfceRef0026 _judge;
         private readonly IntPtr _player, _compiled;
         private readonly double[] _groundTimes = new double[Lanes];
         private readonly double[] _groundDrawOffsets = new double[Lanes];
@@ -35,12 +35,12 @@ namespace InFalsusChartExt
         private uint _held, _flags;
         private int _next;
         private bool _restoring;
-        private readonly Il2Cpp_K._Sh[] _sustain = new Il2Cpp_K._Sh[3];
+        private readonly IfceRef0012.IfceRef0269[] _sustain = new IfceRef0012.IfceRef0269[3];
         private byte _sustainMask;
         private ReplaySeekAudio _seekClock;
         private ReplayRateAudio _rateClock;
 
-        internal double ChartTimeMs => _judge._c * 1000d;
+        internal double ChartTimeMs => _judge.IfceRef0084 * 1000d;
         internal bool IsRestoring => _restoring;
         internal bool UsesLocatedClock => _seekClock != null || _rateClock != null;
         internal bool HasCompleted => _next == _recording.Events.Length;
@@ -49,23 +49,23 @@ namespace InFalsusChartExt
         {
             _scene = scene;
             _recording = recording;
-            _judge = GameScene._DN;
-            var player = LogicalNotePlayer._Qe;
-            var compiled = player?._ve;
-            if (scene.enabled || _judge == null || player == null || compiled == null || scene._NN == null ||
-                player.gameObject.Pointer != scene.gameObject.Pointer || GameScene._xn?.Pointer != scene.Pointer)
+            _judge = GameScene.IfceRef0224;
+            var player = LogicalNotePlayer.IfceRef0028;
+            var compiled = player?.IfceRef0222;
+            if (scene.enabled || _judge == null || player == null || compiled == null || scene.IfceRef0285 == null ||
+                player.gameObject.Pointer != scene.gameObject.Pointer || GameScene.IfceRef0034?.Pointer != scene.Pointer)
                 throw new InvalidOperationException("Cannot bind the replay to the loaded game and judge.");
 
             _player = player.Pointer;
             _compiled = compiled.Pointer;
             _deadline = Time.realtimeSinceStartupAsDouble + 30.0;
-            _judge._vEA = sensitivity;
+            _judge.IfceRef0334 = sensitivity;
         }
 
-        internal bool Owns(Il2Cpp_E._VD judge) => judge != null && judge.Pointer == _judge.Pointer &&
-            _scene != null && GameScene._xn?.Pointer == _scene.Pointer;
+        internal bool Owns(IfceRef0010.IfceRef0026 judge) => judge != null && judge.Pointer == _judge.Pointer &&
+            _scene != null && GameScene.IfceRef0034?.Pointer == _scene.Pointer;
 
-        internal bool TryTakeSkynoteAction(Il2Cpp_E._VD judge, out bool action)
+        internal bool TryTakeSkynoteAction(IfceRef0010.IfceRef0026 judge, out bool action)
         {
             action = false;
             if (!_evaluating || !Owns(judge))
@@ -78,17 +78,17 @@ namespace InFalsusChartExt
         internal bool Tick(double? pauseAtMs, out bool reachedBoundary)
         {
             reachedBoundary = false;
-            var player = LogicalNotePlayer._Qe;
-            if (!Owns(GameScene._DN) || _scene.enabled || player?.Pointer != _player || player._ve?.Pointer != _compiled)
+            var player = LogicalNotePlayer.IfceRef0028;
+            if (!Owns(GameScene.IfceRef0224) || _scene.enabled || player?.Pointer != _player || player.IfceRef0222?.Pointer != _compiled)
                 throw new InvalidOperationException("Replay game ownership changed.");
 
             double now = Time.realtimeSinceStartupAsDouble;
             if (now >= _deadline)
                 throw new InvalidOperationException("The replay audio clock did not advance.");
-            if ((byte)Il2Cpp_E._VD._a != 2)
+            if ((byte)IfceRef0010.IfceRef0026.IfceRef0001 != 2)
                 return false;
 
-            var audio = GameScene._nk();
+            var audio = GameScene.IfceRef0288();
             double horizon;
             if (_rateClock != null)
             {
@@ -99,9 +99,9 @@ namespace InFalsusChartExt
                 if (!_seekClock.TryGetTime(out horizon))
                     return false;
             }
-            else if (audio != null && audio._GiA())
+            else if (audio != null && audio.IfceRef0289())
             {
-                horizon = Il2Cpp_E._VD._wz(audio, GameScene._Nk(), _judge._VEA / 1000.0, _judge._wEA) * 1000.0;
+                horizon = IfceRef0010.IfceRef0026.IfceRef0290(audio, GameScene.IfceRef0275(), _judge.IfceRef0291 / 1000.0, _judge.IfceRef0271) * 1000.0;
                 if (!_audioStarted || horizon > _lastAudioHorizon)
                 {
                     _lastAudioHorizon = horizon;
@@ -146,13 +146,13 @@ namespace InFalsusChartExt
                 return true;
             if (reachedTime && (_next >= entries.Length || entries[_next].ChartTimeMs >= pauseAtMs.Value))
             {
-                _judge._c = pauseAtMs.Value / 1000.0;
+                _judge.IfceRef0084 = pauseAtMs.Value / 1000.0;
                 reachedBoundary = true;
                 return false;
             }
             // Render against the audio horizon once all due judgment phases have run.
             if (_next < entries.Length && entries[_next].ChartTimeMs > horizon)
-                _judge._c = horizon / 1000.0;
+                _judge.IfceRef0084 = horizon / 1000.0;
             return false;
         }
 
@@ -179,7 +179,7 @@ namespace InFalsusChartExt
                     PublishScore();
                 if (_next != endExclusive)
                     return false;
-                _judge._c = target / 1000d;
+                _judge.IfceRef0084 = target / 1000d;
                 return true;
             }
             finally { _restoring = false; }
@@ -203,10 +203,10 @@ namespace InFalsusChartExt
         {
             _lastHorizon = double.NegativeInfinity;
             _deadline = Time.realtimeSinceStartupAsDouble + 30.0;
-            var score = _judge._Lz();
+            var score = _judge.IfceRef0270();
             for (int i = 0; i < _sustain.Length; i++)
                 if ((_sustainMask & (1 << i)) != 0)
-                    _scene._Mk(score, _sustain[i]);
+                    _scene.IfceRef0274(score, _sustain[i]);
             _sustainMask = 0;
         }
 
@@ -215,7 +215,7 @@ namespace InFalsusChartExt
             if (!_hasGroundDrawOffsets)
                 return;
             IntPtr array = ReadInputArray();
-            double now = Il2Cpp_k._sg._A;
+            double now = IfceRef0004.IfceRef0203.IfceRef0041;
             for (int lane = 0; lane < Lanes; lane++)
                 Marshal.WriteInt64(InputSlot(array, lane), NativeLayoutCatalog.SkyJudge.InputLastInput,
                     BitConverter.DoubleToInt64Bits(now + _groundDrawOffsets[lane]));
@@ -223,14 +223,14 @@ namespace InFalsusChartExt
 
         internal int ConsumedEvents => _next;
 
-        internal void FreezeDrawInput() => CaptureDrawInput(ReadInputArray(), Il2Cpp_k._sg._A);
+        internal void FreezeDrawInput() => CaptureDrawInput(ReadInputArray(), IfceRef0004.IfceRef0203.IfceRef0041);
 
         internal void HoldAtEnd(double chartTimeMs)
         {
             if (_next < _recording.Events.Length - 1)
                 throw new InvalidOperationException("Replay completion preceded recorded input.");
             _next = _recording.Events.Length;
-            _judge._c = chartTimeMs / 1000d;
+            _judge.IfceRef0084 = chartTimeMs / 1000d;
             _sustainMask = 0;
             FreezeDrawInput();
         }
@@ -280,7 +280,7 @@ namespace InFalsusChartExt
                     _groundTimes[(int)entry.Data] = entry.InputTimeSeconds;
                     break;
                 case ReplayRecordedEventKind.PointerDelta:
-                    _judge._Mz(entry.InputTimeSeconds, new Vector2(entry.Horizontal, 0f));
+                    _judge.IfceRef0230(entry.InputTimeSeconds, new Vector2(entry.Horizontal, 0f));
                     SyncCursor();
                     break;
                 case ReplayRecordedEventKind.SkynoteAction:
@@ -298,11 +298,11 @@ namespace InFalsusChartExt
         {
             IntPtr array = ReadInputArray();
 
-            _judge._c = entry.ChartTimeMs / 1000.0;
-            var feedback = _scene._NN;
+            _judge.IfceRef0084 = entry.ChartTimeMs / 1000.0;
+            var feedback = _scene.IfceRef0285;
             if (feedback == null)
                 throw new InvalidOperationException("The replay scene lost its feedback queue.");
-            double localClock = Il2Cpp_k._sg._A;
+            double localClock = IfceRef0004.IfceRef0203.IfceRef0041;
             double offset = localClock - entry.GroundTimeSeconds;
             if (!double.IsFinite(offset))
                 throw new InvalidOperationException("The recorded ground clock is invalid.");
@@ -321,7 +321,7 @@ namespace InFalsusChartExt
             }
 
             _evaluating = true;
-            try { _judge._Oz(entry.InputTimeSeconds, feedback); }
+            try { _judge.IfceRef0284(entry.InputTimeSeconds, feedback); }
             finally { _evaluating = _skynoteAction = false; }
             if (_restoring)
                 CaptureDrawInput(array, localClock);
@@ -330,25 +330,25 @@ namespace InFalsusChartExt
 
         private void PublishScore()
         {
-            var score = _judge._Lz();
-            var feedback = _scene._NN;
+            var score = _judge.IfceRef0270();
+            var feedback = _scene.IfceRef0285;
             if (score == null || feedback == null)
                 throw new InvalidOperationException("The replay scene lost its score or feedback queue.");
-            var encounter = score._BCb;
-            _judge._Tz(ref encounter, feedback);
+            var encounter = score.IfceRef0302;
+            _judge.IfceRef0303(ref encounter, feedback);
             DispatchFeedback();
             var clearState = _scene.clearStateContainer;
             if (clearState != null)
             {
-                int pace = score._oMA();
-                clearState._XBA(ClearStateContainer._xBA(ref score, pace), pace);
+                int pace = score.IfceRef0315();
+                clearState.IfceRef0316(ClearStateContainer.IfceRef0317(ref score, pace), pace);
             }
         }
 
         private void DispatchFeedback()
         {
-            var score = _judge._Lz();
-            var feedback = _scene._NN;
+            var score = _judge.IfceRef0270();
+            var feedback = _scene.IfceRef0285;
             if (score == null || feedback == null)
                 throw new InvalidOperationException("The replay scene lost its score or feedback queue.");
             while (feedback.Count > 0)
@@ -356,7 +356,7 @@ namespace InFalsusChartExt
                 var item = feedback.Dequeue();
                 // Ordinary judge presentation. Type 0x12 starts the real
                 // results coroutine, and is deliberately outside this range.
-                byte type = (byte)item._UBb;
+                byte type = (byte)item.IfceRef0273;
                 if (type > 0x11)
                     continue;
                 if (_restoring)
@@ -372,21 +372,21 @@ namespace InFalsusChartExt
                     }
                     if (type is 0xD or 0xE)
                     {
-                        (type == 0xD ? _scene.leftPlayerContainer : _scene.rightPlayerContainer)?._LcA();
+                        (type == 0xD ? _scene.leftPlayerContainer : _scene.rightPlayerContainer)?.IfceRef0335();
                         continue;
                     }
                 }
-                _scene._Mk(score, item);
+                _scene.IfceRef0274(score, item);
             }
         }
 
         private void SyncCursor()
         {
-            var track = Track._a;
+            var track = Track.IfceRef0001;
             if (track == null || track.Pointer != _scene.track?.Pointer)
                 return;
-            track._bBA(BitConverter.Int32BitsToSingle(Marshal.ReadInt32(_judge.Pointer, NativeLayoutCatalog.SkyJudge.CursorX)));
-            track._BBA(BitConverter.Int32BitsToSingle(Marshal.ReadInt32(_judge.Pointer, NativeLayoutCatalog.SkyJudge.CursorRaw)));
+            track.IfceRef0231(BitConverter.Int32BitsToSingle(Marshal.ReadInt32(_judge.Pointer, NativeLayoutCatalog.SkyJudge.CursorX)));
+            track.IfceRef0232(BitConverter.Int32BitsToSingle(Marshal.ReadInt32(_judge.Pointer, NativeLayoutCatalog.SkyJudge.CursorRaw)));
         }
     }
 }

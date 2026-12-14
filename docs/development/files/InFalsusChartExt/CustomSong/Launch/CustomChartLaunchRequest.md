@@ -1,7 +1,7 @@
 # CustomChartLaunchRequest.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs`
-> SHA256：`223E3281A6DE8BF9B05F7F4741FED9938344EB825D14A426EC9C2BD9C39AE9A4`
+> SHA256：`54F55AE9A179A3017A65E442E13BE80546894C79B0C1BDD2928B9B45344A2517`
 > 代码行数：139
 
 ## 1.0.0 自制谱异象片头
@@ -53,3 +53,11 @@ F02：现有Install后登记本请求实际_R和native key，绑定来源持有�
 ## 2026-12-14 字形及录制诊断
 
 完成后允许正常退场，取消、放弃和失败仅撤销本请求的绑定。测试旧请求晚到、新请求身份不受影响。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0008`, `IfceRef0062`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

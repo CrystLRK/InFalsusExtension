@@ -56,7 +56,7 @@ namespace InFalsusChartExt
                 _umaHook.DetourDelegate = _umaDetourDelegate;
                 _umaHook.Attach();
                 if (!_umaHook.IsHooked)
-                    throw new InvalidOperationException("GameplayBackgrounds._UmA native hook failed");
+                    throw new InvalidOperationException("GameplayBackgrounds.IfceLookup0119 native hook failed");
                 _umaTrampoline = _umaHook.Trampoline;
 
                 _liaHook = new NativeDetourHook<LiaFn>();
@@ -65,13 +65,13 @@ namespace InFalsusChartExt
                 _liaHook.Attach();
                 if (!_liaHook.IsHooked)
                     throw new InvalidOperationException(
-                        "AddressableHandleAutoReleaser._LIA native hook failed");
+                        "AddressableHandleAutoReleaser.IfceLookup0120 native hook failed");
                 _liaTrampoline = _liaHook.Trampoline;
 
                 Installed = true;
                 ChartExtMod.Log.Msg(
-                    $"[ChartExt] native background hooks installed: _UmA=0x{umaTarget.ToInt64():X}, " +
-                    $"_LIA=0x{liaTarget.ToInt64():X}");
+                    $"[ChartExt] native background hooks installed: IfceLookup0119=0x{umaTarget.ToInt64():X}, " +
+                    $"IfceLookup0120=0x{liaTarget.ToInt64():X}");
             }
             catch (Exception e)
             {
@@ -102,14 +102,14 @@ namespace InFalsusChartExt
             catch (Exception e)
             {
                 ChartExtMod.Log.Warning(
-                    "[ChartExt] background _LIA detach failed: " +
+                    "[ChartExt] background IfceLookup0120 detach failed: " +
                     e.Message);
             }
             try { _umaHook?.Detach(); }
             catch (Exception e)
             {
                 ChartExtMod.Log.Warning(
-                    "[ChartExt] background _UmA detach failed: " +
+                    "[ChartExt] background IfceLookup0119 detach failed: " +
                     e.Message);
             }
             _liaHook = null;
@@ -137,7 +137,7 @@ namespace InFalsusChartExt
             catch (Exception e)
             {
                 if (_loadLogs++ < 5)
-                    ChartExtMod.Log.Warning("[ChartExt] background _UmA arm failed: " + e.Message);
+                    ChartExtMod.Log.Warning("[ChartExt] background IfceLookup0119 arm failed: " + e.Message);
             }
             return reference;
         }
@@ -166,7 +166,7 @@ namespace InFalsusChartExt
             catch (Exception e)
             {
                 if (_loadLogs++ < 5)
-                    ChartExtMod.Log.Warning("[ChartExt] background _LIA clone failed: " + e.Message);
+                    ChartExtMod.Log.Warning("[ChartExt] background IfceLookup0120 clone failed: " + e.Message);
                 return gameMaterial;
             }
         }

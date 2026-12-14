@@ -694,20 +694,20 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null ||
                     player.Pointer == IntPtr.Zero)
                     return false;
-                Il2Cpp_b._T compiled = player._ve;
+                IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
                 if (compiled == null ||
                     compiled.Pointer == IntPtr.Zero)
                     return false;
-                var records = compiled._XC;
+                var records = compiled.IfceRef0223;
                 if (records == null ||
                     records.Pointer == IntPtr.Zero ||
                     !records.ContainsKey(id))
                     return false;
-                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                     records[id];
                 if (memory._object == null ||
                     memory._object.Pointer == IntPtr.Zero)
@@ -924,8 +924,8 @@ namespace InFalsusChartExt
         {
             SkyBlockMember member = entry.Member;
             SetEntryRenderVisible(entry, true);
-            Il2Cpp_b._fA note =
-                Unsafe.ReadUnaligned<Il2Cpp_b._fA>(
+            IfceRef0008.IfceRef0022 note =
+                Unsafe.ReadUnaligned<IfceRef0008.IfceRef0022>(
                     (void*)notePtr);
             IntPtr local =
                 (IntPtr)Unsafe.AsPointer(ref note);
@@ -1006,7 +1006,7 @@ namespace InFalsusChartExt
             bool bracketsVisible =
                 member.IsFirst &&
                 !member.HasAdjacentSameAuthoredPrevious &&
-                note._Ee > BracketLeadMinMs &&
+                note.IfceRef0369 > BracketLeadMinMs &&
                 displayLeadMs <= _spawnLeadMs;
             float groupAlpha = 1f;
             float materialAlpha = 1f;
@@ -1033,7 +1033,7 @@ namespace InFalsusChartExt
                     track.Pointer +
                     NativeLayoutCatalog.Track.RestPosition);
                 float x = -bandScale * 0.5f +
-                          bandScale * note._Ce._LD;
+                          bandScale * note.IfceRef0370.IfceRef0371;
                 float z = (float)(zPerMs * displayLeadMs);
                 Vector3 position = new Vector3(zero.x + x, zero.y, zero.z + z);
                 entry.Band.transform.localPosition = angled
@@ -1054,7 +1054,7 @@ namespace InFalsusChartExt
                     track.Pointer +
                     NativeLayoutCatalog.Track.HomePosition);
                 float x = -shadowScale * 0.5f +
-                          shadowScale * note._Ce._LD;
+                          shadowScale * note.IfceRef0370.IfceRef0371;
                 float z = (float)(zPerMs * displayLeadMs);
                 Vector3 position = new Vector3(zero.x + x, zero.y, zero.z + z);
                 entry.Shadow.transform.localPosition = angled
@@ -1207,7 +1207,7 @@ namespace InFalsusChartExt
 
         private static void UpdateBrackets(
             Il2Cppifapp.Game.Scenes.Game.Track track,
-            Entry entry, ref Il2Cpp_b._fA note,
+            Entry entry, ref IfceRef0008.IfceRef0022 note,
             bool visible)
         {
             if (!visible)
@@ -1232,7 +1232,7 @@ namespace InFalsusChartExt
                 NativeLayoutCatalog.Track.RestRotation);
             float halfWidth =
                 bandScale *
-                Math.Abs(note._De._LD) * 0.5f;
+                Math.Abs(note.IfceRef0372.IfceRef0371) * 0.5f;
             entry.LeftBracket.transform.localPosition =
                 new Vector3(
                     bandPosition.x - halfWidth,

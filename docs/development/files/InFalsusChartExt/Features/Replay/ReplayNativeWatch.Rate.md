@@ -1,7 +1,7 @@
 # ReplayNativeWatch.Rate.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.Rate.cs`
-> SHA256：`BA4639D950984BD57D21B2C45EAD5254D61EEA205111A2F8076E5DB3A760382F`
+> SHA256：`AC1A8AC496A8F81C9D5F2A550D0033EF8E9FC348143F97E77908549466603086`
 > 代码行数：223
 
 
@@ -32,3 +32,11 @@
 ## 2026-12-12 练习与回放控制改版
 
 处理进度变化及等待时限。倍率最低 0.2×，超过 1× 使用本次观看的缓存和原始十进制倍率，切换时释放旧声音。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0004`, `IfceRef0014`, `IfceRef0015`, `IfceRef0016`, `IfceRef0323`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

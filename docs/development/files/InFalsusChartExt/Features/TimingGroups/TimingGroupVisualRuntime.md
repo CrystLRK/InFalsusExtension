@@ -1,7 +1,7 @@
 # TimingGroupVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/TimingGroupVisualRuntime.cs`
-> SHA256：`BAB25617982DCCEB0D0C707311470835CD6A1CCF27472FA495C674CD09B747BA`
+> SHA256：`EDACF0BBB9D974BDB471F3AB7AF61D45AC47E44BB641EFB0C54C1FCA3A5BF367`
 > 代码行数：766
 
 ## 当前职责与入口（四项修复）
@@ -45,3 +45,11 @@ Extension 1.0.0：普通时间组 Tap 仍沿已有独立绘制对象提交。中
 ## 2026-12-13 HUD、自由地键和自动游玩
 
 跳过已有独立视觉 ID 的重复外观，时间组和判定继续由既有路径负责。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0252`, `IfceRef0253`, `IfceRef0255`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

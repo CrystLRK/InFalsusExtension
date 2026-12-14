@@ -43,7 +43,7 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.Scenes.Game.Track track =
-                    Il2Cppifapp.Game.Scenes.Game.Track._a;
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 if (track != null && track.Pointer != IntPtr.Zero)
                     return;
             }

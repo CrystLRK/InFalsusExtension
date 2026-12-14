@@ -55,7 +55,7 @@ namespace InFalsusChartExt
         internal static void Verify(NativePatchTargetProfile target,string assembly,string ns,string cls,
             string method,bool inflated,bool instance,int parameters,long rva,byte[] prologue)
         {
-            if(target==null || target.Key!="customSharedLoad" || target.Method!="_wA" ||
+            if(target==null || target.Key!="customSharedLoad" || string.IsNullOrEmpty(target.Method) || target.ReturnType!="System.Void" ||
                 target.GenericArity!=1 || target.ParameterTypes.Length!=4 || target.Rva<=0 || target.Prologue.Length==0)
                 throw new InvalidOperationException("Custom shared target profile is incomplete");
             static string Image(string name) => name!=null && name.EndsWith(".dll",StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;

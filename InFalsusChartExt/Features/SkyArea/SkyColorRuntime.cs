@@ -765,7 +765,7 @@ namespace InFalsusChartExt
             if (!BombAreaApplied.TryGetValue(id, out var area) || area == null || area.Pointer == IntPtr.Zero)
                 return false;
             return Marshal.ReadInt64(area.Pointer + NativeLayoutCatalog.SkySafeArea.NativeNoteId) == id &&
-                FindSafeArea(Il2Cppifapp.Game.Scenes.Game.Track._a, id)?.Pointer == area.Pointer;
+                FindSafeArea(Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001, id)?.Pointer == area.Pointer;
         }
 
         internal static void ApplyBombAreaColor(
@@ -774,7 +774,7 @@ namespace InFalsusChartExt
             try
             {
                 var track =
-                    Il2Cppifapp.Game.Scenes.Game.Track._a;
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 if (track == null ||
                     track.Pointer == IntPtr.Zero)
                     return;
@@ -879,17 +879,17 @@ namespace InFalsusChartExt
         {
             try
             {
-                var pool = track._UMA;
+                var pool = track.IfceRef0346;
                 if (pool != null && pool.Pointer != IntPtr.Zero)
                 {
-                    if (pool._QXA.ContainsKey(id)) return pool._QXA[id].Item4;
-                    if (pool._rXA.ContainsKey(id)) return pool._rXA[id].Item4;
+                    if (pool.IfceRef0349.ContainsKey(id)) return pool.IfceRef0349[id].Item4;
+                    if (pool.IfceRef0350.ContainsKey(id)) return pool.IfceRef0350[id].Item4;
                 }
-                var shadow = track._vMA;
+                var shadow = track.IfceRef0347;
                 if (shadow != null && shadow.Pointer != IntPtr.Zero)
                 {
-                    if (shadow._QXA.ContainsKey(id)) return shadow._QXA[id].Item4;
-                    if (shadow._rXA.ContainsKey(id)) return shadow._rXA[id].Item4;
+                    if (shadow.IfceRef0349.ContainsKey(id)) return shadow.IfceRef0349[id].Item4;
+                    if (shadow.IfceRef0350.ContainsKey(id)) return shadow.IfceRef0350[id].Item4;
                 }
             }
             catch { }

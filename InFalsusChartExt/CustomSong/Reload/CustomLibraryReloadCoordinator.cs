@@ -76,9 +76,9 @@ namespace InFalsusChartExt
             }
             if (!NoGameplay()) { reason = "请先退出游玩、剧情或其它切换流程"; return false; }
             if (!LinkPlayReloadAdmission.Check(out _, out reason)) return false;
-            if (CoreScene._c == null || CoreScene._C)
+            if (CoreScene.IfceRef0084 == null || CoreScene.IfceRef0184)
             { reason = "其它界面正在切换"; return false; }
-            UiSettingsLayer settings = CoreScene._c.uiSettingsLayer;
+            UiSettingsLayer settings = CoreScene.IfceRef0084.uiSettingsLayer;
             if (settings == null || !settings.gameObject.activeInHierarchy || FindSource(settings) == null)
             { reason = "请从角色主页、曲包／选曲页或 LinkPlay 等待房间进入设置"; return false; }
             reason = ""; return true;
@@ -89,7 +89,7 @@ namespace InFalsusChartExt
             if (!CanStart(out string reason)) { Status = reason; return; }
             try
             {
-                _settings = CoreScene._c.uiSettingsLayer;
+                _settings = CoreScene.IfceRef0084.uiSettingsLayer;
                 _source = FindSource(_settings);
                 _sourceHandle = _source.gameObject.scene.handle; _sourceInstance = _source.GetInstanceID();
                 _request = checked(++_nextRequest); _previous = CustomSongRuntime.Generations.Active;
@@ -129,7 +129,7 @@ namespace InFalsusChartExt
                         break;
                     case CustomLibraryReloadPhase.PublishCandidate:
                         if (!_publication.Advance()) return;
-                        if (!PreparationSourceIsCurrent() || !NoGameplay() || CoreScene._C)
+                        if (!PreparationSourceIsCurrent() || !NoGameplay() || CoreScene.IfceRef0184)
                             throw new InvalidOperationException("Reload source changed before leaving the old menu");
                         long request = _request;
                         _menu = new OwnedCustomLibraryMenuFlow(_source, _settings,
@@ -203,7 +203,7 @@ namespace InFalsusChartExt
             ReferenceEquals(CustomSongRuntime.Generations.Active, _previous);
         private static bool NoGameplay() => !CustomSongLaunchRoutes.HasReloadBlocker &&
             !StoryTransitionLaunchRuntime.HasReloadBlocker &&
-            Il2Cppifapp.Game.Scenes.Game.Track._a == null && !BackgroundSkin.HasAttachedNativeMaterial();
+            Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001 == null && !BackgroundSkin.HasAttachedNativeMaterial();
         private static bool CleanupReady() => NoGameplay() && !ChartRuntimeLifecycle.IsSceneCleanupPending;
 
         private static Component FindSource(UiSettingsLayer settings)
@@ -215,7 +215,7 @@ namespace InFalsusChartExt
             for (int i = head; i >= 0; i--)
             {
                 InputReceiver owner = input.inputOwnershipStack[i]?.Owner;
-                if (owner == null || owner.Pointer == CoreScene._c.Pointer || owner.Pointer == settings.Pointer ||
+                if (owner == null || owner.Pointer == CoreScene.IfceRef0084.Pointer || owner.Pointer == settings.Pointer ||
                     owner.transform.IsChildOf(settings.transform)) continue;
                 Component source = owner.TryCast<SongSelectScene>() ?? (Component)owner.TryCast<HubScene>();
                 source ??= owner.GetComponentInParent(Il2CppType.Of<SongSelectScene>())?.TryCast<SongSelectScene>();

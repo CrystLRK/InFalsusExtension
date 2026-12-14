@@ -13,13 +13,13 @@ namespace InFalsusChartExt
         private static int _errorLogs;
 
         internal static void StripBlockVisuals(
-            Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._CA, Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
+            Il2CppSystem.Collections.Generic.Dictionary<IfceRef0008.IfceRef0030, Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
             try
             {
                 if (lists == null || lists.Pointer == IntPtr.Zero)
                     return;
-                var key = (Il2Cpp_b._CA)SkySide;
+                var key = (IfceRef0008.IfceRef0030)SkySide;
                 if (!lists.ContainsKey(key)) return;
                 var list = lists[key];
                 if (list == null || list.Pointer == IntPtr.Zero)
@@ -87,17 +87,17 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.Scenes.Game.Track track =
-                    Il2Cppifapp.Game.Scenes.Game.Track._a;
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 if (track == null || track.Pointer == IntPtr.Zero)
                     return;
-                HideNativeTarget(track._UMA, id);
-                HideNativeTarget(track._vMA, id);
+                HideNativeTarget(track.IfceRef0346, id);
+                HideNativeTarget(track.IfceRef0347, id);
             }
             catch { }
         }
 
         private static void HideNativeTarget(
-            Il2Cpp_k._JG<long,
+            IfceRef0004.IfceRef0348<long,
                 Il2Cppifapp.Game.Scenes.Game.SkySafeArea> pool,
             long id)
         {
@@ -105,8 +105,8 @@ namespace InFalsusChartExt
             {
                 if (pool == null || pool.Pointer == IntPtr.Zero)
                     return;
-                HideNativeTarget(pool._QXA, id);
-                HideNativeTarget(pool._rXA, id);
+                HideNativeTarget(pool.IfceRef0349, id);
+                HideNativeTarget(pool.IfceRef0350, id);
             }
             catch { }
         }
@@ -115,7 +115,7 @@ namespace InFalsusChartExt
             Il2CppSystem.Collections.Generic.Dictionary<
                 long,
                 Il2CppSystem.ValueTuple<
-                    Il2Cpp_k._Sg,
+                    IfceRef0004.IfceRef0351,
                     UnityEngine.GameObject,
                     UnityEngine.Transform,
                     Il2Cppifapp.Game.Scenes.Game.SkySafeArea>>

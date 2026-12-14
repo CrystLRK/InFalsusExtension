@@ -1,7 +1,7 @@
 # ReplayPlayerCapture.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayPlayerCapture.cs`
-> SHA256：`3B215F8C976DEFF0AAE5AA03B7A1C775E57474FCEED39CEF662B0D059214B134`
+> SHA256：`EBB802E9C3618125314949EBB259B9D914D9BCA393C4C7C6B3BB50459E690ED2`
 > 代码行数：645
 
 普通自制玩家局已完成安装之后，可由明确注册的原消费观察源绑定录制。起曲与即时重开均从实际目标场景交接；本类限制普通人工 Freeplay，核当前冻结库、ChartRuntimeFrame、判定者、玩家及编译身份。后续只在接收初次真实消费前开启录制，扩展 Skynote 分相位接在原自有消费者。
@@ -55,3 +55,11 @@ ObservePointer 与 ObserveFrameEnd 计时改成本局作用域，练习指针不
 ## 2026-12-14 性能优化收尾
 
 指针及 ObserveFrameEnd 撤掉临时采样。保留原业务顺序及首错，验证同帧末判与关闭录制。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0010`, `IfceRef0026`, `IfceRef0028`, `IfceRef0034`, `IfceRef0047`, `IfceRef0070`, `IfceRef0073`, `IfceRef0088`, `IfceRef0116`, `IfceRef0117`, `IfceRef0118`, `IfceRef0222`, `IfceRef0224`, `IfceRef0226`, `IfceRef0267`, `IfceRef0270`, `IfceRef0271`, `IfceRef0272`, `IfceRef0276`, `IfceRef0277`, `IfceRef0332`, `IfceRef0334`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

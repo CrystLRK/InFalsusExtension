@@ -25,7 +25,7 @@ namespace InFalsusChartExt
         private const byte Judging = 2;
         private readonly GameScene _scene;
         private readonly LogicalNotePlayer _player;
-        private readonly Il2Cpp_E._VD _judge;
+        private readonly IfceRef0010.IfceRef0026 _judge;
         private readonly PracticeNativeCompletion _completion;
         private readonly double[] _laneContactMs = new double[6];
         private double _gestureClockOrigin = double.NaN;
@@ -36,23 +36,23 @@ namespace InFalsusChartExt
         {
             _completion = new PracticeNativeCompletion(scene);
             _scene = scene;
-            _judge = GameScene._DN;
-            _player = LogicalNotePlayer._Qe;
+            _judge = GameScene.IfceRef0224;
+            _player = LogicalNotePlayer.IfceRef0028;
             if (!SupportsJudge(_judge))
                 throw new InvalidOperationException("Practice requires the standard free-play judge.");
             Array.Fill(_laneContactMs, double.NaN);
         }
 
-        internal static bool SupportsJudge(Il2Cpp_E._VD judge) =>
-            judge?._wEA is { } mode && judge._Lz() is { } score &&
-            IL2CPP.il2cpp_object_get_class(mode.Pointer) == Il2CppClassPointerStore<Il2Cpp_E._xe>.NativeClassPtr &&
-            !score._aCb && (byte)score._bCb == 3;
+        internal static bool SupportsJudge(IfceRef0010.IfceRef0026 judge) =>
+            judge?.IfceRef0271 is { } mode && judge.IfceRef0270() is { } score &&
+            IL2CPP.il2cpp_object_get_class(mode.Pointer) == Il2CppClassPointerStore<IfceRef0010.IfceRef0226>.NativeClassPtr &&
+            !score.IfceRef0276 && (byte)score.IfceRef0277 == 3;
 
         internal bool Ended => _ended;
         internal bool SegmentTallyIncomplete { get; private set; }
         internal bool MaySubmit => _ended && !_ineligible && _completion.HasFeedback;
 
-        internal double PositionMs => _judge._c * 1000d;
+        internal double PositionMs => _judge.IfceRef0084 * 1000d;
 
         internal void MarkAdjusted()
         {
@@ -66,9 +66,9 @@ namespace InFalsusChartExt
         {
             if (!_completion.OwnsAttempt())
                 return;
-            _judge._B._az();
+            _judge.IfceRef0145.IfceRef0278();
             for (int lane = 0; lane < _laneContactMs.Length; lane++)
-                _scene.track._GBA(lane, false);
+                _scene.track.IfceRef0279(lane, false);
             Array.Fill(_laneContactMs, double.NaN);
         }
 
@@ -80,20 +80,20 @@ namespace InFalsusChartExt
             if (!_ineligible)
             {
                 if (down)
-                    return _scene._OvA(key, seconds, ref modifiers);
-                _scene._fwA(key, seconds, ref modifiers);
+                    return _scene.IfceRef0244(key, seconds, ref modifiers);
+                _scene.IfceRef0245(key, seconds, ref modifiers);
                 return false;
             }
             if (chartTimeMs is not double chartMs || !double.IsFinite(seconds) || !double.IsFinite(chartMs))
                 return false;
 
-            double now = Il2Cpp_k._sg._A;
+            double now = IfceRef0004.IfceRef0203.IfceRef0041;
             double eventMs = chartMs - Math.Max(0d, now - seconds) * rate * 1000d;
             SetAdjustedClock(eventMs);
-            var input = _judge._B;
-            input._Az();
-            var keys = Il2Cpp_E._YD._JfA;
-            var lanes = input._BEA;
+            var input = _judge.IfceRef0145;
+            input.IfceRef0280();
+            var keys = IfceRef0010.IfceRef0268.IfceRef0172;
+            var lanes = input.IfceRef0281;
             if (keys == null || lanes == null || keys.Length < _laneContactMs.Length ||
                 lanes.Length != _laneContactMs.Length)
                 throw new InvalidOperationException("The native practice key layout changed.");
@@ -101,16 +101,16 @@ namespace InFalsusChartExt
             {
                 if (keys[lane] != key)
                     continue;
-                _scene.track._GBA(lane, down);
+                _scene.track.IfceRef0279(lane, down);
                 var state = lanes[lane];
-                state._lfA = down;
-                state._LfA = down;
+                state.IfceRef0282 = down;
+                state.IfceRef0283 = down;
                 _laneContactMs[lane] = eventMs;
                 lanes[lane] = state;
                 break;
             }
             PublishLaneClock(now, eventMs);
-            _judge._Oz(GestureClock(now, eventMs), _scene._NN);
+            _judge.IfceRef0284(GestureClock(now, eventMs), _scene.IfceRef0285);
             PublishTrackEvents();
             return false;
         }
@@ -122,7 +122,7 @@ namespace InFalsusChartExt
                 return;
             if (!_ineligible)
             {
-                _scene._FwA(position, auxiliary, delta, seconds, ref ray);
+                _scene.IfceRef0286(position, auxiliary, delta, seconds, ref ray);
                 ReplayPlayerCapture.ObservePracticePointer(_scene, delta.x, seconds);
                 return;
             }
@@ -130,16 +130,16 @@ namespace InFalsusChartExt
                 !float.IsFinite(delta.x))
                 return;
 
-            double now = Il2Cpp_k._sg._A;
+            double now = IfceRef0004.IfceRef0203.IfceRef0041;
             double eventMs = chartMs - Math.Max(0d, now - seconds) * rate * 1000d;
             SetAdjustedClock(eventMs);
             PublishLaneClock(now, eventMs);
             double gestureTime = GestureClock(now, eventMs);
-            _judge._Oz(gestureTime, _scene._NN);
-            _judge._B._Az();
-            _judge._Mz(gestureTime, delta);
-            _scene.track._bBA(_judge._A);
-            _scene.track._BBA(_judge._oEA);
+            _judge.IfceRef0284(gestureTime, _scene.IfceRef0285);
+            _judge.IfceRef0145.IfceRef0280();
+            _judge.IfceRef0230(gestureTime, delta);
+            _scene.track.IfceRef0231(_judge.IfceRef0041);
+            _scene.track.IfceRef0232(_judge.IfceRef0287);
             PublishTrackEvents();
         }
 
@@ -151,31 +151,31 @@ namespace InFalsusChartExt
             if (!CanAdvance())
                 return;
 
-            var feedback = _scene._NN;
-            var audio = GameScene._nk();
-            if (audio == null || !audio._GiA())
+            var feedback = _scene.IfceRef0285;
+            var audio = GameScene.IfceRef0288();
+            if (audio == null || !audio.IfceRef0289())
                 return;
             DrainFeedback(originalNaturalEnd: false);
             if (_ended)
                 return;
 
-            double clock = Il2Cpp_E._VD._wz(audio, GameScene._Nk(), _judge._VEA / 1000d, _judge._wEA) * 1000d;
+            double clock = IfceRef0010.IfceRef0026.IfceRef0290(audio, GameScene.IfceRef0275(), _judge.IfceRef0291 / 1000d, _judge.IfceRef0271) * 1000d;
             if (!double.IsFinite(clock))
                 throw new InvalidOperationException("Practice gameplay time is unavailable.");
 
             // Advance with the independent frame driver until we have a full
             // tally. A delayed game frame must never enter the original
             // fallback that forces the tally and publishes a shared flag.
-            if (PositionMs >= _player._Xe && HasCompleteTally())
+            if (PositionMs >= _player.IfceRef0225 && HasCompleteTally())
             {
-                _judge._uz(feedback);
-                DrainFeedback(originalNaturalEnd: PositionMs >= _player._Xe && HasCompleteTally());
+                _judge.IfceRef0292(feedback);
+                DrainFeedback(originalNaturalEnd: PositionMs >= _player.IfceRef0225 && HasCompleteTally());
             }
             else
             {
                 AdvanceJudge(clock);
                 DrainFeedback(originalNaturalEnd: false);
-                if (clock >= _player._xe + 2000d && !HasCompleteTally())
+                if (clock >= _player.IfceRef0226 + 2000d && !HasCompleteTally())
                     _ended = true;
             }
             UpdatePresentation(recordHistory: true);
@@ -204,10 +204,10 @@ namespace InFalsusChartExt
             metrics?.Feedback.Add(tick);
             if (chartTimeMs >= endMs)
             {
-                _judge._c = endMs / 1000d;
+                _judge.IfceRef0084 = endMs / 1000d;
                 var snapshot = CompletionSample(chartTimeMs, endMs).Score;
                 bool timeout = chartTimeMs >= endMs + 2000d;
-                if (snapshot.AllLiveRecordsProcessed && _scene._NN.Count == 0 &&
+                if (snapshot.AllLiveRecordsProcessed && _scene.IfceRef0285.Count == 0 &&
                     HasLiveRecords(snapshot.CompiledRecordCount))
                     _ended = true;
                 else
@@ -218,7 +218,7 @@ namespace InFalsusChartExt
                         ChartExtMod.Log.Msg($"[Practice] tally timeout={timeout} A={range.StartMs:F1} B={endMs:F1} " +
                             $"rate={rate:F2} auto={PracticeRuntime.PracticeAutoplayActive} initial={snapshot.ScoreRecordCount} " +
                             $"live={snapshot.CompiledRecordCount} processed={snapshot.ProcessedRecordCount} " +
-                            $"classified={snapshot.Classified} feedback={_scene._NN.Count}");
+                            $"classified={snapshot.Classified} feedback={_scene.IfceRef0285.Count}");
                     }
                     if (timeout) _ended = SegmentTallyIncomplete = true;
                 }
@@ -230,12 +230,12 @@ namespace InFalsusChartExt
         {
             if (!_completion.OwnsAttempt())
                 throw new InvalidOperationException("The practice judge or chart owner changed.");
-            return !_ended && (int)GameScene._Nk() == ActivePhase && (byte)Il2Cpp_E._VD._NEA == Judging;
+            return !_ended && (int)GameScene.IfceRef0275() == ActivePhase && (byte)IfceRef0010.IfceRef0026.IfceRef0229 == Judging;
         }
 
         private bool HasLiveRecords(int count)
         {
-            var records = _player._ve._cd;
+            var records = _player.IfceRef0222.IfceRef0266;
             var array = records?._object;
             if (array == null || array.Pointer == IntPtr.Zero || records._index < 0 || count > records._length)
                 return false;
@@ -249,24 +249,24 @@ namespace InFalsusChartExt
 
         private ReplayCompletionSample CompletionSample(double chartMs, double earliestMs)
         {
-            var score = _judge._Lz();
+            var score = _judge.IfceRef0270();
             return new ReplayCompletionSample(chartMs, earliestMs, new StandardScoreSnapshot(
-                _player._ve._Dd, score._cCb, score._CCb, score._gCb, score._GCb, score._hCb,
-                score._HCb, score._iCb, score._ICb, score._DCb));
+                _player.IfceRef0222.IfceRef0267, score.IfceRef0293, score.IfceRef0294, score.IfceRef0295, score.IfceRef0296, score.IfceRef0297,
+                score.IfceRef0298, score.IfceRef0299, score.IfceRef0300, score.IfceRef0301));
         }
 
         private void AdvanceJudge(double chartTimeMs)
         {
-            double now = Il2Cpp_k._sg._A;
+            double now = IfceRef0004.IfceRef0203.IfceRef0041;
             double gestureTime = _ineligible ? GestureClock(now, chartTimeMs) : now;
-            _judge._B._Az();
-            _judge._Mz(gestureTime, Vector2.zero);
+            _judge.IfceRef0145.IfceRef0280();
+            _judge.IfceRef0230(gestureTime, Vector2.zero);
             SetAdjustedClock(chartTimeMs);
             if (_ineligible)
                 PublishLaneClock(now, chartTimeMs);
-            _judge._Oz(gestureTime, _scene._NN);
-            var encounter = _judge._Lz()._BCb;
-            _judge._Tz(ref encounter, _scene._NN);
+            _judge.IfceRef0284(gestureTime, _scene.IfceRef0285);
+            var encounter = _judge.IfceRef0270().IfceRef0302;
+            _judge.IfceRef0303(ref encounter, _scene.IfceRef0285);
         }
 
         private double GestureClock(double realSeconds, double chartMs)
@@ -278,13 +278,13 @@ namespace InFalsusChartExt
 
         private void SetAdjustedClock(double chartTimeMs)
         {
-            _judge._c = chartTimeMs / 1000d;
-            _judge._xEA = new Il2Cpp_J._gg { _hwA = NativeStopwatch.GetTimestamp() };
+            _judge.IfceRef0084 = chartTimeMs / 1000d;
+            _judge.IfceRef0304 = new IfceRef0002.IfceRef0305 { IfceRef0306 = NativeStopwatch.GetTimestamp() };
         }
 
         private void PublishLaneClock(double now, double chartTimeMs)
         {
-            var lanes = _judge._B._BEA;
+            var lanes = _judge.IfceRef0145.IfceRef0281;
             if (lanes == null || lanes.Length != _laneContactMs.Length)
                 throw new InvalidOperationException("The practice input array no longer has six lanes.");
             for (int lane = 0; lane < _laneContactMs.Length; lane++)
@@ -292,21 +292,21 @@ namespace InFalsusChartExt
                 if (!double.IsFinite(_laneContactMs[lane]))
                     continue;
                 var state = lanes[lane];
-                state._MfA = now - Math.Max(0d, chartTimeMs - _laneContactMs[lane]) / 1000d;
+                state.IfceRef0307 = now - Math.Max(0d, chartTimeMs - _laneContactMs[lane]) / 1000d;
                 lanes[lane] = state;
             }
         }
 
         private void PublishTrackEvents()
         {
-            Il2CppSystem.ReadOnlyMemory<Il2Cpp_b._eA> events = _player._tb();
-            _scene.track._FBA(events.Span);
+            Il2CppSystem.ReadOnlyMemory<IfceRef0008.IfceRef0169> events = _player.IfceRef0308();
+            _scene.track.IfceRef0309(events.Span);
         }
 
         private void DrainFeedback(bool originalNaturalEnd)
         {
-            var feedback = _scene._NN;
-            var score = _judge._Lz();
+            var feedback = _scene.IfceRef0285;
+            var score = _judge.IfceRef0270();
             while (feedback.Count > 0)
             {
                 var item = feedback.Dequeue();
@@ -314,10 +314,10 @@ namespace InFalsusChartExt
                 {
                     _ended = true;
                     if (_completion.HasFeedback)
-                        ReplayPlayerCapture.SealPractice(_scene, CompletionSample(PositionMs, _player._Xe));
+                        ReplayPlayerCapture.SealPractice(_scene, CompletionSample(PositionMs, _player.IfceRef0225));
                     continue;
                 }
-                _scene._Mk(score, item);
+                _scene.IfceRef0274(score, item);
             }
         }
 
@@ -325,16 +325,16 @@ namespace InFalsusChartExt
         {
             if (recordHistory)
             {
-                _scene._jo._MK(_judge);
-                if (_judge._c > _scene._gN._jiA())
-                    _scene._gN._JiA(0f);
+                _scene.IfceRef0272.IfceRef0310(_judge);
+                if (_judge.IfceRef0084 > _scene.IfceRef0136.IfceRef0311())
+                    _scene.IfceRef0136.IfceRef0312(0f);
             }
-            double duration = (_player._Vb() + 1d) / 1000d;
+            double duration = (_player.IfceRef0313() + 1d) / 1000d;
             if (duration > 0d)
-                _scene.songInfoContainer._QCA((float)Math.Clamp(_judge._c / duration, 0d, 1d));
-            var score = _judge._Lz();
-            int pace = score._oMA();
-            _scene.clearStateContainer._XBA(ClearStateContainer._xBA(ref score, pace), pace);
+                _scene.songInfoContainer.IfceRef0314((float)Math.Clamp(_judge.IfceRef0084 / duration, 0d, 1d));
+            var score = _judge.IfceRef0270();
+            int pace = score.IfceRef0315();
+            _scene.clearStateContainer.IfceRef0316(ClearStateContainer.IfceRef0317(ref score, pace), pace);
         }
     }
 }

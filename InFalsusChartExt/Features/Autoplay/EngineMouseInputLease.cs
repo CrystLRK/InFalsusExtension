@@ -21,19 +21,19 @@ namespace InFalsusChartExt
 
         // The interop wrapper names this property AlwaysReceiveInputEvents.
         // ClassInjector binds against the native method name, _ivA.
-        public bool _ivA() => true;
+        public bool IfceRef0243() => true;
 
-        public override bool _OvA(Key key, double seconds, ref CurrentKeyboardModifiersState modifiers)
+        public override bool IfceRef0244(Key key, double seconds, ref CurrentKeyboardModifiersState modifiers)
         {
             var owner = EngineMouseInputLease.KeyboardTarget(this);
-            return owner != null && owner._OvA(key, seconds, ref modifiers);
+            return owner != null && owner.IfceRef0244(key, seconds, ref modifiers);
         }
 
-        public override void _fwA(Key key, double seconds, ref CurrentKeyboardModifiersState modifiers)
+        public override void IfceRef0245(Key key, double seconds, ref CurrentKeyboardModifiersState modifiers)
         {
             var owner = EngineMouseInputLease.KeyboardTarget(this);
             if (owner != null)
-                owner._fwA(key, seconds, ref modifiers);
+                owner.IfceRef0245(key, seconds, ref modifiers);
         }
 
         private void OnDestroy() => EngineMouseInputLease.ReceiverDestroyed(this);
@@ -56,7 +56,7 @@ namespace InFalsusChartExt
                 if (!_claimed || _receiver == null || _input == null || _scene == null ||
                     !_scene.isActiveAndEnabled || _scene.DisableInputEvents)
                     return false;
-                return GameScene._xn?.Pointer == _scene.Pointer &&
+                return GameScene.IfceRef0034?.Pointer == _scene.Pointer &&
                     InputManager.Instance?.Pointer == _input.Pointer;
             }
         }
@@ -80,7 +80,7 @@ namespace InFalsusChartExt
                 return;
             }
 
-            var scene = GameScene._xn;
+            var scene = GameScene.IfceRef0034;
             var input = InputManager.Instance;
             if (_root is not null && (_root == null || _receiver == null || _scene == null || scene == null ||
                     _scene.Pointer != scene.Pointer || !scene.isActiveAndEnabled ||
@@ -139,14 +139,14 @@ namespace InFalsusChartExt
             if (baseType == IntPtr.Zero || receiverType == IntPtr.Zero || receiverType == baseType)
                 return false;
 
-            return OverridesBaseMethod(receiver, baseType, receiverType, "_ivA", 0) &&
-                OverridesBaseMethod(receiver, baseType, receiverType, "_OvA", 3) &&
-                OverridesBaseMethod(receiver, baseType, receiverType, "_fwA", 3) &&
-                KeepsBaseMethod(receiver, baseType, "_FwA", 5) &&
-                KeepsBaseMethod(receiver, baseType, "_uwA", 5) &&
-                KeepsBaseMethod(receiver, baseType, "_IXA", 4) &&
-                KeepsBaseMethod(receiver, baseType, "_pvA", 2) &&
-                KeepsBaseMethod(receiver, baseType, "_ZUA", 0);
+            return OverridesBaseMethod(receiver, baseType, receiverType, "IfceLookup0111", 0) &&
+                OverridesBaseMethod(receiver, baseType, receiverType, "IfceLookup0112", 3) &&
+                OverridesBaseMethod(receiver, baseType, receiverType, "IfceLookup0113", 3) &&
+                KeepsBaseMethod(receiver, baseType, "IfceLookup0114", 5) &&
+                KeepsBaseMethod(receiver, baseType, "IfceLookup0115", 5) &&
+                KeepsBaseMethod(receiver, baseType, "IfceLookup0116", 4) &&
+                KeepsBaseMethod(receiver, baseType, "IfceLookup0117", 2) &&
+                KeepsBaseMethod(receiver, baseType, "IfceLookup0118", 0);
         }
 
         private static bool OverridesBaseMethod(EngineKeyboardInputReceiver receiver, IntPtr baseType,
@@ -191,7 +191,7 @@ namespace InFalsusChartExt
                     finally
                     {
                         if (displacedScene && scene != null && scene.isActiveAndEnabled &&
-                            GameScene._xn?.Pointer == scene.Pointer && !ContainsAlwaysReceiver(input, scene.Pointer))
+                            GameScene.IfceRef0034?.Pointer == scene.Pointer && !ContainsAlwaysReceiver(input, scene.Pointer))
                             input.TakeInputControl(scene);
                     }
                 }

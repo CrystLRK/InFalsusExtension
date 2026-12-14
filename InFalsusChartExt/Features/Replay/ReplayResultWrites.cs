@@ -37,13 +37,13 @@ namespace InFalsusChartExt
         private readonly ChartDifficultyFlag _difficulty;
         private readonly long _best;
 
-        private ReplayResultWrites(Il2Cpp_K._NH save, SongInfo song, ChartDifficultyFlag difficulty)
+        private ReplayResultWrites(IfceRef0012.IfceRef0043 save, SongInfo song, ChartDifficultyFlag difficulty)
         {
-            var results = save._vNA();
+            var results = save.IfceRef0130();
             _save = save.Pointer;
             _results = results.Pointer;
-            _inventory = save._UNA().Pointer;
-            _drops = save._dOA().Pointer;
+            _inventory = save.IfceRef0336().Pointer;
+            _drops = save.IfceRef0337().Pointer;
             _songId = song.Id.Value;
             _difficulty = difficulty;
             if (_save == IntPtr.Zero || _results == IntPtr.Zero || _inventory == IntPtr.Zero || _drops == IntPtr.Zero)
@@ -55,15 +55,15 @@ namespace InFalsusChartExt
         internal static ReplayResultWrites Prepare(SongInfo song, ChartDifficultyFlag difficulty)
         {
             EnsureInstalled();
-            var save = Il2Cpp_K._NH._CEb ?? throw new InvalidOperationException("Current save is unavailable.");
+            var save = IfceRef0012.IfceRef0043.IfceRef0044 ?? throw new InvalidOperationException("Current save is unavailable.");
             return new ReplayResultWrites(save, song, difficulty);
         }
 
         internal void Enter()
         {
-            var save = Il2Cpp_K._NH._CEb;
-            if (_scope != null || save?.Pointer != _save || save._vNA()?.Pointer != _results ||
-                save._UNA()?.Pointer != _inventory || save._dOA()?.Pointer != _drops)
+            var save = IfceRef0012.IfceRef0043.IfceRef0044;
+            if (_scope != null || save?.Pointer != _save || save.IfceRef0130()?.Pointer != _results ||
+                save.IfceRef0336()?.Pointer != _inventory || save.IfceRef0337()?.Pointer != _drops)
                 throw new InvalidOperationException("Replay result save owners changed before Start.");
             _scope = this;
         }
@@ -128,16 +128,16 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("GameAssembly is unavailable.");
             IntPtr resultsClass = Il2CppClassPointerStore<ResultsScene>.NativeClassPtr;
             IntPtr lambdaClass = IL2CPP.GetIl2CppNestedType(resultsClass, "<>c");
-            _saveFirst = ValidateSaveCallback(lambdaClass, "_oEA", module);
-            _saveSecond = ValidateSaveCallback(lambdaClass, "_OEA", module);
-            _saveThird = ValidateSaveCallback(lambdaClass, "_pEA", module);
+            _saveFirst = ValidateSaveCallback(lambdaClass, "IfceLookup0125", module);
+            _saveSecond = ValidateSaveCallback(lambdaClass, "IfceLookup0126", module);
+            _saveThird = ValidateSaveCallback(lambdaClass, "IfceLookup0156", module);
             if (_saveFirst == _saveSecond || _saveFirst == _saveThird || _saveSecond == _saveThird)
                 throw new InvalidOperationException("Replay result save callbacks do not have distinct metadata.");
 
             var sort = ValidateEntry(Il2CppClassPointerStore<IotaInventory>.NativeClassPtr, "EnsureSorted", 0, module,
-                0x4AA1A0, "80792800740733D2E933140000C3");
+                profile.Abi.Int("Replay", "sort"), profile.Abi.String("Replay", "sortPrefix"));
             var loot = ValidateEntry(Il2CppClassPointerStore<LootDropState>.NativeClassPtr, "Set", 2, module,
-                0x4ACCB0, "48895C24084889742410574883EC2080");
+                profile.Abi.Int("Replay", "loot"), profile.Abi.String("Replay", "lootPrefix"));
             if (!AutoplayResultsUpdateNativePatch.Install())
                 throw new InvalidOperationException("Replay result best-score detour is unavailable.");
 
@@ -166,7 +166,7 @@ namespace InFalsusChartExt
                 throw new MissingMemberException("ResultsScene", "<>c");
             var method = IL2CPP.il2cpp_class_get_method_from_name(klass, methodName, 1);
             if (method == IntPtr.Zero || IL2CPP.il2cpp_method_get_class(method) != klass ||
-                Marshal.ReadIntPtr(method) != IntPtr.Add(module, 0x40D000))
+                Marshal.ReadIntPtr(method) != IntPtr.Add(module, NativeAbiProfileStore.Selected.Int("Replay", "save")))
                 throw new MissingMethodException("ResultsScene.<>c", methodName);
             return method;
         }

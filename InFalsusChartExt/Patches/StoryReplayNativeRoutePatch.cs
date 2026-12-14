@@ -111,15 +111,15 @@ namespace InFalsusChartExt
                     IntPtr method = IL2CPP.il2cpp_class_get_methods(owner, ref iterator);
                     if (method == IntPtr.Zero)
                         break;
-                    if (Marshal.PtrToStringAnsi(IL2CPP.il2cpp_method_get_name(method)) != "_Bj" ||
+                    if (Marshal.PtrToStringAnsi(IL2CPP.il2cpp_method_get_name(method)) != "IfceLookup0154" ||
                         IL2CPP.il2cpp_method_get_param_count(method) != 5)
                         continue;
                     if (definition != IntPtr.Zero)
-                        throw new AmbiguousMatchException("CoreScene._Bj is ambiguous");
+                        throw new AmbiguousMatchException("CoreScene.IfceLookup0154 is ambiguous");
                     definition = method;
                 }
                 if (definition == IntPtr.Zero)
-                    throw new MissingMethodException("CoreScene._Bj is unavailable");
+                    throw new MissingMethodException("CoreScene.IfceLookup0154 is unavailable");
                 _returns = new[]
                 {
                     ResolveReturn<StorySongTransitionScene>(
@@ -338,7 +338,7 @@ namespace InFalsusChartExt
             // The ordinary return callbacks start the _oc reveal coroutine.
             // _eVA uses that coroutine without moving the song selection.
             if (scene != null)
-                scene._eVA();
+                scene.IfceRef0129();
         }
 
         internal static void Uninstall()

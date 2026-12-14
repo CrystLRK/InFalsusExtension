@@ -105,7 +105,7 @@ namespace InFalsusChartExt
 
         internal static void StripSpawnList(
             Il2CppSystem.Collections.Generic.Dictionary<
-                Il2Cpp_b._CA,
+                IfceRef0008.IfceRef0030,
                 Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
             if (Ids.Count == 0 || lists == null ||
@@ -117,7 +117,7 @@ namespace InFalsusChartExt
                      side < NativeLayoutCatalog.SideCount;
                      side++)
                 {
-                    var key = (Il2Cpp_b._CA)side;
+                    var key = (IfceRef0008.IfceRef0030)side;
                     if (!lists.ContainsKey(key)) continue;
                     var list = lists[key];
                     if (list == null ||
@@ -248,14 +248,14 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                Il2Cpp_b._T compiled = player?._ve;
-                var records = compiled?._XC;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                IfceRef0008.IfceRef0024 compiled = player?.IfceRef0222;
+                var records = compiled?.IfceRef0223;
                 if (records == null ||
                     records.Pointer == IntPtr.Zero ||
                     !records.ContainsKey(id))
                     return false;
-                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                     records[id];
                 if (memory._object == null ||
                     memory._object.Pointer == IntPtr.Zero)

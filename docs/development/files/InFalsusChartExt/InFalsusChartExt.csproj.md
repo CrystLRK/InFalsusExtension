@@ -1,8 +1,8 @@
 # InFalsusChartExt.csproj
 
 > 源码：`InFalsusChartExt/InFalsusChartExt.csproj`
-> SHA256：`5BC659382631247A42CEA84CD7E75D396AF154D3698D320FC00CFBCA9C17DD85`
-> 代码行数：184
+> SHA256：`147852054307ACF59583B42396D77842FF743750FB5796F6638B4FCCE9076FF2`
+> 代码行数：209
 
 ## 当前职责与入口
 
@@ -44,3 +44,9 @@ SETCOLOR使用glow-fill-alpha-v2：作者Alpha覆写基础填充；glow关闭移
 ## 2026-12-14 本轮变更与验证
 
 仅 Melon 编译引用其已有 Mono.Cecil，安装不复制额外依赖。验证两种加载器编译及引用隔离。
+
+## 2026-12-14 启动映射
+
+构建优先生成 ProfileTool，再以 Csc 编译独立运行时，模板化后嵌入单个宿主 DLL。两加载器分目录输出，正式配置共用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

@@ -15,7 +15,7 @@ namespace InFalsusChartExt
             NativePatchTargetResolver.ResolveHarmony("judgeOz");
 
         [HarmonyPrefix]
-        private static void Prefix(Il2Cpp_E._VD __instance, double __0, out ReplayNativeGroundReceipt.Probe __state)
+        private static void Prefix(IfceRef0010.IfceRef0026 __instance, double __0, out ReplayNativeGroundReceipt.Probe __state)
         {
             if (ReplayNativeWatch.OwnsJudge(__instance))
             {
@@ -27,7 +27,7 @@ namespace InFalsusChartExt
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Il2Cpp_E._VD __instance, ReplayNativeGroundReceipt.Probe __state)
+        private static void Postfix(IfceRef0010.IfceRef0026 __instance, ReplayNativeGroundReceipt.Probe __state)
         {
             OutsideGround.AfterNativeJudge(__instance);
             if (ReplayNativeWatch.OwnsJudge(__instance))

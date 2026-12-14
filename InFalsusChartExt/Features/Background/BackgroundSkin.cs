@@ -337,7 +337,7 @@ namespace InFalsusChartExt
                             C2D quad = behaviours[i];
                             if (quad == null || quad.Pointer == IntPtr.Zero)
                                 continue;
-                            IntPtr materialPtr = quad._H?.Pointer ?? IntPtr.Zero;
+                            IntPtr materialPtr = quad.IfceRef0038?.Pointer ?? IntPtr.Zero;
                             if (materialPtr == IntPtr.Zero) continue;
                             var material = new Material(materialPtr);
                             string materialName = material.name ?? string.Empty;
@@ -685,9 +685,9 @@ namespace InFalsusChartExt
                 IntPtr clone = _nativeMaterial.Pointer;
                 if (_videoFallbackOwner != null)
                 {
-                    var current = _videoFallbackOwner._H;
+                    var current = _videoFallbackOwner.IfceRef0038;
                     if (current != null && (current.Pointer == clone || current.Pointer == _nativeOriginalMaterial))
-                        _videoFallbackOwner._irA(new Material(_nativeOriginalMaterial), true);
+                        _videoFallbackOwner.IfceRef0039(new Material(_nativeOriginalMaterial), true);
                     return;
                 }
                 if (TryFindNativeMaterialOwner(
@@ -764,7 +764,7 @@ namespace InFalsusChartExt
 
         private static void TryAttachVideoFallback(VideoBackgroundRuntime video)
         {
-            var track = Il2Cppifapp.Game.Scenes.Game.Track._a;
+            var track = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
             if (track == null) return;
             int sceneHandle = track.gameObject.scene.handle;
             C2D owner = null;
@@ -775,15 +775,15 @@ namespace InFalsusChartExt
                     background.transform.root.name == "Ifce.SpecialScreen.Background")
                     continue;
                 var quad = background.outputQuad;
-                if (quad == null || quad._H == null)
+                if (quad == null || quad.IfceRef0038 == null)
                     continue;
                 if (owner != null) return;
                 owner = quad;
             }
-            if (owner == null || CloneNativeBackground(owner._H.Pointer, null, video) == IntPtr.Zero)
+            if (owner == null || CloneNativeBackground(owner.IfceRef0038.Pointer, null, video) == IntPtr.Zero)
                 return;
             _videoFallbackOwner = owner;
-            owner._irA(_nativeMaterial, true);
+            owner.IfceRef0039(_nativeMaterial, true);
             _nextVideoOwnerProbe = Time.frameCount + 1;
         }
 
@@ -856,9 +856,9 @@ namespace InFalsusChartExt
                 _fitOriginalAnchor = transform.anchor;
                 _fitOriginalAlignment = transform.parentAlignment;
             }
-            constrained._YQA(new Vector2(width * scale, height * scale));
-            constrained._yQA(new Vector2(0.5f, 1f));
-            constrained._arA(C2DAlignment.Top);
+            constrained.IfceRef0107(new Vector2(width * scale, height * scale));
+            constrained.IfceRef0246(new Vector2(0.5f, 1f));
+            constrained.IfceRef0247(C2DAlignment.Top);
             _fitPath = path;
             _fitWidth = width;
             _fitHeight = height;
@@ -872,9 +872,9 @@ namespace InFalsusChartExt
             {
                 if (constrained != null)
                 {
-                    constrained._YQA(_fitOriginalSize);
-                    constrained._yQA(_fitOriginalAnchor);
-                    constrained._arA(_fitOriginalAlignment);
+                    constrained.IfceRef0107(_fitOriginalSize);
+                    constrained.IfceRef0246(_fitOriginalAnchor);
+                    constrained.IfceRef0247(_fitOriginalAlignment);
                 }
             }
             catch
@@ -1000,7 +1000,7 @@ namespace InFalsusChartExt
             try
             {
                 if (_nativeMaterialOwner != null &&
-                    _nativeMaterialOwner._H?.Pointer == material)
+                    _nativeMaterialOwner.IfceRef0038?.Pointer == material)
                 {
                     owner = _nativeMaterialOwner.Pointer;
                     return true;
@@ -1012,7 +1012,7 @@ namespace InFalsusChartExt
                 {
                     C2D component = behaviours[i];
                     if (component == null || component.Pointer == IntPtr.Zero ||
-                        component._H?.Pointer != material)
+                        component.IfceRef0038?.Pointer != material)
                         continue;
                     _nativeMaterialOwner = component;
                     owner = component.Pointer;

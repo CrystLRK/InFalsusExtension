@@ -1,7 +1,7 @@
 # TrackPatches.00.TrackMoveRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.00.TrackMoveRuntime.cs`
-> SHA256：`43F9FF2EF2875B4F0A09C87198572D3827549037DAD7BA7B4E5B1C97425B4A55`
+> SHA256：`DD5B1424753243CB377864E194D28500DB1BC6F0BBC84B0E30A4BAF89CED3080`
 > 代码行数：338
 
 ## 职责与拆分性质
@@ -47,3 +47,11 @@ output/analysis/code_split_20261129中的Roslyn源码token双条件比对、双�
 ## 2026-12-12 练习与回放游标、预览表演
 
 轨道变换在可用的预览帧走同一表演时间，普通帧保持原取时合同。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0008`, `IfceRef0010`, `IfceRef0024`, `IfceRef0026`, `IfceRef0028`, `IfceRef0084`, `IfceRef0222`, `IfceRef0224`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

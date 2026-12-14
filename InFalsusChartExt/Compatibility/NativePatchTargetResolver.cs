@@ -303,9 +303,9 @@ namespace InFalsusChartExt
                     "managed signature does not match profile");
             }
 
-            MethodBase managed = matches
-                .OrderBy(method => method.MetadataToken)
-                .First();
+            if (matches.Count != 1)
+                throw new AmbiguousMatchException("Ambiguous target " + target.Key);
+            MethodBase managed = matches[0];
             return CloseGenericMethod(managed, target);
         }
 
@@ -619,12 +619,7 @@ namespace InFalsusChartExt
                 return name;
             return name
                 .Replace("Il2Cppifapp", "ifapp")
-                .Replace("Il2Cpp_k", "_k")
-                .Replace("Il2Cpp_n", "_n")
-                .Replace("Il2Cpp_J", "_J")
-                .Replace("Il2Cpp_b", "_b")
-                .Replace("Il2Cpp_E", "_E")
-                .Replace("Il2Cpp_K", "_K")
+                .Replace("Il2Cpp_", "_")
                 .Replace("Il2CppStr", "Str")
                 .Replace("Il2CppFastText", "FastText")
                 .Replace("Il2CppFMOD", "FMOD")

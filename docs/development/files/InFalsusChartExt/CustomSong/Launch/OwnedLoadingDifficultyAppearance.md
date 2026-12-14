@@ -1,7 +1,7 @@
 # OwnedLoadingDifficultyAppearance.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedLoadingDifficultyAppearance.cs`
-> SHA256：`E1F854DF5933468F3E75379D47E7676DE1E22D330C0C4ECB5F102B88555AF19A`
+> SHA256：`A17E7CCC1180AD412F13112F66FA104BB51E6B2AF1F35A4DACA8D14957522C7B`
 > 代码行数：171
 
 ## 当前难度主题色
@@ -25,3 +25,11 @@ LoadingTransition 在原难度显示准备后读取本档长名和标题颜色�
 ## 背景默认加载与加载难度字色
 
 真实 DifficultyValue 与 DifficultyValueShadow 分别沿原层 _FrA 发布前景主题浅色和原峰值的主题影色。保持原时序透明度，退出仅在颜色仍属于当次发布时还原 RGB。无自定义主题和原生曲不进入两节点绑定。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0011`, `IfceRef0035`, `IfceRef0041`, `IfceRef0048`, `IfceRef0110`, `IfceRef0127`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

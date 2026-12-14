@@ -86,8 +86,8 @@ namespace InFalsusChartExt
                 return true;
             try
             {
-                Il2Cpp_E._VD judge =
-                    Il2Cppifapp.Game.Scenes.GameScene._DN;
+                IfceRef0010.IfceRef0026 judge =
+                    Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
                 if (judge == null ||
                     judge.Pointer == IntPtr.Zero)
                     return true;

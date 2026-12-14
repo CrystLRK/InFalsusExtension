@@ -23,7 +23,7 @@ namespace InFalsusChartExt
         private bool _handoffOwned;
         private readonly System.Collections.Generic.List<object> _callbacks = new(16);
         internal CustomChartLaunchPhase Phase { get; private set; }
-        internal Il2Cpp_b._R Model => _model?.Model ?? throw new InvalidOperationException("Custom model root released");
+        internal IfceRef0008.IfceRef0062 Model => _model?.Model ?? throw new InvalidOperationException("Custom model root released");
         internal bool IsTerminal => Phase==CustomChartLaunchPhase.Completed || Phase==CustomChartLaunchPhase.Canceled || Phase==CustomChartLaunchPhase.Failed;
         internal bool HasNativeOwnership => _handoffOwned || _model != null || _prepared != null;
         internal T RetainCallback<T>(T callback) where T : class

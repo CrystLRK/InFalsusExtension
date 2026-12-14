@@ -6,18 +6,18 @@ using Il2CppInterop.Runtime;
 using InFalsusChartExt.CustomSong.Lifecycle;
 using UnityEngine;
 #if MELONLOADER
-using Il2Cpp_b;
-using Il2Cpp_d;
+using IfceRef0008;
+using IfceRef0063;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
-using SceneFlags = Il2Cpp._K;
+using SceneFlags = Il2Cpp.IfceRef0013;
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
 #elif BEPINEX
-using _b;
-using _d;
+using IfceRef0009;
+using IfceRef0035;
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
-using SceneFlags = GameCore::_K;
+using SceneFlags = GameCore::IfceRef0013;
 using TransitionLayer = global::SongTransitionLayer;
 #endif
 
@@ -27,7 +27,7 @@ namespace InFalsusChartExt
     internal sealed class PracticeNativeLoad : IDisposable
     {
         private readonly PracticeNativeTarget _target;
-        private readonly _nG _payload;
+        private readonly IfceRef0064 _payload;
         private readonly bool _normal;
         [ThreadStatic] private static PracticeNativeLoad _installing;
         private readonly bool? _requestedMirror;
@@ -38,9 +38,9 @@ namespace InFalsusChartExt
         {
             var load = _installing;
             if (load == null || load._canceled || load.InstalledMirror.HasValue || player == null ||
-                player.Pointer != Il2Cppifapp.Game.LogicalNotePlayer._Qe?.Pointer ||
-                load.Scene == null || GameScene._xn?.Pointer != load.Scene.Pointer ||
-                !string.Equals(key, load._target.Key, StringComparison.Ordinal) || !load._target.Matches(GameScene._dN))
+                player.Pointer != Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028?.Pointer ||
+                load.Scene == null || GameScene.IfceRef0034?.Pointer != load.Scene.Pointer ||
+                !string.Equals(key, load._target.Key, StringComparison.Ordinal) || !load._target.Matches(GameScene.IfceRef0088))
                 return;
             mirror = load._requestedMirror ?? mirror;
             load.InstalledMirror = mirror;
@@ -55,7 +55,7 @@ namespace InFalsusChartExt
         internal bool IsReady => _completedNative && !_canceled && Failure == null && Scene != null;
         internal bool IsPending => _submitted && !_completedNative;
 
-        internal PracticeNativeLoad(PracticeNativeTarget target, _nG payload, PlaybackRange? slice, bool normal, bool? mirror = null)
+        internal PracticeNativeLoad(PracticeNativeTarget target, IfceRef0064 payload, PlaybackRange? slice, bool normal, bool? mirror = null)
         {
             _target = target ?? throw new ArgumentNullException(nameof(target));
             if (!target.Matches(payload))
@@ -76,58 +76,58 @@ namespace InFalsusChartExt
 
         internal void Start(SongSelectScene source)
         {
-            if (source == null || !source.gameObject.scene.isLoaded || source._sr.Value != _payload._LYA.Id.Value ||
-                source._Sr != _payload._mYA || TransitionLayer._zB == null || Il2Cpp_K._NH._CEb == null)
+            if (source == null || !source.gameObject.scene.isLoaded || source.IfceRef0056.Value != _payload.IfceRef0070.Id.Value ||
+                source.IfceRef0057 != _payload.IfceRef0071 || TransitionLayer.IfceRef0127 == null || IfceRef0012.IfceRef0043.IfceRef0044 == null)
                 throw new InvalidOperationException("Practice song selection is no longer current.");
             AssertCanSubmit();
 
-            SongInfo song = _payload._LYA;
-            GameScene._dN = OwnedCustomSceneFlow.CopyPayload(_payload);
-            SongSelectScene._xr = OwnedCustomSceneFlow.CopyPayload(_payload);
+            SongInfo song = _payload.IfceRef0070;
+            GameScene.IfceRef0088 = OwnedCustomSceneFlow.CopyPayload(_payload);
+            SongSelectScene.IfceRef0146 = OwnedCustomSceneFlow.CopyPayload(_payload);
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_song_id", song.BaseName);
-            UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_song_diff_raw", ((byte)_payload._mYA).ToString());
+            UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_song_diff_raw", ((byte)_payload.IfceRef0071).ToString());
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_encounter_id_raw", "0");
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_visual_flags_raw", "0");
-            Il2Cpp_J._zf._psA._oFA((Il2Cpp_J._fg)5, (Il2Cpp_J._IF._jF)8);
-            Il2Cpp_K._NH._CEb._vNA().TryGetResult(ref song, _payload._mYA, out GameResultV4 best);
-            var layer = TransitionLayer._zB;
+            IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0080((IfceRef0002.IfceRef0081)5, (IfceRef0002.IfceRef0033.IfceRef0082)8);
+            IfceRef0012.IfceRef0043.IfceRef0044.IfceRef0130().TryGetResult(ref song, _payload.IfceRef0071, out GameResultV4 best);
+            var layer = TransitionLayer.IfceRef0127;
             OwnedLoadingDifficultyAppearance.Clear();
             try
             {
-                using (SongTitleFontFallback.PrepareLoadingTitle(layer, song, _payload._mYA, this))
-                    layer._GA(ref song, _payload._mYA, ref best, (SceneFlags)0);
+                using (SongTitleFontFallback.PrepareLoadingTitle(layer, song, _payload.IfceRef0071, this))
+                    layer.IfceRef0131(ref song, _payload.IfceRef0071, ref best, (SceneFlags)0);
             }
             catch { SongTitleFontFallback.EndLoading(this); throw; }
             _submitted = true;
-            try { CoreScene._c._Bj<SongSelectScene, GameScene>((_AB)6, null, _loaded, _completed, null); }
+            try { CoreScene.IfceRef0084.IfceRef0134<SongSelectScene, GameScene>((IfceRef0086)6, null, _loaded, _completed, null); }
             catch { ClearUnsubmittedTransfer(); throw; }
         }
 
         internal void Restart(GameScene source, bool fromNativePause = false)
         {
             if (source == null || !source.gameObject.scene.isLoaded || source.enabled != fromNativePause ||
-                GameScene._xn?.Pointer != source.Pointer || !_target.Matches(GameScene._dN) || source._gN == null)
+                GameScene.IfceRef0034?.Pointer != source.Pointer || !_target.Matches(GameScene.IfceRef0088) || source.IfceRef0136 == null)
                 throw new InvalidOperationException("The practice source scene has already left.");
             AssertCanSubmit();
 
-            GameScene._dN = OwnedCustomSceneFlow.CopyPayload(_payload);
-            source._gN._kiA(0);
-            Il2Cpp_J._zf._psA._oFA((Il2Cpp_J._fg)6, (Il2Cpp_J._IF._jF)8);
+            GameScene.IfceRef0088 = OwnedCustomSceneFlow.CopyPayload(_payload);
+            source.IfceRef0136.IfceRef0139(0);
+            IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0080((IfceRef0002.IfceRef0081)6, (IfceRef0002.IfceRef0033.IfceRef0082)8);
             _submitted = true;
-            try { CoreScene._c._Bj<GameScene, GameScene>((_AB)65, null, _loaded, _completed, null); }
+            try { CoreScene.IfceRef0084.IfceRef0134<GameScene, GameScene>((IfceRef0086)65, null, _loaded, _completed, null); }
             catch { ClearUnsubmittedTransfer(); throw; }
         }
 
         private void ClearUnsubmittedTransfer()
         {
             SongTitleFontFallback.EndLoading(this);
-            if (!CoreScene._C && Scene == null)
+            if (!CoreScene.IfceRef0184 && Scene == null)
                 _submitted = false;
         }
 
         private void AssertCanSubmit()
         {
-            if (_submitted || _canceled || !_target.Matches(_payload) || CoreScene._c == null || CoreScene._C ||
+            if (_submitted || _canceled || !_target.Matches(_payload) || CoreScene.IfceRef0084 == null || CoreScene.IfceRef0184 ||
                 (_model != null && !_model.IsComplete))
                 throw new InvalidOperationException("This native practice scene cannot start.");
         }
@@ -136,7 +136,7 @@ namespace InFalsusChartExt
         {
             try
             {
-                if (scene == null || GameScene._xn?.Pointer != scene.Pointer || !_target.Matches(GameScene._dN))
+                if (scene == null || GameScene.IfceRef0034?.Pointer != scene.Pointer || !_target.Matches(GameScene.IfceRef0088))
                     throw new InvalidOperationException("An unrelated scene arrived for the practice request.");
                 Scene = scene;
                 try
@@ -168,13 +168,13 @@ namespace InFalsusChartExt
             {
                 if (_canceled || Failure != null)
                     return;
-                if (scene == null || Scene?.Pointer != scene.Pointer || !_target.Matches(GameScene._dN))
+                if (scene == null || Scene?.Pointer != scene.Pointer || !_target.Matches(GameScene.IfceRef0088))
                     throw new InvalidOperationException("Practice scene ownership changed before completion.");
                 if (_normal)
                 {
                     scene.enabled = true;
                     _target.ArmNormalRecording(scene);
-                    var routine = new GameScene._UB(0) { _rO = scene };
+                    var routine = new GameScene.IfceRef0137(0) { IfceRef0138 = scene };
                     scene.StartCoroutine(routine.Cast<Il2CppSystem.Collections.IEnumerator>());
                 }
             }

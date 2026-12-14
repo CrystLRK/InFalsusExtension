@@ -76,7 +76,7 @@ namespace InFalsusChartExt
             _track = track ?? throw new ArgumentNullException(nameof(track));
             _geometry = geometry;
             _incremental = incremental;
-            _compiled = Il2Cppifapp.Game.LogicalNotePlayer._Qe?._ve?.Pointer ?? IntPtr.Zero;
+            _compiled = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028?.IfceRef0222?.Pointer ?? IntPtr.Zero;
             if (!BuildProfile.SupportsNativeRead || _compiled == IntPtr.Zero)
                 throw new InvalidOperationException("Replay preview cannot resolve the chart's compiled geometry.");
         }
@@ -85,7 +85,7 @@ namespace InFalsusChartExt
             track != null && _track.Pointer == track.Pointer &&
             _generation == ChartExtState.CompileGeneration &&
             ReferenceEquals(_chart, ChartRuntimeContext.Current) &&
-            Il2Cppifapp.Game.LogicalNotePlayer._Qe?._ve?.Pointer == _compiled;
+            Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028?.IfceRef0222?.Pointer == _compiled;
 
         internal void Select(double time)
         {
@@ -351,8 +351,8 @@ namespace InFalsusChartExt
 
         private void BuildGeometry()
         {
-            var player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-            var records = player._Hb();
+            var player = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+            var records = player.IfceRef0029();
             if (records == null)
                 throw new InvalidOperationException("Replay preview cannot read the finalized note lists.");
             var context = ChartRuntimeContext.Current;
@@ -378,7 +378,7 @@ namespace InFalsusChartExt
                     ? a.SourceOrder.CompareTo(b.SourceOrder) : a.TimeMs.CompareTo(b.TimeMs));
             for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
             {
-                var key = (Il2Cpp_b._CA)side;
+                var key = (IfceRef0008.IfceRef0030)side;
                 if (!records.ContainsKey(key))
                     continue;
                 var list = records[key];

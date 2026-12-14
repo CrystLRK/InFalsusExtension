@@ -65,13 +65,13 @@ namespace InFalsusChartExt
 #if MELONLOADER
                 const string attributeName = "MelonLoader.MelonInfoAttribute";
                 const string attributeSource = "System.Reflection.Assembly";
-                IList<CustomAttributeData> ownAttributes = typeof(ChartExtMod).Assembly.GetCustomAttributesData();
+                IList<CustomAttributeData> ownAttributes = ChartExtMod.HostType.Assembly.GetCustomAttributesData();
 #else
                 const string attributeName = "BepInEx.BepInPlugin";
                 const string attributeSource = "System.Reflection.MemberInfo";
                 if (!outer.Any(i => Equals(i.Operand, "InFalsusChartExt.BepInExChartExtPlugin")))
                     throw new InvalidOperationException("Unknown LinkPlay BepInEx attribute source");
-                IList<CustomAttributeData> ownAttributes = typeof(BepInExChartExtPlugin).GetCustomAttributesData();
+                IList<CustomAttributeData> ownAttributes = ChartExtMod.HostType.GetCustomAttributesData();
 #endif
                 if (!outer.Any(i => i.Operand is MethodInfo method &&
                     method.Name == "GetCustomAttributesData" && method.DeclaringType?.FullName == attributeSource))

@@ -7,14 +7,14 @@ using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.Scenes.Game.UI;
 using Il2Cppifapp.Game.Tweens;
-using Il2Cpp_m;
+using IfceRef0140;
 using ScoreText = Il2CppFastText.FastText;
 #elif BEPINEX
 using ifapp.Game;
 using ifapp.Game.Scenes;
 using ifapp.Game.Scenes.Game.UI;
 using ifapp.Game.Tweens;
-using _m;
+using IfceRef0144;
 using ScoreText = FastText.FastText;
 #endif
 
@@ -53,7 +53,7 @@ namespace InFalsusChartExt
                 }
                 if (_owner != null && _owner != hud)
                     RestoreActualScore();
-                var feedback = GameScene._xn._NN;
+                var feedback = GameScene.IfceRef0034.IfceRef0285;
                 if (feedback != null && feedback.Count != 0)
                     return;
                 if (TryReadSnapshot(hud, out var snapshot) &&
@@ -68,7 +68,7 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(ScoreContainer), "_pCA")]
+        [HarmonyPatch(typeof(ScoreContainer), "IfceLookup0132")]
         private static class NativeDisplay
         {
             [HarmonyPrepare]
@@ -118,29 +118,29 @@ namespace InFalsusChartExt
             var profile = BuildProfile.Current;
             _validLayout = profile.Abi != null && profile.Supports(NativeCapability.NativeRead) &&
                 profile.SupportsFeature(VerifiedFeature.StandardScoreHud) &&
-                InteropUtil.FieldOffset(Il2CppClassPointerStore<Il2Cpp_b._T>.NativeClassPtr, "_cd") ==
+                InteropUtil.FieldOffset(Il2CppClassPointerStore<IfceRef0008.IfceRef0024>.NativeClassPtr, "IfceLookup0133") ==
                     CompiledRecordMemoryOffset &&
-                InteropUtil.FieldOffset(Il2CppClassPointerStore<Il2Cpp_b._T>.NativeClassPtr, "_Dd") == 0xD8 &&
+                InteropUtil.FieldOffset(Il2CppClassPointerStore<IfceRef0008.IfceRef0024>.NativeClassPtr, "IfceLookup0134") == 0xD8 &&
                 TryResolvePayloadField();
             return _validLayout;
         }
 
         private static bool TryResolvePayloadField()
         {
-            IntPtr payloadClass = Il2CppClassPointerStore<Il2Cpp_b._nG>.NativeClassPtr;
+            IntPtr payloadClass = Il2CppClassPointerStore<IfceRef0008.IfceRef0064>.NativeClassPtr;
             if (payloadClass == IntPtr.Zero)
                 return false;
 
             uint alignment = 0;
             const int boxedHeader = 0x10;
             if (IL2CPP.il2cpp_class_value_size(payloadClass, ref alignment) != PayloadSize ||
-                InteropUtil.FieldOffset(payloadClass, "_GYA") != boxedHeader + StoryOffset ||
-                InteropUtil.FieldOffset(payloadClass, "_HYA") != boxedHeader + EncounterOffset ||
-                InteropUtil.FieldOffset(payloadClass, "_iYA") != boxedHeader + ModeOffset ||
-                InteropUtil.FieldOffset(payloadClass, "_IYA") != boxedHeader + SpecialSceneOffset)
+                InteropUtil.FieldOffset(payloadClass, "IfceLookup0135") != boxedHeader + StoryOffset ||
+                InteropUtil.FieldOffset(payloadClass, "IfceLookup0136") != boxedHeader + EncounterOffset ||
+                InteropUtil.FieldOffset(payloadClass, "IfceLookup0137") != boxedHeader + ModeOffset ||
+                InteropUtil.FieldOffset(payloadClass, "IfceLookup0138") != boxedHeader + SpecialSceneOffset)
                 return false;
 
-            _payloadField = IL2CPP.GetIl2CppField(Il2CppClassPointerStore<GameScene>.NativeClassPtr, "_dN");
+            _payloadField = IL2CPP.GetIl2CppField(Il2CppClassPointerStore<GameScene>.NativeClassPtr, "IfceLookup0075");
             return _payloadField != IntPtr.Zero;
         }
 
@@ -159,11 +159,11 @@ namespace InFalsusChartExt
             hud = null;
             // This reads the live score for either manual or simulated input.
             // Autoplay's record and save protection owns its own lifecycle.
-            if ((byte)Il2Cpp_E._VD._a != 2)
+            if ((byte)IfceRef0010.IfceRef0026.IfceRef0001 != 2)
                 return false;
 
-            var scene = GameScene._xn;
-            var player = LogicalNotePlayer._Qe;
+            var scene = GameScene.IfceRef0034;
+            var player = LogicalNotePlayer.IfceRef0028;
             if (scene == null || player == null || !player.isActiveAndEnabled ||
                 scene.gameObject.Pointer != player.gameObject.Pointer)
                 return false;
@@ -171,10 +171,10 @@ namespace InFalsusChartExt
             if (!scene.isActiveAndEnabled && !PracticeRuntime.OwnsScoreDisplay(scene))
                 return false;
 
-            var judge = GameScene._DN;
-            var mode = judge?._wEA;
+            var judge = GameScene.IfceRef0224;
+            var mode = judge?.IfceRef0271;
             if (mode == null ||
-                IL2CPP.il2cpp_object_get_class(mode.Pointer) != Il2CppClassPointerStore<Il2Cpp_E._xe>.NativeClassPtr)
+                IL2CPP.il2cpp_object_get_class(mode.Pointer) != Il2CppClassPointerStore<IfceRef0010.IfceRef0226>.NativeClassPtr)
                 return false;
 
             hud = scene.scoreContainer;
@@ -191,27 +191,27 @@ namespace InFalsusChartExt
         private static bool TryReadSnapshot(ScoreContainer hud, out StandardScoreSnapshot snapshot)
         {
             snapshot = default;
-            var scene = GameScene._xn;
-            var feedback = scene._NN;
+            var scene = GameScene.IfceRef0034;
+            var feedback = scene.IfceRef0285;
             if (scene.scoreContainer != hud || feedback == null || feedback.Count != 0)
                 return false;
-            var score = GameScene._DN?._Lz();
-            var compiled = LogicalNotePlayer._Qe?._ve;
+            var score = GameScene.IfceRef0224?.IfceRef0270();
+            var compiled = LogicalNotePlayer.IfceRef0028?.IfceRef0222;
             if (score == null || compiled == null || hud == null || !hud.isActiveAndEnabled ||
-                (byte)score._bCb != 3 || score._aCb)
+                (byte)score.IfceRef0277 != 3 || score.IfceRef0276)
                 return false;
 
             // The owners are rooted by the current native scene during this
             // main-thread read. No record buffer or address survives the call.
             IntPtr memory = compiled.Pointer + CompiledRecordMemoryOffset;
-            int count = compiled._Dd;
+            int count = compiled.IfceRef0267;
             int memoryLength = Marshal.ReadInt32(memory, RecordMemoryLengthOffset) & int.MaxValue;
             if (Marshal.ReadIntPtr(memory) == IntPtr.Zero || count > memoryLength)
                 return false;
 
             snapshot = new StandardScoreSnapshot(
-                count, score._cCb, score._CCb, score._gCb, score._GCb,
-                score._hCb, score._HCb, score._iCb, score._ICb, score._DCb);
+                count, score.IfceRef0293, score.IfceRef0294, score.IfceRef0295, score.IfceRef0296,
+                score.IfceRef0297, score.IfceRef0298, score.IfceRef0299, score.IfceRef0300, score.IfceRef0301);
             return true;
         }
 
@@ -240,11 +240,11 @@ namespace InFalsusChartExt
             {
                 var text = digits[i];
                 if (animate)
-                    _qi._TqA(_shownValue, value, text, text.gameObject, true, 0.5f, true);
+                    IfceRef0214.IfceRef0362(_shownValue, value, text, text.gameObject, true, 0.5f, true);
                 else
                 {
                     TweenExtension.CancelTweens(text.gameObject);
-                    _bI._MsA(text, value, ScoreText.UpdateType.Default, false, false);
+                    IfceRef0363.IfceRef0364(text, value, ScoreText.UpdateType.Default, false, false);
                 }
             }
             return true;
@@ -255,7 +255,7 @@ namespace InFalsusChartExt
             var hud = _owner;
             _owner = null;
             if (hud != null && WriteDigits(hud, _actualValue, animate: false))
-                hud._GpA = _actualValue;
+                hud.IfceRef0365 = _actualValue;
         }
 
         private static void DisableProjection(Exception error)

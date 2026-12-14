@@ -18,7 +18,7 @@ namespace InFalsusChartExt
 
         internal static void Strip(
             Il2CppSystem.Collections.Generic.Dictionary<
-                Il2Cpp_b._CA,
+                IfceRef0008.IfceRef0030,
                 Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
             if (lists == null || lists.Pointer == IntPtr.Zero ||
@@ -30,7 +30,7 @@ namespace InFalsusChartExt
                      side < NativeLayoutCatalog.SideCount;
                      side++)
                 {
-                    var key = (Il2Cpp_b._CA)side;
+                    var key = (IfceRef0008.IfceRef0030)side;
                     if (!lists.ContainsKey(key))
                         continue;
                     StripList(lists[key], side);

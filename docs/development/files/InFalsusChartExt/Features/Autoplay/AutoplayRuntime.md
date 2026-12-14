@@ -1,7 +1,7 @@
 # AutoplayRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplayRuntime.cs`
-> SHA256：`8D6F15BB3E518DE1A2346A72E112B2DF87D49ABB9689A09785E579F223735FFC`
+> SHA256：`BF05F86AFC1742973C9BD636F631B7D561B705D914254B2F4CEB1235AED3856E`
 > 代码行数：580
 
 会话 All/Ground/Sky 互斥范围叠在 Off/Auto/Engine 上。Sky 进入或退出仅在 RD、Engine 自有地面槽均无成功写入待收尾时处理；忙时不改范围。Sky 不调用旧整表释放，Auto outcome 在读取原生槽前只允许 Type 4/5，managed 独占天空仍由原所有者。
@@ -21,3 +21,11 @@ ENGINE 全量和 SKY ONLY 先取得当前 GameScene 的键盘接收器租约，�
 ## 2026-12-13 HUD、自由地键和自动游玩
 
 传递本次判定时钟给游标，区分更新和判定入口。保留模式和回放分流。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0008`, `IfceRef0010`, `IfceRef0012`, `IfceRef0021`, `IfceRef0024`, `IfceRef0026`, `IfceRef0028`, `IfceRef0084`, `IfceRef0222`, `IfceRef0223`, `IfceRef0224`, `IfceRef0233`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

@@ -1,7 +1,7 @@
 # TrackPatches.07.IndependentVisualSpawnFilter.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.07.IndependentVisualSpawnFilter.cs`
-> SHA256：`27F5B332E3142BA57D6AD212606198369B89BA01811150D7BF5E4578B9761CF6`
+> SHA256：`E5DADA5C61606AFACF01E9675FFC8E7A11EE38E0511A52527FC312BDD66187EC`
 > 代码行数：92
 
 ## 职责与拆分性质
@@ -26,3 +26,11 @@
 ## 对应验证与回退
 
 output/analysis/code_split_20261129中的Roslyn源码token双条件比对、双加载器构建/解析后IL比较、Python AST/身份/pickle比对及既有回归。发行文件只读保留，不以候选重编译哈希相同作为保持行为的证据。回退使用本轮before完整快照与原稳定标签；实机由用户自行验收。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0008`, `IfceRef0030`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

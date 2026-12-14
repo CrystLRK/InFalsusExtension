@@ -1,7 +1,7 @@
 # VisualNoteRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/VisualNotes/VisualNoteRuntime.cs`
-> SHA256：`9821488A2D4D68402BEE47098E6FDD9D0F4989834F876494A5C80CED28A5CE4A`
+> SHA256：`9B98E0F030691417C7177A03E10B22E24F9F14BFCA65A36135F0F7792CC37110`
 > 代码行数：588
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -21,3 +21,11 @@
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 自由地键按组选择原中心或镜像中心。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0008`, `IfceRef0012`, `IfceRef0021`, `IfceRef0024`, `IfceRef0028`, `IfceRef0222`, `IfceRef0223`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

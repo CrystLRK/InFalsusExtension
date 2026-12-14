@@ -1,7 +1,7 @@
 # ReplaySeekAudio.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplaySeekAudio.cs`
-> SHA256：`ABE2D89A424372667EF5D7DE2A9DFCEA4AE0952592D45E76860A7AC06C2F53EE`
+> SHA256：`E7E609F8811A512F0D008CD50FE299CC48E58E13A41AE3460EF37B99B41BAB18`
 > 代码行数：307
 
 
@@ -25,3 +25,11 @@
 ## 2026-12-11 练习与存取区间
 
 原速区间按父组时钟安排 FMOD 结束样本并保存声道供后续定位。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0002`, `IfceRef0003`, `IfceRef0275`, `IfceRef0288`, `IfceRef0289`, `IfceRef0305`, `IfceRef0306`, `IfceRef0338`, `IfceRef0339`, `IfceRef0340`, `IfceRef0341`, `IfceRef0342`, `IfceRef0343`, `IfceRef0344`, `IfceRef0345`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

@@ -64,7 +64,7 @@ namespace InFalsusChartExt
 
                 IFCEJudgementLineMeshEffect effect =
                     track.judgementLineMeshEffect;
-                Material output = track._tnA;
+                Material output = track.IfceRef0367;
                 if (effect == null ||
                     effect.Pointer == IntPtr.Zero ||
                     !effect.enabled ||
@@ -107,7 +107,7 @@ namespace InFalsusChartExt
                 {
                     _active = true;
                     float opacity = PulseOpacity(now / 1000.0);
-                    effect._P(left, right);
+                    effect.IfceRef0368(left, right);
                     ApplyOutput(
                         output, left, right,
                         opacity);
@@ -116,7 +116,7 @@ namespace InFalsusChartExt
                 if (_active)
                 {
                     _active = false;
-                    effect._P(0f, 0f);
+                    effect.IfceRef0368(0f, 0f);
                     ApplyOutput(output, 0f, 0f, 0f);
                 }
             }
@@ -134,7 +134,7 @@ namespace InFalsusChartExt
             try
             {
                 ReleaseIfActive(
-                    Il2Cppifapp.Game.Scenes.Game.Track._a);
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001);
             }
             catch { }
             _generation = -1;
@@ -174,7 +174,7 @@ namespace InFalsusChartExt
                 !_active)
                 return;
             _active = false;
-            Material output = track._tnA;
+            Material output = track.IfceRef0367;
             IFCEJudgementLineMeshEffect effect =
                 track.judgementLineMeshEffect;
             if (output != null &&
@@ -182,7 +182,7 @@ namespace InFalsusChartExt
                 output.SetFloat(OpacityId, 0f);
             if (effect != null &&
                 effect.Pointer != IntPtr.Zero)
-                effect._P(0f, 0f);
+                effect.IfceRef0368(0f, 0f);
         }
 
         private static bool IsFinite(double value)

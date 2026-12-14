@@ -78,7 +78,7 @@ namespace InFalsusChartExt
 
         private static bool IsOpen { get; set; }
         internal static bool OwnsClick => IsOpen || _inputLease != null || _clickFrame == Time.frameCount;
-        internal static bool CanOpen => GameScene._xn == null;
+        internal static bool CanOpen => GameScene.IfceRef0034 == null;
 
         internal static void BindLauncher(IReplayWatchLauncher launcher)
         {

@@ -81,12 +81,12 @@ namespace InFalsusChartExt
 
         internal void MaintainPreviewPause()
         {
-            var controller = _selection._vr;
+            var controller = _selection.IfceRef0089;
             if (controller == null)
                 return;
-            IntPtr channel = controller._RUA;
+            IntPtr channel = controller.IfceRef0329;
             if (channel == IntPtr.Zero || FmodGetCurrentSound(channel, out var sound) != 0 ||
-                sound == IntPtr.Zero || sound != controller._rUA)
+                sound == IntPtr.Zero || sound != controller.IfceRef0330)
                 return;
             if (controller.Pointer == _previewOwner && channel == _previewChannel && sound == _previewSound)
                 return;
@@ -103,9 +103,9 @@ namespace InFalsusChartExt
         {
             if (_previewChannel == IntPtr.Zero || !SourceAlive)
                 return;
-            var controller = _selection._vr;
+            var controller = _selection.IfceRef0089;
             if (controller == null || controller.Pointer != _previewOwner ||
-                controller._RUA != _previewChannel || controller._rUA != _previewSound ||
+                controller.IfceRef0329 != _previewChannel || controller.IfceRef0330 != _previewSound ||
                 FmodGetCurrentSound(_previewChannel, out var sound) != 0 || sound != _previewSound)
                 return;
             FmodExports.SetPaused(_previewChannel, false);

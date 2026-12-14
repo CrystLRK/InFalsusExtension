@@ -58,11 +58,11 @@ namespace InFalsusChartExt
                 var tail = frame.JudgmentTail;
                 if (tail.Player == IntPtr.Zero || tail.Compile != ChartExtState.CompileGeneration)
                     return;
-                Il2Cpp_E._VD judge = GameScene._DN;
+                IfceRef0010.IfceRef0026 judge = GameScene.IfceRef0224;
                 if (judge is null ||
                     judge.Pointer == IntPtr.Zero)
                     return;
-                LogicalNotePlayer player = LogicalNotePlayer._Qe;
+                LogicalNotePlayer player = LogicalNotePlayer.IfceRef0028;
                 if (player is null || player.Pointer != tail.Player)
                     return;
                 if (_generation != frame.Generation || _compileGeneration != tail.Compile ||
@@ -80,7 +80,7 @@ namespace InFalsusChartExt
                     return;
                 if (!_finishTimeApplied)
                     _finishTimeApplied = ApplyNativeFinishTime(_audioEndMs);
-                double now = judge._c * 1000.0;
+                double now = judge.IfceRef0084 * 1000.0;
                 if (!double.IsFinite(now)) return;
                 if (now < _forceStartMs)
                     return;
@@ -95,7 +95,7 @@ namespace InFalsusChartExt
                 }
                 if (TimingGroupRuntime.IsPauseLayerActive())
                     return;
-                if ((byte)Il2Cpp_E._VD._a != 2)
+                if ((byte)IfceRef0010.IfceRef0026.IfceRef0001 != 2)
                 {
                     WriteState(2);
                     _forcing = true;
@@ -140,20 +140,20 @@ namespace InFalsusChartExt
             try
             {
                 LogicalNotePlayer player =
-                    LogicalNotePlayer._Qe;
+                    LogicalNotePlayer.IfceRef0028;
                 if (player is null ||
                     player.Pointer == IntPtr.Zero)
                     return false;
                 if (player.Pointer != _ownerPlayer) return false;
                 double desired = Math.Max(_lastEndMs + 1000.0, audioEndMs + 1000.0);
-                double finish = player._Xe;
+                double finish = player.IfceRef0225;
                 if (double.IsFinite(finish) && finish < desired)
-                    player._Xe = desired;
-                double forceComplete = player._xe;
+                    player.IfceRef0225 = desired;
+                double forceComplete = player.IfceRef0226;
                 double target = _lastEndMs - 1000.0;
                 if (double.IsFinite(forceComplete) && target > 0.0 &&
                     Math.Abs(forceComplete - target) > 0.5)
-                    player._xe = target;
+                    player.IfceRef0226 = target;
             }
             catch
             {
@@ -179,12 +179,12 @@ namespace InFalsusChartExt
             if (_layoutChecked) return _layoutValid;
             _layoutChecked = true;
             IntPtr player = Il2CppClassPointerStore<LogicalNotePlayer>.NativeClassPtr;
-            IntPtr judge = Il2CppClassPointerStore<Il2Cpp_E._VD>.NativeClassPtr;
+            IntPtr judge = Il2CppClassPointerStore<IfceRef0010.IfceRef0026>.NativeClassPtr;
             _layoutValid = player != IntPtr.Zero && judge != IntPtr.Zero &&
-                InteropUtil.FieldOffset(player, "_xe") == 0x60 &&
-                InteropUtil.FieldOffset(player, "_Xe") == 0x68 &&
-                InteropUtil.FieldOffset(judge, "_nEA") == 0 &&
-                InteropUtil.FieldOffset(judge, "_NEA") == 1;
+                InteropUtil.FieldOffset(player, "IfceLookup0106") == 0x60 &&
+                InteropUtil.FieldOffset(player, "IfceLookup0107") == 0x68 &&
+                InteropUtil.FieldOffset(judge, "IfceLookup0108") == 0 &&
+                InteropUtil.FieldOffset(judge, "IfceLookup0109") == 1;
             return _layoutValid;
         }
 
@@ -193,8 +193,8 @@ namespace InFalsusChartExt
             // Called only inside the authenticated, same-generation tail path.
             // The generated field accessors resolve static storage through the
             // current metadata; no image RVA or IL2CPP class-header offset.
-            Il2Cpp_E._VD._nEA = (Il2Cpp_E._VD._WD)value;
-            Il2Cpp_E._VD._NEA = (Il2Cpp_E._VD._WD)value;
+            IfceRef0010.IfceRef0026.IfceRef0227 = (IfceRef0010.IfceRef0026.IfceRef0228)value;
+            IfceRef0010.IfceRef0026.IfceRef0229 = (IfceRef0010.IfceRef0026.IfceRef0228)value;
         }
     }
 }

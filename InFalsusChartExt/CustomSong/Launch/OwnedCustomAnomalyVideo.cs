@@ -10,11 +10,11 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.Video;
 #if MELONLOADER
-using Il2Cpp_J;
+using IfceRef0002;
 using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
 #elif BEPINEX
-using _J;
+using IfceRef0003;
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 #endif
@@ -43,7 +43,7 @@ namespace InFalsusChartExt
         private VideoPlayer.EventHandler _finished;
         private VideoPlayer.ErrorEventHandler _error;
         private IDisposable _lease;
-        private _Cg _audioController;
+        private IfceRef0027 _audioController;
         private (IntPtr channel, IntPtr sound) _audioHandles;
         private bool _inputOwned, _playing, _audioPaused, _bannerRequested;
         private long _lastFrame = -1;
@@ -192,9 +192,9 @@ namespace InFalsusChartExt
             current.Use();
         }
 
-        private _Cg SourceAudio() => _source is SongSelectScene select ? select._vr : ((ResultsScene)_source)._oq;
+        private IfceRef0027 SourceAudio() => _source is SongSelectScene select ? select.IfceRef0089 : ((ResultsScene)_source).IfceRef0079;
 
-        private static (IntPtr channel, IntPtr sound) AudioHandles(_Cg controller) => controller is null || controller.Pointer == IntPtr.Zero
+        private static (IntPtr channel, IntPtr sound) AudioHandles(IfceRef0027 controller) => controller is null || controller.Pointer == IntPtr.Zero
             ? (IntPtr.Zero, IntPtr.Zero)
             : (Marshal.ReadIntPtr(controller.Pointer, NativeLayoutCatalog.CustomSong.AudioChannel),
                 Marshal.ReadIntPtr(controller.Pointer, NativeLayoutCatalog.CustomSong.AudioSound));
@@ -218,7 +218,7 @@ namespace InFalsusChartExt
 
         private bool AudioIsCurrent()
         {
-            _Cg current = SourceAudio();
+            IfceRef0027 current = SourceAudio();
             return (current?.Pointer ?? IntPtr.Zero) == (_audioController?.Pointer ?? IntPtr.Zero) &&
                 AudioHandles(current) == _audioHandles;
         }

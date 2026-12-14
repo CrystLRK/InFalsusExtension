@@ -330,7 +330,7 @@ namespace InFalsusChartExt
                     due.StartMs < nowMs - 100d || Active.ContainsKey(due.Id)) continue;
                 Active.Add(due.Id, new ActiveInput { Due = due, IsGround = true, ReleaseAtMs = double.MaxValue });
             }
-            double clock = Il2Cpp_k._sg._A;
+            double clock = IfceRef0004.IfceRef0203.IfceRef0041;
             ReleaseExpired(nowMs, clock);
             Pending.Clear();
             foreach (var input in Active.Values)
@@ -372,7 +372,7 @@ namespace InFalsusChartExt
         {
             double lead = ReadRuntimeLead(note);
             if (!double.IsFinite(lead) || lead > 0 || lead < -100) return false;
-            var records = Il2Cppifapp.Game.LogicalNotePlayer._Qe?._ve?._XC;
+            var records = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028?.IfceRef0222?.IfceRef0223;
             if (records == null || !records.ContainsKey(due.Id)) return false;
             var memory = records[due.Id];
             if (memory._object == null || memory._length <= 0 || memory._index < 0) return false;
@@ -394,7 +394,7 @@ namespace InFalsusChartExt
             // with an old timestamp. Only _Mz needs the event timestamp in Auto.
             double now = _enabled || PracticeRuntime.OwnsNativeGame
                 ? _gestureClock
-                : Il2Cpp_k._sg._A;
+                : IfceRef0004.IfceRef0203.IfceRef0041;
             if (!double.IsFinite(now))
                 return;
             double dt = _lastCursorMoveTime < 0.0
@@ -709,7 +709,7 @@ namespace InFalsusChartExt
 
         private static unsafe bool FlickFinal(long id)
         {
-            var records = Il2Cppifapp.Game.LogicalNotePlayer._Qe?._ve?._XC;
+            var records = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028?.IfceRef0222?.IfceRef0223;
             if (records == null || !records.ContainsKey(id)) return false;
             var memory = records[id];
             if (memory._object == null || memory._length < 1 || memory._index < 0) return false;
@@ -885,12 +885,12 @@ namespace InFalsusChartExt
         private static bool InjectMouseDelta(double deltaX)
         {
             Il2Cppifapp.Game.Scenes.GameScene scene =
-                Il2Cppifapp.Game.Scenes.GameScene._xn;
+                Il2Cppifapp.Game.Scenes.GameScene.IfceRef0034;
             if (scene is null ||
                 scene.Pointer == IntPtr.Zero)
                 return false;
-            Il2Cpp_E._VD judge =
-                Il2Cppifapp.Game.Scenes.GameScene._DN;
+            IfceRef0010.IfceRef0026 judge =
+                Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
             if (judge is null ||
                 judge.Pointer == IntPtr.Zero)
                 return false;
@@ -917,7 +917,7 @@ namespace InFalsusChartExt
                         BitConverter.SingleToInt32Bits(
                             cursorX));
                 }
-                judge._Mz(
+                judge.IfceRef0230(
                     clock,
                     move);
                 SyncVisualCursor(judge.Pointer);
@@ -942,7 +942,7 @@ namespace InFalsusChartExt
                     track.Pointer == IntPtr.Zero)
                 {
                     track =
-                        Il2Cppifapp.Game.Scenes.Game.Track._a;
+                        Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                     if (track is null ||
                         track.Pointer == IntPtr.Zero)
                         return;
@@ -956,9 +956,9 @@ namespace InFalsusChartExt
                     judge,
                     NativeLayoutCatalog.SkyJudge.CursorRaw);
                 if (float.IsFinite(cursorX))
-                    track._bBA(cursorX);
+                    track.IfceRef0231(cursorX);
                 if (float.IsFinite(cursorRaw))
-                    track._BBA(cursorRaw);
+                    track.IfceRef0232(cursorRaw);
             }
             catch (Exception exception)
             {
@@ -1041,16 +1041,16 @@ namespace InFalsusChartExt
             IntPtr note)
         {
             Il2Cppifapp.Game.LogicalNotePlayer player =
-                Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-            Il2Cpp_b._T compiled = player?._ve;
+                Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+            IfceRef0008.IfceRef0024 compiled = player?.IfceRef0222;
             if (compiled is null ||
                 compiled.Pointer == IntPtr.Zero)
                 return false;
-            var records = compiled._XC;
+            var records = compiled.IfceRef0223;
             if (records is null ||
                 !records.ContainsKey(due.Id))
                 return false;
-            Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+            Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                 records[due.Id];
             if (memory._object is null ||
                 memory._object.Pointer == IntPtr.Zero)
@@ -1436,8 +1436,8 @@ namespace InFalsusChartExt
 
         internal static IntPtr JudgePointer()
         {
-            Il2Cpp_E._VD judge =
-                Il2Cppifapp.Game.Scenes.GameScene._DN;
+            IfceRef0010.IfceRef0026 judge =
+                Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
             return judge is null
                 ? IntPtr.Zero
                 : judge.Pointer;

@@ -2,9 +2,9 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 #if MELONLOADER
-using Il2Cpp_k;
+using IfceRef0004;
 #elif BEPINEX
-using _k;
+using IfceRef0005;
 #endif
 
 namespace InFalsusChartExt
@@ -43,11 +43,11 @@ namespace InFalsusChartExt
         internal static bool TryRead(string baseName, int slot, out PracticeOfficialChartSource source)
         {
             source = null;
-            var container = _BG._RxA;
+            var container = IfceRef0014.IfceRef0015;
             if (container == null ||
-                !container._DJA(baseName + ".wav", out int audioIndex) ||
+                !container.IfceRef0016(baseName + ".wav", out int audioIndex) ||
                 (uint)audioIndex > 0xFFFFFFu ||
-                !container._fJA(audioIndex, out int descriptor))
+                !container.IfceRef0323(audioIndex, out int descriptor))
                 return false;
 
             string key = baseName + (char)('0' + slot) + ".spc";

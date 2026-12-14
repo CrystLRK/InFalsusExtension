@@ -76,17 +76,17 @@ namespace InFalsusChartExt
                 if (card == null || !IsSupported()) return;
                 int id = card.GetInstanceID();
                 var node = card.ratingText;
-                var selection = card._if;
-                if (card._zf || selection == null ||
-                    !TryGetStyle(library, selection._A.Value, selection._e, out var song, out var chart))
+                var selection = card.IfceRef0040;
+                if (OptionalAppearance.IsUnavailable(card) || selection == null ||
+                    !TryGetStyle(library, selection.IfceRef0041.Value, selection.IfceRef0042, out var song, out var chart))
                 {
                     ClearDecoration(id);
                     return;
                 }
-                var info = selection._a;
+                var info = selection.IfceRef0001;
                 if (!string.Equals(info.BaseName, song.BaseName, StringComparison.Ordinal) ||
-                    access == null || Il2Cpp_K._NH._CEb == null ||
-                    (byte)Il2Cpp_K._NH._CEb._UoA(access, ref info, selection._e, (Il2Cpp_K._nH)255) != 2)
+                    access == null || IfceRef0012.IfceRef0043.IfceRef0044 == null ||
+                    (byte)IfceRef0012.IfceRef0043.IfceRef0044.IfceRef0045(access, ref info, selection.IfceRef0042, (IfceRef0012.IfceRef0046)255) != 2)
                 {
                     ClearDecoration(id);
                     return;
@@ -106,7 +106,7 @@ namespace InFalsusChartExt
                     else
                         original = materials[chart.Slot];
                 }
-                var source = new CaptionSource(library, card, selection._A.Value, chart);
+                var source = new CaptionSource(library, card, selection.IfceRef0041.Value, chart);
                 Decorate(id, node, badge, original, source, results: false);
             }
             catch (Exception error) { Warn(error); }
@@ -146,7 +146,7 @@ namespace InFalsusChartExt
                 var difficulty = replayDifficulty;
                 if (!replaySongId.HasValue)
                 {
-                    var result = ResultsScene._gq;
+                    var result = ResultsScene.IfceRef0047;
                     songId = result.SongId.Value;
                     difficulty = result.Difficulty;
                 }
@@ -164,7 +164,7 @@ namespace InFalsusChartExt
                 }
                 var node = nodes[0];
                 var text = texts[0];
-                if (node == null || text == null || node._i != text || texts[1] == text ||
+                if (node == null || text == null || node.IfceRef0048 != text || texts[1] == text ||
                     text.textParameters.Key == Strings.Key.QuestionMark)
                 {
                     ClearDecoration(id);
@@ -173,7 +173,7 @@ namespace InFalsusChartExt
                 var frame = container.frame;
                 if (frame != null && frame.transform.parent != container.transform) frame = null;
                 var material = chart.Appearance.TitleColor.HasValue
-                    ? container.resultsSceneAssets?._SM(difficulty) : null;
+                    ? container.resultsSceneAssets?.IfceRef0049(difficulty) : null;
                 var source = new CaptionSource(library, container, songId, chart);
                 Decorate(id, node, frame, material, source, results: true);
             }
@@ -391,15 +391,15 @@ namespace InFalsusChartExt
                 if (!ReferenceEquals(Source.Library, library) || Source.Owner == null) return false;
                 if (Source.Owner is PackSongCardMember card)
                 {
-                    var selection = card._if;
-                    return !card._zf && card.ratingText == Rating && selection != null &&
-                        selection._A.Value == Source.SongId && selection._e == Source.Chart.Difficulty;
+                    var selection = card.IfceRef0040;
+                    return !OptionalAppearance.IsUnavailable(card) && card.ratingText == Rating && selection != null &&
+                        selection.IfceRef0041.Value == Source.SongId && selection.IfceRef0042 == Source.Chart.Difficulty;
                 }
                 if (Source.Owner is ResultsJacketContainer container)
                 {
-                    var result = ResultsScene._gq;
+                    var result = ResultsScene.IfceRef0047;
                     var nodes = container.textsC2d;
-                    var text = Rating._i;
+                    var text = Rating.IfceRef0048;
                     return result.SongId.Value == Source.SongId && result.Difficulty == Source.Chart.Difficulty &&
                         nodes != null && nodes.Length == 2 && nodes[0] == Rating &&
                         text != null && text.textParameters.Key != Strings.Key.QuestionMark;

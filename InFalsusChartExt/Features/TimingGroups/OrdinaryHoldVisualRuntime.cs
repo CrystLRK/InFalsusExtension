@@ -287,8 +287,8 @@ namespace InFalsusChartExt
 
         private static bool CollectTargets(Track track)
         {
-            var spawn = track._QnA;
-            var sides = LogicalNotePlayer._Qe?._ve?._vC;
+            var spawn = track.IfceRef0333;
+            var sides = LogicalNotePlayer.IfceRef0028?.IfceRef0222?.IfceRef0248;
             if (spawn == null || sides == null)
                 return false;
 
@@ -297,7 +297,7 @@ namespace InFalsusChartExt
             for (int side = 1; side <= Pools.Length; side++)
             {
                 var pool = Pools[side - 1];
-                var key = (Il2Cpp_b._CA)side;
+                var key = (IfceRef0008.IfceRef0030)side;
                 if (!spawn.ContainsKey(key))
                     continue;
                 var list = spawn[key];
@@ -312,10 +312,10 @@ namespace InFalsusChartExt
                     !sides.ContainsKey(key))
                     return false;
                 var compiled = sides[key];
-                var notes = compiled?._ye;
+                var notes = compiled?.IfceRef0249;
                 if (notes == null)
                     return false;
-                int noteCount = Math.Min(compiled._ze, notes.Length);
+                int noteCount = Math.Min(compiled.IfceRef0250, notes.Length);
                 IntPtr positions = items + NativeLayoutCatalog.ArrayDataOffset;
                 for (int i = 0; i < count; i++)
                 {
@@ -323,15 +323,15 @@ namespace InFalsusChartExt
                     if ((uint)position >= (uint)noteCount)
                         return false;
                     var note = notes[position];
-                    if ((int)note._be != 2)
+                    if ((int)note.IfceRef0366 != 2)
                         continue;
                     IntPtr sideBase = NativeNoteSlotTable.SlotBase(side);
                     if (sideBase == IntPtr.Zero)
                         return false;
                     IntPtr native = sideBase + position * NativeLayoutCatalog.NoteStride;
-                    if (Marshal.ReadInt64(native + NativeLayoutCatalog.Note.Id) != note._ZD)
+                    if (Marshal.ReadInt64(native + NativeLayoutCatalog.Note.Id) != note.IfceRef0265)
                         return false;
-                    pool.Targets.Add(new Target(note._ZD, note._Be, note._ce));
+                    pool.Targets.Add(new Target(note.IfceRef0265, note.IfceRef0375, note.IfceRef0376));
                 }
             }
             return true;
@@ -600,7 +600,7 @@ namespace InFalsusChartExt
             {
                 // _cZ submits _FfA to the active rear mesh on both branches.
                 // Always take this frame's coordinates, never our previous output.
-                var input = hold._FfA;
+                var input = hold.IfceRef0381;
                 if (input == null || input.Length == 0 || input.Length != original.vertexCount ||
                     hold.meshBackFilter == null || hold.meshBackFilter.sharedMesh != original)
                     return null;

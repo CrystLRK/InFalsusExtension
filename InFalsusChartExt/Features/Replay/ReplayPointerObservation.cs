@@ -17,9 +17,9 @@ namespace InFalsusChartExt
         public ReplayPointerInputReceiver(IntPtr pointer) : base(pointer) { }
 
         // ClassInjector matches the native getter name, rather than the CLR property name.
-        public bool _ivA() => true;
+        public bool IfceRef0243() => true;
 
-        public override void _FwA(Vector2 position, Vector2 auxiliary, Vector2 movement, double seconds, ref Ray ray)
+        public override void IfceRef0286(Vector2 position, Vector2 auxiliary, Vector2 movement, double seconds, ref Ray ray)
             => ReplayPlayerCapture.ObservePointer(this, movement.x, seconds);
     }
 
@@ -100,7 +100,7 @@ namespace InFalsusChartExt
             var actualClass = IL2CPP.il2cpp_object_get_class(receiver.Pointer);
             if (baseClass == IntPtr.Zero || actualClass == IntPtr.Zero || baseClass == actualClass)
                 return false;
-            return UsesObserverMethod("_ivA", 0) && UsesObserverMethod("_FwA", 5);
+            return UsesObserverMethod("IfceLookup0111", 0) && UsesObserverMethod("IfceLookup0114", 5);
 
             bool UsesObserverMethod(string name, int argumentCount)
             {

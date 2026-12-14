@@ -42,20 +42,20 @@ namespace InFalsusChartExt
 
         internal static ReplayInputLease TakeForWatch(GameScene scene)
         {
-            if (scene == null || scene.enabled || GameScene._xn?.Pointer != scene.Pointer)
+            if (scene == null || scene.enabled || GameScene.IfceRef0034?.Pointer != scene.Pointer)
                 return null;
             // GameScene.OnDisable has already removed its input registration.
             // The game core or the input manager's base entry can remain.
             // An existing menu must keep its own input.
             var input = InputManager.Instance;
             var owner = input?.GetCurrentInputReceiverHead();
-            return owner != null && (owner.Pointer == input.Pointer || owner.Pointer == CoreScene._c?.Pointer)
+            return owner != null && (owner.Pointer == input.Pointer || owner.Pointer == CoreScene.IfceRef0084?.Pointer)
                 ? Take(scene, owner) : null;
         }
 
         internal static ReplayInputLease TakeForSceneTransfer()
         {
-            var core = CoreScene._c;
+            var core = CoreScene.IfceRef0084;
             var input = InputManager.Instance;
             var owner = input?.GetCurrentInputReceiverHead();
             return core != null && owner != null && (owner.Pointer == input.Pointer || owner.Pointer == core.Pointer)

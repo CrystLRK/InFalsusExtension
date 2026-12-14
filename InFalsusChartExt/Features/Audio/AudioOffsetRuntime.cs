@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using HarmonyLib;
 #if MELONLOADER
-using Il2Cpp_J;
+using IfceRef0002;
 #elif BEPINEX
-using _J;
+using IfceRef0003;
 #endif
 
 namespace InFalsusChartExt
@@ -23,7 +23,7 @@ namespace InFalsusChartExt
 
         private sealed class ChannelState
         {
-            public _Cg Controller;
+            public IfceRef0027 Controller;
             public bool NegativeSeekPrepared;
             public bool NegativeSeekAtZero;
             public bool PositiveReleased;
@@ -41,7 +41,7 @@ namespace InFalsusChartExt
         private static SetPositionDelegate _setPosition;
         private static SetPausedDelegate _setPaused;
 
-        internal static void Register(_Cg controller)
+        internal static void Register(IfceRef0027 controller)
         {
             if (controller == null || controller.Pointer == IntPtr.Zero) return;
             foreach (ChannelState state in Channels)

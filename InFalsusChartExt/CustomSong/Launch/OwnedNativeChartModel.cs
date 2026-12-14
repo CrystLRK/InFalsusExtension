@@ -19,23 +19,23 @@ namespace InFalsusChartExt
             [FieldOffset(24)] internal IntPtr Events;
         }
         private OwnedNativeValueCodec.NativeValues _values;
-        private List<Il2Cpp_b._fA> _notes;
-        private List<Il2Cpp_b._eA> _events;
+        private List<IfceRef0008.IfceRef0022> _notes;
+        private List<IfceRef0008.IfceRef0169> _events;
         private IntPtr _noteArray, _eventArray;
         private int _noteIndex, _eventIndex;
         private static bool _layoutsValidated;
         private static IntPtr _constructor;
-        internal Il2Cpp_b._R Model { get; private set; }
+        internal IfceRef0008.IfceRef0062 Model { get; private set; }
         internal bool IsComplete => Model != null;
 
         internal OwnedNativeChartModel(OwnedNativeValueCodec.NativeValues values)
         {
             _values = values ?? throw new ArgumentNullException(nameof(values));
             ValidateLayouts();
-            _notes = new List<Il2Cpp_b._fA>(values.NoteCount);
-            _events = new List<Il2Cpp_b._eA>(values.EventCount);
-            _noteArray = Items(_notes, Il2CppClassPointerStore<Il2Cpp_b._fA>.NativeClassPtr, values.NoteCount);
-            _eventArray = Items(_events, Il2CppClassPointerStore<Il2Cpp_b._eA>.NativeClassPtr, values.EventCount);
+            _notes = new List<IfceRef0008.IfceRef0022>(values.NoteCount);
+            _events = new List<IfceRef0008.IfceRef0169>(values.EventCount);
+            _noteArray = Items(_notes, Il2CppClassPointerStore<IfceRef0008.IfceRef0022>.NativeClassPtr, values.NoteCount);
+            _eventArray = Items(_events, Il2CppClassPointerStore<IfceRef0008.IfceRef0169>.NativeClassPtr, values.EventCount);
         }
 
         internal bool Advance(int maximumRecords = 1024, double maximumMilliseconds = 2)
@@ -58,7 +58,7 @@ namespace InFalsusChartExt
             SetCount(_notes, _values.NoteCount); SetCount(_events, _values.EventCount);
             LogicalChartArguments tuple = new()
             { Bpm = _values.Bpm, Speed = _values.Speed, Notes = _notes.Pointer, Events = _events.Pointer };
-            var result = new Il2Cpp_b._R();
+            var result = new IfceRef0008.IfceRef0062();
             IntPtr* arguments = stackalloc IntPtr[2];
             arguments[0] = (IntPtr)(&tuple); arguments[1] = IntPtr.Zero;
             IntPtr exception = IntPtr.Zero;
@@ -281,15 +281,15 @@ namespace InFalsusChartExt
             // All offsets below are native value offsets, never a boxed object
             // header treated as payload. The current SHA/profile remains mandatory.
             if (!BuildProfile.Supports(NativeCapability.CustomSong)) throw new InvalidOperationException("CustomSong ABI unavailable");
-            CheckValue<Il2Cpp_b._fA>(128, new[] { "_ZD","_ae","_Ae","_be","_Be","_ce","_Ce","_de","_De","_ee","_Ee","_fe","_Fe","_ge","_Ge","_he","_He","_ie" },
+            CheckValue<IfceRef0008.IfceRef0022>(128, new[] { "IfceLookup0011","IfceLookup0013","IfceLookup0014","IfceLookup0015","IfceLookup0016","IfceLookup0017","IfceLookup0018","IfceLookup0019","IfceLookup0020","IfceLookup0021","IfceLookup0022","IfceLookup0083","IfceLookup0084","IfceLookup0085","IfceLookup0023","IfceLookup0024","IfceLookup0025","IfceLookup0026" },
                 new[] { 0,8,16,20,24,28,32,44,56,68,80,88,96,104,112,116,120,124 });
-            CheckValue<Il2Cpp_b._eA>(32, new[] { "_TD","_uD","_UD","_vD","_VD","_wD","_WD","_xD" }, new[] { 0,8,12,16,20,16,24,16 });
-            CheckValue<Il2Cpp_b._t>(12, new[] { "_uC","_UC" }, new[] { 0,8 });
-            CheckValue<Il2Cpp_b._R>(40, new[] { "_rC","_RC" }, new[] { 0,32 });
-            IntPtr tuple = Il2CppClassPointerStore<Il2CppSystem.ValueTuple<Il2Cpp_b._t, List<Il2Cpp_b._fA>, List<Il2Cpp_b._eA>>>.NativeClassPtr;
+            CheckValue<IfceRef0008.IfceRef0169>(32, new[] { "IfceLookup0086","IfceLookup0087","IfceLookup0088","IfceLookup0089","IfceLookup0158","IfceLookup0090","IfceLookup0091","IfceLookup0092" }, new[] { 0,8,12,16,20,16,24,16 });
+            CheckValue<IfceRef0008.IfceRef0170>(12, new[] { "IfceLookup0093","IfceLookup0094" }, new[] { 0,8 });
+            CheckValue<IfceRef0008.IfceRef0062>(40, new[] { "IfceLookup0095","IfceLookup0096" }, new[] { 0,32 });
+            IntPtr tuple = Il2CppClassPointerStore<Il2CppSystem.ValueTuple<IfceRef0008.IfceRef0170, List<IfceRef0008.IfceRef0022>, List<IfceRef0008.IfceRef0169>>>.NativeClassPtr;
             CheckValue(tuple,32,new[] { "Item1","Item2","Item3" },new[] {0,16,24});
-            _constructor=IL2CPP.GetIl2CppMethodByToken(Il2CppClassPointerStore<Il2Cpp_b._R>.NativeClassPtr,100663486);
-            if (_constructor==IntPtr.Zero) throw new MissingMethodException("validated custom _R constructor");
+            _constructor=IL2CPP.GetIl2CppMethodByToken(Il2CppClassPointerStore<IfceRef0008.IfceRef0062>.NativeClassPtr,100663486);
+            if (_constructor==IntPtr.Zero) throw new MissingMethodException("validated custom IfceLookup0097 constructor");
             _layoutsValidated=true;
         }
         private static void CheckValue<T>(int size, string[] names, int[] offsets)

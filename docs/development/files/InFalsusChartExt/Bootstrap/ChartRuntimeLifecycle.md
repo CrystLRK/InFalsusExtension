@@ -1,8 +1,8 @@
 # ChartRuntimeLifecycle.cs
 
 > 源码：`InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs`
-> SHA256：`555E164D7AC70B7E74D86E30A09A46692D88F17D94C41FEA6CDBAF8DE55F9D81`
-> 代码行数：152
+> SHA256：`F59322D3871D99C15CE6996918D9623AC34E735DC5B1424B97C004D22166691D`
+> 代码行数：153
 
 ## 现行职责（2026-12-01）
 
@@ -50,3 +50,11 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 ## 2026-12-10 回放定位与 SETCOLOR
 
 场景卸载后的延迟清理等待活跃轨道，回放换代使用同一曲谱发布入口。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

@@ -9,26 +9,26 @@ using InFalsusChartExt.CustomSong.Lifecycle;
 using UnityEngine;
 using Keyboard = UnityEngine.InputSystem.Keyboard;
 #if MELONLOADER
-using Il2Cpp_b;
-using Il2Cpp_d;
+using IfceRef0008;
+using IfceRef0063;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.Scenes.Game.UI;
 using Il2Cppifapp.Game.UI.Settings;
 using Il2Cppifapp.Game;
-using SceneFlags = Il2Cpp._K;
+using SceneFlags = Il2Cpp.IfceRef0013;
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
 #elif BEPINEX
-using _b;
-using _d;
+using IfceRef0009;
+using IfceRef0035;
 using ifapp.Game;
 using ifapp.Game.Data;
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 using ifapp.Game.Scenes.Game.UI;
 using ifapp.Game.UI.Settings;
-using SceneFlags = GameCore::_K;
+using SceneFlags = GameCore::IfceRef0013;
 using TransitionLayer = global::SongTransitionLayer;
 #endif
 
@@ -120,7 +120,7 @@ namespace InFalsusChartExt
         }
 
         internal static bool OwnsActiveGame => _current?._scene != null &&
-            GameScene._xn?.Pointer == _current._scene.Pointer;
+            GameScene.IfceRef0034?.Pointer == _current._scene.Pointer;
 
         internal static bool BlocksHotReload => _current != null || _retiredLoad != null || _retiredUnload != null;
         internal static bool HasDifficultyPresentation => _current != null;
@@ -142,16 +142,16 @@ namespace InFalsusChartExt
 
         private void BindLoadingDifficulty(TransitionLayer layer)
         {
-            if (layer == null || !MatchesPayload(GameScene._dN))
+            if (layer == null || !MatchesPayload(GameScene.IfceRef0088))
                 throw new InvalidOperationException("Replay loading presentation has a different target.");
             _loadingLayer = layer;
             _loadingPresentation = true;
             SpecialLevelRuntime.BindTransition(layer);
         }
 
-        private bool MatchesPayload(_nG payload) => payload != null &&
-            payload._LYA.Id.Value == _song.Id.Value && payload._mYA == _difficulty &&
-            string.Equals(payload._LYA.BaseName, _song.BaseName, StringComparison.Ordinal);
+        private bool MatchesPayload(IfceRef0064 payload) => payload != null &&
+            payload.IfceRef0070.Id.Value == _song.Id.Value && payload.IfceRef0071 == _difficulty &&
+            string.Equals(payload.IfceRef0070.BaseName, _song.BaseName, StringComparison.Ordinal);
 
         internal static bool TryDifficultyPresentation(Component component, out bool owned,
             out SongInfo song, out int slot, out ChartDifficultyFlag difficulty)
@@ -193,9 +193,9 @@ namespace InFalsusChartExt
             return true;
         }
 
-        internal static bool OwnsJudge(Il2Cpp_E._VD judge) => _current?._driver?.Owns(judge) == true;
+        internal static bool OwnsJudge(IfceRef0010.IfceRef0026 judge) => _current?._driver?.Owns(judge) == true;
 
-        internal static bool TryTakeSkynoteAction(Il2Cpp_E._VD judge, out bool action)
+        internal static bool TryTakeSkynoteAction(IfceRef0010.IfceRef0026 judge, out bool action)
         {
             action = false;
             return _current?._driver?.TryTakeSkynoteAction(judge, out action) == true;
@@ -231,9 +231,9 @@ namespace InFalsusChartExt
 
         private static bool MatchesOriginalResult(LastCompleted last)
         {
-            if (last.ResultOwner == IntPtr.Zero || ResultsScene._qrA?.Pointer != last.ResultOwner)
+            if (last.ResultOwner == IntPtr.Zero || ResultsScene.IfceRef0332?.Pointer != last.ResultOwner)
                 return false;
-            var result = ResultsScene._gq;
+            var result = ResultsScene.IfceRef0047;
             return result.SongId.Value == last.RuntimeSongId && result.Difficulty == last.Difficulty &&
                 result.SecondsSinceEpochUtc == last.PlayedAt;
         }
@@ -247,7 +247,7 @@ namespace InFalsusChartExt
             {
                 var watch = _current;
                 // Consume repeated clicks while the original scene is still unloading.
-                if (ReferenceEquals(watch?._results, result) && !CoreScene._C &&
+                if (ReferenceEquals(watch?._results, result) && !CoreScene.IfceRef0184 &&
                     !TryStart(scene, watch._game, out string retryError, watch))
                     ShowNotice(retryError);
                 return true;
@@ -276,9 +276,9 @@ namespace InFalsusChartExt
         internal static bool TryStartFromLibrary(ReplayRecordedGame game, out string error)
         {
             error = "请从选曲页或结算页打开扩展设置并观看回放。";
-            var core = CoreScene._c;
+            var core = CoreScene.IfceRef0084;
             var settings = core?.uiSettingsLayer;
-            if (_settingsLaunch != null || _current != null || core == null || CoreScene._C ||
+            if (_settingsLaunch != null || _current != null || core == null || CoreScene.IfceRef0184 ||
                 settings == null || !settings.gameObject.activeInHierarchy || CustomSongLaunchRoutes.HasReloadBlocker)
                 return false;
             var source = FindSettingsSource(core, settings);
@@ -307,9 +307,9 @@ namespace InFalsusChartExt
                 _settingsLaunch = pending;
                 // This is the complete native _hG close sequence. The closing
                 // tween releases the menu input before the replay starts.
-                settings._iG();
-                settings._xI?.Invoke();
-                settings._xI = null;
+                settings.IfceRef0190();
+                settings.IfceRef0191?.Invoke();
+                settings.IfceRef0191 = null;
                 return true;
             }
             catch (Exception exception)
@@ -344,7 +344,7 @@ namespace InFalsusChartExt
             var pending = _settingsLaunch;
             if (pending == null)
                 return;
-            var core = CoreScene._c;
+            var core = CoreScene.IfceRef0084;
             if (!pending.SourceIsLoaded || core == null || core.uiSettingsLayer?.Pointer != pending.Settings.Pointer ||
                 Time.realtimeSinceStartupAsDouble >= pending.Deadline)
             {
@@ -353,7 +353,7 @@ namespace InFalsusChartExt
                 return;
             }
             var input = InputManager.Instance;
-            if (pending.Settings.gameObject.activeInHierarchy || CoreScene._C ||
+            if (pending.Settings.gameObject.activeInHierarchy || CoreScene.IfceRef0184 ||
                 input?.GetCurrentInputReceiverHead()?.Pointer != pending.Source.Pointer)
                 return;
 
@@ -374,7 +374,7 @@ namespace InFalsusChartExt
             where TFromScene : MonoBehaviour
         {
             error = null;
-            if (!ReferenceEquals(_current, previous) || source == null || GameScene._xn != null || CoreScene._c == null ||
+            if (!ReferenceEquals(_current, previous) || source == null || GameScene.IfceRef0034 != null || CoreScene.IfceRef0084 == null ||
                 !ReplayNativeGroundReceipt.SupportsCurrentProfile() || CustomSongLaunchRoutes.HasPendingChartLaunch ||
                 CustomLibraryReloadCoordinator.IsBusy)
             {
@@ -412,10 +412,10 @@ namespace InFalsusChartExt
                 }
 
                 stage = "prepare replay gameplay payload";
-                var payload = new _nG();
-                payload._eKA(info, official?.Difficulty ?? chart.Difficulty);
-                payload._gKA();
-                payload._iYA = (Il2Cpp_K._wh)3;
+                var payload = new IfceRef0064();
+                payload.IfceRef0147(info, official?.Difficulty ?? chart.Difficulty);
+                payload.IfceRef0148();
+                payload.IfceRef0117 = (IfceRef0012.IfceRef0167)3;
                 var request = official == null
                     ? CustomChartLaunchRequest.Instantiate(source, chart, blueprint, anomalyEnabled: false)
                     : null;
@@ -432,7 +432,7 @@ namespace InFalsusChartExt
                     watch.StartOfficial<TFromScene>(official, payload);
                 else
                 {
-                    var start = OwnedCustomSceneFlow.PrepareLoad<TFromScene>(access, Il2Cpp_K._NH._CEb, payload,
+                    var start = OwnedCustomSceneFlow.PrepareLoad<TFromScene>(access, IfceRef0012.IfceRef0043.IfceRef0044, payload,
                         request, watch.OnLoadFailed, watch.BindScene, watch.TrackLoadedScene);
                     start(ref payload, (SceneFlags)0, blueprint.LibraryGeneration, null);
                 }
@@ -545,12 +545,12 @@ namespace InFalsusChartExt
             return true;
         }
 
-        private void StartOfficial<TFromScene>(ReplayOfficialChart chart, _nG payload)
+        private void StartOfficial<TFromScene>(ReplayOfficialChart chart, IfceRef0064 payload)
             where TFromScene : MonoBehaviour
         {
-            var core = CoreScene._c;
-            var settings = Il2Cpp_K._NH._CEb;
-            var transition = TransitionLayer._zB;
+            var core = CoreScene.IfceRef0084;
+            var settings = IfceRef0012.IfceRef0043.IfceRef0044;
+            var transition = TransitionLayer.IfceRef0127;
             if (core == null || settings == null || transition == null || !chart.Matches(payload))
                 throw new InvalidOperationException("Official replay load context changed.");
 
@@ -560,10 +560,10 @@ namespace InFalsusChartExt
                     try
                     {
                         TrackLoadedScene(scene);
-                        if (!chart.Matches(GameScene._dN))
+                        if (!chart.Matches(GameScene.IfceRef0088))
                             throw new InvalidOperationException("Official replay loaded a different chart.");
-                        var model = _s._VA(chart.Key);
-                        scene._qk(chart.Key, model);
+                        var model = IfceRef0065.IfceRef0318(chart.Key);
+                        scene.IfceRef0128(chart.Key, model);
                         BindScene(scene);
                     }
                     catch (Exception error) { OnLoadFailed("initialize official playback scene", error); }
@@ -579,7 +579,7 @@ namespace InFalsusChartExt
                     {
                         if (scene == null || scene.Pointer != _scene?.Pointer || _driver == null)
                             throw new InvalidOperationException("Official replay did not bind its game scene.");
-                        scene._eVA();
+                        scene.IfceRef0129();
                         _officialReady = true;
                     }
                     catch (Exception error) { OnLoadFailed("complete official playback transition", error); }
@@ -587,22 +587,22 @@ namespace InFalsusChartExt
 
             // The standard free-play branch of _wA uses its payload, best-result
             // read, normal loading banner and the two instance callbacks.
-            GameScene._dN = OwnedCustomSceneFlow.CopyPayload(payload);
-            SongInfo song = payload._LYA;
+            GameScene.IfceRef0088 = OwnedCustomSceneFlow.CopyPayload(payload);
+            SongInfo song = payload.IfceRef0070;
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_song_id", song.BaseName);
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_song_diff_raw", ((byte)chart.Difficulty).ToString());
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_encounter_id_raw", "0");
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_visual_flags_raw", "0");
-            settings._vNA().TryGetResult(ref song, chart.Difficulty, out GameResultV4 best);
+            settings.IfceRef0130().TryGetResult(ref song, chart.Difficulty, out GameResultV4 best);
             OwnedLoadingDifficultyAppearance.Clear();
             BindLoadingDifficulty(transition);
-            transition._GA(ref song, chart.Difficulty, ref best, (SceneFlags)0);
+            transition.IfceRef0131(ref song, chart.Difficulty, ref best, (SceneFlags)0);
             _officialLoadPending = true;
             _transitionDeadline = Time.realtimeSinceStartupAsDouble + 45.0;
             try
             {
-                core._Bj<TFromScene, GameScene>((_AB)6, null, _officialLoaded, _officialCompleted, null);
-                payload._IKA();
+                core.IfceRef0134<TFromScene, GameScene>((IfceRef0086)6, null, _officialLoaded, _officialCompleted, null);
+                payload.IfceRef0135();
             }
             catch
             {
@@ -613,7 +613,7 @@ namespace InFalsusChartExt
 
         private void TrackLoadedScene(GameScene scene)
         {
-            if (!ReferenceEquals(this, _current) || scene == null || !MatchesPayload(GameScene._dN))
+            if (!ReferenceEquals(this, _current) || scene == null || !MatchesPayload(GameScene.IfceRef0088))
                 throw new InvalidOperationException("Replay scene arrived after its request was canceled.");
             _scene = scene;
             _retrySourceWatch = null;
@@ -652,7 +652,7 @@ namespace InFalsusChartExt
                 ShowNotice("回放加载失败，详见扩展日志。");
                 var source = _retrySourceWatch;
                 _retrySourceWatch = null;
-                _current = !HasNativeLoad && !CoreScene._C && source?._results?.LiveScene != null
+                _current = !HasNativeLoad && !CoreScene.IfceRef0184 && source?._results?.LiveScene != null
                     ? source : null;
             }
         }
@@ -678,7 +678,7 @@ namespace InFalsusChartExt
                 return;
 
             if (watch._officialLoadPending && Time.realtimeSinceStartupAsDouble >= watch._transitionDeadline &&
-                !CoreScene._C)
+                !CoreScene.IfceRef0184)
             {
                 watch._officialLoadPending = false;
                 watch.OnLoadFailed("wait for official playback scene", new TimeoutException("Official replay load did not complete."));
@@ -773,7 +773,7 @@ namespace InFalsusChartExt
             double now = Time.realtimeSinceStartupAsDouble;
             if (_returning)
             {
-                if (!CoreScene._C && now >= _transitionDeadline)
+                if (!CoreScene.IfceRef0184 && now >= _transitionDeadline)
                 {
                     ShowNotice("返回选曲超时，详见扩展日志。");
                     EndWatch();
@@ -795,18 +795,18 @@ namespace InFalsusChartExt
 
             if (_resultsFailed || results?.Failed == true || now >= _transitionDeadline)
             {
-                if (!CoreScene._C)
+                if (!CoreScene.IfceRef0184)
                     RecoverFromResults();
                 return;
             }
-            if (results != null || CoreScene._C)
+            if (results != null || CoreScene.IfceRef0184)
                 return;
             if (!OwnsActiveGame)
             {
                 EndWatch();
                 return;
             }
-            if (!IsReady || (int)GameScene._Nk() != 3)
+            if (!IsReady || (int)GameScene.IfceRef0275() != 3)
                 return;
 
             try
@@ -824,7 +824,7 @@ namespace InFalsusChartExt
 
         private void RecoverFromResults()
         {
-            var core = CoreScene._c;
+            var core = CoreScene.IfceRef0084;
             var resultScene = _results?.LiveScene;
             if (core == null || (resultScene == null && !OwnsActiveGame))
             {
@@ -840,9 +840,9 @@ namespace InFalsusChartExt
                 _returned = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<SongSelectScene>>(
                     new Action<SongSelectScene>(OnReturned));
                 if (resultScene != null)
-                    core._Bj<ResultsScene, SongSelectScene>((_AB)0, null, _returned, null, null);
+                    core.IfceRef0134<ResultsScene, SongSelectScene>((IfceRef0086)0, null, _returned, null, null);
                 else
-                    core._Bj<GameScene, SongSelectScene>((_AB)0, null, _returned, null, null);
+                    core.IfceRef0134<GameScene, SongSelectScene>((IfceRef0086)0, null, _returned, null, null);
                 ShowNotice("回放结算未能完成，正在返回选曲。");
             }
             catch (Exception error)
@@ -907,7 +907,7 @@ namespace InFalsusChartExt
             try
             {
                 if (scene != null)
-                    scene._eVA();
+                    scene.IfceRef0129();
             }
             catch (Exception error) { LogStartFailure("restore song selection", error); }
         }

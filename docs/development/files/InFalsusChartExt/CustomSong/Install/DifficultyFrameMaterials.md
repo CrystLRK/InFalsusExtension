@@ -1,7 +1,7 @@
 # DifficultyFrameMaterials.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyFrameMaterials.cs`
-> SHA256：`A8662CA29967B524FCE034B3DC695963A1CFD7BF6EF60B71F9C48A6A5E12EDEB`
+> SHA256：`0581E42CF382A5758782256E4D956D9C3832DBBDF72F7A5731C4F65EF82CE440`
 > 代码行数：634
 
 ## 选曲页名称与小卡浅色
@@ -53,3 +53,11 @@
 ## 背景默认加载与加载难度字色
 
 加载页两个文字节点的独立颜色绑定由 OwnedLoadingDifficultyAppearance 持有。通用主题浅色公式与其他精确色入口继续共用。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0011`, `IfceRef0035`, `IfceRef0036`, `IfceRef0037`, `IfceRef0038`, `IfceRef0039`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

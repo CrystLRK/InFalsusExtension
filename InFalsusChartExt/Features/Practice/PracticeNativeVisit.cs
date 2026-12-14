@@ -2,13 +2,13 @@ using System;
 using UnityEngine;
 using Keyboard = UnityEngine.InputSystem.Keyboard;
 #if MELONLOADER
-using Il2Cpp_b;
+using IfceRef0008;
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.NativeTime;
 #elif BEPINEX
-using _b;
+using IfceRef0009;
 using ifapp.Game;
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
@@ -23,7 +23,7 @@ namespace InFalsusChartExt
         private enum Phase { Loading, Menu, InitialStart, PausePending, NativeResume, Scheduling, Playing, Ended, Returning, Closed }
 
         private readonly PracticeNativeTarget _target;
-        private readonly _nG _payload;
+        private readonly IfceRef0064 _payload;
         private readonly ReplayWatchView _view;
         private SongSelectScene _selection;
         private PracticeSelectionLease _selectionInput;
@@ -93,15 +93,15 @@ namespace InFalsusChartExt
             var track = _scene.track;
             if (!OwnsTrack(track) || !_frame.OwnsAttempt)
                 throw new InvalidOperationException("Practice track ownership changed.");
-            double original = track._RnA;
+            double original = track.IfceRef0319;
             double adjusted = original / (double)_rate;
             if (!double.IsFinite(adjusted) || adjusted <= 0d)
                 throw new InvalidOperationException("Practice track depth is invalid.");
             _originalDepth = original;
             _appliedDepth = adjusted;
             _scaledTrack = track;
-            track._RnA = adjusted;
-            if (track._RnA != adjusted)
+            track.IfceRef0319 = adjusted;
+            if (track.IfceRef0319 != adjusted)
                 throw new InvalidOperationException("Cannot set the practice scroll speed.");
             _scroll = new PracticeScrollVisual(track, original, _rate);
         }
@@ -113,11 +113,11 @@ namespace InFalsusChartExt
             var track = _scaledTrack;
             _scaledTrack = null;
             if (track != null && OwnsTrack(track) && _frame?.OwnsAttempt == true &&
-                track._RnA == _appliedDepth)
-                track._RnA = _originalDepth;
+                track.IfceRef0319 == _appliedDepth)
+                track.IfceRef0319 = _originalDepth;
         }
 
-        internal PracticeNativeVisit(SongSelectScene source, _nG payload, PracticeNativeTarget target)
+        internal PracticeNativeVisit(SongSelectScene source, IfceRef0064 payload, PracticeNativeTarget target)
         {
             _target = target ?? throw new ArgumentNullException(nameof(target));
             _payload = OwnedCustomSceneFlow.CopyPayload(payload);
@@ -138,7 +138,7 @@ namespace InFalsusChartExt
             }
         }
 
-        internal PracticeNativeVisit(GameScene source, _nG payload, PracticeNativeTarget target)
+        internal PracticeNativeVisit(GameScene source, IfceRef0064 payload, PracticeNativeTarget target)
         {
             _target = target ?? throw new ArgumentNullException(nameof(target));
             try
@@ -147,10 +147,10 @@ namespace InFalsusChartExt
                 _pausedSourceInput = ReplayInputLease.TakeForPracticePause(source) ??
                     throw new InvalidOperationException("The native pause menu lost input ownership.");
                 _pausedSource = source;
-                _duration = LogicalNotePlayer._Qe._Xe;
-                var judge = GameScene._DN;
-                var worker = source._gN;
-                double pausedMs = Il2Cpp_E._VD._wz(worker, GameScene._Nk(), judge._VEA / 1000d, judge._wEA) * 1000d;
+                _duration = LogicalNotePlayer.IfceRef0028.IfceRef0225;
+                var judge = GameScene.IfceRef0224;
+                var worker = source.IfceRef0136;
+                double pausedMs = IfceRef0010.IfceRef0026.IfceRef0290(worker, GameScene.IfceRef0275(), judge.IfceRef0291 / 1000d, judge.IfceRef0271) * 1000d;
                 if (!double.IsFinite(pausedMs) || !double.IsFinite(_duration) || _duration <= 0d)
                     throw new InvalidOperationException("The paused chart time is unavailable.");
                 _position = Math.Clamp(pausedMs, 0d, Math.BitDecrement(_duration));
@@ -175,7 +175,7 @@ namespace InFalsusChartExt
                     return false;
                 if (_failed)
                 {
-                    if (_load?.IsPending == true || CoreScene._C)
+                    if (_load?.IsPending == true || CoreScene.IfceRef0184)
                         return true;
                     if (_phase != Phase.Returning)
                     {
@@ -192,7 +192,7 @@ namespace InFalsusChartExt
                     AdvanceLoad();
                 else if (_phase == Phase.Returning)
                 {
-                    if (!OwnsScene() && !CoreScene._C)
+                    if (!OwnsScene() && !CoreScene.IfceRef0184)
                         _phase = Phase.Closed;
                     else
                         RequireTime("leave practice");
@@ -293,7 +293,7 @@ namespace InFalsusChartExt
                 _previewPreparedFrame = Time.frameCount;
         }
 
-        internal void FilterPreviewBuckets(Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._CA,
+        internal void FilterPreviewBuckets(Il2CppSystem.Collections.Generic.Dictionary<IfceRef0008.IfceRef0030,
             Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
             var track = _scene?.track;
@@ -348,7 +348,7 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("Cannot load the selected practice chart.", _load.Failure);
             if (!_loadSubmitted)
             {
-                if (CoreScene._C || !_load.Prepare())
+                if (CoreScene.IfceRef0184 || !_load.Prepare())
                     return;
                 if (_selection != null)
                 {
@@ -401,7 +401,7 @@ namespace InFalsusChartExt
             _gameInput = PracticeNativeInput.Take(_scene, _frame, ReadInputClock, error => _failure = error);
             _audio = new PracticeNativeAudio(_target.Audio, _target.RetainAudioSource, _target.IsCustom, _rateCache);
             if (_duration == 0d)
-                _duration = LogicalNotePlayer._Qe._Xe;
+                _duration = LogicalNotePlayer.IfceRef0028.IfceRef0225;
             if (!double.IsFinite(_duration) || _duration <= 0d)
                 throw new InvalidOperationException("The practice chart has no usable duration.");
             _started = false;
@@ -431,7 +431,7 @@ namespace InFalsusChartExt
         {
             if (!_adjusted)
             {
-                double duration = LogicalNotePlayer._Qe._Xe;
+                double duration = LogicalNotePlayer.IfceRef0028.IfceRef0225;
                 if (double.IsFinite(duration) && duration > _duration)
                     _duration = duration;
             }
@@ -530,7 +530,7 @@ namespace InFalsusChartExt
             if (_phase == Phase.InitialStart)
             {
                 RequireTime("start native practice");
-                if ((int)GameScene._Nk() != 3 || GameScene._nk()?._GiA() != true)
+                if ((int)GameScene.IfceRef0275() != 3 || GameScene.IfceRef0288()?.IfceRef0289() != true)
                     return;
                 _view.CollapsePracticeTimeline();
                 _phase = Phase.Playing;
@@ -591,7 +591,7 @@ namespace InFalsusChartExt
                         CancelPreparation("无法准备加速播放，请调整倍率或选段。");
                         return;
                     }
-                    _scene._lN = (GameScene._nB)3;
+                    _scene.IfceRef0320 = (GameScene.IfceRef0321)3;
                     _audio.Schedule(_leadInMs);
                     _audioScheduled = true;
                 }
@@ -699,7 +699,7 @@ namespace InFalsusChartExt
                 _started = true;
                 _phase = Phase.InitialStart;
                 _target.ArmPracticeRecording(_scene);
-                _scene._eVA();
+                _scene.IfceRef0129();
                 ResumeVideo();
             }
             else if (_adjusted)
@@ -794,7 +794,7 @@ namespace InFalsusChartExt
                 InputManager.CursorLockMode = InputManager.CursorMode.Locked;
                 _scene.enabled = true;
                 _target.ArmNormalRecording(_scene);
-                _scene._eVA();
+                _scene.IfceRef0129();
                 _phase = Phase.Closed;
                 return;
             }
@@ -885,13 +885,13 @@ namespace InFalsusChartExt
                 _phase = Phase.Closed;
                 return;
             }
-            _scene._Sk();
+            _scene.IfceRef0322();
             _phase = Phase.Returning;
             SetDeadline();
         }
 
         private bool OwnsScene() => _scene != null && _scene.gameObject.scene.isLoaded &&
-            GameScene._xn?.Pointer == _scene.Pointer && _target.Matches(GameScene._dN);
+            GameScene.IfceRef0034?.Pointer == _scene.Pointer && _target.Matches(GameScene.IfceRef0088);
 
         private void CancelPreparation(string message)
         {

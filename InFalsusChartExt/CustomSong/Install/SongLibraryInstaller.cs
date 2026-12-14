@@ -298,7 +298,7 @@ namespace InFalsusChartExt.CustomSong.Install
             for (int i = 0; i < installedPacks.Count; i++)
                 nextPacks[oldPacks.Length + i] = installedPacks[i];
 
-            if (songData._Ffb is not null)
+            if (songData.IfceRef0054 is not null)
             {
                 if (Resources.FindObjectsOfTypeAll(
                         Il2CppType.Of<
@@ -309,8 +309,8 @@ namespace InFalsusChartExt.CustomSong.Install
                         "SongSelectScene already cached the stock library; " +
                         "refusing a late resize.");
                 }
-                songData._Ffb = null;
-                songData._Efb = null;
+                songData.IfceRef0054 = null;
+                songData.IfceRef0055 = null;
             }
 
             var snapshot = new SongDataInstallSnapshot(
@@ -337,7 +337,7 @@ namespace InFalsusChartExt.CustomSong.Install
                 strings.OnAfterDeserialize();
                 songData.OnAfterDeserialize();
                 SongDataNativeCache.Reset(songData);
-                songData._yOA();
+                songData.IfceRef0053();
                 packData.OnAfterDeserialize();
 
                 AssignChartTemplates(installedSongs, plan);

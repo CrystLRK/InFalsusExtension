@@ -9,21 +9,21 @@ using Il2CppInterop.Runtime;
 using InFalsusChartExt.CustomSong.Discovery;
 using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
-using Il2Cpp_b;
-using Il2Cpp_d;
+using IfceRef0008;
+using IfceRef0063;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
 using Il2CppStr;
-using SceneFlags=Il2Cpp._K;
+using SceneFlags=Il2Cpp.IfceRef0013;
 #elif BEPINEX
-using _b;
-using _d;
+using IfceRef0009;
+using IfceRef0035;
 using ifapp.Game.Data;
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 using Str;
-using SceneFlags=GameCore::_K;
+using SceneFlags=GameCore::IfceRef0013;
 #endif
 
 namespace InFalsusChartExt
@@ -60,21 +60,21 @@ namespace InFalsusChartExt
             try
             {
                 CheckPayloadLayout();
-                _resultPayloadField=IL2CPP.GetIl2CppField(Il2CppClassPointerStore<ResultsScene>.NativeClassPtr,"_Mq");
-                _gamePayloadField=IL2CPP.GetIl2CppField(Il2CppClassPointerStore<GameScene>.NativeClassPtr,"_dN");
+                _resultPayloadField=IL2CPP.GetIl2CppField(Il2CppClassPointerStore<ResultsScene>.NativeClassPtr,"IfceLookup0074");
+                _gamePayloadField=IL2CPP.GetIl2CppField(Il2CppClassPointerStore<GameScene>.NativeClassPtr,"IfceLookup0075");
                 if(_resultPayloadField==IntPtr.Zero || _gamePayloadField==IntPtr.Zero) throw new MissingFieldException("custom source payload");
                 _songSelectMethod=GenericMethod(typeof(SongSelectScene));
                 _resultsMethod=GenericMethod(typeof(ResultsScene));
                 _storyMethod=GenericMethod(typeof(StorySongTransitionScene));
-                _resetPayload=(IntPtr)(typeof(_nG).GetField("NativeMethodInfoPtr__IKA_Public_Void_0",BindingFlags.Static|BindingFlags.NonPublic)
+                _resetPayload=(IntPtr)(typeof(IfceRef0064).GetField("IfceLookup0076",BindingFlags.Static|BindingFlags.NonPublic)
                     ?.GetValue(null) ?? IntPtr.Zero);
-                if (_resetPayload==IntPtr.Zero) throw new MissingMethodException("_nG._IKA value reset");
+                if (_resetPayload==IntPtr.Zero) throw new MissingMethodException("IfceLookup0077.IfceLookup0078 value reset");
                 _resultsReplacement=Results; _restartReplacement=Restart; _loadReplacement=Load;
                 _resultsHook=Attach("customResultsReplay",_resultsReplacement); _resultsOriginal=_resultsHook.Trampoline;
                 _restartHook=Attach("customGameRestart",_restartReplacement); _restartOriginal=_restartHook.Trampoline;
                 if(NativeAbiProfileStore.Selected==null || !NativeAbiProfileStore.Selected.PatchTargets.TryGetValue("customSharedLoad",out var loadProfile))
                     throw new InvalidOperationException("Custom shared profile missing");
-                IntPtr loadEntry=CustomClosedLoadEntry.Resolve(loadProfile,Il2CppClassPointerStore.GetNativeClassPointer(typeof(_s)),
+                IntPtr loadEntry=CustomClosedLoadEntry.Resolve(loadProfile,Il2CppClassPointerStore.GetNativeClassPointer(typeof(IfceRef0065)),
                     _songSelectMethod,_resultsMethod,_storyMethod);
                 _loadHook=AttachAt("customSharedLoad",_loadReplacement,loadEntry); _loadOriginal=_loadHook.Trampoline;
                 if (!IsReady) throw new InvalidOperationException("custom source dispatch is incomplete");
@@ -108,15 +108,15 @@ namespace InFalsusChartExt
             {
                 if(pointer==IntPtr.Zero) return false;
                 var source=new SongSelectScene(pointer);
-                if(source._rr==null || source._Rr<0 || source._Rr>=source._rr.Count) return false;
-                SongInfo song=source._rr[source._Rr]._WEb;
+                if(source.IfceRef0066==null || source.IfceRef0067<0 || source.IfceRef0067>=source.IfceRef0066.Count) return false;
+                SongInfo song=source.IfceRef0066[source.IfceRef0067].IfceRef0068;
                 if(!CustomSongRuntime.TryGetSongByRuntimeId(song.Id.Value,out _)) return false;
                 owned=true;
                 if(!IsReady) throw new InvalidOperationException("自制谱加载能力未就绪");
                 if (StoryTransitionLaunchRuntime.OwnsCustomSource(source)) return true;
                 if(!BeginOwner(source)) return true;
                 long owner=_owner;
-                if(!source._sN())
+                if(!source.IfceRef0069())
                 {
                     _songSelect=new OwnedCustomSongSelectFlow(source,null,null,()=>_owner==owner,error=>Report(source,error));
                     _songSelect.ShowUnavailable(); return true;
@@ -124,11 +124,11 @@ namespace InFalsusChartExt
                 if (StoryTransitionLaunchRuntime.StoryReplayMode)
                 {
                     _expectedSource = 3;
-                    StoryTransitionLaunchRuntime.StartCustomChallenge(source, song, source._Sr,
+                    StoryTransitionLaunchRuntime.StartCustomChallenge(source, song, source.IfceRef0057,
                         CustomSongRuntime.ValidatedGeneration);
                     return true;
                 }
-                _nG payload=OwnedCustomSongSelectFlow.PreparePayload(source);
+                IfceRef0064 payload=OwnedCustomSongSelectFlow.PreparePayload(source);
                 _pending=Create(source,payload); _expectedSource=1;
                 _songSelect=new OwnedCustomSongSelectFlow(source,payload,_pending,()=>_owner==owner,error=>Report(source,error));
                 _preparedLoad=_songSelect.PreparedLoad;
@@ -163,16 +163,16 @@ namespace InFalsusChartExt
             _owner=++_nextOwner; _label="custom chart";
             return true;
         }
-        private static CustomChartLaunchRequest Create(Component source,_nG payload,
+        private static CustomChartLaunchRequest Create(Component source,IfceRef0064 payload,
             bool immediateRestart=false, bool fromRehearsal=false)
         {
-            SongInfo info=payload._LYA;
+            SongInfo info=payload.IfceRef0070;
             if(!CustomSongRuntime.TryGetSongByRuntimeId(info.Id.Value,out var song) ||
                 !string.Equals(info.BaseName,song.BaseName,StringComparison.Ordinal))
                 throw new InvalidOperationException("自制谱目标身份不匹配");
             CustomChartPlan chart=null;
-            foreach(var candidate in song.Charts) if(candidate.Difficulty==payload._mYA) { chart=candidate; break; }
-            _label=song.Config.Id+" / "+payload._mYA;
+            foreach(var candidate in song.Charts) if(candidate.Difficulty==payload.IfceRef0071) { chart=candidate; break; }
+            _label=song.Config.Id+" / "+payload.IfceRef0071;
             if(chart==null || !CustomSongRuntime.TryGetValidatedChart(chart,out var blueprint))
                 throw new InvalidOperationException("该难度未通过本次启动检查；修复文件后重启，详情见启动日志");
             if(blueprint.LibraryGeneration!=CustomSongRuntime.ValidatedGeneration)
@@ -194,23 +194,23 @@ namespace InFalsusChartExt
             bool owned=false;
             try
             {
-                _nG payload=ResultsScene._Mq;
+                IfceRef0064 payload=ResultsScene.IfceRef0072;
                 owned=true; var source=new ResultsScene(pointer);
                 if(!BeginOwner(source)) return;
                 _pending=Create(source,payload);
-                bool story=payload._GYA._ePA() && !string.IsNullOrEmpty(payload._hYA.SongId);
+                bool story=payload.IfceRef0073.IfceRef0074() && !string.IsNullOrEmpty(payload.IfceRef0075.SongId);
                 _expectedSource=story ? 3 : 2;
                 _preparedLoad=story
-                    ? OwnedCustomSceneFlow.PrepareLoad<StorySongTransitionScene>(source.dataAccess,Il2Cpp_K._NH._CEb,payload,_pending,error=>Report(source,error))
-                    : OwnedCustomSceneFlow.PrepareLoad<ResultsScene>(source.dataAccess,Il2Cpp_K._NH._CEb,payload,_pending,error=>Report(source,error));
+                    ? OwnedCustomSceneFlow.PrepareLoad<StorySongTransitionScene>(source.dataAccess,IfceRef0012.IfceRef0043.IfceRef0044,payload,_pending,error=>Report(source,error))
+                    : OwnedCustomSceneFlow.PrepareLoad<ResultsScene>(source.dataAccess,IfceRef0012.IfceRef0043.IfceRef0044,payload,_pending,error=>Report(source,error));
                 var request = _pending;
-                if (!TryPlayAnomaly(source, request, () => OwnedCustomSceneFlow.Matches(request, ResultsScene._Mq),
+                if (!TryPlayAnomaly(source, request, () => OwnedCustomSceneFlow.Matches(request, ResultsScene.IfceRef0072),
                     _ => ContinueResults(source, payload, story)))
                     ContinueResults(source, payload, story);
             }
             catch(Exception error) { if(owned) Report(pointer==IntPtr.Zero ? null : new ResultsScene(pointer),error); else SafeLog(error); }
         }
-        private static void ContinueResults(ResultsScene source, _nG payload, bool story)
+        private static void ContinueResults(ResultsScene source, IfceRef0064 payload, bool story)
         {
             Il2CppSystem.Action<StorySongTransitionScene> loaded=null;
             if(story)
@@ -221,14 +221,14 @@ namespace InFalsusChartExt
                     { if(owner!=_owner) return; try { if(target==null) throw new InvalidOperationException("story transition missing"); _storyScene=target; _storyLoaded=true; } catch(Exception error) { Report(source,error); } })));
                 _pending.Submit(CustomSongRuntime.ValidatedGeneration);
             }
-            Il2Cpp_J._zf._psA._rFA(source._oq,1.0);
-            Il2Cpp_J._zf._psA._oFA((Il2Cpp_J._fg)5,(Il2Cpp_J._IF._jF)8);
+            IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0078(source.IfceRef0079,1.0);
+            IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0080((IfceRef0002.IfceRef0081)5,(IfceRef0002.IfceRef0033.IfceRef0082)8);
             if(story)
             {
-                StorySongTransitionScene._pP(ref payload,0);
-                CoreScene._c._cj<StorySongTransitionScene>((_AB)2,null,loaded,null,null);
+                StorySongTransitionScene.IfceRef0083(ref payload,0);
+                CoreScene.IfceRef0084.IfceRef0085<StorySongTransitionScene>((IfceRef0086)2,null,loaded,null,null);
             }
-            else _s._wA<ResultsScene>(source.dataAccess,Il2Cpp_K._NH._CEb,ref payload,(SceneFlags)0);
+            else IfceRef0065.IfceRef0087<ResultsScene>(source.dataAccess,IfceRef0012.IfceRef0043.IfceRef0044,ref payload,(SceneFlags)0);
         }
         private static void Restart(IntPtr pointer,IntPtr method)
         {
@@ -236,7 +236,7 @@ namespace InFalsusChartExt
             bool owned=false;
             try
             {
-                _nG payload=GameScene._dN;
+                IfceRef0064 payload=GameScene.IfceRef0088;
                 owned=true; var source=new GameScene(pointer);
                 if(!BeginOwner(source)) return;
                 _pending=Create(source,payload,immediateRestart:true); _expectedSource=4;
@@ -257,8 +257,8 @@ namespace InFalsusChartExt
                 int kind=method==_songSelectMethod ? 1 : method==_resultsMethod ? 2 : method==_storyMethod ? 3 : 0;
                 if (kind == 3 && _expectedSource == 3 && _pending == null && !_gameSubmitted)
                 {
-                    var selected = new _nG(IL2CPP.il2cpp_value_box(
-                        Il2CppClassPointerStore<_nG>.NativeClassPtr, payload));
+                    var selected = new IfceRef0064(IL2CPP.il2cpp_value_box(
+                        Il2CppClassPointerStore<IfceRef0064>.NativeClassPtr, payload));
                     var challenge = StoryTransitionLaunchRuntime.FindCustomChallenge(selected);
                     if (challenge == null)
                         throw new InvalidOperationException("自制谱重演的最终选档来源已失效");
@@ -266,7 +266,7 @@ namespace InFalsusChartExt
                     _storyLoaded = true;
                     _pending = Create(challenge, selected, fromRehearsal: true);
                     _preparedLoad = OwnedCustomSceneFlow.PrepareLoad<StorySongTransitionScene>(
-                        challenge.dataAccess, Il2Cpp_K._NH._CEb, selected, _pending,
+                        challenge.dataAccess, IfceRef0012.IfceRef0043.IfceRef0044, selected, _pending,
                         error => Report(challenge, error));
                 }
                 if(kind==0 || kind!=_expectedSource || _pending==null || _preparedLoad==null || _gameSubmitted ||
@@ -274,7 +274,7 @@ namespace InFalsusChartExt
                     throw new InvalidOperationException("自制谱缺少合法的同代开始请求，拒绝模板回落");
                 if(kind==3 && (!_storyLoaded || _storyScene==null || !_storyScene.gameObject.scene.isLoaded))
                     throw new InvalidOperationException("自制谱剧情源未就绪");
-                var input=new _nG(IL2CPP.il2cpp_value_box(Il2CppClassPointerStore<_nG>.NativeClassPtr,payload));
+                var input=new IfceRef0064(IL2CPP.il2cpp_value_box(Il2CppClassPointerStore<IfceRef0064>.NativeClassPtr,payload));
                 if(!OwnedCustomSceneFlow.Matches(_pending,input)) throw new InvalidOperationException("最终自制谱目标与已准备模型不一致");
                 requestId = _pending.Id;
                 _gameSubmitted=true;
@@ -291,10 +291,10 @@ namespace InFalsusChartExt
         }
         private static void CheckPayloadLayout()
         {
-            IntPtr klass=Il2CppClassPointerStore<_nG>.NativeClassPtr; uint alignment=0;
+            IntPtr klass=Il2CppClassPointerStore<IfceRef0064>.NativeClassPtr; uint alignment=0;
             if(klass==IntPtr.Zero || IL2CPP.il2cpp_class_value_size(klass,ref alignment)!=440 ||
-                InteropUtil.FieldOffset(klass,"_LYA")-NativeLayoutCatalog.BoxedValueHeader!=360 ||
-                InteropUtil.FieldOffset(klass,"_mYA")-NativeLayoutCatalog.BoxedValueHeader!=432)
+                InteropUtil.FieldOffset(klass,"IfceLookup0079")-NativeLayoutCatalog.BoxedValueHeader!=360 ||
+                InteropUtil.FieldOffset(klass,"IfceLookup0080")-NativeLayoutCatalog.BoxedValueHeader!=432)
                 throw new InvalidOperationException("custom final target layout mismatch");
             IntPtr song=Il2CppClassPointerStore<SongInfo>.NativeClassPtr;
             if(InteropUtil.FieldOffset(song,"Id")-NativeLayoutCatalog.BoxedValueHeader!=0)
@@ -311,11 +311,11 @@ namespace InFalsusChartExt
         private static IntPtr GenericMethod(Type source)
         {
             Type store=null;
-            foreach(Type type in typeof(_s).GetNestedTypes(BindingFlags.NonPublic|BindingFlags.Public))
-                if(type.Name.StartsWith("MethodInfoStoreGeneric__wA_",StringComparison.Ordinal))
+            foreach(Type type in typeof(IfceRef0065).GetNestedTypes(BindingFlags.NonPublic|BindingFlags.Public))
+                if(type.Name.StartsWith("IfceLookup0081",StringComparison.Ordinal))
                 { if(store!=null) throw new InvalidOperationException("ambiguous custom load generic store"); store=type; }
             IntPtr method=(IntPtr)(store?.MakeGenericType(source).GetField("Pointer",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic)?.GetValue(null) ?? IntPtr.Zero);
-            if(method==IntPtr.Zero) throw new MissingMethodException("custom generic _wA: "+source.Name);
+            if(method==IntPtr.Zero) throw new MissingMethodException("custom generic IfceLookup0082: "+source.Name);
             return method;
         }
         internal static void Tick()

@@ -1,7 +1,7 @@
 # ChartPatches.cs
 
 > 源码：`InFalsusChartExt/Patches/ChartPatches.cs`
-> SHA256：`44EAB2EB677445FE07191AD0D7623ACD689D9AE0B7C443802BC9C1FBFE303686`
+> SHA256：`0B252734FE102A66FC99E0DEAF05FDCE06AC944F60D71BABBABDE72836794982`
 > 代码行数：1583
 
 ## 2026-12-01 当前三项统一修订
@@ -114,3 +114,11 @@ TGA 对应值进入本局组字典，先锁定练习镜像，在自制模型作�
 ## 2026-12-14 谱尾保护 · 本轮变更与验证
 
 编译后在当前有效扩展谱中读取原 _Ib 写入的末条判定时间。空判定池排除哨兵。利用现有槽位遍历同时收集 Hold 与 SkyArea 的结束时间，保证分组重建也不会越过已记录的上界。界外键由 OutsideGround 判定，自动输入跳过占位轨。验证 Edge Keys 四档与重编译。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceLookup0150`, `IfceRef0008`, `IfceRef0012`, `IfceRef0021`, `IfceRef0022`, `IfceRef0023`, `IfceRef0024`, `IfceRef0030`, `IfceRef0222`, `IfceRef0223`, `IfceRef0226`, `IfceRef0248`, `IfceRef0249`, `IfceRef0250`, `IfceRef0265`, `IfceRef0267`, `IfceRef0366`, `IfceRef0375`, `IfceRef0376`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

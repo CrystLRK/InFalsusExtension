@@ -11,6 +11,6 @@ namespace InFalsusChartExt
         [HarmonyTargetMethod]
         private static MethodBase TargetMethod() => NativePatchTargetResolver.ResolveHarmony("judgeOz");
         [HarmonyPostfix, HarmonyPriority(Priority.Last)]
-        private static void Postfix(Il2Cpp_E._VD __instance) => SkynoteRuntime.AfterNativeJudge(__instance);
+        private static void Postfix(IfceRef0010.IfceRef0026 __instance) => SkynoteRuntime.AfterNativeJudge(__instance);
     }
 }

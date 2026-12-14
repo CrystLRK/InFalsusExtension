@@ -1,7 +1,7 @@
 # TimingNoInputSkyVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs`
-> SHA256：`C60AEAB2C2E06BB6E266C7933AB0CF22DDD1BFD8F104BC5F6B68CF1A6FA7B07C`
+> SHA256：`B6697F9C1827D4C765DAF8466A5020D3B19FF549A08077365D204082D3E1DA9D`
 > 代码行数：1086
 
 ## 2026-12-02 持续数学与编辑链修订
@@ -33,3 +33,11 @@ PreviewSky 按本帧实际可见性显示本体和地影，只有状态变化时
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 NOINPUT 和预览投影可空，保留本体和透明度。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0008`, `IfceRef0022`, `IfceRef0369`, `IfceRef0371`, `IfceRef0372`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

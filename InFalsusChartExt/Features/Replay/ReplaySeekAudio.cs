@@ -2,10 +2,10 @@ using System;
 using System.Runtime.InteropServices;
 using InFalsusChartExt.CustomSong.Audio;
 #if MELONLOADER
-using Il2Cpp_J;
+using IfceRef0002;
 using Il2Cppifapp.Game.Scenes;
 #elif BEPINEX
-using _J;
+using IfceRef0003;
 using ifapp.Game.Scenes;
 #endif
 
@@ -23,7 +23,7 @@ namespace InFalsusChartExt
             internal ChannelLostException(string message) : base(message) { }
         }
 
-        private readonly _Dg _worker;
+        private readonly IfceRef0338 _worker;
         private readonly IntPtr _controller, _channel, _sound, _group;
         private readonly int _sampleRate;
         private readonly uint _buffer;
@@ -35,7 +35,7 @@ namespace InFalsusChartExt
         private ulong? _nativeResumeStart;
         private readonly ReplayRateAudio.Output _rateOutput;
 
-        private ReplaySeekAudio(_Dg worker, IntPtr controller, IntPtr sound, IntPtr channel,
+        private ReplaySeekAudio(IfceRef0338 worker, IntPtr controller, IntPtr sound, IntPtr channel,
             IntPtr group, int sampleRate, uint buffer, uint length, double offsetMs,
             ReplayRateAudio.Output rateOutput, bool waitingForNativeStart)
         {
@@ -54,10 +54,10 @@ namespace InFalsusChartExt
 
         internal static ReplaySeekAudio TryCapture(bool custom)
         {
-            var worker = GameScene._nk();
-            if (worker == null || !worker._GiA())
+            var worker = GameScene.IfceRef0288();
+            if (worker == null || !worker.IfceRef0289())
                 return null;
-            var controller = worker._bvA?._iwA;
+            var controller = worker.IfceRef0339?.IfceRef0340;
             if (controller == null || controller.Pointer == IntPtr.Zero)
                 return null;
             IntPtr owner = controller.Pointer;
@@ -83,18 +83,18 @@ namespace InFalsusChartExt
             catch (EntryPointNotFoundException) { }
             return new ReplaySeekAudio(worker, owner, sound, channel, group, rate, buffer, length,
                 custom && ChartExtState.HasAudioOffset ? ChartExtState.AudioOffsetMs : 0, output,
-                (int)GameScene._Nk() == 3);
+                (int)GameScene.IfceRef0275() == 3);
         }
 
         internal double OffsetMs => _offsetMs;
 
-        internal bool NativeWorkerPaused => IsCurrent && _worker._bvA is { } audio && !audio._IwA &&
+        internal bool NativeWorkerPaused => IsCurrent && _worker.IfceRef0339 is { } audio && !audio.IfceRef0341 &&
             FmodExports.GetPaused(_channel, out int paused) == 0 && paused != 0;
 
         internal bool TryFinishNativeResume()
         {
             RequireCurrent();
-            if (_worker._bvA is not { } audio || !audio._IwA || audio._jwA < 0)
+            if (_worker.IfceRef0339 is not { } audio || !audio.IfceRef0341 || audio.IfceRef0342 < 0)
                 return false;
 
             if (!_nativeResumeStart.HasValue)
@@ -131,12 +131,12 @@ namespace InFalsusChartExt
                 return false;
             if (pause != PauseResult.Paused)
                 throw new ChannelLostException("The native practice channel cannot pause at this position.");
-            double seconds = _worker._miA();
+            double seconds = _worker.IfceRef0343();
             if (!double.IsFinite(seconds))
                 throw new InvalidOperationException("The native practice music clock is invalid.");
             _targetMs = chartMs;
             _nativeResumeStart = null;
-            _worker._hiA(seconds);
+            _worker.IfceRef0344(seconds);
             return true;
         }
 
@@ -145,7 +145,7 @@ namespace InFalsusChartExt
             RequireCurrent();
             if (!NativeWorkerPaused)
                 throw new InvalidOperationException("The native practice music has not acknowledged pause.");
-            _worker._HiA(new _gg { _hwA = timestamp });
+            _worker.IfceRef0345(new IfceRef0305 { IfceRef0306 = timestamp });
         }
 
         internal ReplayRateAudio.Output RateOutput
@@ -160,7 +160,7 @@ namespace InFalsusChartExt
         }
 
         internal bool IsCurrent =>
-            GameScene._nk()?.Pointer == _worker.Pointer && _worker._bvA?._iwA?.Pointer == _controller &&
+            GameScene.IfceRef0288()?.Pointer == _worker.Pointer && _worker.IfceRef0339?.IfceRef0340?.Pointer == _controller &&
             Marshal.ReadIntPtr(_controller, NativeLayoutCatalog.CustomSong.AudioChannel) == _channel &&
             Marshal.ReadIntPtr(_controller, NativeLayoutCatalog.CustomSong.AudioSound) == _sound;
 
@@ -175,10 +175,10 @@ namespace InFalsusChartExt
                 return PauseResult.Lost;
             if (_waitingForNativeStart)
             {
-                var audio = _worker._bvA;
+                var audio = _worker.IfceRef0339;
                 // The native start writes these fields after setting delay and unpausing.
                 // A freshly rebuilt scene skips that native start and already has a paused channel.
-                if (audio == null || !audio._IwA || audio._jwA < 0)
+                if (audio == null || !audio.IfceRef0341 || audio.IfceRef0342 < 0)
                     return PauseResult.Pending;
                 _waitingForNativeStart = false;
             }

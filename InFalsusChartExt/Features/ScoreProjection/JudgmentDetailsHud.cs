@@ -27,7 +27,7 @@ namespace InFalsusChartExt
             }
             try
             {
-                var scene = GameScene._xn;
+                var scene = GameScene.IfceRef0034;
                 if (scene == null || scene.Pointer != _owner || ChartExtState.CompileGeneration != _generation)
                     Dispose();
                 if (scene == null || !StandardScoreHud.TryReadJudgments(out var counts))

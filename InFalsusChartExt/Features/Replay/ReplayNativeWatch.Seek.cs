@@ -10,13 +10,13 @@ using InFalsusChartExt.CustomSong.Lifecycle;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 #if MELONLOADER
-using Il2Cpp_b;
-using Il2Cpp_d;
+using IfceRef0008;
+using IfceRef0063;
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Scenes;
 #elif BEPINEX
-using _b;
-using _d;
+using IfceRef0009;
+using IfceRef0035;
 using ifapp.Game;
 using ifapp.Game.Scenes;
 #endif
@@ -48,7 +48,7 @@ namespace InFalsusChartExt
         private ValidatedCustomChartBlueprint _replayBlueprint;
         private ReplayOfficialChart _replayOfficial;
         private CustomChartLaunchRequest _replacement;
-        private _nG _replacementPayload;
+        private IfceRef0064 _replacementPayload;
         private OwnedCustomLibrarySceneUnload _seekUnload;
         private OwnedCustomLibrarySceneLoad _seekLoad;
         private Scene _oldReplayScene;
@@ -86,7 +86,7 @@ namespace InFalsusChartExt
                 watch._seekAudio.Owns(controller, channel);
         }
 
-        internal static bool IsRestoringInput(Il2Cpp_E._VD judge) =>
+        internal static bool IsRestoringInput(IfceRef0010.IfceRef0026 judge) =>
             _current?._driver is { IsRestoring: true } driver && driver.Owns(judge);
 
         internal static void PrepareTrackFrame(Il2Cppifapp.Game.Scenes.Game.Track track)
@@ -144,34 +144,34 @@ namespace InFalsusChartExt
 
         private bool OwnsReplayTrack(Il2Cppifapp.Game.Scenes.Game.Track track) =>
             track != null && _driver != null && _scene != null && !_showingResults &&
-            GameScene._xn?.Pointer == _scene.Pointer &&
+            GameScene.IfceRef0034?.Pointer == _scene.Pointer &&
             _scene.track?.Pointer == track.Pointer;
 
         internal static void FilterReplayTrackBuckets(
-            Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._CA,
+            Il2CppSystem.Collections.Generic.Dictionary<IfceRef0008.IfceRef0030,
                 Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
             PracticeRuntime.FilterPreviewBuckets(lists);
             var watch = _current;
             if (watch == null || watch._previewTrackFrame != Time.frameCount || lists == null)
                 return;
-            var track = Il2Cppifapp.Game.Scenes.Game.Track._a;
+            var track = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
             if (!watch.OwnsReplayTrack(track) || !SuppressPreviewBuckets(track, lists))
                 return;
             watch._previewBucketsFrame = Time.frameCount;
         }
 
         internal static bool SuppressPreviewBuckets(Il2Cppifapp.Game.Scenes.Game.Track track,
-            Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._CA,
+            Il2CppSystem.Collections.Generic.Dictionary<IfceRef0008.IfceRef0030,
                 Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
-            if (track == null || lists == null || track._QnA?.Pointer != lists.Pointer)
+            if (track == null || lists == null || track.IfceRef0333?.Pointer != lists.Pointer)
                 return false;
             Span<IntPtr> buckets = stackalloc IntPtr[NativeLayoutCatalog.SideCount];
             int count = 0;
             for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
             {
-                var key = (Il2Cpp_b._CA)side;
+                var key = (IfceRef0008.IfceRef0030)side;
                 if (!lists.ContainsKey(key))
                     continue;
                 var bucket = lists[key];
@@ -416,7 +416,7 @@ namespace InFalsusChartExt
             if (_replaceAudioOnResume || _seekLimit < _driver.ConsumedEvents || _selectedMs < _frozenMs)
             {
                 _seekStep = SeekStep.PrepareReplacement;
-                _replacementPayload = OwnedCustomSceneFlow.CopyPayload(GameScene._dN);
+                _replacementPayload = OwnedCustomSceneFlow.CopyPayload(GameScene.IfceRef0088);
                 if (!MatchesPayload(_replacementPayload))
                     throw new InvalidOperationException("The replay target changed before seeking.");
                 if (_replayChart != null)
@@ -464,14 +464,14 @@ namespace InFalsusChartExt
                         StartReplaySceneTransfer();
                         return;
                     case SeekStep.Unload:
-                        if (!_seekUnload.Advance() || _oldReplayScene.isLoaded || GameScene._xn != null)
+                        if (!_seekUnload.Advance() || _oldReplayScene.isLoaded || GameScene.IfceRef0034 != null)
                             return;
                         _seekPreview?.Dispose();
                         _seekPreview = null;
                         _scene = null;
                         _driver = null;
                         _seekAudio = null;
-                        GameScene._dN = _replacementPayload;
+                        GameScene.IfceRef0088 = _replacementPayload;
                         _seekLoad = new OwnedCustomLibrarySceneLoad("GameScene");
                         _seekStep = SeekStep.Load;
                         return;
@@ -498,8 +498,8 @@ namespace InFalsusChartExt
                         }
                         if (!_restored || !PrepareRateAudio() || !PrepareReplayVideo())
                             return;
-                        if ((int)GameScene._Nk() == 1)
-                            _scene._lN = (GameScene._nB)3;
+                        if ((int)GameScene.IfceRef0275() == 1)
+                            _scene.IfceRef0320 = (GameScene.IfceRef0321)3;
                         if (_exitRequested)
                         {
                             FinishPlayback(true, null);
@@ -537,7 +537,7 @@ namespace InFalsusChartExt
         private bool RetainAfterAudioLoss(Exception error)
         {
             if (error is not ReplaySeekAudio.ChannelLostException || !OwnsActiveGame ||
-                _exitRequested || (int)GameScene._Nk() != 3)
+                _exitRequested || (int)GameScene.IfceRef0275() != 3)
                 return false;
             LogStartFailure("replay audio lost during positioning", error);
             ReleaseRateAudio();
@@ -573,16 +573,16 @@ namespace InFalsusChartExt
         private void BindReplacementReplayScene()
         {
             var scene = _seekLoad.Result.Scene;
-            var active = GameScene._xn;
+            var active = GameScene.IfceRef0034;
             if (active == null || active.gameObject.scene.handle != scene.handle ||
-                GameScene._DN == null || (int)GameScene._Nk() != 1)
+                GameScene.IfceRef0224 == null || (int)GameScene.IfceRef0275() != 1)
                 return;
-            if (!MatchesPayload(GameScene._dN) || active.track == null)
+            if (!MatchesPayload(GameScene.IfceRef0088) || active.track == null)
                 throw new InvalidOperationException("The replacement replay scene belongs to another target.");
             TrackLoadedScene(active);
             if (_replayOfficial != null)
             {
-                active._qk(_replayOfficial.Key, _s._VA(_replayOfficial.Key));
+                active.IfceRef0128(_replayOfficial.Key, IfceRef0065.IfceRef0318(_replayOfficial.Key));
                 BindScene(active);
             }
             else
@@ -591,7 +591,7 @@ namespace InFalsusChartExt
                 _replacement.Install(_replayBlueprint.LibraryGeneration);
                 string key = _replayChart.Song.BaseName + _replayChart.Slot + ".spc";
                 using (SongTitleFontFallback.PrepareGameplayTitle(active, _song.Id))
-                    _replacement.LoadModel(key, () => active._qk(key, _replacement.Model));
+                    _replacement.LoadModel(key, () => active.IfceRef0128(key, _replacement.Model));
                 SkynoteRuntime.RequireReady();
                 FreeGround.RequireReady();
                 BindScene(active);
@@ -661,7 +661,7 @@ namespace InFalsusChartExt
         private void ExitFromControls()
         {
             if (_seekStep is SeekStep.Unload or SeekStep.Load or SeekStep.Bind ||
-                ((int)GameScene._Nk() == 1 && _seekStep == SeekStep.Restore))
+                ((int)GameScene.IfceRef0275() == 1 && _seekStep == SeekStep.Restore))
             {
                 _exitRequested = true;
                 return;
@@ -711,7 +711,7 @@ namespace InFalsusChartExt
                 return;
             }
             ShowNotice("回放定位失败，已结束本次回放。");
-            if (_scene == null || (int)GameScene._Nk() != 3)
+            if (_scene == null || (int)GameScene.IfceRef0275() != 3)
             {
                 _retiredLoad = _seekLoad?.Phase is CustomSceneOperationPhase.Pending or
                     CustomSceneOperationPhase.Succeeded ? _seekLoad : null;

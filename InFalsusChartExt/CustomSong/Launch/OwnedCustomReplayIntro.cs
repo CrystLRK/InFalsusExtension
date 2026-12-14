@@ -12,13 +12,13 @@ using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityEngine.Video;
 #if MELONLOADER
-using Il2Cpp_g;
+using IfceRef0090;
 using Il2CppLowiro.UI.Projection;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.UI.Common;
 #elif BEPINEX
-using _g;
+using IfceRef0091;
 using Lowiro.UI.Projection;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using ifapp.Game.Data;
@@ -129,10 +129,10 @@ namespace InFalsusChartExt
         internal static bool MatchesNativeLoad(Scene scene)
         {
             if (!scene.IsValid() || (scene.name != SceneName && scene.name != SceneGuid)) return false;
-            var manager = _YE._gPA;
-            var request = manager?._HPA;
-            if (request == null || (request._mPA != SceneName && request._mPA != SceneGuid)) return false;
-            var handle = manager._iPA;
+            var manager = IfceRef0092.IfceRef0093;
+            var request = manager?.IfceRef0094;
+            if (request == null || (request.IfceRef0095 != SceneName && request.IfceRef0095 != SceneGuid)) return false;
+            var handle = manager.IfceRef0096;
             if (handle == null || !handle.IsValid()) return false;
             var outer = handle.InternalOp;
             SceneProvider.SceneOp native = null;
@@ -145,10 +145,10 @@ namespace InFalsusChartExt
                 operation = wrapped != null && wrapped.IsValid() ? wrapped.InternalOp : null;
             }
             var loaded = native?.m_Inst;
-            var current = manager._iPA;
+            var current = manager.IfceRef0096;
             return loaded != null && loaded.Scene.IsValid() && loaded.Scene.handle == scene.handle &&
                 current != null && current.IsValid() && current.Version == handle.Version &&
-                manager._HPA?.Pointer == request.Pointer && current.InternalOp?.Pointer == outer?.Pointer;
+                manager.IfceRef0094?.Pointer == request.Pointer && current.InternalOp?.Pointer == outer?.Pointer;
         }
 
         internal static StorySongTransitionScene FindSceneController(Scene scene)
@@ -183,8 +183,8 @@ namespace InFalsusChartExt
 
             _target = target;
             _surface = surface;
-            _originalMaterial = surface._H;
-            _originalOpacity = surface._E.a;
+            _originalMaterial = surface.IfceRef0038;
+            _originalOpacity = surface.IfceRef0011.a;
             _originalSurfaceSize = surface.constrained2DTransform.sizeInPixels;
             if (_originalMaterial == null)
             {
@@ -201,14 +201,14 @@ namespace InFalsusChartExt
                 // All later work belongs to this particular controller.
                 target.Start();
                 target.StopAllCoroutines();
-                var setupAudio = target._ST;
-                if (setupAudio != null && setupAudio._fiA()) setupAudio.Dispose();
-                target._ST = null;
+                var setupAudio = target.IfceRef0097;
+                if (setupAudio != null && setupAudio.IfceRef0098()) setupAudio.Dispose();
+                target.IfceRef0097 = null;
                 try
                 {
                     ApplyVariant(target, 1);
-                    var reveal = target._SP(StorySongTransitionScene._Zc._WT, red, 0.5f);
-                    var state = reveal?.TryCast<StorySongTransitionScene._AC>()
+                    var reveal = target.IfceRef0099(StorySongTransitionScene.IfceRef0100.IfceRef0101, red, 0.5f);
+                    var state = reveal?.TryCast<StorySongTransitionScene.IfceRef0102>()
                         ?? throw new InvalidOperationException("原版红色入场迭代器不匹配");
                     Log($"接管本次重演控制器 scene={scene.handle} instance={target.GetInstanceID()}");
                     StartRoutine(target, Run(reveal, state));
@@ -218,7 +218,7 @@ namespace InFalsusChartExt
                     Log(error.Message);
                     ReleaseMedia();
                     ApplyVariant(target, 0);
-                    target.StartCoroutine(target._SP(StorySongTransitionScene._Zc._wT, normal, 0.5f));
+                    target.StartCoroutine(target.IfceRef0099(StorySongTransitionScene.IfceRef0100.IfceRef0103, normal, 0.5f));
                 }
             }
             catch (Exception error)
@@ -248,13 +248,13 @@ namespace InFalsusChartExt
 #endif
         }
 
-        private IEnumerator Run(Il2CppSystem.Collections.IEnumerator native, StorySongTransitionScene._AC state)
+        private IEnumerator Run(Il2CppSystem.Collections.IEnumerator native, StorySongTransitionScene.IfceRef0102 state)
         {
             try
             {
                 while (!_disposed && NativeNext(native))
                 {
-                    if (!_mediaReleased && state._Fu == NativeRevealWait)
+                    if (!_mediaReleased && state.IfceRef0104 == NativeRevealWait)
                     {
                         // The native iterator has reset the entry timeline and
                         // prepared its reveal clip. It has not played it yet.
@@ -280,7 +280,7 @@ namespace InFalsusChartExt
             {
                 if (_target == null || !_target.gameObject.scene.isLoaded) return false;
                 if (native.MoveNext()) return true;
-                if (!_target._VT)
+                if (!_target.IfceRef0105)
                 {
                     Log("原版重演入场结束时难度页未就绪");
                     NeedsReturn = true;
@@ -322,7 +322,7 @@ namespace InFalsusChartExt
             try
             {
                 if (_target == null || !_target.gameObject.scene.isLoaded || _player == null ||
-                    Volatile.Read(ref _finished) != 0 || _target._UT) return false;
+                    Volatile.Read(ref _finished) != 0 || _target.IfceRef0106) return false;
                 if (_player.frame > _lastFrame)
                 {
                     _lastFrame = _player.frame;
@@ -335,11 +335,11 @@ namespace InFalsusChartExt
                     if (!float.IsFinite(projection.x) || !float.IsFinite(projection.y) ||
                         projection.x <= 0 || projection.y <= 0)
                         return Time.realtimeSinceStartupAsDouble < _movieDeadline;
-                    _surface._YQA(new Vector2(projection.x, projection.y));
+                    _surface.IfceRef0107(new Vector2(projection.x, projection.y));
                     _surfaceResized = true;
                     _movieMaterial.mainTexture = frame;
-                    _surface._irA(_movieMaterial, false);
-                    _surface._jrA(1);
+                    _surface.IfceRef0039(_movieMaterial, false);
+                    _surface.IfceRef0108(1);
                     _frameBound = true;
                     try { _audio?.Start(_player.time); }
                     catch (Exception error) { Log(error.Message); ReleaseAudio(); }
@@ -347,7 +347,7 @@ namespace InFalsusChartExt
                 }
                 double time = _player.time;
                 double length = _player.length;
-                _target._uT = _frameBound && double.IsFinite(time) && time >= 0 &&
+                _target.IfceRef0109 = _frameBound && double.IsFinite(time) && time >= 0 &&
                     double.IsFinite(length) && length > 0 && time < length &&
                     (length <= 2 * SkipEdgeSeconds ||
                      time > SkipEdgeSeconds && time < length - SkipEdgeSeconds);
@@ -363,7 +363,7 @@ namespace InFalsusChartExt
             var bounds = target.gameObject.scene.handle;
             foreach (var mapping in target.textureMappings)
                 foreach (var node in mapping.Targets)
-                    if (IsInScene(node, bounds)) node._irA(mapping.Materials[index], false);
+                    if (IsInScene(node, bounds)) node.IfceRef0039(mapping.Materials[index], false);
             foreach (var mapping in target.colorMappings)
             {
                 var style = mapping.Colors[index];
@@ -371,13 +371,13 @@ namespace InFalsusChartExt
                 {
                     if (!IsInScene(node, bounds)) continue;
                     var main = style.MainColor;
-                    node._FrA(ref main);
+                    node.IfceRef0110(ref main);
                     switch ((int)style.TargetBlendEffect)
                     {
-                        case 0: node._orA(); break;
-                        case 1: node._MrA(style.BlendEffectColor); break;
-                        case 2: node._nrA(style.BlendEffectColor); break;
-                        case 3: node._NrA(style.BlendEffectColor); break;
+                        case 0: node.IfceRef0111(); break;
+                        case 1: node.IfceRef0112(style.BlendEffectColor); break;
+                        case 2: node.IfceRef0113(style.BlendEffectColor); break;
+                        case 3: node.IfceRef0114(style.BlendEffectColor); break;
                     }
                 }
             }
@@ -385,17 +385,17 @@ namespace InFalsusChartExt
             {
                 var color = mapping.Colors[index];
                 foreach (var node in mapping.Targets)
-                    if (IsInScene(node, bounds)) node._krA(color.Top, color.Bottom);
+                    if (IsInScene(node, bounds)) node.IfceRef0115(color.Top, color.Bottom);
             }
             foreach (var node in target.normalFrameElements)
                 if (IsInScene(node, bounds)) node.gameObject.SetActive(index == 0);
             foreach (var node in target.bossFrameElements)
                 if (IsInScene(node, bounds)) node.gameObject.SetActive(index != 0);
             if (IsInScene(target.giveUpButtonBacking, bounds))
-                target.giveUpButtonBacking._irA(index == 0 ? target.giveUpButtonBackingNormalMaterial :
+                target.giveUpButtonBacking.IfceRef0039(index == 0 ? target.giveUpButtonBackingNormalMaterial :
                     target.giveUpButtonBackingBossMaterial, false);
             if (IsInScene(target.giveUpButtonHover, bounds))
-                target.giveUpButtonHover._irA(index == 0 ? target.giveUpButtonHoverNormalMaterial :
+                target.giveUpButtonHover.IfceRef0039(index == 0 ? target.giveUpButtonHoverNormalMaterial :
                     target.giveUpButtonHoverBossMaterial, false);
         }
 
@@ -421,14 +421,14 @@ namespace InFalsusChartExt
             {
                 if (_claimed && _target != null)
                 {
-                    _target._uT = false;
-                    _target._UT = false;
+                    _target.IfceRef0109 = false;
+                    _target.IfceRef0106 = false;
                 }
                 if (_surfaceResized && _surface != null)
                 {
-                    _surface._YQA(_originalSurfaceSize);
-                    _surface._irA(_originalMaterial, false);
-                    _surface._jrA(_originalOpacity);
+                    _surface.IfceRef0107(_originalSurfaceSize);
+                    _surface.IfceRef0039(_originalMaterial, false);
+                    _surface.IfceRef0108(_originalOpacity);
                 }
             }
             catch (Exception error) { Log(error.Message); }

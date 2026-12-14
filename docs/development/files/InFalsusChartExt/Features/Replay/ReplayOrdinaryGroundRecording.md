@@ -1,7 +1,7 @@
 # ReplayOrdinaryGroundRecording.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayOrdinaryGroundRecording.cs`
-> SHA256：`564795A556754BB56DFF247E52EAC426ACA220ED1792B01CCB4F6092E944F50D`
+> SHA256：`098154166485E72A156D11A7E057DD099D11550DA215E0CE5C7D58EB04891036`
 > 代码行数：191
 
 向现有选项启动路径注册普通地面自制局录制来源。首次判定前已拥有真实安装的人工普通谱及判定者，记录实际六槽相位直至同局自然终点。拒绝不具备全段录制条件、暂停重置、时钟倒退、其他扩展判定来源和原因不明的终局。只有完全记录并确认自然终止时发布。
@@ -19,3 +19,11 @@
 ## 2026-12-14 回放末判与分段采样
 
 Subscription.ObserveFrameEnd 将确认后的完整统计传递至同一录制 tick，暂停清候选，失败仍拒绝。测试判前未齐且末次有 Miss。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0010`, `IfceRef0026`, `IfceRef0224`, `IfceRef0229`, `IfceRef0270`, `IfceRef0294`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

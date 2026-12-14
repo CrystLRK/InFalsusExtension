@@ -33,8 +33,8 @@ namespace InFalsusChartExt
 
         internal static DifficultyPageLabel Create(Constrained2D rating, string value, bool results, Color? color)
         {
-            if (string.IsNullOrEmpty(value) || rating == null || rating._i == null ||
-                rating._d != Constrained2DType.FastText || rating.transform.childCount != 0 ||
+            if (string.IsNullOrEmpty(value) || rating == null || rating.IfceRef0048 == null ||
+                rating.IfceRef0035 != Constrained2DType.FastText || rating.transform.childCount != 0 ||
                 rating.GetComponents<Component>().Length != 5)
                 return null;
 
@@ -74,12 +74,12 @@ namespace InFalsusChartExt
                 // parent's visibility and calculated opacity drive both.
                 clone.transform.SetParent(rating.transform, false);
                 clone.SetActive(true);
-                float measured = label._mrA().x;
+                float measured = label.IfceRef0050().x;
                 float available = results ? 144f : 46f;
                 if (measured > available)
                 {
                     float scale = available / measured;
-                    label._crA(scale, scale);
+                    label.IfceRef0051(scale, scale);
                 }
                 var owned = new DifficultyPageLabel(rating, label, value, color);
                 clone = null;

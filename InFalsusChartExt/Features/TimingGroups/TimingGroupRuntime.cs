@@ -455,7 +455,7 @@ namespace InFalsusChartExt
                 try
                 {
                     Il2Cppifapp.Game.Scenes.Game.Track track =
-                        Il2Cppifapp.Game.Scenes.Game.Track._a;
+                        Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                     if (track != null &&
                         track.Pointer != IntPtr.Zero)
                         spawnLeadMs =
@@ -464,10 +464,10 @@ namespace InFalsusChartExt
                 }
                 catch { }
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null || player.Pointer == IntPtr.Zero)
                     return;
-                Il2Cpp_b._T compiled = player._ve;
+                IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
                 if (compiled == null || compiled.Pointer == IntPtr.Zero)
                     return;
                 GroupRecordDensityRuntime.Apply(compiled);
@@ -638,8 +638,8 @@ namespace InFalsusChartExt
                 if (sameCompiledOwner)
                 {
                     Il2Cppifapp.Game.LogicalNotePlayer player =
-                        Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                    Il2Cpp_b._T compiled = player?._ve;
+                        Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                    IfceRef0008.IfceRef0024 compiled = player?.IfceRef0222;
                     tableReady = compiled != null &&
                         TryResolveWarpTable(
                             compiled, out iaBase, out iaLength);
@@ -927,10 +927,10 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null || player.Pointer == IntPtr.Zero)
                     return false;
-                Il2Cpp_b._T compiled = player._ve;
+                IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
                 if (compiled == null || compiled.Pointer == IntPtr.Zero)
                     return false;
                 owner = compiled.Pointer;
@@ -944,7 +944,7 @@ namespace InFalsusChartExt
         }
 
         internal static bool TryResolveWarpTable(
-            Il2Cpp_b._T compiled,
+            IfceRef0008.IfceRef0024 compiled,
             out IntPtr iaBase,
             out int iaLength)
         {
@@ -1069,10 +1069,10 @@ namespace InFalsusChartExt
 
         private static double NowMs()
         {
-            Il2Cpp_E._VD judge = Il2Cppifapp.Game.Scenes.GameScene._DN;
+            IfceRef0010.IfceRef0026 judge = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
             if (judge == null || judge.Pointer == IntPtr.Zero) return double.NaN;
-            double raw = judge._c * 1000.0;
-            bool gameplay = (byte)Il2Cpp_E._VD._a == 2;
+            double raw = judge.IfceRef0084 * 1000.0;
+            bool gameplay = (byte)IfceRef0010.IfceRef0026.IfceRef0001 == 2;
             bool pauseLayerActive = IsPauseLayerActive();
             if (ShouldHoldVisualClock(
                     gameplay,
@@ -1124,7 +1124,7 @@ namespace InFalsusChartExt
             try
             {
                 var scene =
-                    Il2Cppifapp.Game.Scenes.GameScene._xn;
+                    Il2Cppifapp.Game.Scenes.GameScene.IfceRef0034;
                 if (scene == null ||
                     scene.Pointer == IntPtr.Zero)
                     return false;
@@ -1142,7 +1142,7 @@ namespace InFalsusChartExt
 
         internal static bool IsResumeTransition()
         {
-            return (byte)Il2Cpp_E._VD._a == 2 &&
+            return (byte)IfceRef0010.IfceRef0026.IfceRef0001 == 2 &&
                    IsPauseLayerActive();
         }
 
@@ -1154,7 +1154,7 @@ namespace InFalsusChartExt
         internal static double NoClipTailMs()
         {
             Il2Cppifapp.Game.Scenes.Game.Track track =
-                Il2Cppifapp.Game.Scenes.Game.Track._a;
+                Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
             if (track == null || track.Pointer == IntPtr.Zero)
                 return 8000.0;
             double speed = BitConverter.Int64BitsToDouble(
@@ -1405,8 +1405,8 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                Il2Cpp_b._T compiled = player?._ve;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                IfceRef0008.IfceRef0024 compiled = player?.IfceRef0222;
                 if (compiled == null ||
                     compiled.Pointer != owner ||
                     !TryResolveWarpTable(

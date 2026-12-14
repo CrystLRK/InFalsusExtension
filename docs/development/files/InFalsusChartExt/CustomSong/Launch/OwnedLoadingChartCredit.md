@@ -1,7 +1,7 @@
 # OwnedLoadingChartCredit.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.cs`
-> SHA256：`FDB588DF5F26F4734A2EB6F0213F33F9864507AD0C2E5AD59A25A206F8E60B2B`
+> SHA256：`C1A1A6A05AB1AC12CB4F49388FB9A280D7E3764BF45ECCA1FEC7557C1AD7E825`
 > 代码行数：531
 
 ## 1.0.0 自制加载谱师
@@ -31,3 +31,11 @@
 ## 2026-12-14 版本校验
 
 版本准入改读已选 Profile 的 `OwnedLoadingChartCredit`。加载页署名及复用此检查的入口沿用原先的对象归属检查。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0011`, `IfceRef0035`, `IfceRef0038`, `IfceRef0041`, `IfceRef0048`, `IfceRef0051`, `IfceRef0070`, `IfceRef0071`, `IfceRef0088`, `IfceRef0108`, `IfceRef0127`, `IfceRef0168`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

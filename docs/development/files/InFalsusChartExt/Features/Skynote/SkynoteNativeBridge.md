@@ -1,7 +1,7 @@
 # SkynoteNativeBridge.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteNativeBridge.cs`
-> SHA256：`7A62245DE8EC209A695764107A5D6C8E0108F7C91354B59878326562746816A4`
+> SHA256：`D2C9985D231713CF70748597C1B50C0DC3391A4E1165ADFAC14D96BF45A97867`
 > 代码行数：205
 
 ## 当前职责与数据流
@@ -26,3 +26,11 @@
 - 第173行：`private static DispatchCallback _dispatch;`
 - 第174行：`internal static unsafe void PlayHit(int lane)`
 - 第200行：`private static void LogError(string stage, Exception error)`
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceLookup0038`, `IfceRef0010`, `IfceRef0026`, `IfceRef0034`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

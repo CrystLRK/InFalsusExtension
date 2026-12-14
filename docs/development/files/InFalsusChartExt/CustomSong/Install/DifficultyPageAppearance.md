@@ -1,7 +1,7 @@
 # DifficultyPageAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.cs`
-> SHA256：`0A7AE14F4FD5469BC3CD4D70D7E4AB2392D5F47FB7CD0AD651D3F488CB038DBD`
+> SHA256：`240FABF366276FD653F442CCA1FA5F9290E48489EAB6D1CF0E63DC850EC8958F`
 > 代码行数：457
 
 ## 当前难度主题色
@@ -41,3 +41,11 @@
 ## 2026-12-14 版本校验
 
 版本准入改读已选 Profile 的 `DifficultyPageAppearance`。难度页的曲目身份和样式检查保持。
+
+## 2026-12-14 启动映射
+
+曲包卡片刷新及复用共用可选属性委托。无法确认状态时不应用该装饰，保留原始显示。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0012`, `IfceRef0040`, `IfceRef0041`, `IfceRef0042`, `IfceRef0043`, `IfceRef0044`, `IfceRef0045`, `IfceRef0046`, `IfceRef0047`, `IfceRef0048`, `IfceRef0049`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

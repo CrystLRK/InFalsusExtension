@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`000B35A0732FEB55DEC289E72D3DFD9C9388BFDD0170C306602ACC6ADAE1A2C0`
-> 代码行数：488
+> SHA256：`AE726303AEE1353E0655AE31E40F9C72298C3DED79DCD69D2968D1FADCF9F498`
+> 代码行数：303
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -139,3 +139,9 @@ Tick 建立区间并量自制子系统，LateTick 分开量三类 HUD，OnGUI �
 ## 2026-12-14 性能优化收尾
 
 Tick、LateTick、OnGUI 撤掉临时采样。保留原业务顺序及首错，验证同帧末判与关闭录制。
+
+## 2026-12-14 启动映射
+
+Start 从宿主接收目录、日志、配置和双哈希快照，先激活再进入既有初始化。生命周期方法保持静态。宿主类型用于查询加载器属性。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

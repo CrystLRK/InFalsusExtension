@@ -7,7 +7,7 @@ namespace InFalsusChartExt
 {
     internal sealed class VisualTapNoteInstance : VisualNoteInstance
     {
-        private static Il2Cppifapp.Game.Scenes.Game.Track.__c
+        private static Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252
             _tapPoolCallback;
 
         private Il2Cppifapp.Game.Scenes.Game.TapNote _note;
@@ -47,7 +47,7 @@ namespace InFalsusChartExt
                         "native tap component is unavailable");
                 bool hasGroupAlpha = ChartExtState.HasGroupAlphaTarget(descriptor.TimingGroup);
                 Material material = hasGroupAlpha ? _main.sharedMaterial : _main.material;
-                _note._bMA = material;
+                _note.IfceRef0254 = material;
                 ApplyTapGuideSetting(GameObject, root, _note);
                 if (hasGroupAlpha)
                     _groupAlpha = OwnedTapAlpha.Bind(GameObject, _main, material, OwnedMaterials,
@@ -120,7 +120,7 @@ namespace InFalsusChartExt
             }
             float alpha = frame.Alpha(
                 lead, Descriptor.Lifetime == VisualNoteLifetime.NoClip);
-            _note._ybA(_groupAlpha.Apply(_note, Descriptor.TimingGroup, frame.NowMs, alpha));
+            _note.IfceRef0253(_groupAlpha.Apply(_note, Descriptor.TimingGroup, frame.NowMs, alpha));
             if (!GameObject.activeSelf)
                 GameObject.SetActive(true);
         }
@@ -164,13 +164,13 @@ namespace InFalsusChartExt
             try
             {
                 _tapPoolCallback ??= new
-                    Il2Cppifapp.Game.Scenes.Game.Track.__c();
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252();
                 var tuple = new Il2CppSystem.ValueTuple<
                     GameObject,
                     Transform,
                     Il2Cppifapp.Game.Scenes.Game.TapNote>(
                         gameObject, root, note);
-                _tapPoolCallback._LBA(tuple);
+                _tapPoolCallback.IfceRef0255(tuple);
             }
             catch { }
         }
@@ -245,7 +245,7 @@ namespace InFalsusChartExt
                 var pipeline = GraphicsSettings.currentRenderPipeline;
                 if (pipeline != null && pipeline.name == "URP-Performant" &&
                     _renderer != null && _renderer.sharedMaterial == _material &&
-                    note._bMA == _material && !_renderer.HasPropertyBlock() &&
+                    note.IfceRef0254 == _material && !_renderer.HasPropertyBlock() &&
                     _material.shader == _shader && _material.renderQueue == 3001 &&
                     ApplyGuides(factor))
                     return alpha * factor;
@@ -470,7 +470,7 @@ namespace InFalsusChartExt
                 return;
             }
             float fade = frame.Alpha(lead, Descriptor.Lifetime == VisualNoteLifetime.NoClip);
-            _flick._N(widthFactor, fade);
+            _flick.IfceRef0382(widthFactor, fade);
             _groupOpacity?.Apply(fade, opacity, hasShadow: false);
             if (!GameObject.activeSelf)
                 GameObject.SetActive(true);
@@ -484,7 +484,7 @@ namespace InFalsusChartExt
 
     internal sealed class VisualHoldNoteInstance : VisualNoteInstance
     {
-        private static Il2Cppifapp.Game.Scenes.Game.Track.__c
+        private static Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252
             _holdPoolCallback;
 
         private Il2Cppifapp.Game.Scenes.Game.HoldNoteV2 _hold;
@@ -658,17 +658,17 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                Il2Cpp_b._T compiled = player?._ve;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                IfceRef0008.IfceRef0024 compiled = player?.IfceRef0222;
                 if (compiled == null ||
                     compiled.Pointer == IntPtr.Zero)
                     return false;
-                var records = compiled._XC;
+                var records = compiled.IfceRef0223;
                 if (records == null ||
                     records.Pointer == IntPtr.Zero ||
                     !records.ContainsKey(id))
                     return false;
-                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                     records[id];
                 if (memory._object == null ||
                     memory._object.Pointer == IntPtr.Zero)
@@ -755,13 +755,13 @@ namespace InFalsusChartExt
             try
             {
                 _holdPoolCallback ??= new
-                    Il2Cppifapp.Game.Scenes.Game.Track.__c();
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252();
                 var tuple = new Il2CppSystem.ValueTuple<
                     GameObject,
                     Transform,
                     Il2Cppifapp.Game.Scenes.Game.HoldNoteV2>(
                         gameObject, root, note);
-                _holdPoolCallback._MBA(tuple);
+                _holdPoolCallback.IfceRef0380(tuple);
             }
             catch { }
         }
@@ -885,7 +885,7 @@ namespace InFalsusChartExt
             {
                 return;
             }
-            _note._ybA(_groupAlpha.Apply(_note, Descriptor.TimingGroup, frame.NowMs, state));
+            _note.IfceRef0253(_groupAlpha.Apply(_note, Descriptor.TimingGroup, frame.NowMs, state));
             if (!GameObject.activeSelf)
                 GameObject.SetActive(true);
         }

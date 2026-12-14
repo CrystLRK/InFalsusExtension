@@ -58,9 +58,9 @@ namespace InFalsusChartExt
                     throw new InvalidDataException(
                         $"PatchTargets.{property.Name} must be an object");
                 }
-                targets[property.Name] =
-                    new NativePatchTargetProfile(
-                        property.Name, property.Value);
+                if (!targets.TryAdd(property.Name, new NativePatchTargetProfile(
+                        property.Name, property.Value)))
+                    throw new InvalidDataException("Duplicate patch target: " + property.Name);
             }
             PatchTargets = targets;
         }
@@ -161,128 +161,20 @@ namespace InFalsusChartExt
                 AllowTrailingCommas = true,
             };
 
-        private static bool _attempted;
-        private static string _attemptedRoot;
-        private static string _error;
-
         internal static NativeAbiProfile Selected { get; private set; }
-        internal static string Error => _error;
+        internal static string Error => Selected == null ? "No bound profile" : null;
 
-        internal static string EntryPath
+        internal static void Activate(string gameHash, string metadataHash, byte[] snapshot)
         {
-            get
-            {
-                return Path.Combine(
-                    PluginEnvironment.SharedDataDirectory,
-                    "native-profiles.json");
-            }
-        }
-
-        internal static NativeAbiProfile Select(
-            string gameHash,
-            string metadataHash)
-        {
-            string gameRoot = PluginEnvironment.GameRoot;
-            if (_attempted &&
-                (Selected is not null ||
-                 string.Equals(
-                     _attemptedRoot,
-                     gameRoot,
-                     StringComparison.OrdinalIgnoreCase)))
-            {
-                return Selected;
-            }
-            _attempted = true;
-            _attemptedRoot = gameRoot;
-            try
-            {
-                string entryPath = EntryPath;
-                ChartExtMod.Log?.Msg(
-                    "[BuildProfile] native profile entry: " + entryPath);
-                if (!File.Exists(entryPath))
-                {
-                    _error =
-                        "native profile entry is missing: " + entryPath;
-                    return null;
-                }
-
-                ProfileEntry entry = Read<ProfileEntry>(entryPath);
-                if (entry.SchemaVersion != 2 ||
-                    entry.Profiles is null ||
-                    entry.Profiles.Length == 0)
-                {
-                    throw new InvalidDataException(
-                        "native profile entry schema is invalid");
-                }
-
-                string root = Path.GetDirectoryName(entryPath) ?? gameRoot;
-                foreach (ProfileReference reference in entry.Profiles)
-                {
-                    if (!HashEquals(
-                            gameHash,
-                            reference.GameAssemblySha256) ||
-                        !HashEquals(
-                            metadataHash,
-                            reference.MetadataSha256))
-                    {
-                        continue;
-                    }
-                    if (reference.File is null ||
-                        Path.IsPathRooted(reference.File) ||
-                        reference.File.Contains(".."))
-                    {
-                        throw new InvalidDataException(
-                            "native profile file path is unsafe");
-                    }
-                    string profilePath = Path.GetFullPath(
-                        Path.Combine(root, reference.File));
-                    if (!profilePath.StartsWith(
-                            Path.GetFullPath(root) +
-                            Path.DirectorySeparatorChar,
-                            StringComparison.OrdinalIgnoreCase) ||
-                        !File.Exists(profilePath))
-                    {
-                        throw new FileNotFoundException(
-                            "native profile file is missing",
-                            profilePath);
-                    }
-
-                    ProfileDocument document =
-                        Read<ProfileDocument>(profilePath);
-                    if (document.SchemaVersion != 2 ||
-                        !HashEquals(
-                            document.GameAssemblySha256,
-                            gameHash) ||
-                        !HashEquals(
-                            document.MetadataSha256,
-                            metadataHash))
-                    {
-                        throw new InvalidDataException(
-                            "native profile hash does not match entry");
-                    }
-                    NativeCapability capabilities =
-                        NativeCapabilityParser.Parse(
-                            document.Capabilities);
-                    Selected = new NativeAbiProfile(
-                        document.Id,
-                        document.Kind,
-                        document.GameAssemblySha256,
-                        document.MetadataSha256,
-                        capabilities,
-                        ParseFeatures(document.VerifiedFeatures),
-                        document.Root);
-                    _error = null;
-                    return Selected;
-                }
-                _error =
-                    "no native profile matches GameAssembly/metadata hash";
-            }
-            catch (Exception exception)
-            {
-                _error = exception.Message;
-                Selected = null;
-            }
-            return Selected;
+            if (Selected != null) throw new InvalidOperationException("Profile already bound");
+            var document = JsonSerializer.Deserialize<ProfileDocument>(snapshot, JsonOptions);
+            if (document == null || document.SchemaVersion != 2 ||
+                !HashEquals(document.GameAssemblySha256, gameHash) ||
+                !HashEquals(document.MetadataSha256, metadataHash))
+                throw new InvalidDataException("Profile snapshot mismatch");
+            Selected = new NativeAbiProfile(document.Id, document.Kind, gameHash, metadataHash,
+                NativeCapabilityParser.Parse(document.Capabilities),
+                ParseFeatures(document.VerifiedFeatures), document.Root);
         }
 
         private static VerifiedFeature ParseFeatures(string[] names)
@@ -299,15 +191,6 @@ namespace InFalsusChartExt
             return result;
         }
 
-        private static T Read<T>(string path) where T : class
-        {
-            byte[] bytes = File.ReadAllBytes(path);
-            T value = JsonSerializer.Deserialize<T>(
-                new ReadOnlySpan<byte>(bytes), JsonOptions);
-            return value ?? throw new InvalidDataException(
-                "native profile JSON is empty");
-        }
-
         private static bool HashEquals(
             string actual,
             string expected) =>
@@ -317,20 +200,6 @@ namespace InFalsusChartExt
                 actual,
                 expected,
                 StringComparison.OrdinalIgnoreCase);
-
-        private sealed class ProfileEntry
-        {
-            public int SchemaVersion { get; set; }
-            public ProfileReference[] Profiles { get; set; }
-        }
-
-        private sealed class ProfileReference
-        {
-            public string Id { get; set; }
-            public string File { get; set; }
-            public string GameAssemblySha256 { get; set; }
-            public string MetadataSha256 { get; set; }
-        }
 
         private sealed class ProfileDocument
         {

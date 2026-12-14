@@ -19,7 +19,7 @@ namespace InFalsusChartExt
         private static Il2CppSystem.Action<InputEventPtr, InputDevice> _handler;
 
         internal static bool GameplayGate =>
-            (byte)Il2Cpp_E._VD._a == 2 && !TimingGroupRuntime.IsPauseLayerActive();
+            (byte)IfceRef0010.IfceRef0026.IfceRef0001 == 2 && !TimingGroupRuntime.IsPauseLayerActive();
         internal static bool Gate => Application.isFocused && GameplayGate;
         private static bool AcceptDeviceAction =>
             Gate && !AutoplayRuntime.EngineOwnsSkyInput && !ReplayNativeWatch.OwnsActiveGame;

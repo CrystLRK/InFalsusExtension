@@ -119,20 +119,20 @@ namespace InFalsusChartExt
                 !source.gameObject.scene.isLoaded || !OwnedCustomLibraryMenuFlow.InputHeadIs(source))
                 return false;
 
-            var rows = source._rr;
-            int cursor = source._Rr;
+            var rows = source.IfceRef0066;
+            int cursor = source.IfceRef0067;
             if (rows == null || cursor < 0 || cursor >= rows.Count)
                 return false;
             var row = rows[cursor];
             if (row == null)
                 return false;
-            var selected = row._WEb;
-            if (selected.Id.Value != source._sr.Value)
+            var selected = row.IfceRef0068;
+            if (selected.Id.Value != source.IfceRef0056.Value)
                 return false;
 
             songId = selected.Id.Value;
             baseName = selected.BaseName;
-            difficulty = source._Sr;
+            difficulty = source.IfceRef0057;
             return true;
         }
 

@@ -1,7 +1,7 @@
 # OwnedDifficultyAvailabilityClone.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Discovery/OwnedDifficultyAvailabilityClone.cs`
-> SHA256：`D5AF263879DA1747239C8E38F34099D624C0AADC370CBCD21DDBE3BE14F7AF97`
+> SHA256：`C07158A4CE3099263737E7A96A61D1ED03C3785F57B1BD10627D330EBC92E57D`
 > 代码行数：127
 
 ## 当前职责与入口
@@ -11,3 +11,9 @@
 ## 所有权、边界和验证
 
 仅本轮明确自制目标使用新路径；普通对象维持原入口。数据、输入输出、状态及生命周期见上述职责。源码绑定检查、双加载器构建、原生完整复制体重定位与字体恢复专项记录在output/candidates/20261201_disk_font_availability。用户中文流程见internal-docs/测试_大曲包字体恢复与自制可用性_2026-12-01.md。无需重导，原if/base_bpm/正式谱面和成绩不改。回退dev6eaed1be及backups/disk_font_availability_20261201/before，不以离线通过替代实机验收。
+
+## 2026-12-14 启动映射
+
+只读当前 Availability 中的完整方法摘要，保持原函数长度、分支与重定位检查。只处理原有独立副本。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

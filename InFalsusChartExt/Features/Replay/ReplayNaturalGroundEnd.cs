@@ -25,13 +25,13 @@ namespace InFalsusChartExt
         internal readonly record struct Candidate(int Frame, IntPtr Scene, IntPtr Judge, IntPtr Compiled,
             IntPtr Score, IntPtr Mode, ReplayCompletionSample Completion, bool Pending);
 
-        internal static bool TryArm(GameScene scene, Il2Cpp_E._VD judge, double chartTimeMs, out Candidate candidate, ReplayDiagnostics diag = null)
+        internal static bool TryArm(GameScene scene, IfceRef0010.IfceRef0026 judge, double chartTimeMs, out Candidate candidate, ReplayDiagnostics diag = null)
         {
             candidate = default;
             if (diag != null) { diag.Candidate = false; diag.CandidateFailure = "inactive-scene"; }
             if (scene == null || !scene.isActiveAndEnabled) return false;
             if (diag != null) diag.CandidateFailure = "judge-phase";
-            if ((byte)Il2Cpp_E._VD._NEA != Judging) return false;
+            if ((byte)IfceRef0010.IfceRef0026.IfceRef0229 != Judging) return false;
             if (diag != null) diag.CandidateFailure = "scene-phase";
             if (Marshal.ReadInt32(scene.Pointer, GameScenePhaseOffset) != PlayingPhase) return false;
             if (diag != null) diag.CandidateFailure = "tally-read";
@@ -75,7 +75,7 @@ namespace InFalsusChartExt
                 ReplayAutoRecording<ReplayConsumedInput>.IncludesEveryJudgment(final);
         }
 
-        internal static bool TryConfirm(GameScene scene, Il2Cpp_E._VD judge, in Candidate candidate,
+        internal static bool TryConfirm(GameScene scene, IfceRef0010.IfceRef0026 judge, in Candidate candidate,
             out ReplayCompletionSample confirmed, ReplayDiagnostics diag = null)
         {
             confirmed = default;
@@ -83,7 +83,7 @@ namespace InFalsusChartExt
                 candidate.Frame != Time.frameCount ? "different-frame" :
                 scene == null || !scene.isActiveAndEnabled ? "inactive-scene" :
                 scene.Pointer != candidate.Scene || judge == null || judge.Pointer != candidate.Judge ? "owner" :
-                (byte)Il2Cpp_E._VD._NEA != JudgeEnded ? "not-ended" :
+                (byte)IfceRef0010.IfceRef0026.IfceRef0229 != JudgeEnded ? "not-ended" :
                 Marshal.ReadInt32(scene.Pointer, GameScenePhaseOffset) != EndingPhase ? "scene-phase" : null;
             if (failure == null)
             {
@@ -105,36 +105,36 @@ namespace InFalsusChartExt
             return failure == null;
         }
 
-        private static bool TryRead(GameScene scene, Il2Cpp_E._VD judge, out IntPtr compiledOwner,
+        private static bool TryRead(GameScene scene, IfceRef0010.IfceRef0026 judge, out IntPtr compiledOwner,
             out IntPtr scoreOwner,
             out IntPtr modeOwner, out double finishTimeMs, out StandardScoreSnapshot tally)
         {
             compiledOwner = scoreOwner = modeOwner = IntPtr.Zero;
             finishTimeMs = default;
             tally = default;
-            var current = GameScene._xn;
-            var player = LogicalNotePlayer._Qe;
+            var current = GameScene.IfceRef0034;
+            var player = LogicalNotePlayer.IfceRef0028;
             if (scene == null || current == null || current.Pointer != scene.Pointer || judge == null ||
                 player == null || !player.isActiveAndEnabled || player.gameObject.Pointer != scene.gameObject.Pointer)
                 return false;
-            var mode = judge._wEA;
+            var mode = judge.IfceRef0271;
             if (mode == null || IL2CPP.il2cpp_object_get_class(mode.Pointer) !=
-                    Il2CppClassPointerStore<Il2Cpp_E._xe>.NativeClassPtr || mode._a)
+                    Il2CppClassPointerStore<IfceRef0010.IfceRef0226>.NativeClassPtr || mode.IfceRef0001)
                 return false;
 
-            var score = judge._Lz();
-            var compiled = player._ve;
-            finishTimeMs = player._Xe;
-            if (score == null || compiled == null || (byte)score._bCb != 3 || score._aCb ||
+            var score = judge.IfceRef0270();
+            var compiled = player.IfceRef0222;
+            finishTimeMs = player.IfceRef0225;
+            if (score == null || compiled == null || (byte)score.IfceRef0277 != 3 || score.IfceRef0276 ||
                 !double.IsFinite(finishTimeMs) || finishTimeMs < 0 ||
-                compiled._Dd <= 0 || score._cCb != compiled._Dd)
+                compiled.IfceRef0267 <= 0 || score.IfceRef0293 != compiled.IfceRef0267)
                 return false;
 
             compiledOwner = compiled.Pointer;
             scoreOwner = score.Pointer;
             modeOwner = mode.Pointer;
-            tally = new StandardScoreSnapshot(compiled._Dd, score._cCb, score._CCb,
-                score._gCb, score._GCb, score._hCb, score._HCb, score._iCb, score._ICb, score._DCb);
+            tally = new StandardScoreSnapshot(compiled.IfceRef0267, score.IfceRef0293, score.IfceRef0294,
+                score.IfceRef0295, score.IfceRef0296, score.IfceRef0297, score.IfceRef0298, score.IfceRef0299, score.IfceRef0300, score.IfceRef0301);
             return true;
         }
     }

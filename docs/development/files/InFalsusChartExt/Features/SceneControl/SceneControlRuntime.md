@@ -1,7 +1,7 @@
 # SceneControlRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/SceneControlRuntime.cs`
-> SHA256：`EBE4C27A03291AFB815FE94B521E8720820B89C45A6345E32CD8678AD27B1068`
+> SHA256：`F4AB1A24A0DC7D4B74FC591EDC2CD7D6690EE27B50FCFE69AD5F7AE936CEF8D2`
 > 代码行数：1153
 
 ## 现行职责（2026-12-01）
@@ -87,3 +87,11 @@ HIDEGROUP 预处理只收合法非主组，所有隐藏查询对 0 返回 false�
 ## 2026-12-13 HUD、自由地键和自动游玩
 
 切换谱面时清空 HUD 时间线并释放显示副本。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0008`, `IfceRef0030`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

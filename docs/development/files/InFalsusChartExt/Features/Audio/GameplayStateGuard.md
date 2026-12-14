@@ -1,7 +1,7 @@
 # GameplayStateGuard.cs
 
 > 源码：`InFalsusChartExt/Features/Audio/GameplayStateGuard.cs`
-> SHA256：`76E8F5E48F67B3DB008365C48E237F7566676952E978C0E4FCFCC487A6AB85CC`
+> SHA256：`0EAADF6892F07C5340F400B0CBF43D4EF6984079D524F6118182D05D0C856F39`
 > 代码行数：200
 
 ## 2026-12-14 谱尾保护 · 本轮变更与验证
@@ -11,3 +11,11 @@ Tick 核对扩展谱、编译代次和玩家身份后，按本局 JudgmentTail �
 ## 2026-12-14 版本校验
 
 版本准入改读已选 Profile 的 `GameplayStateGuard`。保留 NativeRead、AudioOffset、布局和编译代次检查，不改谱尾时间。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceLookup0106`, `IfceLookup0107`, `IfceLookup0108`, `IfceLookup0109`, `IfceRef0001`, `IfceRef0010`, `IfceRef0026`, `IfceRef0028`, `IfceRef0084`, `IfceRef0224`, `IfceRef0225`, `IfceRef0226`, `IfceRef0227`, `IfceRef0228`, `IfceRef0229`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

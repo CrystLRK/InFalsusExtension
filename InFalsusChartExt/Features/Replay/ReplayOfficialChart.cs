@@ -2,11 +2,11 @@ using System;
 using System.Security.Cryptography;
 using InFalsusChartExt.CustomSong.Install;
 #if MELONLOADER
-using Il2Cpp_b;
+using IfceRef0008;
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Data;
 #elif BEPINEX
-using _b;
+using IfceRef0009;
 using ifapp.Game;
 using ifapp.Game.Data;
 #endif
@@ -39,24 +39,24 @@ namespace InFalsusChartExt
                 TryRead(song, (ChartDifficultyFlag)(1 << target.DifficultySlot), false, out chart);
         }
 
-        internal static bool TryForRecording(_nG payload, ChartRuntimeFrame frame, out ReplayOfficialChart chart)
+        internal static bool TryForRecording(IfceRef0064 payload, ChartRuntimeFrame frame, out ReplayOfficialChart chart)
         {
             chart = null;
             if (payload == null || frame == null || frame.IsExtension ||
-                (byte)payload._iYA != 3 || (byte)payload._IYA != 0 ||
-                payload._GYA.underlyingValue != 0 || payload._HYA.Value != 0 ||
-                !TryFind(payload._LYA.BaseName, out var song) || song.Id.Value != payload._LYA.Id.Value)
+                (byte)payload.IfceRef0117 != 3 || (byte)payload.IfceRef0118 != 0 ||
+                payload.IfceRef0073.underlyingValue != 0 || payload.IfceRef0116.Value != 0 ||
+                !TryFind(payload.IfceRef0070.BaseName, out var song) || song.Id.Value != payload.IfceRef0070.Id.Value)
                 return false;
 
-            int slot = Slot(payload._mYA);
+            int slot = Slot(payload.IfceRef0071);
             return slot >= 0 &&
                 string.Equals(frame.ChartKey, ChartKey(song.BaseName, slot), StringComparison.Ordinal) &&
-                TryRead(song, payload._mYA, true, out chart);
+                TryRead(song, payload.IfceRef0071, true, out chart);
         }
 
-        internal bool Matches(_nG payload) => payload != null && payload._mYA == Difficulty &&
-            payload._LYA.Id.Value == RuntimeSongId &&
-            string.Equals(payload._LYA.BaseName, Target.SongId, StringComparison.Ordinal);
+        internal bool Matches(IfceRef0064 payload) => payload != null && payload.IfceRef0071 == Difficulty &&
+            payload.IfceRef0070.Id.Value == RuntimeSongId &&
+            string.Equals(payload.IfceRef0070.BaseName, Target.SongId, StringComparison.Ordinal);
 
         internal bool TryGetPlayableSong(DataAccess access, out SongInfo song)
         {
@@ -65,10 +65,10 @@ namespace InFalsusChartExt
                 !ReplayNativeWatch.TryGetInstalledSong(access, RuntimeSongId, Target.SongId, out song))
                 return false;
             var id = new SongId { Value = RuntimeSongId };
-            var settings = Il2Cpp_K._NH._CEb;
+            var settings = IfceRef0012.IfceRef0043.IfceRef0044;
             return settings != null &&
-                (byte)settings._UoA(access, ref song, Difficulty, (Il2Cpp_K._nH)255) == 2 &&
-                access.PackData._VkA(ref id);
+                (byte)settings.IfceRef0045(access, ref song, Difficulty, (IfceRef0012.IfceRef0046)255) == 2 &&
+                access.PackData.IfceRef0154(ref id);
         }
 
         private static bool TryFind(string name, out SongInfo song)

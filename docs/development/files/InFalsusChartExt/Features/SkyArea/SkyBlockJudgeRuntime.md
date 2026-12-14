@@ -1,7 +1,7 @@
 # SkyBlockJudgeRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/SkyBlockJudgeRuntime.cs`
-> SHA256：`9A427E5A70A6D846B58228EA988320852E63A06E572A71A320A0DE143CB75527`
+> SHA256：`C11969C97104BB2373642FC673D8BB7E7D1E24C3D32BB064945A0860D62D4F4A`
 > 代码行数：1446
 
 分组天空自动命中复用 Autoplay 的天空接管准入，在 ENGINE 接收器未取得归属时不主动命中。普通游玩、Ground Only 和旧 AUTO 语义保持。
@@ -13,3 +13,11 @@
 ## 2026-12-13 天空镜像与自动判定
 
 CollectBombWindow 用按时间排列的本局成员滚动查询。ConsumeLayerRecords 对每个雷区原生到期记录独立调用 BombGrade，含 0.02 容差与上一帧扫过；普通 Auto 给 6，手动及 ENGINE 触碰给 1。入队失败恢复，CommitBombPoint 防旧点覆盖。排除长按反馈。RefreshBombColors 从 _QnA 的天空槽找在场雷区，按最近点更新并在尾点退役。重试和倒退清窗口。验证跨帧、逆序重试、回放、首尾。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceLookup0038`, `IfceRef0001`, `IfceRef0008`, `IfceRef0010`, `IfceRef0012`, `IfceRef0021`, `IfceRef0024`, `IfceRef0026`, `IfceRef0028`, `IfceRef0030`, `IfceRef0222`, `IfceRef0223`, `IfceRef0233`, `IfceRef0248`, `IfceRef0249`, `IfceRef0250`, `IfceRef0265`, `IfceRef0333`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

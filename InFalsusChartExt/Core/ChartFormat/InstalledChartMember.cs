@@ -3,9 +3,9 @@ using System.Runtime.InteropServices;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes;
 #if MELONLOADER
-using Il2Cpp_k;
+using IfceRef0004;
 #elif BEPINEX
-using _k;
+using IfceRef0005;
 #endif
 
 namespace InFalsusChartExt
@@ -19,19 +19,19 @@ namespace InFalsusChartExt
         internal static unsafe bool TryRead(string key, out byte[] bytes)
         {
             bytes = null;
-            var container = _BG._RxA;
-            if (container == null || !container._DJA(key, out int index) || index < 0)
+            var container = IfceRef0014.IfceRef0015;
+            if (container == null || !container.IfceRef0016(key, out int index) || index < 0)
                 return false;
-            int length = container._EJA(index);
+            int length = container.IfceRef0017(index);
             if (length < Icp1Codec.HeaderSize || length > MaximumChartBytes)
                 return false;
 
-            IntPtr read = IL2CPP.GetIl2CppMethodByToken(Il2CppClassPointerStore<_AG>.NativeClassPtr, ChartReadToken);
+            IntPtr read = IL2CPP.GetIl2CppMethodByToken(Il2CppClassPointerStore<IfceRef0018>.NativeClassPtr, ChartReadToken);
             if (read == IntPtr.Zero)
                 return false;
 
             // The same member flags as _s._VA preserve the native archive transform.
-            var member = container._eJA(index, (_BG._CG)5);
+            var member = container.IfceRef0019(index, (IfceRef0014.IfceRef0020)5);
             if (member == null)
                 return false;
             try

@@ -17,30 +17,30 @@ namespace InFalsusChartExt
         private const byte JudgeEnded = 1;
 
         private readonly GameScene _scene;
-        private readonly Il2Cpp_E._VD _judge;
+        private readonly IfceRef0010.IfceRef0026 _judge;
         private readonly LogicalNotePlayer _player;
         private readonly IntPtr _compiled, _score, _mode, _resultOwner;
         private readonly int _sceneHandle;
         private readonly ushort _songId;
         private readonly string _songKey;
         private readonly byte _difficulty;
-        private Il2Cpp_K._Sh _feedback;
+        private IfceRef0012.IfceRef0269 _feedback;
         private bool _hasFeedback, _closed;
 
         internal PracticeNativeCompletion(GameScene scene)
         {
             _scene = scene ?? throw new ArgumentNullException(nameof(scene));
-            _judge = GameScene._DN;
-            _player = LogicalNotePlayer._Qe;
-            _compiled = _player?._ve?.Pointer ?? IntPtr.Zero;
-            _score = _judge?._Lz()?.Pointer ?? IntPtr.Zero;
-            _mode = _judge?._wEA?.Pointer ?? IntPtr.Zero;
-            _resultOwner = scene._jo?.Pointer ?? IntPtr.Zero;
+            _judge = GameScene.IfceRef0224;
+            _player = LogicalNotePlayer.IfceRef0028;
+            _compiled = _player?.IfceRef0222?.Pointer ?? IntPtr.Zero;
+            _score = _judge?.IfceRef0270()?.Pointer ?? IntPtr.Zero;
+            _mode = _judge?.IfceRef0271?.Pointer ?? IntPtr.Zero;
+            _resultOwner = scene.IfceRef0272?.Pointer ?? IntPtr.Zero;
             _sceneHandle = scene.gameObject.scene.handle;
-            var payload = GameScene._dN ?? throw new InvalidOperationException("Practice target is missing.");
-            _songId = payload._LYA.Id.Value;
-            _songKey = payload._LYA.BaseName;
-            _difficulty = (byte)payload._mYA;
+            var payload = GameScene.IfceRef0088 ?? throw new InvalidOperationException("Practice target is missing.");
+            _songId = payload.IfceRef0070.Id.Value;
+            _songKey = payload.IfceRef0070.BaseName;
+            _difficulty = (byte)payload.IfceRef0071;
             if (!OwnsAttempt())
                 throw new InvalidOperationException("Practice could not bind the installed native judge.");
         }
@@ -49,18 +49,18 @@ namespace InFalsusChartExt
 
         internal bool OwnsAttempt() =>
             _scene != null && !_scene.enabled && _scene.gameObject.scene.isLoaded &&
-            _scene.gameObject.scene.handle == _sceneHandle && GameScene._xn?.Pointer == _scene.Pointer &&
-            _judge != null && GameScene._DN?.Pointer == _judge.Pointer &&
-            _player != null && LogicalNotePlayer._Qe?.Pointer == _player.Pointer &&
+            _scene.gameObject.scene.handle == _sceneHandle && GameScene.IfceRef0034?.Pointer == _scene.Pointer &&
+            _judge != null && GameScene.IfceRef0224?.Pointer == _judge.Pointer &&
+            _player != null && LogicalNotePlayer.IfceRef0028?.Pointer == _player.Pointer &&
             _player.gameObject.Pointer == _scene.gameObject.Pointer &&
-            _compiled != IntPtr.Zero && _player._ve?.Pointer == _compiled &&
-            _score != IntPtr.Zero && _judge._Lz()?.Pointer == _score &&
-            _mode != IntPtr.Zero && _judge._wEA?.Pointer == _mode &&
-            _resultOwner != IntPtr.Zero && _scene._jo?.Pointer == _resultOwner;
+            _compiled != IntPtr.Zero && _player.IfceRef0222?.Pointer == _compiled &&
+            _score != IntPtr.Zero && _judge.IfceRef0270()?.Pointer == _score &&
+            _mode != IntPtr.Zero && _judge.IfceRef0271?.Pointer == _mode &&
+            _resultOwner != IntPtr.Zero && _scene.IfceRef0272?.Pointer == _resultOwner;
 
-        internal bool Observe(Il2Cpp_K._Sh feedback, bool originalNaturalEnd)
+        internal bool Observe(IfceRef0012.IfceRef0269 feedback, bool originalNaturalEnd)
         {
-            if ((byte)feedback._UBb != TerminalFeedback)
+            if ((byte)feedback.IfceRef0273 != TerminalFeedback)
                 return false;
 
             if (!_closed && !_hasFeedback && originalNaturalEnd && CanSubmit())
@@ -82,10 +82,10 @@ namespace InFalsusChartExt
             }
 
             var ending = _feedback;
-            var score = _judge._Lz();
+            var score = _judge.IfceRef0270();
             Discard();
-            _scene._Mk(score, ending);
-            return (int)GameScene._Nk() != PlayingPhase;
+            _scene.IfceRef0274(score, ending);
+            return (int)GameScene.IfceRef0275() != PlayingPhase;
         }
 
         internal void Discard()
@@ -97,11 +97,11 @@ namespace InFalsusChartExt
 
         private bool CanSubmit()
         {
-            var payload = GameScene._dN;
-            return OwnsAttempt() && (int)GameScene._Nk() == PlayingPhase &&
-                (byte)Il2Cpp_E._VD._NEA == JudgeEnded && payload != null &&
-                payload._LYA.Id.Value == _songId && (byte)payload._mYA == _difficulty &&
-                string.Equals(payload._LYA.BaseName, _songKey, StringComparison.Ordinal);
+            var payload = GameScene.IfceRef0088;
+            return OwnsAttempt() && (int)GameScene.IfceRef0275() == PlayingPhase &&
+                (byte)IfceRef0010.IfceRef0026.IfceRef0229 == JudgeEnded && payload != null &&
+                payload.IfceRef0070.Id.Value == _songId && (byte)payload.IfceRef0071 == _difficulty &&
+                string.Equals(payload.IfceRef0070.BaseName, _songKey, StringComparison.Ordinal);
         }
     }
 }

@@ -15,8 +15,7 @@ namespace InFalsusChartExt
     {
         // Steam GameAssembly 0314ADAE… / metadata 6232B6F5…:
         // Track.Update, LogicalNotePlayer._gb, _Rg._ab and Track._fBA.
-        private const int MeasureSpanRva = 0x528BC0, IntegrateRva = 0x536540;
-        private const int BeginPoolRva = 0x45CED0, TakePoolRva = 0x45CBC0, EndPoolRva = 0x45C8B0;
+        private readonly int MeasureSpanRva, IntegrateRva, BeginPoolRva, TakePoolRva, EndPoolRva;
         private const int FloorPool = 0x2A8, SidePool = 0x2B0;
         private const int LeftPosition = 0x3B8, LeftRotation = 0x3C4;
         private const int RightPosition = 0x3D4, RightRotation = 0x3E0;
@@ -49,8 +48,15 @@ namespace InFalsusChartExt
 
         internal ReplayMeasureLines()
         {
-            _module = ReplayNativeGroundReceipt.SupportsCurrentProfile()
-                ? GetModuleHandle("GameAssembly.dll") : IntPtr.Zero;
+            if (!ReplayNativeGroundReceipt.SupportsCurrentProfile()) return;
+            var profile = NativeAbiProfileStore.Selected;
+            MeasureSpanRva = profile.Int("Replay","measure");
+            IntegrateRva = profile.Int("Replay","integrate");
+            BeginPoolRva = profile.Int("Replay","begin");
+            TakePoolRva = profile.Int("Replay","take");
+            EndPoolRva = profile.Int("Replay","end");
+            if (Math.Min(Math.Min(MeasureSpanRva,IntegrateRva), Math.Min(BeginPoolRva,Math.Min(TakePoolRva,EndPoolRva))) > 0)
+                _module = GetModuleHandle("GameAssembly.dll");
         }
 
         internal void Present(Track track, double timeMs)
@@ -58,8 +64,8 @@ namespace InFalsusChartExt
             if (_unavailable || _module == IntPtr.Zero) return;
             try
             {
-                var player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                IntPtr compiled = player?._ve?.Pointer ?? IntPtr.Zero;
+                var player = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                IntPtr compiled = player?.IfceRef0222?.Pointer ?? IntPtr.Zero;
                 if (compiled == IntPtr.Zero || !double.IsFinite(timeMs)) return;
                 _positions ??= ReadPositions(player.Pointer);
                 double now = ReadClock(compiled, timeMs);

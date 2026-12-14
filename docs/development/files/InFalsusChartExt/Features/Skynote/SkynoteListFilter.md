@@ -1,7 +1,7 @@
 # SkynoteListFilter.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Skynote/SkynoteListFilter.cs`
-> SHA256：`740ACEB0D12A2B5CBAAE10401B4A8DECE1233BCE4A69A9D4632ABA4282C92031`
+> SHA256：`BF5A03FDC5A01766E07CB9AFE61717C31D63802A06D553FAA0B54B462F4927F4`
 > 代码行数：40
 
 ## 当前职责与入口（四项修复）
@@ -34,3 +34,11 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 ## 2026-11-30 四项修复实施
 
 F02：只过滤已核当前编译源的Skynote载体，使用该绑定side视图并校验索引上界；不按过期全局plan或滞后共享刷新指针剔除异谱同ID。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0008`, `IfceRef0030`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

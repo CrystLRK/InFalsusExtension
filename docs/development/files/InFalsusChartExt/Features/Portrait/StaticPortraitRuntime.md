@@ -1,7 +1,7 @@
 # StaticPortraitRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.cs`
-> SHA256：`1AD4D10926AD9F2D1BB09D590355C1D9022333077C39402F3E00D2DAE7A5F321`
+> SHA256：`99F00BB0211441239BF9398664ED9DE6EBF20738BF14F2CF61FA98C0B703096A`
 > 代码行数：586
 
 ## 2026-12-13 静态立绘导出与替换
@@ -15,3 +15,11 @@ Install 后 Tick 逐项获取 GameObject 主体材质并后台编码。失败跳
 ## 2026-12-14 版本校验
 
 版本准入改读已选 Profile 的 `StaticPortraitRuntime`。安装时缓存游戏和元数据指纹，以斜杠连接。启动导出与切场景读取共用同一来源标识，退出清空，不用配置名判断用户图片。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0009`, `IfceRef0035`, `IfceRef0038`, `IfceRef0039`, `IfceRef0041`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。

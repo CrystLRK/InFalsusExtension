@@ -1,7 +1,7 @@
 # NegativeSpeedVisualRuntime
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/NegativeSpeedVisualRuntime.cs`
-> SHA256：`8944FAD4930D808E726E12CE1E7B3D60E8B057A513A92425ECA9BB4470D65E9A`
+> SHA256：`492D20EEA88BAE0FDFA260EE74DC28DB4C08703BAC3B92702FE4C1E3A6849A3D`
 > 代码行数：1637
 
 ## 所有权与生命周期
@@ -41,3 +41,11 @@ IsIndependentSky 只读查询当前谱的独立天空区登记，供预览排除
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 负速独立区按组省去地面投影。
+
+## 2026-12-14 启动映射
+
+游戏引用改用编译别名或查找标识。保留原业务入口、控制流、对象所有权和回收时机。
+
+本文件涉及的标识为 `IfceRef0001`, `IfceRef0008`, `IfceRef0012`, `IfceRef0021`, `IfceRef0022`, `IfceRef0024`, `IfceRef0028`, `IfceRef0030`, `IfceRef0222`, `IfceRef0223`, `IfceRef0252`, `IfceRef0370`, `IfceRef0371`, `IfceRef0377`, `IfceRef0378`, `IfceRef0379`, `IfceRef0380`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
+
+验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
