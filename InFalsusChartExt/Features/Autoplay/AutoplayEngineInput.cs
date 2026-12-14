@@ -344,7 +344,13 @@ namespace InFalsusChartExt
             IntPtr judge,
             double nowMs)
         {
-            double now = _gestureClock;
+            // A replayed mouse event can reach the judge before the frame tick
+            // with an old timestamp. Only _Mz needs the event timestamp in Auto.
+            double now = _enabled || PracticeRuntime.OwnsNativeGame
+                ? _gestureClock
+                : Il2Cpp_k._sg._A;
+            if (!double.IsFinite(now))
+                return;
             double dt = _lastCursorMoveTime < 0.0
                 ? 1.0 / 60.0
                 : now - _lastCursorMoveTime;

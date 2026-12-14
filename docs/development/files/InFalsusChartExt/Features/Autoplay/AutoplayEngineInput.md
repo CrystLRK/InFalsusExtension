@@ -1,8 +1,8 @@
 # AutoplayEngineInput.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplayEngineInput.cs`
-> SHA256：`ACA7804199F97CC80ADDCA8230C0FB1F97629622A0A372BB6E7EA84F13C96231`
-> 代码行数：1358
+> SHA256：`40B6E3D4AABAC7D867CF626DC83ECE501324ACEFDAF4F0D2A562EC1B0F669A39`
+> 代码行数：1364
 
 以 Active 中 IsGround/Pressed 的成功写入判据报告占用，未写候选可无原生操作丢弃。Sky 跳过地面 drive/过期和 consume，保留同一原天空定位及 BombArea 避让。Sky 未有目标及 BombArea 时停止空闲归中以避免无对象的模拟使用。跨到 Ground 退役自己的天空手势。
 
@@ -27,3 +27,7 @@ UpdateCursor 同时读取当前雷区窗口及待点天空键，TryGetManagedSky
 ## 2026-12-13 普通 Auto 中线与外置字库
 
 普通 Auto 和练习中的普通 Auto 共用 TickCursorOnly → UpdateCursor。存在活动 SkyArea 且当前未执行 Flick 手势时，取可达水平范围的中心。重合取交集中点，无交集沿用 preferred 选区。后续 SkyArea 和 Flick 的预定位仅在没有活动天区时接管普通移动。已生效的手势、ChooseTarget 的 Skynote 和 BombArea 约束、MoveCursor 限幅与注入路径保持。ENGINE、仅地键、手动与回放均不使用本次新增的中线分支。既有 CancelSkyGesture 清理窗口，未增加跨帧状态、扫描、分配或判定写入。验证两种镜像、相交与分离、转向、雷区、点击、Flick、重开及 ENGINE 对照。
+
+## 2026-12-14 普通 Auto 的游标计时
+
+同帧内，InputManager 重派的鼠标事件可能先于 GameScene.Update 触发 _Oz，沿用上次真实移动的时间。TickCursorOnly 仍只处理首个有效调用。UpdateCursor 在普通 Auto 正常局（全自动或仅天键）用 _sg._A 的当前秒数计算移动间隔，_gestureClock 留给 InjectMouseDelta 的 _Mz。ENGINE 和练习保留手势时钟。谱面位置仍由 nowMs 决定。非有限时间直接返回，不写入上次有效时间。保留首步 1/60 秒、间隔限幅、取消和切谱重置。没有新状态、扫描或挂点，每个有效普通 Auto 帧增加一次计时读取。局部验证覆盖旧鼠标事件先到、镜像、持续移动、暂停恢复、手势、练习和 ENGINE，实际轨迹与时延由玩家验收。
