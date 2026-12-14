@@ -92,8 +92,12 @@ namespace InFalsusChartExt
             Il2Cpp_K._NH._CEb._vNA().TryGetResult(ref song, _payload._mYA, out GameResultV4 best);
             var layer = TransitionLayer._zB;
             OwnedLoadingDifficultyAppearance.Clear();
-            using (SongTitleFontFallback.PrepareLoadingTitle(layer, song.Id))
-                layer._GA(ref song, _payload._mYA, ref best, (SceneFlags)0);
+            try
+            {
+                using (SongTitleFontFallback.PrepareLoadingTitle(layer, song, _payload._mYA, this))
+                    layer._GA(ref song, _payload._mYA, ref best, (SceneFlags)0);
+            }
+            catch { SongTitleFontFallback.EndLoading(this); throw; }
             _submitted = true;
             try { CoreScene._c._Bj<SongSelectScene, GameScene>((_AB)6, null, _loaded, _completed, null); }
             catch { ClearUnsubmittedTransfer(); throw; }
@@ -116,6 +120,7 @@ namespace InFalsusChartExt
 
         private void ClearUnsubmittedTransfer()
         {
+            SongTitleFontFallback.EndLoading(this);
             if (!CoreScene._C && Scene == null)
                 _submitted = false;
         }
@@ -154,7 +159,7 @@ namespace InFalsusChartExt
                     scene.enabled = false;
                 }
             }
-            catch (Exception error) { Failure ??= error; }
+            catch (Exception error) { SongTitleFontFallback.EndLoading(this); Failure ??= error; }
         }
 
         private void OnCompleted(GameScene scene)
@@ -181,6 +186,7 @@ namespace InFalsusChartExt
             }
             finally
             {
+                SongTitleFontFallback.EndLoading(this, !_canceled && Failure == null);
                 _completedNative = true;
                 ReleaseModel();
             }
@@ -195,6 +201,7 @@ namespace InFalsusChartExt
 
         public void Dispose()
         {
+            SongTitleFontFallback.EndLoading(this);
             _canceled = true;
             if (!IsPending)
                 ReleaseModel();

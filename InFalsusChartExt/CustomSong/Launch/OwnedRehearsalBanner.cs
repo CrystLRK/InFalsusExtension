@@ -283,9 +283,9 @@ namespace InFalsusChartExt
             foreach (var target in targets)
             {
                 if (!IsInRoot(target, _revealRoot) || target._i == null) continue;
-                target._i.SetText(ref parameters);
                 var family = values[0].FontFamilyAsset;
                 if (family != null) target._i.SetFontFamilyAsset(family);
+                target._i.SetText(ref parameters);
             }
         }
 

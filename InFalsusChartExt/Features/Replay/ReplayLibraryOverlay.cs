@@ -675,7 +675,7 @@ namespace InFalsusChartExt
                         Watch[i].Rect.gameObject.SetActive(hasEntry);
                         if (hasEntry)
                         {
-                            _names[i].text = entries[index].Name;
+                            RuntimeCanvasUi.SetLabel(_names[i], entries[index].Name);
                             SetAvailable(Watch[i], !busy);
                         }
                     }
@@ -693,7 +693,7 @@ namespace InFalsusChartExt
                 {
                     Path.Label.alignment = focused && path.Length > 45 ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
                     Path.Label.color = replace ? new Color(.64f, .82f, 1f) : Color.white;
-                    Path.Label.text = focused ? path + "|" : path;
+                    RuntimeCanvasUi.SetLabel(Path.Label, focused ? path + "|" : path);
                     _lastPath = path;
                     _lastFocused = focused;
                     _lastReplace = replace;
@@ -701,7 +701,7 @@ namespace InFalsusChartExt
                 string status = busy ? "正在处理回放…" : message;
                 if (_lastStatus != status)
                 {
-                    _status.text = status;
+                    RuntimeCanvasUi.SetLabel(_status, status);
                     _lastStatus = status;
                 }
             }

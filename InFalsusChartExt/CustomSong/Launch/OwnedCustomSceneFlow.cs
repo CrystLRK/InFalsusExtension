@@ -135,7 +135,7 @@ namespace InFalsusChartExt
             OwnedLoadingDifficultyAppearance.Clear();
             if (bindReplay != null)
                 ReplayNativeWatch.BindCustomLoadingDifficulty(request, layer);
-            using (SongTitleFontFallback.PrepareLoadingTitle(layer, song.Id))
+            using (SongTitleFontFallback.PrepareLoadingTitle(layer, song, difficulty, request))
             {
                 if (snapshot._HYA.Value<=0 || ((byte)flags & 2)!=0)
                     layer._GA(ref song,difficulty,ref best,flags);
@@ -158,6 +158,7 @@ namespace InFalsusChartExt
             {
                 OwnedLoadingDifficultyAppearance.Clear();
                 OwnedLoadingChartCredit.Abort(request.Id);
+                SongTitleFontFallback.EndLoading(request);
                 throw;
             }
             };

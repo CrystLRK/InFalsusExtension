@@ -1,7 +1,7 @@
 # ReplayWatchView.Range.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayWatchView.Range.cs`
-> SHA256：`D2B58CEFFF35BA341A85C250D97912E9B97A9128488F78217763DDCC86496F64`
+> SHA256：`1380F32D02A189EAD0C3174185020E9437C313FF284670AFD0FDD9B65E99B2C0`
 > 代码行数：550
 
 回放和练习共用区间标记、命名、保存、读取和应用入口。 共用播放栏按模式提供正确的倍率范围、区间操作和练习菜单入口，由当前会话解释动作。
@@ -33,3 +33,7 @@
 ## 2026-12-12 练习预览和预设输入
 
 预设输入框沿用 RuntimeCanvasUi 字体。IME 回调只预览组合串，ReadRangeTextEvent 从 KeyDown.character 取确定的 UTF-16 字符，保留代理对、全选、粘贴、快捷键隔离和 64 个 UTF-16 单元限制。退出还原输入法，不订阅窄字符委托。
+
+## 2026-12-14 字形及录制诊断
+
+练习和回放共用预设名称显示复用 UI 字体，不改输入焦点和持久化。测试中文上屏与重读。

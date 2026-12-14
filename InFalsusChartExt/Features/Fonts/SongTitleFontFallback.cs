@@ -24,6 +24,9 @@ using Selection = Il2Cpp_K._SH;
 using Style = Il2CppFastText.FastText.FastTextStyle;
 using TitleText = Il2CppFastText.FastText;
 using PackCard = Il2Cppifapp.Game.PackSongCardMember;
+using LargePack = Il2Cppifapp.Game.PackVisualMemberLarge;
+using SmallPack = Il2Cppifapp.Game.PackVisualMemberSmall;
+using PackData = Il2Cpp_K._iH;
 using Il2Cppifapp.Game.Scenes.SongSelect;
 #elif BEPINEX
 using Str;
@@ -38,6 +41,9 @@ using Selection = GameData::_K._SH;
 using Style = FastText.FastText.FastTextStyle;
 using TitleText = FastText.FastText;
 using PackCard = ifapp.Game.PackSongCardMember;
+using LargePack = ifapp.Game.PackVisualMemberLarge;
+using SmallPack = ifapp.Game.PackVisualMemberSmall;
+using PackData = GameData::_K._iH;
 using ifapp.Game.Scenes.SongSelect;
 #endif
 
@@ -53,11 +59,81 @@ namespace InFalsusChartExt
         private const int FamilyLimit = 8;
 
         private static readonly Dictionary<int, HashSet<uint>> OriginalCoverage = new();
-        private static readonly Dictionary<(int Settings, int Behaviours, float Multiplier), Family> PrivateFamilies = new();
+        private static readonly Dictionary<(int Settings, int Behaviours, float Multiplier, int Face), Family> PrivateFamilies = new();
         private static Il2CppStructArray<byte> _fallbackBytes;
         private static HashSet<uint> _fallbackCoverage;
         private static bool _fontRead;
         private static bool _reportedError;
+
+        // Prepared once on the loader thread. No font directory search on UI updates.
+        private sealed class LocalFace
+        {
+            internal readonly string FileName;
+            internal HashSet<uint> Coverage;
+            internal byte[] Bytes;
+            internal Il2CppStructArray<byte> Shared;
+            internal LocalFace(string fileName) => FileName = fileName;
+        }
+        private static readonly LocalFace[] LocalFaces =
+            { new("segoeui.ttf"), new("seguisym.ttf"), new("tahoma.ttf") };
+        private static readonly int[] FamilyCounts = new int[LocalFaces.Length + 1];
+        private static bool _prepared;
+        private static bool _missingReported, _capacityReported;
+
+        internal static void PrepareFonts()
+        {
+            if (_prepared) return;
+            try
+            {
+                if (!Enabled()) return;
+                _prepared = true;
+                var directory = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
+                if (string.IsNullOrEmpty(directory)) return;
+                foreach (var face in LocalFaces)
+                {
+                    try
+                    {
+                        var path = Path.Combine(directory, face.FileName);
+                        if (!File.Exists(path)) continue;
+                        var bytes = ReadFontFile(path);
+                        var coverage = SongTitleFontCoverage.Read(bytes);
+                        if (coverage == null) continue;
+                        face.Bytes = bytes;
+                        face.Coverage = coverage;
+                    }
+                    catch (Exception e)
+                    {
+                        ChartExtMod.Log?.Warning("[Fonts] Skipping " + face.FileName + ": " + e.GetType().Name);
+                    }
+                }
+            }
+            catch (Exception e) { Report(e); }
+        }
+
+        private static void LimitReached()
+        {
+            if (_capacityReported) return;
+            _capacityReported = true;
+            ChartExtMod.Log?.Warning("[Fonts] Fallback cache full. Keeping the current typeface.");
+        }
+
+        private static int ChooseFace(string content)
+        {
+            ReadFallback();
+            if (_fallbackCoverage == null) return -1;
+            if (CoversTitle(content, _fallbackCoverage)) return 0;
+            for (int i = 0; i < LocalFaces.Length; ++i)
+            {
+                var local = LocalFaces[i];
+                if (local.Coverage != null && CoversTitle(content, local.Coverage)) return i + 1;
+            }
+            if (!_missingReported)
+            {
+                _missingReported = true;
+                ChartExtMod.Log?.Warning("[Fonts] No single fallback covers the whole label. Keeping original.");
+            }
+            return -1;
+        }
 
         // Song cards reset the title family themselves, but only set the artist text.
         private readonly record struct ArtistBinding(TitleText Owner, int Instance, Family Original, Family Applied);
@@ -82,7 +158,7 @@ namespace InFalsusChartExt
 
         internal static void ClearArtists(bool keepLoaded)
         {
-            if (!keepLoaded) _artistLayer = null;
+            if (!keepLoaded) ReleaseLoading();
             if (Artists.Count == 0) return;
             foreach (var key in new List<IntPtr>(Artists.Keys))
             {
@@ -127,7 +203,7 @@ namespace InFalsusChartExt
                     RestoreArtist(key);
                     return;
                 }
-                if (published && !DisplaysTitle(text, artist)) return;
+                if (published && !DisplaysTitle(text, artist)) { RestoreArtist(key); return; }
                 var original = ArtistSource(text);
                 Strings.Get(default(Strings.Key), out var locale);
                 if (published) locale = text.targetLocalization;
@@ -137,7 +213,7 @@ namespace InFalsusChartExt
                     RestoreArtist(key);
                     return;
                 }
-                if (Artists.Count >= 1024 && !Artists.ContainsKey(key)) return;
+                if (Artists.Count >= 1024 && !Artists.ContainsKey(key)) { LimitReached(); return; }
                 if (text.fontFamilyAsset != fallback)
                 {
                     Artists[key] = new ArtistBinding(text, text.GetInstanceID(), original, fallback);
@@ -174,24 +250,158 @@ namespace InFalsusChartExt
 
         internal static void BindPackArtist(PackCard card, Selection selection, bool published = false)
         {
-            try { BindArtists(card?.artistNameTexts, ResolveArtist(selection), published); }
+            try
+            {
+                BindArtists(card?.artistNameTexts, ResolveArtist(selection), published);
+                if (!published && selection != null) return;
+                string title = null;
+                if (selection != null && Enabled()) TryResolveTitle(selection, out title, out _);
+                BindArtists(card?.songNameTexts, title, published);
+            }
             catch (Exception error) { Report(error); }
         }
 
-        // The loading banner outlives an individual chart. Release only our own
-        // labels once the transition returns to idle, even on a cancelled load.
-        private static TransitionLayer _artistLayer;
-        internal static void TickLoadingArtist()
+        private static void BindPackTitle(Il2CppReferenceArray<TitleText> labels, PackData pack)
         {
-            var owner = _artistLayer;
-            if (ReferenceEquals(owner, null)) return;
+            if (labels == null) return;
+            string content = null;
+            var library = CustomSongRuntime.Installed;
+            if (pack != null && library != null)
+            {
+                PackId id = pack._RDb.Id;
+                foreach (var candidate in library.Plan.Packs)
+                {
+                    if (candidate.RuntimePackId != id.Value) continue;
+                    content = Strings.GetDynamic(DynamicStringTypeFlags.PackName, id).CreateString();
+                    break;
+                }
+            }
+            for (int i = 0; i < labels.Length; ++i)
+            {
+                var text = labels[i];
+                if (text == null) continue;
+                if (string.IsNullOrEmpty(content) ||
+                    text.textParameters.Layout != TextParameters.ParameterLayout.DynamicString ||
+                    !DisplaysTitle(text, content))
+                    BindArtist(text, null);
+                else
+                    BindArtist(text, content, true);
+            }
+        }
+
+        [HarmonyPatch(typeof(LargePack), "_tc")]
+        private static class SelectedPackTitle
+        {
+            [HarmonyPrepare] private static bool Prepare() => Enabled();
+            [HarmonyPostfix] private static void Apply(LargePack __instance)
+            {
+                try { BindPackTitle(__instance.selectedPackTitle, __instance._Lf); }
+                catch (Exception error) { Report(error); }
+            }
+        }
+
+        [HarmonyPatch(typeof(SmallPack), "_cC")]
+        private static class OtherPackTitle
+        {
+            [HarmonyPrepare] private static bool Prepare() => Enabled();
+            [HarmonyPostfix] private static void Apply(SmallPack __instance)
+            {
+                try { BindPackTitle(__instance.nonSelectedPackTitle, __instance._Pf); }
+                catch (Exception error) { Report(error); }
+            }
+        }
+
+        [HarmonyPatch(typeof(PackSelectButtonContainer), "_Tn")]
+        private static class PackButtonTitle
+        {
+            [HarmonyPrepare] private static bool Prepare() => Enabled();
+            [HarmonyPostfix] private static void Apply(PackSelectButtonContainer __instance)
+            {
+                try { BindPackTitle(__instance.packTitleText, __instance._dr); }
+                catch (Exception error) { Report(error); }
+            }
+        }
+
+        // The persistent layer is idle both before _IA and after the leave animation.
+        private sealed class LoadingText
+        {
+            internal object Request;
+            internal TransitionLayer Layer;
+            internal int Instance;
+            internal long Generation;
+            internal SongId Song;
+            internal ChartDifficultyFlag Difficulty;
+            internal string BaseName;
+            internal bool Entered;
+        }
+        private static LoadingText _loading;
+
+        private static string Illustrator(SongId song) =>
+            Enabled() && CustomSongRuntime.TryGetSongByRuntimeId(song.Value, out _)
+                ? Strings.GetDynamic(DynamicStringTypeFlags.JacketIllustratorName, song).CreateString() : null;
+
+        private static void ReleaseLoading()
+        {
+            var binding = _loading;
+            _loading = null;
+            if (binding == null) return;
             try
             {
-                if (owner != null && owner == TransitionLayer._zB && (int)owner._A != 0) return;
-                _artistLayer = null;
-                if (owner != null) BindArtists(owner.artist, null, false);
+                var layer = binding.Layer;
+                if (layer == null || layer.GetInstanceID() != binding.Instance) return;
+                BindArtists(layer.artist, null, false);
+                BindArtists(layer.illustratorName, null, false);
             }
-            catch (Exception error) { _artistLayer = null; Report(error); }
+            catch (Exception error) { Report(error); }
+        }
+
+        internal static void EndLoading(object request, bool completed = false)
+        {
+            var binding = _loading;
+            if (binding == null || !ReferenceEquals(request, binding.Request)) return;
+            if (completed && binding.Entered)
+            {
+                binding.Request = null; // The layer can still be leaving.
+                return;
+            }
+            ReleaseLoading();
+        }
+
+        internal static void TickLoadingArtist(TransitionLayer entering = null)
+        {
+            var binding = _loading;
+            if (binding == null) return;
+            try
+            {
+                var layer = binding.Layer;
+                if (entering != null && entering != layer) return;
+                if (layer == null || layer != TransitionLayer._zB || layer.GetInstanceID() != binding.Instance ||
+                    CustomSongRuntime.Generations.Active?.Number != binding.Generation)
+                {
+                    ReleaseLoading();
+                    return;
+                }
+                int phase = (int)layer._A;
+                if (phase == 0 && !binding.Entered) return;
+                if (phase < 1 || phase > 3)
+                {
+                    ReleaseLoading();
+                    return;
+                }
+                if (binding.Entered) return;
+                var payload = GameScene._dN;
+                if (payload == null || payload._LYA.Id.Value != binding.Song.Value ||
+                    payload._mYA != binding.Difficulty ||
+                    !string.Equals(payload._LYA.BaseName, binding.BaseName, StringComparison.Ordinal))
+                {
+                    ReleaseLoading();
+                    return;
+                }
+                binding.Entered = true;
+                BindArtists(layer.artist, ResolveArtist(binding.Song), true);
+                BindArtists(layer.illustratorName, Illustrator(binding.Song), true);
+            }
+            catch (Exception error) { ReleaseLoading(); Report(error); }
         }
 
         private static bool Enabled()
@@ -237,14 +447,14 @@ namespace InFalsusChartExt
             var set = original.GetFontSet(locale);
             var assets = set?.FontAssets;
             int slot = (int)style;
-            if (assets == null || slot >= assets.Length) return null;
-            Asset primary = assets[slot] ?? assets[0];
+            if (assets == null || assets.Length == 0 || slot < 0) return null;
+            Asset primary = slot < assets.Length ? assets[slot] ?? assets[0] : assets[0];
             if (primary == null) return null;
 
             int id = primary.GetInstanceID();
             if (!OriginalCoverage.TryGetValue(id, out var coverage))
             {
-                if (OriginalCoverage.Count >= SourceLimit) return null;
+                if (OriginalCoverage.Count >= SourceLimit) { LimitReached(); return null; }
                 var raw = primary.RawBytes;
                 if (raw == null || raw.Length == 0) return null;
                 byte[] bytes = new byte[raw.Length];
@@ -260,21 +470,27 @@ namespace InFalsusChartExt
             if (coverage == null || CoversTitle(title, coverage))
                 return null;
 
-            ReadFallback();
-            if (_fallbackCoverage == null || !CoversTitle(title, _fallbackCoverage))
-                return null;
+            int face = ChooseFace(title);
+            if (face < 0) return null;
 
             var settings = original.settings;
             float multiplier = primary.PointSizeMultiplier;
             if (settings == null || !float.IsFinite(multiplier) || multiplier <= 0f)
                 return null;
-            var key = (settings.GetInstanceID(), (int)original.behaviours, multiplier);
+            var key = (settings.GetInstanceID(), (int)original.behaviours, multiplier, face);
             if (PrivateFamilies.TryGetValue(key, out Family result)) return result;
-            if (PrivateFamilies.Count >= FamilyLimit) return null;
+            if (FamilyCounts[face] >= FamilyLimit) { LimitReached(); return null; }
+            var bytesForFace = _fallbackBytes;
+            if (face > 0)
+            {
+                var local = LocalFaces[face - 1];
+                bytesForFace = local.Shared ??= new Il2CppStructArray<byte>(local.Bytes);
+                local.Bytes = null;
+            }
 
             var fallback = ScriptableObject.CreateInstance<Asset>();
-            fallback.Identifier = "IFCE.SongTitle.ExternalFallback";
-            fallback.RawBytes = _fallbackBytes;
+            fallback.Identifier = face == 0 ? "IFCE.SongTitle.ExternalFallback" : "IFCE.Local." + face;
+            fallback.RawBytes = bytesForFace;
             fallback.PointSizeMultiplier = multiplier;
             var faces = new Il2CppReferenceArray<Asset>(FaceCount);
             for (int i = 0; i < faces.Length; i++)
@@ -287,6 +503,7 @@ namespace InFalsusChartExt
             result.fontAssets = faces;
             result.EnsureLookups();
             PrivateFamilies.Add(key, result);
+            ++FamilyCounts[face];
             return result;
         }
 
@@ -435,16 +652,25 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static TitleFamilies PrepareLoadingTitle(TransitionLayer layer, SongId song)
+        internal static TitleFamilies PrepareLoadingTitle(TransitionLayer layer, SongInfo info,
+            ChartDifficultyFlag difficulty, object request)
         {
+            ReleaseLoading();
+            var song = info.Id;
             try
             {
-                if (_artistLayer != null && _artistLayer != layer)
-                    BindArtists(_artistLayer.artist, null, false);
-                _artistLayer = layer;
+                if (layer == null || !Enabled() || !CustomSongRuntime.TryGetSongByRuntimeId(song.Value, out _) ||
+                    CustomSongRuntime.Generations.Active is not { } generation) return null;
+                _loading = new LoadingText
+                {
+                    Request = request, Layer = layer, Instance = layer.GetInstanceID(), Song = song,
+                    Generation = generation.Number, Difficulty = difficulty, BaseName = info.BaseName
+                };
                 BindArtists(layer.artist, ResolveArtist(song), false);
+                // The illustrator container is also cloned by the chart credit.
+                // Wait for actual published text before binding that label.
             }
-            catch (Exception error) { Report(error); }
+            catch (Exception error) { ReleaseLoading(); Report(error); }
             return TitleFamilies.Begin(song, layer.songTitle, layer.defaultSongFontFamily, layer.tokonagiFontFamily,
                 family => layer.defaultSongFontFamily = family, family => layer.tokonagiFontFamily = family);
         }
@@ -466,7 +692,7 @@ namespace InFalsusChartExt
 
         internal static TitleFamilies PrepareRehearsalTitle(StorySongTransitionScene scene, SongId song)
         {
-            try { BindArtists(scene.artistText, ResolveArtist(song), false); }
+            try { BindArtists(scene.artistText, ResolveArtist(song), false); BindArtist(scene.illustratorText?._i, Illustrator(song)); }
             catch (Exception error) { Report(error); }
             return TitleFamilies.Begin(song, scene.songTitle, scene.defaultSongFontFamily, scene.tokonagiFontFamily,
                 family => { if (scene != null) scene.defaultSongFontFamily = family; },
@@ -475,7 +701,7 @@ namespace InFalsusChartExt
 
         internal static TitleFamilies ApplyReadyRehearsalTitle(StorySongTransitionScene scene, SongId song)
         {
-            try { BindArtists(scene.artistText, ResolveArtist(song), true); }
+            try { BindArtists(scene.artistText, ResolveArtist(song), true); BindArtist(scene.illustratorText?._i, Illustrator(song), true); }
             catch (Exception error) { Report(error); }
             var nodes = scene.songTitle;
             if (nodes == null || nodes.Length != 2 || !TryResolveTitle(song, out var content, out _)) return null;

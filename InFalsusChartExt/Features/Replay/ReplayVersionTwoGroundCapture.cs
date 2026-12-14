@@ -6,6 +6,12 @@ namespace InFalsusChartExt
 {
     internal sealed class ReplayVersionTwoGroundCapture
     {
+        private readonly ReplayDiagnostics _diag;
+        private bool Refuse(string reason)
+        {
+            _diag?.Fail(reason);
+            return false;
+        }
         private readonly ReplayTarget _target;
         private readonly byte[] _parameters;
         private readonly int _capacity;
@@ -20,8 +26,9 @@ namespace InFalsusChartExt
         private bool _pointerObserved;
         private bool _afterPause;
 
-        internal ReplayVersionTwoGroundCapture(ReplayTarget target, ReadOnlySpan<byte> parameters, double sensitivity)
+        internal ReplayVersionTwoGroundCapture(ReplayTarget target, ReadOnlySpan<byte> parameters, double sensitivity, ReplayDiagnostics diagnostics = null)
         {
+            _diag = diagnostics;
             _target = target;
             _sensitivity = sensitivity;
             _parameters = new byte[parameters.Length + sizeof(double)];
@@ -36,14 +43,15 @@ namespace InFalsusChartExt
             _afterPause = false;
             var state = receipt.Before;
             var after = receipt.After;
-            if (_events.Count >= _capacity - 2 * ReplayConsumedInput.GroundLaneCount - 4 ||
-                after.RawCursor != state.RawCursor || after.SkyCursor != state.SkyCursor)
-                return false;
+            if (_events.Count >= _capacity - 2 * ReplayConsumedInput.GroundLaneCount - 4)
+                return Refuse("event-capacity");
+            if (after.RawCursor != state.RawCursor || after.SkyCursor != state.SkyCursor)
+                return Refuse("cursor-changed-in-judge");
 
             if (_events.Count == 0)
             {
                 if (state.PositiveDirectionSum != 0f || state.NegativeDirectionSum != 0f)
-                    return false;
+                    return Refuse("initial-direction");
                 _raw = state.RawCursor;
                 _limited = state.SkyCursor;
                 _events.Add(ReplayRecordedEvent.Anchor(receipt.ChartTimeMs, receipt.EvaluationTimeSeconds,
@@ -53,7 +61,7 @@ namespace InFalsusChartExt
             else if (state.RawCursor != _raw || state.SkyCursor != _limited)
             {
                 if (!resumed)
-                    return false;
+                    return Refuse("unobserved-cursor-change");
                 _raw = state.RawCursor;
                 _limited = state.SkyCursor;
                 _events.Add(ReplayRecordedEvent.Anchor(receipt.ChartTimeMs, receipt.EvaluationTimeSeconds,
@@ -95,6 +103,7 @@ namespace InFalsusChartExt
                         _events.Add(new ReplayRecordedEvent(ReplayRecordedEventKind.GroundClockRefresh,
                             receipt.ChartTimeMs, refreshed, (ulong)lane));
                 }
+            _diag?.EventBuffer(_events.Count, _events.Capacity);
             return true;
         }
 
@@ -109,6 +118,7 @@ namespace InFalsusChartExt
             _events.Insert(_skynoteEvaluation, new ReplayRecordedEvent(ReplayRecordedEventKind.SkynoteAction,
                 chartTimeMs, _lastEvaluation.InputTimeSeconds, 0));
             _skynoteEvaluation = -1;
+            _diag?.EventBuffer(_events.Count, _events.Capacity);
             return true;
         }
 
@@ -119,13 +129,18 @@ namespace InFalsusChartExt
 
             var evaluated = _lastEvaluation;
             float expectedRaw = _raw + (float)(displacement * _sensitivity);
-            if (_events.Count >= _capacity - 1 || _pointerObserved || _events[^1].Kind == ReplayRecordedEventKind.Complete ||
-                evaluated.InputTimeSeconds != seconds || sensitivity != _sensitivity || !float.IsFinite(displacement) ||
-                !float.IsFinite(expectedRaw) || raw != expectedRaw || limited != Math.Clamp(expectedRaw, 0f, 1f))
-                return false;
+            if (_events.Count >= _capacity - 1) return Refuse("pointer-capacity");
+            if (_pointerObserved) return Refuse("duplicate-pointer");
+            if (_events[^1].Kind == ReplayRecordedEventKind.Complete) return Refuse("pointer-after-end");
+            if (evaluated.InputTimeSeconds != seconds) return Refuse("pointer-clock");
+            if (sensitivity != _sensitivity) return Refuse("sensitivity-changed");
+            if (!float.IsFinite(displacement) || !float.IsFinite(expectedRaw)) return Refuse("invalid-pointer");
+            if (raw != expectedRaw) return Refuse("pointer-raw");
+            if (limited != Math.Clamp(expectedRaw, 0f, 1f)) return Refuse("pointer-clamp");
 
             if (displacement != 0f)
                 _events.Add(ReplayRecordedEvent.Move(evaluated.ChartTimeMs, seconds, displacement));
+            _diag?.EventBuffer(_events.Count, _events.Capacity);
             _pointerObserved = true;
             _raw = raw;
             _limited = limited;

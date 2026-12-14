@@ -38,11 +38,17 @@ namespace InFalsusChartExt
             _receiver = receiver;
         }
 
+        private static ReplayPointerObservation Unavailable(string reason)
+        {
+            if (ReplayDiagnostics.Active is { } run) run.Admission = reason;
+            return null;
+        }
+
         internal static ReplayPointerObservation TryAttach(GameScene scene)
         {
             var input = InputManager.Instance;
             if (input == null || scene == null || IndexOf(input, scene.Pointer) < 0)
-                return null;
+                return Unavailable("pointer-source");
             if (!_registered)
             {
                 ClassInjector.RegisterTypeInIl2Cpp<ReplayPointerInputReceiver>();
@@ -57,14 +63,14 @@ namespace InFalsusChartExt
                 root.transform.SetParent(scene.transform, false);
                 var receiver = root.AddComponent<ReplayPointerInputReceiver>();
                 if (receiver == null || !HasExpectedDispatch(receiver))
-                    return null;
+                    return Unavailable("pointer-dispatch");
 
                 observation = new ReplayPointerObservation(input, root, receiver);
                 input.TakeInputControl(receiver);
                 int sourceIndex = IndexOf(input, scene.Pointer);
                 int observerIndex = IndexOf(input, receiver.Pointer);
                 if (sourceIndex < 0 || observerIndex <= sourceIndex)
-                    return null;
+                    return Unavailable("pointer-order");
                 attached = true;
                 return observation;
             }

@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`809B8531362DED7BD0F2600849D5BF6AB9BBF28A4C03209EBF28C1AC1A1C9886`
-> 代码行数：487
+> SHA256：`108B71AB2AE7A9ECB006455A7B85D236DCEF542C0FC9601043A6F26254771A0B`
+> 代码行数：492
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -123,3 +123,11 @@ MelonLoader 和 BepInEx 均公开 1.0.0 的实际插件版本。
 ## 2026-12-13 静态立绘导出与替换
 
 双加载器 Update 共用 Tick。在 StartupLoadingScreen.Tick 前推进 StaticPortraitRuntime.Tick，让本帧进度先就绪。仅 Hub 有待办时推进。原初始化、退出和卸载继续 Install/Dispose。验证双入口、场景切换与退出。
+
+## 2026-12-14 字形及录制诊断
+
+扩展加载阶段一次性准备本机字体候选。检查没有本机字体时启动仍能继续。
+
+LateTick 汇总帧间隔及 HUD 片段，退出时收尾。测试无谱空闲、当帧去重、测试局收尾。
+
+双加载器明确引用 UnityEngine.Time，避免依赖平台 using。

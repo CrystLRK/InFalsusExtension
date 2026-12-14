@@ -96,7 +96,7 @@ namespace InFalsusChartExt
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = size;
             rect.anchoredPosition = new Vector2(0f, y);
-            text.font = LoadFont(fontSize);
+            text.font = SharedFont;
             text.fontSize = fontSize;
             text.alignment = alignment;
             text.color = Color.white;
@@ -122,7 +122,7 @@ namespace InFalsusChartExt
             rect.pivot = new Vector2(0f, 1f);
             rect.sizeDelta = size;
             rect.anchoredPosition = position;
-            text.font = LoadFont(fontSize);
+            text.font = SharedFont;
             text.fontSize = fontSize;
             text.alignment = alignment;
             text.color = Color.white;
@@ -173,36 +173,38 @@ namespace InFalsusChartExt
             };
         }
 
-        private static Font LoadFont(int size)
+        private static Font _shared;
+        private static bool _warned;
+        internal static Font SharedFont
         {
-            try
+            get
             {
-                Font font = Font.CreateDynamicFontFromOSFont(
-                    "Arial", size);
-                if (font is not null)
-                    return font;
-            }
-            catch
-            {
-            }
-            foreach (string name in new[]
-                     {
-                         "LegacyRuntime.ttf",
-                         "Arial.ttf",
-                     })
-            {
-                try
+                if (_shared != null) return _shared;
+                // The single-name OS factory throws in the current IL2CPP interop.
+                foreach (var name in new[] { "LegacyRuntime.ttf", "Arial.ttf" })
                 {
-                    Font font =
-                        Resources.GetBuiltinResource<Font>(name);
-                    if (font is not null)
-                        return font;
+                    try
+                    {
+                        _shared = Resources.GetBuiltinResource<Font>(name);
+                        if (_shared != null) return _shared;
+                    }
+                    catch { }
                 }
-                catch
+                if (!_warned)
                 {
+                    _warned = true;
+                    ChartExtMod.Log?.Warning("[Fonts] Built-in UI font unavailable.");
                 }
+                return null;
             }
-            return null;
+        }
+
+        internal static void SetLabel(Text label, string value)
+        {
+            if (label == null) return;
+            var font = SharedFont;
+            if (font != null && label.font != font) label.font = font;
+            label.text = value ?? string.Empty;
         }
 
         private static RectTransform EnsureRect(GameObject go)

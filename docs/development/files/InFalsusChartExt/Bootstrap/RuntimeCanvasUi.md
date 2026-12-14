@@ -1,8 +1,8 @@
 # RuntimeCanvasUi.cs
 
 > 源码：`InFalsusChartExt/Bootstrap/RuntimeCanvasUi.cs`
-> SHA256：`4051DE5C7E32F7BD48B6B0FB553399F3C4411CC5D75B39C4EB73948C41D1D856`
-> 代码行数：275
+> SHA256：`37869B8EB30ED5442673D919B32CD5886734E12BDA8845DEC64D965DFA43EEC1`
+> 代码行数：277
 
 ## 回放计分与界面（2026-12-09）
 
@@ -11,3 +11,7 @@
 ## 回放与设置输入（2026-12-10）
 
 增加共享鼠标进行中查询，供模态回放在按下及松手完成后交回输入。
+
+## 2026-12-14 字形及录制诊断
+
+所有 Canvas 菜单复用 Unity 已有 LegacyRuntime 或 Arial，移除实装抛异常的工厂调用。动态路径和输入框使用同一实例，不修改 IME 或全局皮肤。测试中文预设、文件名、重开。

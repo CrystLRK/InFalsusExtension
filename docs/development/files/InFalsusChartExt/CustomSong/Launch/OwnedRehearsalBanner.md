@@ -1,7 +1,7 @@
 # OwnedRehearsalBanner.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedRehearsalBanner.cs`
-> SHA256：`CF71F2B5FBBB4753385599CC9F2EF473F7ECB9C3075813648CDC47A8B927EEA7`
+> SHA256：`5BB6F2BE01078AF882F412ECDC471A683FBBAF9151C1E849009CF5896C0AB523`
 > 代码行数：366
 
 ## 8adddba 实机修订
@@ -11,3 +11,7 @@
 ## 75b00d8 实机修订
 
 同一私有场景的 InitialAnimation 先显首帧，跳过或播完片头后以原 _IfA 推进，并用 _A 判断完成。再启动原 VideoJacketAnimation，播放完才返回原选曲控制。副本中以已显示的曲卡复制标题、曲绘和作者，沿用原普通和 Boss 映射。私有副本的播放、设置与难度按钮没有输入归属。
+
+## 2026-12-14 字形及录制诊断
+
+重演副本先复用来源字体后排版。检查正文和阴影，不改原隐藏元素。

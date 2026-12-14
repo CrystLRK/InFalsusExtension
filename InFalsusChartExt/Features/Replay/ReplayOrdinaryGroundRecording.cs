@@ -100,9 +100,12 @@ namespace InFalsusChartExt
                 }
                 if (!_started)
                 {
-                    if ((!_armedBeforeJudging && chartTimeMs > _first - 150.0) || judge._Lz()?._CCb != 0 ||
+                    bool late = !_armedBeforeJudging && chartTimeMs > _first - 150.0;
+                    bool alreadyJudged = !late && judge._Lz()?._CCb != 0;
+                    if (late || alreadyJudged ||
                         !_capture.TryBegin(ReplayVersions.LocalRulesSha256, ReplayPrivateChartWatch.GroundParameters, _groundOnly))
                     {
+                        _capture.Reject(late ? "late-first-sample" : alreadyJudged ? "judging-started" : "begin");
                         _capture.Abort();
                         return false;
                     }
@@ -110,11 +113,12 @@ namespace InFalsusChartExt
                 }
                 if (!resumed && chartTimeMs < _lastChartTime)
                 {
+                    _capture.Reject("chart-clock-backwards");
                     _capture.Abort();
                     return false;
                 }
 
-                ReplayNaturalGroundEnd.TryArm(_scene, judge, chartTimeMs, out _terminal);
+                ReplayNaturalGroundEnd.TryArm(_scene, judge, chartTimeMs, out _terminal, _capture.Diagnostics);
                 return true;
             }
 
@@ -162,13 +166,19 @@ namespace InFalsusChartExt
                 if (!_started || _paused || (byte)Il2Cpp_E._VD._NEA == 2)
                     return;
 
-                if (_tick != 0 && ReplayNaturalGroundEnd.TryConfirm(_scene, GameScene._DN, _terminal))
+                var diag = _capture.Diagnostics;
+                if (_tick != 0 && ReplayNaturalGroundEnd.TryConfirm(_scene, GameScene._DN, _terminal, diag))
                 {
+                    if (diag != null) diag.Terminal = "confirmed";
                     _capture.ObserveBeforeForcedCount(_tick, _terminal.Completion);
                     _capture.End(_tick, ReplayRunEnd.Natural);
                 }
                 else
+                {
+                    if (diag != null) diag.Terminal = _tick == 0 ? "no-tick" : "rejected";
+                    _capture.Reject(_tick == 0 ? "no-tick" : "end-confirmation");
                     _capture.Abort();
+                }
             }
 
             public void Dispose()

@@ -108,6 +108,7 @@ namespace InFalsusChartExt
             if (Phase==CustomChartLaunchPhase.Failed && _handoffOwned)
             { _handoffOwned=false; Release(); return; }
             if (Phase!=CustomChartLaunchPhase.Installed) throw new InvalidOperationException("Custom request not installed");
+            SongTitleFontFallback.EndLoading(this, completed: true);
             _handoffOwned=false; Phase=CustomChartLaunchPhase.Completed; Release();
         }
         internal void Cancel()
@@ -125,13 +126,14 @@ namespace InFalsusChartExt
         }
         internal void Fail()
         {
+            SongTitleFontFallback.EndLoading(this);
             if (!IsTerminal) Phase=CustomChartLaunchPhase.Failed;
             // Once the native handoff might own callbacks, retain its model root
             // until the final completion callback (or until those closures die).
             if (!_handoffOwned) Release();
         }
         private void Release()
-        { _prepared?.Dispose(); _prepared=null; _model?.Dispose(); _model=null; _source=null; Blueprint=null; Chart=null; _callbacks.Clear(); }
+        { SongTitleFontFallback.EndLoading(this); _prepared?.Dispose(); _prepared=null; _model?.Dispose(); _model=null; _source=null; Blueprint=null; Chart=null; _callbacks.Clear(); }
         public void Dispose() { Fail(); }
     }
 }

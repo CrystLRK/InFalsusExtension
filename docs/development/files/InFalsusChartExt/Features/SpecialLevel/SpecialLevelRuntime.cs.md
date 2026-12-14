@@ -1,8 +1,8 @@
 # SpecialLevelRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`AA40246DB2C7E80E99F71B4A1251526D4A8FDCBFD5894DCDF90C74393A7A305A`
-> 代码行数：1294
+> SHA256：`BF5667F4FC6BB5946211DE39307B4D1C6BEAD76D5D83B640907D640EF789ACD8`
+> 代码行数：1295
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -39,3 +39,7 @@
 ## 2026-12-14 曲师全场景及同向多 Flick
 
 在原有 Tick 中让 TickLoadingArtist 回收已空闲或更换的过场层，独立于当前难度选中状态。空闲时仅检查托管引用。曲包 _ef 发布后再调用 BindPackArtist 核对实际文字，按需刷新原参数，既有前置与角标借用原字体保持。测试场景包括卡片复用、无字形缺失、加载退出与重进。
+
+## 2026-12-14 字形及录制诊断
+
+在既有 _IA 后置复核待进场文字，Canvas 继续观察归零。无绑定立即返回，独立于自定义角标是否开启。

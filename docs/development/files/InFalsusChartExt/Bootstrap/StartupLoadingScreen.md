@@ -1,8 +1,8 @@
 # StartupLoadingScreen.cs
 
 > 源码：`InFalsusChartExt/Bootstrap/StartupLoadingScreen.cs`
-> SHA256：`BCE04387B6AA3D95EE29F094B250C83986CCEA9561CB3821E3D8F7C8AD07D742`
-> 代码行数：466
+> SHA256：`D714AED9E314A934B1BB7FEFC4026ACFA2AC0CCD50CF7C820C1EFEC2CBD440F1`
+> 代码行数：469
 
 ## 2026-12-13 静态立绘导出与替换
 
@@ -11,3 +11,7 @@ Begin 启动配置迁移，曲库和曲绘异步更新 _status。Tick 按场景�
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 启动等待导出批次完成，60 秒和画布故障取消，不重复打开。
+
+## 2026-12-14 字形及录制诊断
+
+启动退路的三个私有样式复用相同 Unity 字体。验证启动提示，保持全局皮肤和图层。

@@ -26,30 +26,46 @@ namespace InFalsusChartExt
         internal readonly record struct Candidate(int Frame, IntPtr Score, IntPtr Mode, double FinishTimeMs,
             ReplayCompletionSample Completion);
 
-        internal static bool TryArm(GameScene scene, Il2Cpp_E._VD judge, double chartTimeMs, out Candidate candidate)
+        internal static bool TryArm(GameScene scene, Il2Cpp_E._VD judge, double chartTimeMs, out Candidate candidate, ReplayDiagnostics diag = null)
         {
             candidate = default;
-            if (scene == null || !scene.isActiveAndEnabled || (byte)Il2Cpp_E._VD._NEA != Judging ||
-                Marshal.ReadInt32(scene.Pointer, GameScenePhaseOffset) != PlayingPhase ||
-                !TryRead(scene, judge, out var score, out var mode, out double finishTimeMs, out var tally))
+            if (diag != null) { diag.Candidate = false; diag.CandidateFailure = "inactive-scene"; }
+            if (scene == null || !scene.isActiveAndEnabled) return false;
+            if (diag != null) diag.CandidateFailure = "judge-phase";
+            if ((byte)Il2Cpp_E._VD._NEA != Judging) return false;
+            if (diag != null) diag.CandidateFailure = "scene-phase";
+            if (Marshal.ReadInt32(scene.Pointer, GameScenePhaseOffset) != PlayingPhase) return false;
+            if (diag != null) diag.CandidateFailure = "tally-read";
+            if (!TryRead(scene, judge, out var score, out var mode, out double finishTimeMs, out var tally))
                 return false;
 
+            diag?.Snapshot(finishTimeMs, tally);
             var completion = new ReplayCompletionSample(chartTimeMs, finishTimeMs, tally);
             if (!ReplayAutoRecording<ReplayConsumedInput>.IncludesEveryJudgment(completion))
+            {
+                if (diag != null) diag.CandidateFailure = chartTimeMs < finishTimeMs ? "early-clock" : "counts";
                 return false;
+            }
+            if (diag != null) { diag.Candidate = true; diag.CandidateFailure = "ready"; }
 
             candidate = new Candidate(Time.frameCount, score, mode, finishTimeMs, completion);
             return true;
         }
 
-        internal static bool TryConfirm(GameScene scene, Il2Cpp_E._VD judge, in Candidate candidate)
+        internal static bool TryConfirm(GameScene scene, Il2Cpp_E._VD judge, in Candidate candidate,
+            ReplayDiagnostics diag = null)
         {
-            return candidate.Score != IntPtr.Zero && candidate.Frame == Time.frameCount && scene != null &&
-                scene.isActiveAndEnabled && (byte)Il2Cpp_E._VD._NEA == JudgeEnded &&
-                Marshal.ReadInt32(scene.Pointer, GameScenePhaseOffset) == EndingPhase &&
-                TryRead(scene, judge, out var score, out var mode, out double finishTimeMs, out var tally) &&
-                score == candidate.Score && mode == candidate.Mode &&
-                finishTimeMs == candidate.FinishTimeMs && tally == candidate.Completion.Score;
+            string failure = candidate.Score == IntPtr.Zero ? "missing-candidate" :
+                candidate.Frame != Time.frameCount ? "different-frame" :
+                scene == null || !scene.isActiveAndEnabled ? "inactive-scene" :
+                (byte)Il2Cpp_E._VD._NEA != JudgeEnded ? "not-ended" :
+                Marshal.ReadInt32(scene.Pointer, GameScenePhaseOffset) != EndingPhase ? "scene-phase" :
+                !TryRead(scene, judge, out var score, out var mode, out double finishTimeMs, out var tally) ? "tally-read" :
+                score != candidate.Score || mode != candidate.Mode ? "owner" :
+                finishTimeMs != candidate.FinishTimeMs ? "finish-time" :
+                tally != candidate.Completion.Score ? "changed-tally" : null;
+            if (diag != null) diag.ConfirmationFailure = failure ?? "ok";
+            return failure == null;
         }
 
         private static bool TryRead(GameScene scene, Il2Cpp_E._VD judge, out IntPtr scoreOwner,

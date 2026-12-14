@@ -1051,6 +1051,7 @@ namespace InFalsusChartExt
             [HarmonyPostfix]
             private static void Postfix(TransitionLayer __instance)
             {
+                SongTitleFontFallback.TickLoadingArtist(__instance);
                 BindTransition(__instance);
                 try
                 {

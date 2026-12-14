@@ -63,6 +63,7 @@ namespace InFalsusChartExt
             Log.Msg("[ChartExt] loaded; patches installed.");
             OptionsOverlay.Init();
             StartupLoadingScreen.Begin();
+            SongTitleFontFallback.PrepareFonts();
 
             try
             {
@@ -174,9 +175,12 @@ namespace InFalsusChartExt
         {
             ReplayLibraryOverlay.LateTick();
             ReplayPlayerCapture.ObserveFrameEnd();
+            long hudStart = ReplayDiagnostics.Stamp();
             StandardScoreHud.LateTick();
             JudgmentDetailsHud.LateTick();
             HudDisplay.LateTick();
+            ReplayDiagnostics.HudElapsed(hudStart);
+            ReplayDiagnostics.Active?.FrameEnd(UnityEngine.Time.frameCount);
         }
 
         internal static void OnGUI()
@@ -238,6 +242,7 @@ namespace InFalsusChartExt
 
         internal static void OnApplicationQuit()
         {
+            ReplayDiagnostics.Finish("quit");
             PracticeRuntime.Close();
             ReplayLibraryOverlay.Shutdown();
             AutoplaySettingsOverlay.Hide();

@@ -158,12 +158,12 @@ namespace InFalsusChartExt
         private void RefreshRangeMenu()
         {
             string name = _rangeName.Length == 0 && !_editingRangeName ? "预设名称" : _rangeName;
-            _rangeNameButton.Label.text = _editingRangeName && (!_selectRangeName || _composition.Length > 0)
-                ? (_selectRangeName ? "" : name) + _composition + "|" : name;
+            RuntimeCanvasUi.SetLabel(_rangeNameButton.Label, _editingRangeName && (!_selectRangeName || _composition.Length > 0)
+                ? (_selectRangeName ? "" : name) + _composition + "|" : name);
             _rangeNameButton.Label.color = _editingRangeName ? new Color(.64f,.81f,1f,1f) : Color.white;
             _rangeBounds.text = "当前   " + Describe(new PlaybackRange(_rangeA,_rangeB), _requestedRate);
             var row = _rangeEntries.Length == 0 ? (PlaybackRanges.Entry?)null : _rangeEntries[_rangeRow];
-            _rangeCurrent.text = row?.Name ?? "暂无预设";
+            RuntimeCanvasUi.SetLabel(_rangeCurrent, row?.Name ?? "暂无预设");
             _rangeError.text = _rangeIssue ?? (row is { } item ? "已存   " + Describe(item.Range,item.Rate) : "");
             RefreshRangeMarkers();
         }

@@ -1,8 +1,8 @@
 # OwnedCustomSceneFlow.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs`
-> SHA256：`D9118D24091D92DCD86D1BC14F8268B4ABBBC02942F247FBEF140C4CBC1BBBA3`
-> 代码行数：217
+> SHA256：`80D4D66F92150DFCA6314618AEC4160727FDE8E5CAD0B2CA480007300C3B28B3`
+> 代码行数：218
 
 ## 当前难度主题色
 
@@ -59,3 +59,7 @@ F02：仅自有开始/重开在原_qk返回后确认所需Skynote完整绑定就
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 普通和重演的自制模型装载沿作用域进入，退出即释放。
+
+## 2026-12-14 字形及录制诊断
+
+将本局请求和曲档传给准备入口，提交异常按请求退回，不修改计分。检查普通、自制回放和异象入口。

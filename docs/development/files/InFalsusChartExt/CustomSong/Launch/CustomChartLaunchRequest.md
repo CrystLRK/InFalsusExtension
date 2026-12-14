@@ -1,8 +1,8 @@
 # CustomChartLaunchRequest.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs`
-> SHA256：`EB0DD86FDF843FA754F7531D4A0BCAB1144880AA93A9FB4E0077B69E6C0024E7`
-> 代码行数：137
+> SHA256：`223E3281A6DE8BF9B05F7F4741FED9938344EB825D14A426EC9C2BD9C39AE9A4`
+> 代码行数：139
 
 ## 1.0.0 自制谱异象片头
 
@@ -49,3 +49,7 @@ F02：现有Install后登记本请求实际_R和native key，绑定来源持有�
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 仅在本次私有模型加载时建立作用域。
+
+## 2026-12-14 字形及录制诊断
+
+完成后允许正常退场，取消、放弃和失败仅撤销本请求的绑定。测试旧请求晚到、新请求身份不受影响。

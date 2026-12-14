@@ -204,10 +204,13 @@ namespace InFalsusChartExt
         internal static void Remember(ReplayRecordedGame game, IntPtr resultOwner, GameResultV4 result)
         {
             _lastCompleted = new LastCompleted(game, resultOwner, result);
+            ReplayDiagnostics.Message("snapshot=remembered");
         }
 
         internal static void ForgetRetry()
         {
+            if (_lastCompleted != null || _retrySource != null)
+                ReplayDiagnostics.Message("snapshot=cleared");
             _lastCompleted = null;
             _retrySource = null;
             _shiftReleased = false;
@@ -222,6 +225,8 @@ namespace InFalsusChartExt
             }
             _retrySource = scene;
             _shiftReleased = !IsLeftShiftPressed();
+            ReplayDiagnostics.Finish("results");
+            ReplayDiagnostics.Message($"results ready snapshot={_lastCompleted != null} shiftReleased={_shiftReleased}");
         }
 
         private static bool MatchesOriginalResult(LastCompleted last)
@@ -249,12 +254,22 @@ namespace InFalsusChartExt
             }
 
             var last = _lastCompleted;
-            if (last == null || !_shiftReleased || !IsLeftShiftPressed() || scene == null || _retrySource == null ||
-                scene.Pointer != _retrySource.Pointer || !MatchesOriginalResult(last))
+            string reason = last == null ? "no-snapshot" : !_shiftReleased ? "await-release" :
+                !IsLeftShiftPressed() ? "shift-up" : scene == null || _retrySource == null ? "no-result" :
+                scene.Pointer != _retrySource.Pointer ? "wrong-scene" :
+                !MatchesOriginalResult(last) ? "wrong-result" : null;
+            if (reason != null)
+            {
+                ReplayDiagnostics.Message("retry=ordinary reason=" + reason);
                 return false;
+            }
 
             if (!TryStart(scene, last.Game, out string error))
+            {
+                ReplayDiagnostics.Message("retry=watch-start-failed");
                 ShowNotice(error);
+            }
+            else ReplayDiagnostics.Message("retry=watch");
             return true;
         }
 
@@ -652,7 +667,10 @@ namespace InFalsusChartExt
         {
             AdvanceRetiredSeek();
             if (_retrySource != null && !IsLeftShiftPressed())
+            {
+                if (!_shiftReleased) ReplayDiagnostics.Message("results shiftReleased=true");
                 _shiftReleased = true;
+            }
             StartAfterSettingsCloses();
 
             var watch = _current;

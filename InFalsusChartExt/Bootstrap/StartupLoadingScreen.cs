@@ -433,6 +433,7 @@ namespace InFalsusChartExt
             {
                 _titleStyle = new GUIStyle
                 {
+                    font = RuntimeCanvasUi.SharedFont,
                     alignment = TextAnchor.MiddleCenter,
                     fontSize = 30,
                     fontStyle = FontStyle.Bold,
@@ -444,6 +445,7 @@ namespace InFalsusChartExt
             {
                 _statusStyle = new GUIStyle
                 {
+                    font = RuntimeCanvasUi.SharedFont,
                     alignment = TextAnchor.MiddleCenter,
                     fontSize = 18,
                     fontStyle = FontStyle.Normal,
@@ -455,6 +457,7 @@ namespace InFalsusChartExt
             {
                 _hintStyle = new GUIStyle
                 {
+                    font = RuntimeCanvasUi.SharedFont,
                     alignment = TextAnchor.MiddleCenter,
                     fontSize = 13,
                 };

@@ -110,6 +110,7 @@ namespace InFalsusChartExt
             }
             DisposeCurrent();
             _current = prepared;
+            ReplayDiagnostics.Begin(prepared);
 
             if (_beginLogs < 24)
             {
@@ -158,6 +159,7 @@ namespace InFalsusChartExt
             ChartRuntimeFrame current = _current;
             _current = null;
             if (current == null) return;
+            ReplayDiagnostics.Finish("dispose");
             try
             {
                 current.Dispose();

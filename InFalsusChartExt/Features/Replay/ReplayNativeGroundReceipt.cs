@@ -66,6 +66,8 @@ namespace InFalsusChartExt
 
         internal static Probe BeforeJudge(Il2Cpp_E._VD judge, double evaluationTimeSeconds)
         {
+            ReplayDiagnostics.CountJudge();
+            long start = ReplayDiagnostics.Stamp();
             ReplayPlayerCapture capture = null;
             try
             {
@@ -79,10 +81,12 @@ namespace InFalsusChartExt
                     !double.IsFinite(groundClockSeconds) ||
                     !TryReadState(judge.Pointer, out var array, out var positive, out var negative, out var before))
                 {
+                    capture.Reject("before-clock-or-state");
                     capture.Abort();
                     return default;
                 }
 
+                capture.Diagnostics?.Evaluation(chartTimeMs);
                 return sink.BeforeJudge(judge, chartTimeMs)
                     ? new Probe(capture, array, positive, negative, chartTimeMs, evaluationTimeSeconds,
                         groundClockSeconds, before)
@@ -93,27 +97,34 @@ namespace InFalsusChartExt
                 Abort(capture, error);
                 return default;
             }
+            finally { ReplayDiagnostics.CaptureElapsed(start); }
         }
 
         internal static void AfterJudge(Il2Cpp_E._VD judge, in Probe probe)
         {
             if (probe.Owner == null)
                 return;
+            long start = ReplayDiagnostics.Stamp();
 
             try
             {
                 if (!ReplayPlayerCapture.TryGetNativeInputReceiptSink(judge?.Pointer ?? IntPtr.Zero,
                         out var capture, out var sink) || !ReferenceEquals(capture, probe.Owner))
                 {
+                    probe.Owner.Reject("after-owner");
                     probe.Owner.Abort();
                     return;
                 }
 
-                if (!TryReadState(judge.Pointer, out var array, out var positive, out var negative, out var after) ||
-                    array != probe.InputArray || positive != probe.PositiveDirection ||
+                bool valid = TryReadState(judge.Pointer, out var array, out var positive, out var negative, out var after);
+                if (!valid || array != probe.InputArray || positive != probe.PositiveDirection ||
                     negative != probe.NegativeDirection || after.Pressed != probe.Before.Pressed ||
                     after.Held != probe.Before.Held)
                 {
+                    capture.Reject(!valid ? "after-read" : array != probe.InputArray ? "input-array" :
+                        positive != probe.PositiveDirection || negative != probe.NegativeDirection ? "direction-array" :
+                        after.Pressed != probe.Before.Pressed ? "pressed-changed" :
+                        after.Held != probe.Before.Held ? "held-changed" : "after-state");
                     capture.Abort();
                     return;
                 }
@@ -127,6 +138,7 @@ namespace InFalsusChartExt
             {
                 Abort(probe.Owner, error);
             }
+            finally { ReplayDiagnostics.CaptureElapsed(start); }
         }
 
         private static bool TryReadState(IntPtr judge, out IntPtr array, out IntPtr positive, out IntPtr negative,
@@ -176,6 +188,7 @@ namespace InFalsusChartExt
 
         private static void Abort(ReplayPlayerCapture capture, Exception error)
         {
+            capture?.Reject("receipt-exception");
             capture?.Abort();
             ChartExtMod.Log.Warning("[Replay] Input consumption observation closed: " + error.Message);
         }
