@@ -46,6 +46,7 @@
   <ItemGroup Condition="'$(Loader)' != 'BepInEx'">
     <Reference Include="Iced"><HintPath>$(MlDir)\Iced.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CrashReportingModule"><HintPath>$(Il2CppDir)\UnityEngine.CrashReportingModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Mono.Cecil"><HintPath>$(MlDir)\Mono.Cecil.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="MelonLoader"><HintPath>$(MlDir)\MelonLoader.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(MlDir)\0Harmony.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="MonoMod.RuntimeDetour"><HintPath>$(MlDir)\MonoMod.RuntimeDetour.dll</HintPath><Private>false</Private></Reference>

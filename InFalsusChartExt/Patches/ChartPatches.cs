@@ -682,7 +682,7 @@ namespace InFalsusChartExt
                     new System.Collections.Generic.HashSet<long>(
                         ChartExtState.BombIds);
                 var freeGround = FreeGround.Prepare(keptNotes, noteTimingGroupBeforeMigration,
-                    bombIdsBeforeMigration, legacyNoInputIds);
+                    bombIdsBeforeMigration);
                 SkynotePlan skynotes = SkynotePlan.Extract(keptNotes,
                     noteTimingGroupBeforeMigration, ChartExtState.NoInputTimingGroups,
                     ChartExtState.NoClipTimingGroups);
@@ -1351,7 +1351,11 @@ namespace InFalsusChartExt
             PracticeNativeLoad.BindMirror(__instance, __0, ref __4);
             FreeGround.Mirror = __4;
             OwnedNativeChartModel.BindGroupMirror(__0, ref __4);
-            if (ChartRuntimeContext.IsActive) ChartRuntimeContext.Current.CrossingsRestored = false;
+            if (ChartRuntimeContext.IsActive)
+            {
+                ChartRuntimeContext.Current.CrossingsRestored = false;
+                ChartRuntimeContext.Current.Outside = null;
+            }
             if (!BuildProfile.Supports(NativeCapability.ChartIngress) ||
                 !BuildProfile.SupportsNativeRead)
                 return;
@@ -1399,6 +1403,8 @@ namespace InFalsusChartExt
                 var frame = ChartRuntimeContext.Current;
                 var crossings = ChartRuntimeContext.IsActive
                     ? FreeGround.Crossings(frame.VisualChart, FreeGround.Mirror) : null;
+                var outside = ChartRuntimeContext.IsActive
+                    ? OutsideGround.Create(frame.VisualChart, __instance.Pointer, compiled.Pointer) : null;
                 var updates = crossings == null ? null : new List<LaneUpdate>(crossings.Count);
                 int generation = ChartExtState.CompileGeneration;
                 bool allowTimingGroup =
@@ -1414,7 +1420,7 @@ namespace InFalsusChartExt
                     int count = list._ze;
                     if (notes == null || count <= 0) continue;
                     IntPtr notesData = notes.Pointer + InteropUtil.ArrayDataOffset;
-                    if (side == 1 && crossings != null)
+                    if (side == 1 && (crossings != null || outside != null))
                     {
                         var owner = list.Pointer;
                         if (!BuildProfile.Current.CoreAbiValidated || count > notes.Length ||
@@ -1426,6 +1432,9 @@ namespace InFalsusChartExt
                     for (int i = 0; i < count && i < notes.Length; i++)
                     {
                         long id = notes[i]._ZD;
+                        bool isolated = outside != null && outside.Contains(id);
+                        if (isolated)
+                            outside.Bind(id, side, i, (int)notes[i]._be, notes[i]._Be, notes[i]._ce);
                         if (side == 1 && crossings != null && crossings.TryGetValue(id, out var span))
                         {
                             if ((int)notes[i]._be != span.Type || notes[i]._Be != span.Start ||
@@ -1499,7 +1508,7 @@ namespace InFalsusChartExt
                         }
                         // autoplay：锁存所有可判定音符（Bomb 除外）的
                         // (时间, id, 槽位)。
-                        if (allowAutoplay &&
+                        if (allowAutoplay && !isolated &&
                             !ChartExtState.BombIds.Contains(id) && !SkynoteRuntime.IsManagedFor(__instance, id))
                         {
                             ChartExtState.AutoplayDues.Add(new ChartExtState.AutoplayDue
@@ -1520,16 +1529,23 @@ namespace InFalsusChartExt
                         }
                     }
                 }
-                if (updates != null)
+                if (outside != null || updates != null)
                 {
                     if (!ChartRuntimeContext.IsActive || !ReferenceEquals(frame, ChartRuntimeContext.Current) ||
                         generation != ChartExtState.CompileGeneration || __instance._ve?.Pointer != compiled.Pointer)
                         throw new InvalidDataException("Free ground chart changed during compilation");
+                    outside?.Validate();
+                }
+                if (updates != null)
+                {
                     ApplyCrossings(updates, updates.Count + crossings.Count,
                         NativeLayoutCatalog.Note.LaneFirst, NativeLayoutCatalog.Note.LaneLast);
                 }
                 if (frame != null && ChartRuntimeContext.IsActive && ReferenceEquals(frame, ChartRuntimeContext.Current))
+                {
+                    frame.Outside = outside;
                     frame.CrossingsRestored = true;
+                }
                 ChartExtState.AutoplayDues.Sort((a, b) =>
                 {
                     int time = a.StartMs.CompareTo(b.StartMs);

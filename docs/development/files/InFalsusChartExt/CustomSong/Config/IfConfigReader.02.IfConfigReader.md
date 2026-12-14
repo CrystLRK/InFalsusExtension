@@ -1,8 +1,8 @@
 # IfConfigReader.02.IfConfigReader.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Config/IfConfigReader.02.IfConfigReader.cs`
-> SHA256：`BE34934A0B7031ECD914D7DCBBDD5CDDF10105B653CA15B6AC712B4753991772`
-> 代码行数：1189
+> 源码：`InFalsusChartExt/CustomSong/Config/IfConfigReader.02.IfConfigReader.cs`
+> SHA256：`63117EC98B457AF3AE04BF8FA32E81251E4FF1F036B0773462C12D3AF00BC5B9`
+> 代码行数：1190
 
 ## 1.0.0 四槽作者外观和三页显示
 
@@ -64,3 +64,7 @@
 ## 对应验证与回退
 
 output/analysis/code_split_20261129中的Roslyn源码token双条件比对、双加载器构建/解析后IL比较、Python AST/身份/pickle比对及既有回归。发行文件只读保留，不以候选重编译哈希相同作为保持行为的证据。回退使用本轮before完整快照与原稳定标签；实机由用户自行验收。
+
+## 2026-12-14 本轮变更与验证
+
+重载 TryReadPack 对 backingImage 使用原图片校验和多语回退。验证带图与缺省包。

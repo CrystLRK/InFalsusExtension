@@ -29,6 +29,7 @@ namespace InFalsusChartExt
         [HarmonyPostfix]
         private static void Postfix(Il2Cpp_E._VD __instance, ReplayNativeGroundReceipt.Probe __state)
         {
+            OutsideGround.AfterNativeJudge(__instance);
             if (ReplayNativeWatch.OwnsJudge(__instance))
                 return;
             ReplayNativeGroundReceipt.AfterJudge(__instance, __state);

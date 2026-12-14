@@ -1,7 +1,7 @@
 # CustomChartCompiler.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs`
-> SHA256：`2EFA79EC93830AD68A4F85218347C50ABF98D38B2289F321B2D2849E8207B47E`
+> SHA256：`6248E76FEB3B507479781BCAF5E48754C17099CFF85708B3FC0867CC19B8CF05`
 > 代码行数：1064
 
 ## 1.0.0 SCN mode 6
@@ -58,3 +58,7 @@ Validates SCN 5 against the restored ICP1 pairs and collects it in the custom sn
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 自制 TGA 第三、四对分别读取 noshadow、ignoremirror，旧值零。
+
+## 2026-12-14 本轮变更与验证
+
+Compile 复用 FreeGround.Prepare，交给原分流与 Bind。测试对比完全越界、普通键和纯视觉组的 NativeChart 数量。

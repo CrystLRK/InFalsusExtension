@@ -1,8 +1,8 @@
 # FreeGround.cs
 
 > 源码：`InFalsusChartExt/Core/ChartModel/FreeGround.cs`
-> SHA256：`CEF96800D69AD2E47D0F2C80B683AFD123E655EA04B8D8ADC336A7FA4E607F47`
-> 代码行数：135
+> SHA256：`1E2136189D436A5D453210EEF2270ADE135DAB77AA5FA4BE5C7ABE6EB5709BD1`
+> 代码行数：139
 
 ## 2026-12-13 HUD、自由地键和自动游玩
 
@@ -15,3 +15,7 @@ Prepare 在原始分数留存后仅把同时覆盖主轨和侧轨的自由地键
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 跨侧恢复按原时间组保留免镜像跨度。
+
+## 2026-12-14 本轮变更与验证
+
+Prepare 保留零覆盖统计载体，IsOutside 仅检查绑定后的原始分数，RequireReady 拒绝无法绑定的局。验证正重叠、贴边与 noinput。

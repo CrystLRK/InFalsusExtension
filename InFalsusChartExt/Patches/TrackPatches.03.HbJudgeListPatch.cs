@@ -117,12 +117,13 @@ namespace InFalsusChartExt
                 bool wantNegative =
                     NegativeSpeedVisualRuntime.Enabled &&
                     ChartExtState.NegativeSpeedSlots.Count > 0;
+                var outside = OutsideGround.Current;
                 bool wantIndependentVisual =
                     ChartExtState.IndependentNativeVisualIds.Count > 0;
                 if (!wantBomb && !wantTiming &&
                     !wantSceneControl && !wantSkyBlockVisual &&
                     !wantSkyBlockJudge && !wantNegative &&
-                    !wantIndependentVisual) return;
+                    !wantIndependentVisual && outside == null) return;
                 Il2Cppifapp.Game.Scenes.Game.Track track = Il2Cppifapp.Game.Scenes.Game.Track._a;
                 if (track == null || track.Pointer == IntPtr.Zero) return;
                 var spawn = track._QnA;
@@ -165,7 +166,7 @@ namespace InFalsusChartExt
 
                 if (!wantSkyBlockVisual &&
                     !wantSkyBlockJudge &&
-                    !wantBomb)
+                    !wantBomb && outside == null)
                     return;
                 if (spawnPhase)
                 {
@@ -173,9 +174,9 @@ namespace InFalsusChartExt
                         SpawnOrderFilter.StripBlockVisuals(__3);
                     return;
                 }
-                if (wantSkyBlockJudge || wantBomb)
+                if (wantSkyBlockJudge || wantBomb || outside != null)
                     JudgeListFilter.Strip(
-                        __3, blockPlan, bombPlan);
+                        __3, blockPlan, bombPlan, outside);
             }
             catch (Exception e)
             {

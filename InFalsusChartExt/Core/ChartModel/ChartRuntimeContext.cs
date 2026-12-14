@@ -12,6 +12,7 @@ namespace InFalsusChartExt
         internal NativeChart NativeChart;
         internal VisualChart VisualChart;
         internal bool CrossingsRestored;
+        internal OutsideGround Outside;
         internal bool SkyMirrored, SelectiveVisualsMirrored;
         internal ChartRuntimeRules Rules;
         internal SkyBlockPlan SkyBlocks;
@@ -40,6 +41,7 @@ namespace InFalsusChartExt
             BombBlocks = Array.Empty<SkyBlock>();
             BombMembers = Array.Empty<SkyBlockMember>();
             SkyBlocks?.Clear();
+            Outside = null;
             NativeChart = null;
             VisualChart = null;
             Rules = null;

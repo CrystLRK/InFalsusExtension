@@ -51,7 +51,11 @@ namespace InFalsusChartExt
                 return Unavailable("pointer-source");
             if (!_registered)
             {
+#if MELONLOADER
+                MelonInputRegistration.Register<ReplayPointerInputReceiver>();
+#else
                 ClassInjector.RegisterTypeInIl2Cpp<ReplayPointerInputReceiver>();
+#endif
                 _registered = true;
             }
 

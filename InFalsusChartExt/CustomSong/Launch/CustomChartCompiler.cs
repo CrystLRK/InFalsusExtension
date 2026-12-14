@@ -593,7 +593,7 @@ namespace InFalsusChartExt
                     new System.Collections.Generic.HashSet<long>(
                         _state.BombIds);
                 var freeGround = FreeGround.Prepare(keptNotes, noteTimingGroupBeforeMigration,
-                    bombIdsBeforeMigration, legacyNoInputIds);
+                    bombIdsBeforeMigration);
                 SkynotePlan skynotes = SkynotePlan.Extract(keptNotes,
                     noteTimingGroupBeforeMigration, _state.NoInputTimingGroups,
                     _state.NoClipTimingGroups);

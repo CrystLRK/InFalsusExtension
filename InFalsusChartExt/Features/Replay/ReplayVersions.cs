@@ -64,6 +64,8 @@ namespace InFalsusChartExt
                 AppendOptionalDigest(version, FindDigest(inputs, Path.ChangeExtension(chart.SourcePath, ".scene.json")));
                 AppendOptionalDigest(version, FindDigest(inputs, blueprint.AnomalyMedia?.Path));
                 version.AppendData(Encoding.UTF8.GetBytes(blueprint.ParserKey));
+                if (blueprint.HasOutsideGround)
+                    version.AppendData("IFCE outside ground judgments v1"u8);
                 string chartSha256 = Convert.ToHexString(version.GetHashAndReset());
 
                 identity = WithJudgmentVersion(chartSha256, gameAssemblySha256, metadataSha256, extensionRulesSha256);

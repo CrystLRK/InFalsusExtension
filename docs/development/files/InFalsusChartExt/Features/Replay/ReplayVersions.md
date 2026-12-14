@@ -1,8 +1,8 @@
 # ReplayVersions.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayVersions.cs`
-> SHA256：`9E52B20518200214BEA4F1C5CC8E4E6C904C70251F149EB8A02EDC5AD2959543`
-> 代码行数：115
+> SHA256：`FC77C7C57607A3EC087259A7DC4521FBC891B26995271AD4649B2B4074C80055`
+> 代码行数：117
 
 从选中难度的已验证库快照生成回放身份。谱指纹含难度槽、实际源谱、if、该槽 BGM、所选文本与 SCREEN sidecar、scene 及异象媒体的冻结内容摘要，以及解析键。可选输入有显式缺省标记；可恢复库缺失或冻结源和编译凭据不一致时返回失败。参与者互不利用文件路径、库代次、原生地址或运行时 ID 作为版本字段。
 
@@ -11,3 +11,7 @@
 独立地面观看使用当前运行规则模块的版本 ID 摘要，同时比对 Steam GameAssembly、metadata 和冻结谱。规则模块构建不同（含加载器变体）时可能拒绝交叉播放。
 
 v2 使用明确的输入判定合同版本，结合原生代码和 metadata 验证；v1 沿既有 MVID 规则。
+
+## 2026-12-14 本轮变更与验证
+
+TryForCustom 仅对 HasOutsideGround 蓝图追加版本标记。启动和回放重建共享来源，官谱与无关自制谱身份保持。验证旧谱对照。

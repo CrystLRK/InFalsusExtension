@@ -1,8 +1,8 @@
 # ChartRuntimeContext.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Core/ChartModel/ChartRuntimeContext.cs`
-> SHA256：`6D92AB0046E7A9422E9E1394C668EB81A144F163443D64E6F4B2B3678A659570`
-> 代码行数：175
+> 源码：`InFalsusChartExt/Core/ChartModel/ChartRuntimeContext.cs`
+> SHA256：`B7CEFECE58E2AB2FC1A5210378FC2A49EE1E83443FAB4B1F7E672FD67F7B710B`
+> 代码行数：177
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -32,3 +32,7 @@ CrossingsRestored 只属于本次 ChartRuntimeFrame。编译开始重置，目�
 ## 2026-12-14 字形及录制诊断
 
 只在安装与释放边界管理本局诊断。离线准备不占用正在游玩的诊断。检查换场。
+
+## 2026-12-14 本轮变更与验证
+
+ChartRuntimeFrame.Outside 仅本次编译持有，Dispose 释放。复核切谱与重编译不复用旧槽。

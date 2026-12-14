@@ -19,7 +19,7 @@ namespace InFalsusChartExt
         internal static void Strip(
             Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._CA, Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists,
             SkyBlockPlan blockPlan,
-            BombPlan bombPlan)
+            BombPlan bombPlan, OutsideGround outside)
         {
             try
             {
@@ -27,7 +27,7 @@ namespace InFalsusChartExt
                     blockPlan.JudgeMembers.Count > 0;
                 bool hasBombs = bombPlan != null &&
                     bombPlan.NativeMembers.Count > 0;
-                if (!hasBlocks && !hasBombs) return;
+                if (!hasBlocks && !hasBombs && outside == null) return;
                 if (lists == null || lists.Pointer == IntPtr.Zero) return;
                 for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
                 {
@@ -35,7 +35,7 @@ namespace InFalsusChartExt
                     if (!lists.ContainsKey(key)) continue;
                     StripList(
                         lists[key], side,
-                        blockPlan, bombPlan);
+                        blockPlan, bombPlan, outside);
                 }
             }
             catch (Exception e)
@@ -47,7 +47,7 @@ namespace InFalsusChartExt
         private static void StripList(
             Il2Cppifapp.Game.Common.UnorderedListVal<int> list,
             int side, SkyBlockPlan blockPlan,
-            BombPlan bombPlan)
+            BombPlan bombPlan, OutsideGround outside)
         {
             try
             {
@@ -68,6 +68,7 @@ namespace InFalsusChartExt
                 for (int read = 0; read < count; read++)
                 {
                     int position = Marshal.ReadInt32(data + 4 * read);
+                    if (side == 1 && outside?.OwnsSlot(position) == true) continue;
                     if (basePtr != IntPtr.Zero)
                     {
                         IntPtr note = basePtr +

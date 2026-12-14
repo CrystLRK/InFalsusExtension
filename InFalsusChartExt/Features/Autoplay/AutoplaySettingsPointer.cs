@@ -94,7 +94,11 @@ namespace InFalsusChartExt
 
             if (!_registered)
             {
+#if MELONLOADER
+                MelonInputRegistration.Register<AutoplaySettingsButtonSideCar>();
+#else
                 ClassInjector.RegisterTypeInIl2Cpp<AutoplaySettingsButtonSideCar>();
+#endif
                 _registered = true;
             }
 

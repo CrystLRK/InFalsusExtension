@@ -70,7 +70,11 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("Practice does not own the native gameplay input.");
             if (!_registered)
             {
+#if MELONLOADER
+                MelonInputRegistration.Register<PracticeInputReceiver>();
+#else
                 ClassInjector.RegisterTypeInIl2Cpp<PracticeInputReceiver>();
+#endif
                 _registered = true;
             }
 

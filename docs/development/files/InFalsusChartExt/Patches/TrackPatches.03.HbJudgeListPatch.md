@@ -1,8 +1,8 @@
 # TrackPatches.03.HbJudgeListPatch.cs
 
 > 源码：`InFalsusChartExt/Patches/TrackPatches.03.HbJudgeListPatch.cs`
-> SHA256：`2A852582E8C0809FDDDB6FA1554339AED7BD01763FCF30298B5908CE4559030C`
-> 代码行数：191
+> SHA256：`84F1914390410D7F37213C62AACB190B74843714C494FB8CA50038AB29B1F449`
+> 代码行数：192
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -19,3 +19,7 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 ## 2026-12-10 回放定位与 SETCOLOR
 
 本回放预览成功准备时，只清 Track._QnA 的绘制长度，判定列表继续原流程。
+
+## 2026-12-14 本轮变更与验证
+
+_hb 判定相即使只有无轨键也会过滤。生成相仍由独立视觉持有，回放清理保持。验证纯界外与混合谱。

@@ -103,7 +103,11 @@ namespace InFalsusChartExt
 
             if (!_registered)
             {
+#if MELONLOADER
+                MelonInputRegistration.Register<EngineKeyboardInputReceiver>();
+#else
                 ClassInjector.RegisterTypeInIl2Cpp<EngineKeyboardInputReceiver>();
+#endif
                 _registered = true;
             }
             _scene = scene;

@@ -151,6 +151,7 @@ namespace InFalsusChartExt
                        InputWarmupMs <= now)
                 {
                     BombDescriptor due = plan.Due[_dueCursor++];
+                    if (OutsideGround.Current?.Contains(due.NativeId) == true) continue;
                     if (!StateById.ContainsKey(due.NativeId))
                     {
                         var state = new BombState { Bomb = due };

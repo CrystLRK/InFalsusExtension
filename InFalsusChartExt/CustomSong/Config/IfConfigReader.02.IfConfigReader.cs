@@ -25,6 +25,7 @@ namespace InFalsusChartExt.CustomSong.Config
             "deselected",
             "deselectedHover",
             "outline",
+            "backingImage",
         };
 
         private static readonly JsonDocumentOptions JsonOptions =
@@ -115,7 +116,7 @@ namespace InFalsusChartExt.CustomSong.Config
                         {
                             ChartExtMod.Log.Warning(
                                 $"[CustomSong] pack.json '{entry.Name}' " +
-                                "is not one of the seven visual keys; ignored");
+                                "is not a supported visual key; ignored");
                             continue;
                         }
                         string[] slots = ReadPictureFaces(

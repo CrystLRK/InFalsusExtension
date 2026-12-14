@@ -1,8 +1,8 @@
 # PracticeAttemptChart.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeAttemptChart.cs`
-> SHA256：`910AF1B9F5F9BE75F79E474418CF92D8D30DA814CC569039E998B1FD2D45CCEB`
-> 代码行数：328
+> SHA256：`977CDCBC5DA28DD769C0F4E6BE43C2FC623696864BBBADAC6B7E21DF3F6D88E3`
+> 代码行数：337
 
 ## 职责与入口
 
@@ -40,3 +40,7 @@ Bomb 和 BombArea 从私有编译分类分派，继续使用原地面槽和天�
 ## 2026-12-13 跨侧键初始化
 
 构造时从当前快照建立跨侧键表。GroundLanes 为 TryReadGroundHead 和 TryDescribeNative 提供完整首尾轨，普通键继续读原记录，镜像归原调用方。覆盖练习和私有回放。
+
+## 2026-12-14 本轮变更与验证
+
+私有练习在创建时索引无轨键。GroundLanes 返回空区间，TryDescribeNative 使用原几何。验证全轨按下、切段与重入。

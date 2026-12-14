@@ -1,8 +1,8 @@
 # CustomLibraryValidation.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/CustomLibraryValidation.cs`
-> SHA256：`82AD01154976C7C48B9D7CB8D4440E4DDCD9A38BE5E5F998860FBDC96D267950`
-> 代码行数：147
+> 源码：`InFalsusChartExt/CustomSong/Launch/CustomLibraryValidation.cs`
+> SHA256：`4FDAE8F7F7D8ABF5F7A29DB2F8345E87C76D482CC5634DB1CCAA2780DED33F35`
+> 代码行数：148
 
 ## 1.0.0 SCN mode 6
 
@@ -15,3 +15,7 @@ Compile新增默认空accountLibrary参数：逐难度开始前报告已累积�
 ## 所有权、性能与回退
 
 只影响显式手动重载准备；不改普通原版/作者文件、不写实际缓存或部署。通用性覆盖空库/重复/取消及迟到任务；有界worker、原生probe和双代账本，无逐帧全库扫描。测试映射A.T01—T16/U01—U06，当前仅实现待验证。完整回退901daede及backups/unified_hotreload_skynote_linkplay_20261129/before源码ZIP/bundle；README/Converter不改。
+
+## 2026-12-14 本轮变更与验证
+
+在冻结图上检查零覆盖计分键并传入蓝图。仅验证曲库时扫描一次，按难度隔离。测试混合谱。

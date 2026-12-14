@@ -14,6 +14,9 @@ namespace InFalsusChartExt
             d.Kind is VisualNoteKind.Tap or VisualNoteKind.Hold or VisualNoteKind.Bomb && (d.Flags & Flag) != 0;
         internal static bool IsBound(VisualNoteDescriptor d) => IsFree(d) && (d.VisualId & Bound) != 0;
 
+        internal static bool IsOutside(VisualNoteDescriptor d) =>
+            IsBound(d) && Coverage(d.Pairs[0], d.Pairs[4], d.Pairs[1]).Width == 0;
+
         internal static (int First, int Width) Coverage(int center, int width, int denominator)
         {
             if (width <= 0 || denominator <= 0) throw new InvalidDataException("Invalid free ground dimensions");
@@ -37,6 +40,8 @@ namespace InFalsusChartExt
         internal static void RequireReady()
         {
             var frame = ChartRuntimeContext.Current;
+            if (frame?.VisualChart?.Notes.Exists(IsOutside) == true && OutsideGround.Current == null)
+                throw new InvalidDataException("Outside ground notes failed to initialize");
             if (frame != null && !frame.CrossingsRestored && Crossings(frame.VisualChart, false) != null)
                 throw new InvalidDataException("Cross-lane free ground notes failed to initialize");
         }
@@ -64,7 +69,7 @@ namespace InFalsusChartExt
         // on the visual side, and give the judge exactly one regular lane span.
         internal static Dictionary<long, VisualNoteDescriptor> Prepare(
             IReadOnlyList<Icp1Codec.Note> notes, Dictionary<long,int> groups,
-            HashSet<long> bombs, HashSet<long> visualOnly)
+            HashSet<long> bombs)
         {
             Dictionary<long, VisualNoteDescriptor> result = null;
             for (int i = 0; i < notes.Count; i++)
@@ -85,8 +90,7 @@ namespace InFalsusChartExt
                 (result ??= new()).Add(i, d);
                 if (count == 0)
                 {
-                    visualOnly.Add(i);
-                    // Inert descriptor for BombPlan. Never encoded or scored.
+                    // A valid histogram slot only. OutsideGround owns all its judgments.
                     first = count = 1;
                 }
                 n.Flags &= ~Flag;

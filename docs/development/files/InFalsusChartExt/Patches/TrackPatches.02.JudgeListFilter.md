@@ -1,8 +1,8 @@
 # TrackPatches.02.JudgeListFilter.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.02.JudgeListFilter.cs`
-> SHA256：`2D2DB6EEBC25A8DC6582939EF71F66EE998EC06F6E4916DD1F98D0D144B64CEC`
-> 代码行数：100
+> 源码：`InFalsusChartExt/Patches/TrackPatches.02.JudgeListFilter.cs`
+> SHA256：`9760170D54DAE88C8650FE98855530F0117211F8FFE6B8618D35A535750E61F6`
+> 代码行数：101
 
 ## 职责与拆分性质
 
@@ -26,3 +26,7 @@
 ## 对应验证与回退
 
 output/analysis/code_split_20261129中的Roslyn源码token双条件比对、双加载器构建/解析后IL比较、Python AST/身份/pickle比对及既有回归。发行文件只读保留，不以候选重编译哈希相同作为保持行为的证据。回退使用本轮before完整快照与原稳定标签；实机由用户自行验收。
+
+## 2026-12-14 本轮变更与验证
+
+StripList 只压缩本局主轨列表中命中无轨索引的槽位，保留同刻普通键。沿原列表遍历，无额外复制。

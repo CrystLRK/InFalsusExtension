@@ -1,8 +1,8 @@
 # ValidatedCustomChartBlueprint.cs
 
-> 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/ValidatedCustomChartBlueprint.cs`
-> SHA256：`98B957A1FC739035CCD44DEC7392C35621B5805755761C064361B0F4FE815D6A`
-> 代码行数：29
+> 源码：`InFalsusChartExt/CustomSong/Launch/ValidatedCustomChartBlueprint.cs`
+> SHA256：`7E7FC5894EB010DD24AEB47D7C32C019EC524E7DDFE4667E52A3E0929B920E1A`
+> 代码行数：30
 
 ## 1.0.0 自制谱异象片头
 
@@ -15,3 +15,7 @@
 ## 1.0.0 自制谱异象
 
 已安装的自制请求按起曲时捕获的模式解释这一整谱标签。
+
+## 2026-12-14 本轮变更与验证
+
+HasOutsideGround 是曲库代内的只读布尔值，不属于会话快照。验证无目标的旧谱身份不变。

@@ -201,7 +201,10 @@ namespace InFalsusChartExt.CustomSong.Install
                 string path = pack.Visual(key, language);
                 if (string.IsNullOrWhiteSpace(path))
                     continue;
-                Owned owned = Build(source, path);
+                Material templateMaterial = key == "backingImage"
+                    ? template.BackingImageNonCompleted ?? template.BackingImageCompleted ?? source
+                    : source;
+                Owned owned = Build(templateMaterial, path);
                 built[key] = owned;
                 OwnedMaterials.Add(owned);
             }
@@ -261,7 +264,8 @@ namespace InFalsusChartExt.CustomSong.Install
                 style.OutlineCompleted = outline;
             }
 
-            if (built.TryGetValue("songSelect", out Owned backdrop))
+            if (built.TryGetValue("backingImage", out Owned backdrop) ||
+                built.TryGetValue("songSelect", out backdrop))
             {
                 style.BackingImageNonCompleted =
                     backdrop.Material;
@@ -303,6 +307,7 @@ namespace InFalsusChartExt.CustomSong.Install
             "deselected",
             "deselectedHover",
             "outline",
+            "backingImage",
         };
 
         private static int CurrentLanguage()
