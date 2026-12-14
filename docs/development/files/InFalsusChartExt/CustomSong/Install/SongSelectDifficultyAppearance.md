@@ -1,8 +1,8 @@
 # SongSelectDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongSelectDifficultyAppearance.cs`
-> SHA256：`8DB2F2FD7D7A545501744D6F83DEB016EE2FA573060E9DF919CD211D0663A37D`
-> 代码行数：650
+> SHA256：`65F86E3BDB5718C74ABFA60F216651A048DB808CC74C875BD69B458827596ABA`
+> 代码行数：647
 
 ## 选曲页名称与小卡浅色
 
@@ -67,3 +67,7 @@
 ## 片头画幅、内嵌音轨与重演界面
 
 同一自制难度槽绑定真实序列化的等级数字前景，为选中和未选中数字发布原主题浅色。随同一入口回收，不改独立阴影节点。
+
+## 2026-12-14 版本校验
+
+版本准入改读已选 Profile 的 `SongSelectDifficultyAppearance`。选曲难度外观的原组件和样式检查不变。

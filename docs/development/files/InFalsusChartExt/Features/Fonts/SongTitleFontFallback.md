@@ -1,8 +1,8 @@
 # SongTitleFontFallback.cs
 
 > 源码：InFalsusChartExt/Features/Fonts/SongTitleFontFallback.cs
-> SHA256：`CB0779B0BF006F39994F70E3E021C334645869FCB66AB34402929DBEA3122D28`
-> 代码行数：865
+> SHA256：`C6044CDB1CEB2652982818CF5C83E485D61C2A64AA93324F76D51BC240A238CF`
+> 代码行数：862
 
 Steam 1.0.7 的选曲大卡 _OS 及小卡 _tS 在原生布局前，为已发布自制曲解析当前语言的 SongTitle。沿 CustomSong 的整标题覆盖判定，有一个或多个需要字形的字符在原活动 face 缺失，且外置字库覆盖全部需要字形的字符时，仅在当前标题绑定使用外置备用字体。FastText 以该字体整形整标题，已有字符的字形和宽度也可能随之变化。原方法继续发布文本、测量、颜色、裁切和滚动。Finalizer 退役临时卡片字段，原卡在正常重绑时重新给标题写家族。
 
@@ -45,3 +45,7 @@ SelectForLevel 按指定来源和角标样式复用原有覆盖检查。来源�
 曲包大卡、小卡及选择按钮仅对已安装自制包和实际动态文字回退。逐曲卡复用已有 _pc/_ef 清理与发布点，曲名、曲师分开。检查空包、官包、固定文案、回收卡片。
 
 自查补充初始化异常隔离，复用文本不匹配时仅撤销自己的字库，避免残留。
+
+## 2026-12-14 版本校验
+
+版本准入改读已选 Profile 的 `SongTitleFontFallback`。仍要求 CustomSong，字形和字体恢复规则不变。

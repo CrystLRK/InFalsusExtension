@@ -1,7 +1,7 @@
 # TrackFadeShaderPolicy.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/TrackFadeShaderPolicy.cs`
-> SHA256：`EBA0FAF47BE15339E6919F2AAAB82A1D425C79A44364AA97E0F1844E33C5487E`
+> SHA256：`367FB28B6C238EFC4DC6BFCA63DAA795D880E48D85EAB863B63CF31736CF1566`
 > 代码行数：155
 
 ## 2026-12-01 当前三项统一修订
@@ -40,3 +40,7 @@ F03：为资源创建者提供只读准备状态，pending时不分配Unity对�
 ## 2026-11-30 四项修复实施
 
 F03：显式提供pending状态，拒绝缓存不把正在校验当永久不支持；固定资源任务不重复启动。
+
+## 2026-12-14 版本校验
+
+版本准入改读已选 Profile 的 `TrackFadeShaderPolicy`。轨道淡化独立于公共 SCREEN 授权，仍需材质资源、D3D11 和前向通道匹配。

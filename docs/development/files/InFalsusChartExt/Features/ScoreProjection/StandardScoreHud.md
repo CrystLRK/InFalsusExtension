@@ -1,8 +1,8 @@
 # StandardScoreHud.cs
 
 > 源码：`InFalsusChartExt/Features/ScoreProjection/StandardScoreHud.cs`
-> SHA256：`6C6FC05AB3E5E448D1F97AAAFCCD7048A5A4E2CE294696E806F62320DE2E034C`
-> 代码行数：279
+> SHA256：`937538BCD91B83E44142149A8E4500BAB255A9B1EE1ECDEE1D86A2698AFC5822`
+> 代码行数：274
 
 ## 入口与所有权
 
@@ -27,3 +27,7 @@
 ## 2026-12-12 练习与回放控制改版
 
 TryReadJudgments 复用当前局实例与记分对象的布局检查，排除回放。只读快照独立于可达分投影，不改写分数。
+
+## 2026-12-14 版本校验
+
+版本准入改读已选 Profile 的 `StandardScoreHud`。保留 NativeRead 和字段偏移核对，计分与投影公式不变。

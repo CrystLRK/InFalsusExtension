@@ -9,7 +9,6 @@ namespace InFalsusChartExt
     {
         internal const string BodyProperty = "_IFGroupAlpha";
         private static int _errorGeneration = -1;
-        private const string GameAssembly = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private static Shader _nativeOutput;
         private static AssetBundle _bundle;
         private static bool _attempted;
@@ -110,7 +109,7 @@ namespace InFalsusChartExt
         private static bool EnsureNativeOutput()
         {
             if (_attempted) return _nativeOutput != null;
-            if (!string.Equals(BuildProfile.Current?.GameAssemblyHash, GameAssembly, StringComparison.OrdinalIgnoreCase) ||
+            if (!BuildProfile.Current.SupportsFeature(VerifiedFeature.SkyAreaOpacity) ||
                 SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11) return false;
             _attempted = true;
             try

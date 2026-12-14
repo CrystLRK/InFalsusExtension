@@ -56,7 +56,7 @@ namespace InFalsusChartExt
             transparentKeyword = false; error = null;
             if (!ResourcesReady(out error)) return false;
             if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 ||
-                !string.Equals(BuildProfile.Current.GameAssemblyHash, CommonScreenVariantPolicy.GameAssemblySha256, StringComparison.OrdinalIgnoreCase))
+                !BuildProfile.Current.SupportsFeature(VerifiedFeature.TrackFadeShaderPolicy))
             { error = "Unsupported track fade native build or graphics API"; return false; }
             Shader shader = source.shader;
             if (shader == null || source.passCount < 1) { error = "Missing track fade forward pass"; return false; }

@@ -34,6 +34,33 @@ namespace InFalsusChartExt
         CustomDifficultyUnlock = 1u << 21,
     }
 
+    // Build eligibility only. Layout, target and asset checks still apply.
+    [Flags]
+    internal enum VerifiedFeature : uint
+    {
+        None = 0,
+        AutoplaySettingsPointer = 1u << 0,
+        CommonScreenRenderGraph = 1u << 1,
+        DifficultyPageAppearance = 1u << 2,
+        EngineMouseInputLease = 1u << 3,
+        GameplayStateGuard = 1u << 4,
+        NativeSkyGroupVisualRuntime = 1u << 5,
+        OrdinaryHoldVisualRuntime = 1u << 6,
+        OwnedHoldOpacity = 1u << 7,
+        OwnedLoadingChartCredit = 1u << 8,
+        OwnedTapAlpha = 1u << 9,
+        PracticeOfficialSelection = 1u << 10,
+        ReplayNativeGroundReceipt = 1u << 11,
+        ReplayResultWrites = 1u << 12,
+        SkyAreaOpacity = 1u << 13,
+        SkyColorMaterials = 1u << 14,
+        SongSelectDifficultyAppearance = 1u << 15,
+        SongTitleFontFallback = 1u << 16,
+        StandardScoreHud = 1u << 17,
+        StaticPortraitRuntime = 1u << 18,
+        TrackFadeShaderPolicy = 1u << 19,
+    }
+
     internal enum NativeBuildKind
     {
         Unknown,
@@ -53,6 +80,12 @@ namespace InFalsusChartExt
 
         internal bool Supports(NativeCapability capability)
             => (Capabilities & capability) == capability;
+
+        internal VerifiedFeature VerifiedFeatures
+            => Abi?.VerifiedFeatures ?? VerifiedFeature.None;
+
+        internal bool SupportsFeature(VerifiedFeature feature)
+            => feature != VerifiedFeature.None && (VerifiedFeatures & feature) == feature;
 
         internal bool SupportsCapacityPatch
             => Supports(NativeCapability.CapacityPatch);
@@ -142,6 +175,7 @@ namespace InFalsusChartExt
                 $"metadata={ShortHash(profile.MetadataHash)}, " +
                 $"coreAbi={(profile.CoreAbiValidated ? "valid" : "pending")}, " +
                 $"capabilities=0x{(uint)profile.Capabilities:X8}, " +
+                $"verifiedFeatures=0x{(uint)profile.VerifiedFeatures:X8}, " +
                 $"capacity={profile.SupportsCapacityPatch}, " +
                 $"chartIngress={Supports(NativeCapability.ChartIngress)}, " +
                 $"timingGroup={Supports(NativeCapability.TimingGroup)}, " +

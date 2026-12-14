@@ -1,8 +1,8 @@
 # VisualNoteInstances.cs
 
 > 源码：`InFalsusChartExt/Features/VisualNotes/VisualNoteInstances.cs`
-> SHA256：`C1095720C84213FE9B52A9C0E5C80D8892570E8F26876FAE407452FE2A04B22C`
-> 代码行数：897
+> SHA256：`332EF51B43E2E59BE045310C4558AC5DCA76731EF69F862BE5126E0402F8999B`
+> 代码行数：894
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -33,3 +33,7 @@
 ## 2026-12-13 HUD、自由地键和自动游玩
 
 自由 Tap、Bomb、Hold 取一轨宽素材并只作横向缩放。实玩长条读取自身判定状态切换按住材质，预览不读取。
+
+## 2026-12-14 版本校验
+
+版本准入改读已选 Profile 的 `OwnedTapAlpha`。仅用于自有 Tap 透明度，保留渲染器层级和 D3D11 检查。

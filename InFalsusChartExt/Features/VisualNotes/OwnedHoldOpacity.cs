@@ -8,7 +8,6 @@ namespace InFalsusChartExt
     /// <summary>Applies group opacity to the finished renderers of one Hold.</summary>
     internal sealed class OwnedHoldOpacity
     {
-        private const string GameAssembly = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         internal const string OpacityProperty = "_IFGroupAlpha";
         private const string BaseColor = "_BaseColor";
         private const string HoldShader = "Shader Graphs/HoldNoteShaderGraph";
@@ -191,7 +190,7 @@ namespace InFalsusChartExt
         private static bool EnsureShader()
         {
             if (_attempted) return _shader != null;
-            if (!string.Equals(BuildProfile.Current?.GameAssemblyHash, GameAssembly, StringComparison.OrdinalIgnoreCase) ||
+            if (!BuildProfile.Current.SupportsFeature(VerifiedFeature.OwnedHoldOpacity) ||
                 SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11)
                 return false;
             _attempted = true;

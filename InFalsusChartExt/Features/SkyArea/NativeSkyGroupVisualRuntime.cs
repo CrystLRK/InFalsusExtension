@@ -17,7 +17,6 @@ namespace InFalsusChartExt
     // Mesh, pose, uniform and bracket inputs come from that pass and stay read-only.
     internal static class NativeSkyGroupVisualRuntime
     {
-        private const string SteamAssembly = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private const int SkySide = 4;
         private const int SkyAreaType = 5;
         private const int HeadBracketFlag = 0x2000;
@@ -56,7 +55,7 @@ namespace InFalsusChartExt
             BracketIdentities.Clear();
             _bracketQueue = IntPtr.Zero;
             if (track == null || !BuildProfile.Supports(NativeCapability.SkyBlock) ||
-                !string.Equals(BuildProfile.Current?.GameAssemblyHash, SteamAssembly, StringComparison.OrdinalIgnoreCase) ||
+                !BuildProfile.Current.SupportsFeature(VerifiedFeature.NativeSkyGroupVisualRuntime) ||
                 (ChartExtState.TimingGroupAngles.Count == 0 && !ChartExtState.HasGroupAlphaTargets))
                 return;
 

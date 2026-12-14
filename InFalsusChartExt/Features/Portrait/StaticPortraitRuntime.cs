@@ -25,8 +25,6 @@ namespace InFalsusChartExt
 {
     internal static class StaticPortraitRuntime
     {
-        private const string GameHash = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
-        private const string MetadataHash = "6232B6F50ED7FA3962BB2F69203F05E4AC919AED1441A0C5C412B69A3749BBB0";
         private const string PortraitShader = "Unlit/StenciledUnlitSpriteVertexColorMaskable";
         private const string TextureProperty = "_MainTex";
         private const int MaxEdge = 4096;
@@ -47,6 +45,7 @@ namespace InFalsusChartExt
         private static UnityAction<Scene> _unloaded;
         private static ScenePortraits _active;
         private static string _directory;
+        private static string _sourceIdentity;
         private static bool _warned;
 
         internal static void Install()
@@ -55,13 +54,13 @@ namespace InFalsusChartExt
             try
             {
                 var build = BuildProfile.Current;
-                if (!string.Equals(build.GameAssemblyHash, GameHash, StringComparison.OrdinalIgnoreCase) ||
-                    !string.Equals(build.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase))
+                if (!build.SupportsFeature(VerifiedFeature.StaticPortraitRuntime))
                     return;
 
                 string root = PluginEnvironment.PluginDataDirectory;
                 string directory = Path.Combine(root, "portraits");
                 _directory = directory;
+                _sourceIdentity = build.GameAssemblyHash + "/" + build.MetadataHash;
                 _loaded = DelegateSupport.ConvertDelegate<UnityAction<Scene, LoadSceneMode>>(
                     new Action<Scene, LoadSceneMode>(OnLoaded));
                 _unloaded = DelegateSupport.ConvertDelegate<UnityAction<Scene>>(
@@ -95,6 +94,7 @@ namespace InFalsusChartExt
             _unloaded = null;
             CancelStartup();
             _directory = null;
+            _sourceIdentity = null;
             try { if (loaded != null) SceneManager.remove_sceneLoaded(loaded); }
             catch (Exception error) { Warn(error); }
             try { if (unloaded != null) SceneManager.remove_sceneUnloaded(unloaded); }
@@ -215,7 +215,7 @@ namespace InFalsusChartExt
             internal void ApplyFiles()
             {
                 if (!IsLocalDirectory(PluginEnvironment.PluginDataDirectory) || !IsLocalDirectory(_directory)) return;
-                var files = new PortraitFiles(_directory, GameHash + "/" + MetadataHash);
+                var files = new PortraitFiles(_directory, _sourceIdentity);
                 for (int i = 0; i < Roles.Length; i++)
                 {
                     var source = _sources[i];
@@ -332,7 +332,7 @@ namespace InFalsusChartExt
 
         private sealed class StartupBatch : IDisposable
         {
-            private readonly PortraitFiles _files = new(_directory, GameHash + "/" + MetadataHash);
+            private readonly PortraitFiles _files = new(_directory, _sourceIdentity);
             private readonly Queue<(int index, PortraitFiles.Job job)> _jobs = new();
             private AsyncOperationHandle<GameObject> _asset;
             private bool _held;

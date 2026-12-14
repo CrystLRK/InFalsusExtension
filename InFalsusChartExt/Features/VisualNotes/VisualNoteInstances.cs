@@ -179,8 +179,6 @@ namespace InFalsusChartExt
     /// <summary>Opacity applied to the verified renderers of one owned Tap.</summary>
     internal struct OwnedTapAlpha
     {
-        private const string VerifiedTapGameAssembly =
-            "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private readonly MeshRenderer _renderer;
         private readonly Material _material;
         private readonly Shader _shader;
@@ -201,8 +199,7 @@ namespace InFalsusChartExt
         {
             try
             {
-                if (!string.Equals(BuildProfile.Current?.GameAssemblyHash, VerifiedTapGameAssembly,
-                        StringComparison.OrdinalIgnoreCase) ||
+                if (!BuildProfile.Current.SupportsFeature(VerifiedFeature.OwnedTapAlpha) ||
                     SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 ||
                     !MatchesLayer(renderer, material, owned))
                     return default;

@@ -20,8 +20,6 @@ namespace InFalsusChartExt
     /// </summary>
     internal static class OrdinaryHoldVisualRuntime
     {
-        private const string SupportedAssembly =
-            "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         // Steam 1.0.7: Track._pMA/_PMA/_qMA and _Lg<T>._EIA (active leases).
         private const int ActiveQueue = 0x28;
         private const int QueueItems = 0x10;
@@ -105,8 +103,7 @@ namespace InFalsusChartExt
                 if (currentTrack == IntPtr.Zero ||
                     (!UsesGroups && PracticeRuntime.ScrollFor(track) == null) ||
                     !BuildProfile.Supports(NativeCapability.TimingGroup) ||
-                    !string.Equals(BuildProfile.Current?.GameAssemblyHash, SupportedAssembly,
-                        StringComparison.OrdinalIgnoreCase))
+                    !BuildProfile.Current.SupportsFeature(VerifiedFeature.OrdinaryHoldVisualRuntime))
                     return;
 
                 foreach (Pool pool in Pools)

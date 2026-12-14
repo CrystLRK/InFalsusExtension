@@ -1,8 +1,8 @@
 # NativeSkyGroupVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SkyArea/NativeSkyGroupVisualRuntime.cs`
-> SHA256：`CED3EC287EDB42B4742F18F38CE10E678B192EB3806B29BA747DFC25A465237B`
-> 代码行数：514
+> SHA256：`2199909C632A4D97BAB78C5CEA09E425AAA971707C04A47D4352CDFFB2126884`
+> 代码行数：513
 
 ## 入口与显示所有权
 
@@ -21,3 +21,7 @@ ABI 限 Steam GameAssembly 0314ADAE…AB98F。Track.Update 只在调用 _gBA 后
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 仅目标尾段借用已有投影层生命周期，单独关闭地面影子，归还时恢复。
+
+## 2026-12-14 版本校验
+
+版本准入改读已选 Profile 的 `NativeSkyGroupVisualRuntime`。天空组仍检查 SkyBlock、角度与透明度目标。

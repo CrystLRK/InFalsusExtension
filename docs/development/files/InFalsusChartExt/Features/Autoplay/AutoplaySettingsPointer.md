@@ -1,8 +1,8 @@
 # AutoplaySettingsPointer.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplaySettingsPointer.cs`
-> SHA256：`F533E769999F7281C3B6F9A708FDA434003A7FE6642790FBD22C2E29F2BD8578`
-> 代码行数：250
+> SHA256：`B5404DA8976A9DD79D30A6724B91900D57BCC6564979EAB1A2233F86A2A6224F`
+> 代码行数：247
 
 ## 回放与设置输入（2026-12-10）
 
@@ -11,3 +11,7 @@
 ## 2026-12-14 本轮变更与验证
 
 Melon 的 TryCreate 仅首次局部注册 UIButtonSideCar。保留原投影、13 个碰撞体及离页释放。验证失焦重进。
+
+## 2026-12-14 版本校验
+
+版本准入改读已选 Profile 的 `AutoplaySettingsPointer`。设置页指针仍要求核心布局通过。

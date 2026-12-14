@@ -29,8 +29,6 @@ namespace InFalsusChartExt.CustomSong.Install
 {
     internal static class SongSelectDifficultyAppearance
     {
-        private const string GameHash = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
-        private const string MetadataHash = "6232B6F50ED7FA3962BB2F69203F05E4AC919AED1441A0C5C412B69A3749BBB0";
         private static readonly Strings.Key[] Abbreviations =
         {
             Strings.Key.MIN, Strings.Key.EVO, Strings.Key.ULT, Strings.Key.FBD,
@@ -222,8 +220,7 @@ namespace InFalsusChartExt.CustomSong.Install
         private static bool IsSupportedBuild()
         {
             var build = BuildProfile.Current;
-            return string.Equals(build.GameAssemblyHash, GameHash, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(build.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase);
+            return build.SupportsFeature(VerifiedFeature.SongSelectDifficultyAppearance);
         }
 
         private static bool HasAppearance(CustomSongPlan song)

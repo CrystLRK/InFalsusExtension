@@ -1,8 +1,8 @@
 # DifficultyPageAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/DifficultyPageAppearance.cs`
-> SHA256：`EFFCED21EC3C71D644FD63C6454A9FCBFE7A43FF85BBC38EEF0F5C4C80E9C6C5`
-> 代码行数：460
+> SHA256：`0A7AE14F4FD5469BC3CD4D70D7E4AB2392D5F47FB7CD0AD651D3F488CB038DBD`
+> 代码行数：457
 
 ## 当前难度主题色
 
@@ -37,3 +37,7 @@
 ## 回放原生结果（2026-12-10）
 
 结果曲绘可以直接传入已验证的回放歌曲及难度。普通结算照原有静态结果来源取数据。
+
+## 2026-12-14 版本校验
+
+版本准入改读已选 Profile 的 `DifficultyPageAppearance`。难度页的曲目身份和样式检查保持。

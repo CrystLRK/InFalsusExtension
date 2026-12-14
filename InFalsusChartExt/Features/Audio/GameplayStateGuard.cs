@@ -20,8 +20,6 @@ namespace InFalsusChartExt
     /// </summary>
     internal static class GameplayStateGuard
     {
-        private const string VerifiedGameHash =
-            "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private static bool _layoutChecked;
         private static bool _layoutValid;
         private static IntPtr _ownerJudge;
@@ -177,8 +175,7 @@ namespace InFalsusChartExt
             GameBuildProfile profile = BuildProfile.Current;
             if (profile.Abi == null || !profile.CoreAbiValidated ||
                 !profile.Supports(NativeCapability.NativeRead | NativeCapability.AudioOffset) ||
-                !string.Equals(profile.GameAssemblyHash, VerifiedGameHash,
-                    StringComparison.OrdinalIgnoreCase)) return false;
+                !profile.SupportsFeature(VerifiedFeature.GameplayStateGuard)) return false;
             if (_layoutChecked) return _layoutValid;
             _layoutChecked = true;
             IntPtr player = Il2CppClassPointerStore<LogicalNotePlayer>.NativeClassPtr;

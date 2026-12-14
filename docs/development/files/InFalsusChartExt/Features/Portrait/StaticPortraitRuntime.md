@@ -1,7 +1,7 @@
 # StaticPortraitRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.cs`
-> SHA256：`217C4262965EF3320655D81C3009DD3A8A534B8F2192FFB556B8053B5D53296E`
+> SHA256：`1AD4D10926AD9F2D1BB09D590355C1D9022333077C39402F3E00D2DAE7A5F321`
 > 代码行数：586
 
 ## 2026-12-13 静态立绘导出与替换
@@ -11,3 +11,7 @@
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 Install 后 Tick 逐项获取 GameObject 主体材质并后台编码。失败跳过保留文件，超时或卸载释放句柄。Hub 只应用、离开恢复。
+
+## 2026-12-14 版本校验
+
+版本准入改读已选 Profile 的 `StaticPortraitRuntime`。安装时缓存游戏和元数据指纹，以斜杠连接。启动导出与切场景读取共用同一来源标识，退出清空，不用配置名判断用户图片。

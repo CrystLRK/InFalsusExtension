@@ -42,8 +42,6 @@ namespace InFalsusChartExt
     internal static class ReplayNativeGroundReceipt
     {
         private const int GroundLanes = 6;
-        private const string GameHash = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
-        private const string MetadataHash = "6232B6F50ED7FA3962BB2F69203F05E4AC919AED1441A0C5C412B69A3749BBB0";
 
         // Same-generation dump and _Mz/_Oz: _sEA receives positive motion,
         // _SEA receives negative motion, each _TD caps its accumulated window.
@@ -59,8 +57,7 @@ namespace InFalsusChartExt
         {
             var profile = BuildProfile.Current;
             return profile.CoreAbiValidated && profile.Supports(NativeCapability.NativeRead) &&
-                string.Equals(profile.GameAssemblyHash, GameHash, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(profile.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase) &&
+                profile.SupportsFeature(VerifiedFeature.ReplayNativeGroundReceipt) &&
                 NativePatchTargetResolver.IsAvailable("judgeOz");
         }
 

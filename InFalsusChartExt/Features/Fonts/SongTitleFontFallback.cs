@@ -51,8 +51,6 @@ namespace InFalsusChartExt
 {
     internal static class SongTitleFontFallback
     {
-        private const string GameHash = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
-        private const string MetadataHash = "6232B6F50ED7FA3962BB2F69203F05E4AC919AED1441A0C5C412B69A3749BBB0";
         private const string FallbackFile = "font.otf";
         private const int FaceCount = 6;
         private const int SourceLimit = 32;
@@ -408,8 +406,7 @@ namespace InFalsusChartExt
         {
             var build = BuildProfile.Current;
             return BuildProfile.Supports(NativeCapability.CustomSong) &&
-                string.Equals(build.GameAssemblyHash, GameHash, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(build.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase);
+                build.SupportsFeature(VerifiedFeature.SongTitleFontFallback);
         }
 
         private static bool TryResolveTitle(Selection selection, out string title, out Strings.Localization locale)

@@ -26,8 +26,6 @@ namespace InFalsusChartExt
             internal bool? Styled;
             internal bool Restoring;
         }
-        private const string SignedGameAssembly =
-            "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private const string DepthNormalsPass = "DepthNormalsOnly";
         private const string SignedAsset = "assets/skyareasigned.shader";
         private const string MemoryICall = "UnityEngine.AssetBundle::LoadFromMemory_Internal_Injected";
@@ -228,7 +226,7 @@ namespace InFalsusChartExt
                 if (material == null) return false;
                 key = material.Pointer.ToInt64();
                 Shader original = material.shader;
-                if (!string.Equals(BuildProfile.Current.GameAssemblyHash, SignedGameAssembly, StringComparison.OrdinalIgnoreCase) ||
+                if (!BuildProfile.Current.SupportsFeature(VerifiedFeature.SkyColorMaterials) ||
                     SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 ||
                     original == null || original.name != "Shader Graphs/SkyArea" ||
                     !material.HasProperty("_ArchTexture") || !material.HasProperty("_DotTexture") ||

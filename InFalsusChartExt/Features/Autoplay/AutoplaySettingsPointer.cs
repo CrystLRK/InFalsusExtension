@@ -32,8 +32,6 @@ namespace InFalsusChartExt
 
     internal sealed class AutoplaySettingsPointer : IDisposable
     {
-        private const string GameHash = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
-        private const string MetadataHash = "6232B6F50ED7FA3962BB2F69203F05E4AC919AED1441A0C5C412B69A3749BBB0";
 
         private sealed class Target
         {
@@ -57,8 +55,7 @@ namespace InFalsusChartExt
 
         internal static bool SupportsCurrentProfile =>
             BuildProfile.Current.CoreAbiValidated &&
-            string.Equals(BuildProfile.Current.GameAssemblyHash, GameHash, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(BuildProfile.Current.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase);
+            BuildProfile.Current.SupportsFeature(VerifiedFeature.AutoplaySettingsPointer);
 
         internal bool IsCurrent => _root != null && _owner != null && _owner.gameObject.activeInHierarchy &&
             _input != null && InputManager.Instance?.Pointer == _input.Pointer &&

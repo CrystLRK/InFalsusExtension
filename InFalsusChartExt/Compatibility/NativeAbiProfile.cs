@@ -15,6 +15,7 @@ namespace InFalsusChartExt
         internal string GameAssemblySha256 { get; }
         internal string MetadataSha256 { get; }
         internal NativeCapability Capabilities { get; }
+        internal VerifiedFeature VerifiedFeatures { get; }
         internal JsonElement Root { get; }
         internal NativePresentationProfile Presentation { get; }
         internal NativeCapacityScannerProfile CapacityScanner { get; }
@@ -27,6 +28,7 @@ namespace InFalsusChartExt
             string gameAssemblySha256,
             string metadataSha256,
             NativeCapability capabilities,
+            VerifiedFeature verifiedFeatures,
             JsonElement root)
         {
             Id = id;
@@ -34,6 +36,7 @@ namespace InFalsusChartExt
             GameAssemblySha256 = gameAssemblySha256;
             MetadataSha256 = metadataSha256;
             Capabilities = capabilities;
+            VerifiedFeatures = verifiedFeatures;
             Root = root;
             _sections = new Dictionary<string, JsonElement>(
                 StringComparer.OrdinalIgnoreCase);
@@ -266,6 +269,7 @@ namespace InFalsusChartExt
                         document.GameAssemblySha256,
                         document.MetadataSha256,
                         capabilities,
+                        ParseFeatures(document.VerifiedFeatures),
                         document.Root);
                     _error = null;
                     return Selected;
@@ -279,6 +283,20 @@ namespace InFalsusChartExt
                 Selected = null;
             }
             return Selected;
+        }
+
+        private static VerifiedFeature ParseFeatures(string[] names)
+        {
+            VerifiedFeature result = VerifiedFeature.None;
+            if (names == null) return result;
+            foreach (string name in names)
+            {
+                // Enum.Parse alone also accepts numbers and comma-separated lists.
+                if (name == null || !Enum.IsDefined(typeof(VerifiedFeature), name))
+                    throw new InvalidDataException("unknown verified feature '" + name + "'");
+                result |= Enum.Parse<VerifiedFeature>(name);
+            }
+            return result;
         }
 
         private static T Read<T>(string path) where T : class
@@ -322,6 +340,7 @@ namespace InFalsusChartExt
             public string GameAssemblySha256 { get; set; }
             public string MetadataSha256 { get; set; }
             public string[] Capabilities { get; set; }
+            public string[] VerifiedFeatures { get; set; }
 
             [System.Text.Json.Serialization.JsonExtensionData]
             public Dictionary<string, JsonElement> ExtensionData { get; set; }

@@ -1,8 +1,8 @@
 # OrdinaryHoldVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.cs`
-> SHA256：`F8FBB547F81AB9B42516286AA6D5752826593A638E1998B8DEA7057497AC1D61`
-> 代码行数：700
+> SHA256：`F78A887214A0321AFFCC384ACD3FB138EC1AEC6CD1751A60CDE2235DB28C2431`
+> 代码行数：697
 
 Steam 1.0.7 的 Track.Update 保留原判定、每轨按住反馈、原模板三片网格生成及回池行为。当前层只在现有 Track 后置读取由原 Track 已提交的三个地面 Hold 队列，每条与同轨实际出场列表中的 Hold 一一对应。入池机器码将该租约写入 FIFO 的尾部，列表分轨正序下发。借用前要求同一世代、队列确有更新、条数相等、每个租约组件唯一且对象和 Transform 身份一致。
 
@@ -15,3 +15,7 @@ Steam 1.0.7 的 Track.Update 保留原判定、每轨按住反馈、原模板三
 ## 2026-12-12 练习控制四项反馈修订
 
 变速练习保持流速开启时，复用中左右三路当帧 Hold 租用队列，核对版本、身份与父级。含组谱核对隐藏与负速归属。后段独立网格的纵向 UV 取本帧来源乘倍率，按压裁切同算，重复值跳过上传。组角度、透明度仍只处理一次。失败保留源显示，换局清理副本。
+
+## 2026-12-14 版本校验
+
+版本准入改读已选 Profile 的 `OrdinaryHoldVisualRuntime`。普通 Hold 仍检查 TimingGroup 与轨道状态。

@@ -11,8 +11,6 @@ namespace InFalsusChartExt
     /// <summary>Captures an available song and difficulty from the live official selector.</summary>
     internal sealed class PracticeOfficialSelection
     {
-        private const string GameHash = "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
-        private const string MetadataHash = "6232B6F50ED7FA3962BB2F69203F05E4AC919AED1441A0C5C412B69A3749BBB0";
 
         private readonly int _instance, _sceneHandle;
         private readonly ushort _songId;
@@ -73,8 +71,7 @@ namespace InFalsusChartExt
             songId = default;
             baseName = null;
             var build = BuildProfile.Current;
-            if (!string.Equals(build?.GameAssemblyHash, GameHash, StringComparison.OrdinalIgnoreCase) ||
-                !string.Equals(build?.MetadataHash, MetadataHash, StringComparison.OrdinalIgnoreCase) ||
+            if (!build.SupportsFeature(VerifiedFeature.PracticeOfficialSelection) ||
                 !PracticeCustomSelection.TryReadSelectedSlot(scene, out songId, out baseName, out var difficulty) ||
                 string.IsNullOrEmpty(baseName) || CustomSongRuntime.TryGetSongByRuntimeId(songId, out _))
                 return false;
