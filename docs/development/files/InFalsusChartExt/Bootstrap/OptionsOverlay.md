@@ -1,7 +1,7 @@
 # OptionsOverlay.cs
 
 > 源码：`InFalsusChartExt/Bootstrap/OptionsOverlay.cs`
-> SHA256：`43D16FEF54477AC3061E4AF0764B4923BD165CF57CE2CCA5ABF821C1AE60CD9F`
+> SHA256：`CEDB1CF13EE5256A18573195B4352A55173F235166394D9E90A78E6A5A0694C3`
 > 代码行数：170
 
 F8 插件面板和既有双加载器 PluginConfig 适配器。ShowProjectedScore 默认关，切换立即改变自有 HUD 显示偏好，并经已有配置保存接口持久化。无游戏成绩/存档调用；其它选项维持原入口。新配置独立，0.5.0 忽略未知键。测试及回退见 implementation/assist/hud。
@@ -35,3 +35,7 @@ F8 在原游玩场景之外提供本地回放面板。SaveLocalReplays 通过双
 ## 2026-12-12 练习与回放控制改版
 
 独立保存 ShowJudgmentDetails，默认关闭。读写不修改可达分和原版计分选项。
+
+## 2026-12-14 回放末判与分段采样
+
+Tick 内记录录制维护的执行次数和耗时，不额外核查谱面。

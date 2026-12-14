@@ -9,17 +9,8 @@ namespace InFalsusChartExt
         internal static ReplayDiagnostics Active { get; private set; }
         internal readonly int Generation;
         private readonly string _chart;
-        private struct Frame
-        {
-            internal int Number, Moves, Judges, Grows, Collections;
-            internal long Capture, Hud, Span;
-        }
-        private const int BudgetMs = 12;
-        private readonly Frame[] _worst = new Frame[8];
-        private Frame _frame;
-        private long _previous;
-        private int _collections, _frames, _slow, _moves, _judges, _grows;
-        private int _count, _min;
+        internal ReplayFrameMetrics Metrics { get; private set; }
+        private bool _disabled;
         internal string Route = "not-armed";
         internal string Admission = "not-examined";
         internal string Stage = "installed";
@@ -65,7 +56,7 @@ namespace InFalsusChartExt
             StopReason = reason;
             FirstFaultMs = ChartMs;
             FaultEvents = Events;
-            FaultFrame = _frames;
+            FaultFrame = Metrics?.Frames ?? 0;
         }
 
         internal void Evaluation(double time)
@@ -81,74 +72,60 @@ namespace InFalsusChartExt
 
         internal void EventBuffer(int size, int capacity)
         {
-            if (capacity > Capacity) ++_frame.Grows;
+            if (capacity > Capacity) Metrics?.Grow();
             Capacity = capacity;
             Events = size;
         }
 
+        private StandardScoreSnapshot _before, _after;
+        private bool _readFinal;
+        internal void AfterAggregation(in StandardScoreSnapshot score)
+        {
+            _after = score;
+            _readFinal = true;
+        }
+
+        private static string Counts(in StandardScoreSnapshot s) =>
+            $"{s.ProcessedRecordCount}/{s.Classified}/{s.CompiledRecordCount} [{s.ExactEarly},{s.ExactLate},{s.NearEarly},{s.NearLate},{s.Shiny},{s.Miss}]";
+
         internal void Snapshot(double end, in StandardScoreSnapshot score)
         {
+            _before = score;
+            _readFinal = false;
             FinishMs = end;
             Compiled = score.CompiledRecordCount;
             Processed = score.ProcessedRecordCount;
             Classified = (int)score.Classified;
         }
 
-        internal static long Stamp() => Active == null ? 0 : Stopwatch.GetTimestamp();
-        internal static void CountJudge()
-        {
-            if (Active is { } run) ++run._frame.Judges;
-        }
+        internal static void CountMove() => Active?.Metrics?.Move();
 
-        internal static void CountMove()
+        internal static ReplayFrameMetrics.Scope TickStart()
         {
-            if (Active is { } run) ++run._frame.Moves;
-        }
-
-        internal static void CaptureElapsed(long start)
-        {
-            if (start != 0 && Active is { } run) run._frame.Capture += Stopwatch.GetTimestamp() - start;
-        }
-
-        internal static void HudElapsed(long start)
-        {
-            if (start != 0 && Active is { } run) run._frame.Hud += Stopwatch.GetTimestamp() - start;
-        }
-
-        internal void FrameEnd(int number)
-        {
-            if (_previous != 0 && _frame.Number == number) return;
-            long now = Stopwatch.GetTimestamp();
-            int gc = GC.CollectionCount(0);
-            _moves += _frame.Moves;
-            _judges += _frame.Judges;
-            _grows += _frame.Grows;
-            if (_previous != 0)
+            var run = Active;
+            if (run == null || run._disabled) return default;
+            try
             {
-                ++_frames;
-                _frame.Span = now - _previous;
-                _frame.Collections = gc - _collections;
-                if (_frame.Span * 1000 >= Stopwatch.Frequency * BudgetMs)
+                long now = Stopwatch.GetTimestamp();
+                bool recording = ReplayRecordingPreference.Current?.Enabled == true;
+                run.Metrics?.Preference(recording);
+                if (ReplayNativeWatch.BlocksHotReload || PracticeRuntime.OwnsNativeGame ||
+                    AutoplayRuntime.Enabled || AutoplayScoreGuard.UsedAutoplayThisChart ||
+                    (byte)Il2Cpp_E._VD._a != 2 || TimingGroupRuntime.IsPauseLayerActive())
                 {
-                    ++_slow;
-                    if (_count < _worst.Length || _frame.Span > _worst[_min].Span)
-                    {
-                        int index = _count < _worst.Length ? _count++ : _min;
-                        var sample = _frame;
-                        sample.Number = number;
-                        _worst[index] = sample;
-                        _min = 0;
-                        for (int i = 1; i < _count; i++)
-                            if (_worst[i].Span < _worst[_min].Span) _min = i;
-                    }
+                    run.Metrics?.Suspend();
+                    return default;
                 }
+                run.Metrics ??= new ReplayFrameMetrics(recording);
+                return run.Metrics.Next(UnityEngine.Time.frameCount, now);
             }
-            _previous = now;
-            _collections = gc;
-            _frame = new Frame { Number = number };
+            catch
+            {
+                run._disabled = true;
+                run.Metrics?.Suspend();
+                return default;
+            }
         }
-
-        private static double Ms(long ticks) => 1000.0 * ticks / Stopwatch.Frequency;
 
         internal static void Finish(string why)
         {
@@ -157,6 +134,13 @@ namespace InFalsusChartExt
             if (run == null) return;
             try { run.Print(why); }
             catch { }
+            try
+            {
+                if (run._disabled) Message($"g={run.Generation} sampling=interrupted");
+                run.Metrics?.Print(run.Generation);
+            }
+            catch { }
+            finally { run.Metrics = null; }
         }
 
         private void Print(string why)
@@ -166,15 +150,8 @@ namespace InFalsusChartExt
                 $"stage={Stage} firstStop={StopReason ?? "none"} atMs={FirstFaultMs:F3} frame={FaultFrame} eventsAtStop={FaultEvents} " +
                 $"events={Events}/{Capacity} priorMs={PriorMs:F3} lastMs={ChartMs:F3} endMs={FinishMs:F3} " +
                 $"compiled={Compiled} processed={Processed} classified={Classified} candidate={Candidate} " +
+                $"before={Counts(_before)} after={(_readFinal ? Counts(_after) : "-")} " +
                 $"arm={CandidateFailure ?? "-"} confirm={ConfirmationFailure ?? "-"} terminal={Terminal} rejected={RejectedSamples} lastSkip={Rejection ?? "-"}");
-            Message($"g={Generation} frames={_frames} slow12ms={_slow} judgeCalls={_judges} " +
-                $"observedMoves={_moves} bufferGrowths={_grows} worst={_count}");
-            for (int i = 0; i < _count; ++i)
-            {
-                var f = _worst[i];
-                Message($"g={Generation} frame={f.Number} dt={Ms(f.Span):F2}ms capture={Ms(f.Capture):F3}ms " +
-                    $"hud={Ms(f.Hud):F3}ms judgeCalls={f.Judges} observedMoves={f.Moves} growth={f.Grows} gc0={f.Collections}");
-            }
         }
     }
 }

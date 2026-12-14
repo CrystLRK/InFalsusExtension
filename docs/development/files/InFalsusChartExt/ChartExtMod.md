@@ -1,7 +1,7 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`108B71AB2AE7A9ECB006455A7B85D236DCEF542C0FC9601043A6F26254771A0B`
+> SHA256：`F1B1005E498F29501F1FBCB9934BD87D8381B3B6E84577049F3ED25B740C1228`
 > 代码行数：492
 
 ## 1.0.0 曲包与成绩难度外观
@@ -131,3 +131,7 @@ MelonLoader 和 BepInEx 均公开 1.0.0 的实际插件版本。
 LateTick 汇总帧间隔及 HUD 片段，退出时收尾。测试无谱空闲、当帧去重、测试局收尾。
 
 双加载器明确引用 UnityEngine.Time，避免依赖平台 using。
+
+## 2026-12-14 回放末判与分段采样
+
+Tick 建立区间并量自制子系统，LateTick 分开量三类 HUD，OnGUI 重复调用累计。原调用顺序不变。核对两个加载器入口、重进和缺帧。

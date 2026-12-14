@@ -167,10 +167,10 @@ namespace InFalsusChartExt
                     return;
 
                 var diag = _capture.Diagnostics;
-                if (_tick != 0 && ReplayNaturalGroundEnd.TryConfirm(_scene, GameScene._DN, _terminal, diag))
+                if (_tick != 0 && ReplayNaturalGroundEnd.TryConfirm(_scene, GameScene._DN, _terminal, out var confirmed, diag))
                 {
                     if (diag != null) diag.Terminal = "confirmed";
-                    _capture.ObserveBeforeForcedCount(_tick, _terminal.Completion);
+                    _capture.ObserveVerifiedCompletion(_tick, confirmed);
                     _capture.End(_tick, ReplayRunEnd.Natural);
                 }
                 else

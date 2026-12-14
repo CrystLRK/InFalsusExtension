@@ -13,8 +13,8 @@ namespace InFalsusChartExt
         Abandoned,
     }
 
-    // Captured from the same live attempt after judgment aggregation and
-    // before any forced completion can fill the processed counter.
+    // Captured from the same live attempt with real classifications verified
+    // independently of the processed counter.
     internal readonly record struct ReplayCompletionSample(
         double ChartTimeMs, double EarliestEndMs, StandardScoreSnapshot Score);
 
@@ -78,11 +78,11 @@ namespace InFalsusChartExt
         }
 
         internal bool ObserveCompletionCandidate(IReplayPlayerAttempt<T> attempt,
-            in ReplayCompletionSample beforeForcedCount)
+            in ReplayCompletionSample verifiedSample)
         {
             if (!Owns(attempt))
                 return false;
-            _active.HasCompletionCandidate = IncludesEveryJudgment(beforeForcedCount);
+            _active.HasCompletionCandidate = IncludesEveryJudgment(verifiedSample);
             return _active.HasCompletionCandidate;
         }
 

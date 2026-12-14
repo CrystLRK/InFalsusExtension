@@ -146,14 +146,14 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayOrdinaryGroundRecording.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayOrdinaryGroundRecording.md",
-    "sha256": "4ADE1B14F98773E0357D903ADB647544142977C6008226779809E562E8CEFAD6",
+    "sha256": "564795A556754BB56DFF247E52EAC426ACA220ED1792B01CCB4F6092E944F50D",
     "lines": 191
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNaturalGroundEnd.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayNaturalGroundEnd.md",
-    "sha256": "912790D8CFCF33792E9685CB386FE17D5E9D06301CB65F8ACE9FE879265D5847",
-    "lines": 102
+    "sha256": "1D35E091673AB12FE96A8899B9B736D9DFAA2C7EB05089AB2C062EB4FF653C47",
+    "lines": 141
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeSkyPalette.cs",
@@ -200,14 +200,14 @@
   {
     "source": "InFalsusChartExt/Patches/AutoplayOutcomePatch.cs",
     "document": "files/InFalsusChartExt/Patches/AutoplayOutcomePatch.md",
-    "sha256": "EE79513F0ADC1B2E01E6025C0C116724D5F8E9F915435078AF7911985B113802",
-    "lines": 38
+    "sha256": "4D1D02E239EC94B7044FED217650CCDE838ACB5A5447B2F14D28DA1984826BAB",
+    "lines": 43
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNativeGroundReceipt.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayNativeGroundReceipt.md",
-    "sha256": "5C442F78917615C5B862A2DF9F095EEA32BE06E00C03C8E46B5AF261CA604D84",
-    "lines": 196
+    "sha256": "5D4464185DA18C9C8ABEC9E0E2A01087CA45CDDD7D5DF32D2FA9E5A79B8A4689",
+    "lines": 193
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayPrivateChartWatch.cs",
@@ -337,8 +337,8 @@
   },
   {
     "source": "InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs",
-    "sha256": "A91B87D05617C80FEC8259FAEA00D8260B620789615F88D1058B7922CC7E472B",
-    "lines": 116,
+    "sha256": "AE2059C296E50615498565C119C656DD361C394E7ED94D0EF13F3B1B99ABCCA3",
+    "lines": 128,
     "document": "files/InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.md"
   },
   {
@@ -506,7 +506,7 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "108B71AB2AE7A9ECB006455A7B85D236DCEF542C0FC9601043A6F26254771A0B",
+    "sha256": "F1B1005E498F29501F1FBCB9934BD87D8381B3B6E84577049F3ED25B740C1228",
     "lines": 492
   },
   {
@@ -836,7 +836,7 @@
   {
     "source": "InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs.md",
-    "sha256": "BF5667F4FC6BB5946211DE39307B4D1C6BEAD76D5D83B640907D640EF789ACD8",
+    "sha256": "900570949E120C05EDBFD413F3AEC624C5B78EBE8B623ED2EA36440B061F7FBC",
     "lines": 1295
   },
   {
@@ -1052,7 +1052,7 @@
   {
     "source": "InFalsusChartExt/Bootstrap/OptionsOverlay.cs",
     "document": "files/InFalsusChartExt/Bootstrap/OptionsOverlay.md",
-    "sha256": "43D16FEF54477AC3061E4AF0764B4923BD165CF57CE2CCA5ABF821C1AE60CD9F",
+    "sha256": "CEDB1CF13EE5256A18573195B4352A55173F235166394D9E90A78E6A5A0694C3",
     "lines": 170
   },
   {
@@ -1136,8 +1136,8 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayPlayerCapture.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayPlayerCapture.md",
-    "sha256": "297A4F482B145ED96B6D42B06221097A758BA81DEFFDEC189C6ECA30E30A5FBD",
-    "lines": 656
+    "sha256": "AAB0A22126709FCE7300D912FD87573EC8190673A5ED20F0D038DDA709D0E13E",
+    "lines": 649
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayRecordingSession.cs",
@@ -1165,7 +1165,7 @@
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayAutoRecording.cs",
-    "sha256": "47251920A9096C271C299AB2604B901EB23F5CD2ABC1CBAEC77C9D36E26F86F0",
+    "sha256": "7F336650768AFCDDC83D0CE9D3EBFDF91BF27FB692AAF9694E5F1F66E4BEFA41",
     "lines": 156,
     "document": "files/InFalsusChartExt/Features/Replay/ReplayAutoRecording.md"
   },
@@ -1568,7 +1568,13 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayDiagnostics.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayDiagnostics.cs.md",
-    "sha256": "4FF2E4DEB3B2B712B6CF5AA53BD99CD79FBE582DC7CFC3C664FAA39B66673B26",
-    "lines": 180
+    "sha256": "FA2EC92B854E51B8ED1AC1377378863EBC27B90B952C5E450DEBCC6D131A0432",
+    "lines": 157
+  },
+  {
+    "source": "InFalsusChartExt/Features/Replay/ReplayFrameMetrics.cs",
+    "document": "files/InFalsusChartExt/Features/Replay/ReplayFrameMetrics.cs.md",
+    "sha256": "71ECB308C1C2D21C5510FE4A341BB47A433288F70CDB47CAF5F39EF5F216103B",
+    "lines": 327
   }
 ]

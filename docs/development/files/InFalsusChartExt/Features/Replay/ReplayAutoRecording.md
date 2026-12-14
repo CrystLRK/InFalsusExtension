@@ -1,7 +1,7 @@
 # ReplayAutoRecording.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayAutoRecording.cs`
-> SHA256：`47251920A9096C271C299AB2604B901EB23F5CD2ABC1CBAEC77C9D36E26F86F0`
+> SHA256：`7F336650768AFCDDC83D0CE9D3EBFDF91BF27FB692AAF9694E5F1F66E4BEFA41`
 > 代码行数：156
 
 由人工局的宿主按尝试所有权调用。开始新尝试会废弃未结束的旧录制。关闭设置立即作废活动录制，恢复后新局才重新开始。暂停后只接受明确的输入重置和继续。录制 API 接收已经由消费者处理的值。
@@ -13,3 +13,7 @@
 ## 自动保存命名（2026-12-10）
 
 v1 备选录制由当前局传入歌曲 ID 和完局 UTC 时间。封存成功后在既有后台任务调用共享命名和发布入口。成功仍只发布一次，文件内容与录制资格保持。
+
+## 2026-12-14 回放末判与分段采样
+
+ObserveCompletionCandidate 的参数明确为经核验样本，IncludesEveryJudgment 沿用完整性检查。验证漏键正常结束及分类欠缺。

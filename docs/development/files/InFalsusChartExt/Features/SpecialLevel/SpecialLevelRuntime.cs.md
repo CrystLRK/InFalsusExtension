@@ -1,7 +1,7 @@
 # SpecialLevelRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`BF5667F4FC6BB5946211DE39307B4D1C6BEAD76D5D83B640907D640EF789ACD8`
+> SHA256：`900570949E120C05EDBFD413F3AEC624C5B78EBE8B623ED2EA36440B061F7FBC`
 > 代码行数：1295
 
 ## 1.0.0 曲包与成绩难度外观
@@ -43,3 +43,7 @@
 ## 2026-12-14 字形及录制诊断
 
 在既有 _IA 后置复核待进场文字，Canvas 继续观察归零。无绑定立即返回，独立于自定义角标是否开启。
+
+## 2026-12-14 回放末判与分段采样
+
+OnWillRenderCanvases 量画布刷新，不改字体和角标。验证重复回调。

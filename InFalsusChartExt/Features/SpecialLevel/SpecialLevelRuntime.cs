@@ -175,7 +175,7 @@ namespace InFalsusChartExt
 
         private static void OnWillRenderCanvases()
         {
-            Tick();
+            using (ReplayFrameMetrics.Measure(ReplayStage.Canvas)) Tick();
         }
 
         internal static void OnGUI()

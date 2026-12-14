@@ -66,8 +66,7 @@ namespace InFalsusChartExt
 
         internal static Probe BeforeJudge(Il2Cpp_E._VD judge, double evaluationTimeSeconds)
         {
-            ReplayDiagnostics.CountJudge();
-            long start = ReplayDiagnostics.Stamp();
+            using var measurement = ReplayFrameMetrics.Measure(ReplayStage.Before);
             ReplayPlayerCapture capture = null;
             try
             {
@@ -97,14 +96,13 @@ namespace InFalsusChartExt
                 Abort(capture, error);
                 return default;
             }
-            finally { ReplayDiagnostics.CaptureElapsed(start); }
         }
 
         internal static void AfterJudge(Il2Cpp_E._VD judge, in Probe probe)
         {
             if (probe.Owner == null)
                 return;
-            long start = ReplayDiagnostics.Stamp();
+            using var measurement = ReplayFrameMetrics.Measure(ReplayStage.After);
 
             try
             {
@@ -138,7 +136,6 @@ namespace InFalsusChartExt
             {
                 Abort(probe.Owner, error);
             }
-            finally { ReplayDiagnostics.CaptureElapsed(start); }
         }
 
         private static bool TryReadState(IntPtr judge, out IntPtr array, out IntPtr positive, out IntPtr negative,

@@ -1,8 +1,8 @@
 # ReplayDiagnostics.cs
 
 > 源码：InFalsusChartExt/Features/Replay/ReplayDiagnostics.cs
-> SHA256：`4FF2E4DEB3B2B712B6CF5AA53BD99CD79FBE582DC7CFC3C664FAA39B66673B26`
-> 代码行数：180
+> SHA256：`FA2EC92B854E51B8ED1AC1377378863EBC27B90B952C5E450DEBCC6D131A0432`
+> 代码行数：157
 
 ## 2026-12-14 字形及录制诊断
 
@@ -11,3 +11,15 @@
 独立观看标记为 watch，测试结算与回放场景切换。
 
 谱面安装时不读取原生场景对象，避免准备期耦合。额外记录最后一次略过的门禁。
+
+## 2026-12-14 回放末判与分段采样
+
+Snapshot 与 AfterAggregation 分别存末判前后已判、分类、总数和六类值，只在 Print 中格式化。缺末样本明确显示短横。
+
+## 2026-12-14 回放末判与分段采样
+
+TickStart 只在本局主线程手动游玩时建立统计，关闭录制也能计时，开关变化标记混合。Finish 先报首错与判前后，再单独输出采样并解除持有。采样失败不更改游戏和录制。
+
+## 2026-12-14 回放末判与分段采样
+
+两加载器均由 Update/OnUpdate 调用 TickStart，采样线程由首次有效 Tick 绑定，避免用谱面安装线程代替游玩线程。

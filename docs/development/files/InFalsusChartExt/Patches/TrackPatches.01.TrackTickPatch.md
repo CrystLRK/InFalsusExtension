@@ -1,8 +1,8 @@
 # TrackPatches.01.TrackTickPatch.cs
 
 > 源码：`InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs`
-> SHA256：`A91B87D05617C80FEC8259FAEA00D8260B620789615F88D1058B7922CC7E472B`
-> 代码行数：116
+> SHA256：`AE2059C296E50615498565C119C656DD361C394E7ED94D0EF13F3B1B99ABCCA3`
+> 代码行数：128
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -43,3 +43,7 @@ Present 在预览时先按选时刷新小节线，再由 SceneControlRuntime.Tic
 ## 2026-12-12 练习控制四项反馈修订
 
 沿用现有入口，在轨道更新前归还上次练习侧轨属性，SceneControl 更新后提交本局侧轨显示。原生 Hold 继续使用现有呈现阶段。未增加全局挂钩。
+
+## 2026-12-14 回放末判与分段采样
+
+PrepareTrack 保持前置准备顺序。Prefix 和 Postfix 分隔 Track 夹层，保留原练习计时。Present 细分背景、普通长条及天空捕获、颜色与表现，剩余部分为父项减这些子项。验证预览与正常调用顺序、漏后置。

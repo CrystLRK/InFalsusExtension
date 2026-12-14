@@ -141,7 +141,7 @@ namespace InFalsusChartExt
             var capture = ForPractice(scene);
             if (capture == null || capture._practiceSealed)
                 return;
-            capture.ObserveBeforeForcedCount(1, sample);
+            capture.ObserveVerifiedCompletion(1, sample);
             if (!capture._canComplete)
                 capture.Abort();
             else
@@ -410,21 +410,15 @@ namespace InFalsusChartExt
         {
             var capture = _current;
             ReplayDiagnostics.CountMove();
-            long start = ReplayDiagnostics.Stamp();
-            try
-            {
-                if (capture?._pointerObservation?.Matches(receiver) == true)
-                    capture.ObservePointer(displacement, seconds);
-            }
-            finally { ReplayDiagnostics.CaptureElapsed(start); }
+            using var pointer = ReplayFrameMetrics.Measure(ReplayStage.Pointer);
+            if (capture?._pointerObservation?.Matches(receiver) == true)
+                capture.ObservePointer(displacement, seconds);
         }
 
         internal static void ObservePracticePointer(GameScene scene, float displacement, double seconds)
         {
             ReplayDiagnostics.CountMove();
-            long start = ReplayDiagnostics.Stamp();
-            try { ForPractice(scene)?.ObservePointer(displacement, seconds); }
-            finally { ReplayDiagnostics.CaptureElapsed(start); }
+            ForPractice(scene)?.ObservePointer(displacement, seconds);
         }
 
         private void ObservePointer(float displacement, double seconds)
@@ -483,7 +477,7 @@ namespace InFalsusChartExt
             return false;
         }
 
-        internal void ObserveBeforeForcedCount(ulong tick, in ReplayCompletionSample sample)
+        internal void ObserveVerifiedCompletion(ulong tick, in ReplayCompletionSample sample)
         {
             _completionTick = tick;
             _canComplete = tick != 0 && OwnsSession() && _writer?.ObserveCompletionCandidate(_attempt, sample) == true;
@@ -573,7 +567,7 @@ namespace InFalsusChartExt
             var capture = _current;
             if (capture?._subscription is not IReplayNativeInputReceiptSink observer)
                 return;
-            long start = ReplayDiagnostics.Stamp();
+            using var check = ReplayFrameMetrics.Measure(ReplayStage.CheckEnd);
             try
             {
                 if (capture._practice)
@@ -595,7 +589,6 @@ namespace InFalsusChartExt
                 capture.Abort();
                 ChartExtMod.Log.Warning("[Replay] Player capture closed: " + error.Message);
             }
-            finally { ReplayDiagnostics.CaptureElapsed(start); }
         }
 
         private void PublishPracticeIfReady()
