@@ -434,8 +434,8 @@
   {
     "source": "InFalsusChartExt/Patches/ChartPatches.cs",
     "document": "files/InFalsusChartExt/Patches/ChartPatches.md",
-    "sha256": "6EB9D0DF26729776220EE93D1BDA6730025003FF1A5A8FD001B93226A183D940",
-    "lines": 1570
+    "sha256": "44EAB2EB677445FE07191AD0D7623ACD689D9AE0B7C443802BC9C1FBFE303686",
+    "lines": 1583
   },
   {
     "source": "InFalsusChartExt/Core/ChartModel/ChartIngress.cs",
@@ -452,8 +452,8 @@
   {
     "source": "InFalsusChartExt/Core/ChartModel/ChartRuntimeContext.cs",
     "document": "files/InFalsusChartExt/Core/ChartModel/ChartRuntimeContext.md",
-    "sha256": "B7CEFECE58E2AB2FC1A5210378FC2A49EE1E83443FAB4B1F7E672FD67F7B710B",
-    "lines": 177
+    "sha256": "838B238822D89AC2B3B050884111F2EF89AA3D5445089462F4D25F2F104582BC",
+    "lines": 180
   },
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomSnapshotSchema.cs",
@@ -1582,5 +1582,11 @@
     "document": "files/InFalsusChartExt/Features/OutsideGround.md",
     "sha256": "51020B5DC437DB8F188DFB66768C604D4844E30C9497885CA8CF8008AB0372D5",
     "lines": 197
+  },
+  {
+    "source": "InFalsusChartExt/Features/Audio/GameplayStateGuard.cs",
+    "document": "files/InFalsusChartExt/Features/Audio/GameplayStateGuard.md",
+    "sha256": "E51DB7D5FE8D0A008CAE15FCCC7EBA73CB816BB47326791FA5076E5B6888F271",
+    "lines": 203
   }
 ]

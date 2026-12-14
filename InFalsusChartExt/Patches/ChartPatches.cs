@@ -1355,6 +1355,7 @@ namespace InFalsusChartExt
             {
                 ChartRuntimeContext.Current.CrossingsRestored = false;
                 ChartRuntimeContext.Current.Outside = null;
+                ChartRuntimeContext.Current.JudgmentTail = default;
             }
             if (!BuildProfile.Supports(NativeCapability.ChartIngress) ||
                 !BuildProfile.SupportsNativeRead)
@@ -1407,6 +1408,7 @@ namespace InFalsusChartExt
                     ? OutsideGround.Create(frame.VisualChart, __instance.Pointer, compiled.Pointer) : null;
                 var updates = crossings == null ? null : new List<LaneUpdate>(crossings.Count);
                 int generation = ChartExtState.CompileGeneration;
+                int lastLongEndMs = 0;
                 bool allowTimingGroup =
                     BuildProfile.Supports(NativeCapability.TimingGroup);
                 bool allowAutoplay =
@@ -1488,26 +1490,28 @@ namespace InFalsusChartExt
                         }
                         if (noteType == 2 || noteType == 5)
                         {
-                            ChartExtState.NegativeSpeedSlots.Add(
-                                new ChartExtState.NegativeSlot
-                                {
-                                    Side = side,
-                                    Position = i,
-                                    Type = noteType,
-                                    Group = ChartExtState.TimingGroupOf(id),
-                                    Id = id,
-                                    StartMs = Marshal.ReadInt32(
-                                        notesData +
-                                        i * NativeLayoutCatalog.NoteStride +
-                                        NativeLayoutCatalog.Note.StartMs),
-                                    EndMs = Marshal.ReadInt32(
-                                        notesData +
-                                        i * NativeLayoutCatalog.NoteStride +
-                                        NativeLayoutCatalog.Note.EndMs),
-                                });
+                            var slot = new ChartExtState.NegativeSlot
+                            {
+                                Side = side,
+                                Position = i,
+                                Type = noteType,
+                                Group = ChartExtState.TimingGroupOf(id),
+                                Id = id,
+                                StartMs = Marshal.ReadInt32(
+                                    notesData +
+                                    i * NativeLayoutCatalog.NoteStride +
+                                    NativeLayoutCatalog.Note.StartMs),
+                                EndMs = Marshal.ReadInt32(
+                                    notesData +
+                                    i * NativeLayoutCatalog.NoteStride +
+                                    NativeLayoutCatalog.Note.EndMs),
+                            };
+                            ChartExtState.NegativeSpeedSlots.Add(slot);
+                            // Density rebuilds can move a final tick up to the authored end.
+                            lastLongEndMs = Math.Max(lastLongEndMs, slot.EndMs);
                         }
-                        // autoplay：锁存所有可判定音符（Bomb 除外）的
-                        // (时间, id, 槽位)。
+                        // Only input targets belong here. OutsideGround owns isolated
+                        // records and neither input driver may press their histogram lane.
                         if (allowAutoplay && !isolated &&
                             !ChartExtState.BombIds.Contains(id) && !SkynoteRuntime.IsManagedFor(__instance, id))
                         {
@@ -1545,6 +1549,15 @@ namespace InFalsusChartExt
                 {
                     frame.Outside = outside;
                     frame.CrossingsRestored = true;
+                    if (frame.IsExtension && generation == ChartExtState.CompileGeneration &&
+                        __instance._ve?.Pointer == compiled.Pointer)
+                    {
+                        // _Ib sets _xe from the last sorted judgment, before the tail
+                        // guard adjusts it. An empty record pool uses a sentinel.
+                        double end = compiled._Dd > 0 ? Math.Max(__instance._xe, lastLongEndMs) : 0;
+                        if (double.IsFinite(end))
+                            frame.JudgmentTail = (__instance.Pointer, generation, end);
+                    }
                 }
                 ChartExtState.AutoplayDues.Sort((a, b) =>
                 {

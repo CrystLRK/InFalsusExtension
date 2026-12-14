@@ -27,6 +27,7 @@ namespace InFalsusChartExt
         private static IntPtr _ownerJudge;
         private static IntPtr _ownerPlayer;
         private static int _generation = -1;
+        private static int _compileGeneration = -1;
         private static double _lastEndMs;
         private static double _forceStartMs;
         private static double _restoreAtMs;
@@ -37,6 +38,7 @@ namespace InFalsusChartExt
         internal static void Reset()
         {
             _generation = -1;
+            _compileGeneration = -1;
             _lastEndMs = 0.0;
             _forceStartMs = 0.0;
             _restoreAtMs = 0.0;
@@ -55,28 +57,29 @@ namespace InFalsusChartExt
                 if (!HasValidOwner(frame, ChartExtState.ChartGeneration,
                         ChartExtState.LastChartName) || !ValidateWriteBoundary())
                     return;
-                if (ChartExtState.ChartGeneration != _generation)
-                {
-                    _generation = ChartExtState.ChartGeneration;
-                    _forcing = false;
-                    PrepareWindow();
-                }
-                if (_lastEndMs <= 0.0)
+                var tail = frame.JudgmentTail;
+                if (tail.Player == IntPtr.Zero || tail.Compile != ChartExtState.CompileGeneration)
                     return;
                 Il2Cpp_E._VD judge = GameScene._DN;
                 if (judge is null ||
                     judge.Pointer == IntPtr.Zero)
                     return;
                 LogicalNotePlayer player = LogicalNotePlayer._Qe;
-                if (player is null || player.Pointer == IntPtr.Zero)
+                if (player is null || player.Pointer != tail.Player)
                     return;
-                if (_ownerJudge != judge.Pointer || _ownerPlayer != player.Pointer)
+                if (_generation != frame.Generation || _compileGeneration != tail.Compile ||
+                    _ownerJudge != judge.Pointer || _ownerPlayer != player.Pointer)
                 {
+                    PrepareWindow(tail.EndMs);
+                    _generation = frame.Generation;
+                    _compileGeneration = tail.Compile;
                     _ownerJudge = judge.Pointer;
                     _ownerPlayer = player.Pointer;
                     _forcing = false;
                     _finishTimeApplied = false;
                 }
+                if (_lastEndMs <= 0.0)
+                    return;
                 if (!_finishTimeApplied)
                     _finishTimeApplied = ApplyNativeFinishTime(_audioEndMs);
                 double now = judge._c * 1000.0;
@@ -105,15 +108,9 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void PrepareWindow()
+        private static void PrepareWindow(double judgmentEndMs)
         {
-            _lastEndMs = 0.0;
-            var dues = ChartExtState.AutoplayDues;
-            for (int i = 0; i < dues.Count; i++)
-            {
-                if (dues[i].EndMs > _lastEndMs)
-                    _lastEndMs = dues[i].EndMs;
-            }
+            _lastEndMs = judgmentEndMs;
             for (int i = 0;
                  i < ChartExtState.SceneControls.Count;
                  i++)

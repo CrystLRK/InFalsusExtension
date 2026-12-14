@@ -1,8 +1,8 @@
 # ChartRuntimeContext.cs
 
 > 源码：`InFalsusChartExt/Core/ChartModel/ChartRuntimeContext.cs`
-> SHA256：`B7CEFECE58E2AB2FC1A5210378FC2A49EE1E83443FAB4B1F7E672FD67F7B710B`
-> 代码行数：177
+> SHA256：`838B238822D89AC2B3B050884111F2EF89AA3D5445089462F4D25F2F104582BC`
+> 代码行数：180
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -36,3 +36,7 @@ CrossingsRestored 只属于本次 ChartRuntimeFrame。编译开始重置，目�
 ## 2026-12-14 本轮变更与验证
 
 ChartRuntimeFrame.Outside 仅本次编译持有，Dispose 释放。复核切谱与重编译不复用旧槽。
+
+## 2026-12-14 谱尾保护 · 本轮变更与验证
+
+JudgmentTail 保存本局编译后的玩家标识、编译代次及末判时间。编译前和 Dispose 归零，无跨局记录池引用。验证同指针重试、失效及非扩展谱旁路。

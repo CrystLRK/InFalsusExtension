@@ -13,6 +13,8 @@ namespace InFalsusChartExt
         internal VisualChart VisualChart;
         internal bool CrossingsRestored;
         internal OutsideGround Outside;
+        // Bound after _Ib. Never carry this timing across attempts or recompiles.
+        internal (IntPtr Player, int Compile, double EndMs) JudgmentTail;
         internal bool SkyMirrored, SelectiveVisualsMirrored;
         internal ChartRuntimeRules Rules;
         internal SkyBlockPlan SkyBlocks;
@@ -42,6 +44,7 @@ namespace InFalsusChartExt
             BombMembers = Array.Empty<SkyBlockMember>();
             SkyBlocks?.Clear();
             Outside = null;
+            JudgmentTail = default;
             NativeChart = null;
             VisualChart = null;
             Rules = null;
