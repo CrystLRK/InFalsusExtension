@@ -840,6 +840,7 @@ namespace InFalsusChartExt
             if (pool.Count > 0)
             {
                 entry = pool.Pop();
+                entry.BandMesh?.InvalidateMaterial();
                 entry.Member = member;
             }
             else

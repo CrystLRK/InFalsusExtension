@@ -148,7 +148,6 @@ namespace InFalsusChartExt
 
         internal static void Tick()
         {
-            using var tick = ReplayDiagnostics.TickStart();
             StaticPortraitRuntime.Tick();
             StartupLoadingScreen.Tick();
             ChartRuntimeLifecycle.Tick();
@@ -168,23 +167,20 @@ namespace InFalsusChartExt
             OptionsOverlay.Tick();
             DisplayModeRuntime.Tick();
             PracticeRuntime.Tick();
-            using (ReplayFrameMetrics.Measure(ReplayStage.Custom))
-                RunMergedSubsystem("installer", () => CustomSongRuntime.Tick());
+            RunMergedSubsystem("installer", () => CustomSongRuntime.Tick());
         }
 
         internal static void LateTick()
         {
-            using var late = ReplayFrameMetrics.Measure(ReplayStage.Late);
             ReplayLibraryOverlay.LateTick();
             ReplayPlayerCapture.ObserveFrameEnd();
-            using (ReplayFrameMetrics.Measure(ReplayStage.Score)) StandardScoreHud.LateTick();
-            using (ReplayFrameMetrics.Measure(ReplayStage.Details)) JudgmentDetailsHud.LateTick();
-            using (ReplayFrameMetrics.Measure(ReplayStage.Hud)) HudDisplay.LateTick();
+            StandardScoreHud.LateTick();
+            JudgmentDetailsHud.LateTick();
+            HudDisplay.LateTick();
         }
 
         internal static void OnGUI()
         {
-            using var gui = ReplayFrameMetrics.Measure(ReplayStage.Gui);
             ShowTextRuntime.OnGUI();
             ScreenResourceNotice.OnGUI();
             CustomSongLaunchNotice.OnGUI();

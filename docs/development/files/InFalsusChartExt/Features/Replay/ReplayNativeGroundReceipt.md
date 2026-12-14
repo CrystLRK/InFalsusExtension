@@ -1,8 +1,8 @@
 # ReplayNativeGroundReceipt.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeGroundReceipt.cs`
-> SHA256：`5D4464185DA18C9C8ABEC9E0E2A01087CA45CDDD7D5DF32D2FA9E5A79B8A4689`
-> 代码行数：193
+> SHA256：`91148392709BB4DFACD098B80E7426500C7D1EFA89AC8CF239D3DBBC66B15763`
+> 代码行数：191
 
 沿现有 AutoplayOutcomePatch 的 _Oz 前后观察当前手动玩家已绑定判定者。每个返回的调用交付同一原生输入所有者的前后值，包括六槽的按压、按住、已消费位和原事件时，以及裁切后天空横坐标与两边滚动方向量。按压的新消费通过前后位变化判断。保持调用次序及原调用时间，不从状态变化猜键释放事件、指针来源、触控或周期标签；方向量不是可重建的样本队列。无活动源时无原生读取。
 
@@ -21,3 +21,7 @@ BeforeJudge 与 AfterJudge 分别测量观察耗时，保留原生判定开销�
 ## 2026-12-14 回放末判与分段采样
 
 BeforeJudge 与 AfterJudge 计时分别覆盖原有收据处理，指针、判定求值和状态入队顺序保持。验证同帧多次与无录制。
+
+## 2026-12-14 性能优化收尾
+
+BeforeJudge 与 AfterJudge 撤掉临时采样。保留原业务顺序及首错，验证同帧末判与关闭录制。

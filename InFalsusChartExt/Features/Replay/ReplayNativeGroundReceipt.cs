@@ -66,7 +66,6 @@ namespace InFalsusChartExt
 
         internal static Probe BeforeJudge(Il2Cpp_E._VD judge, double evaluationTimeSeconds)
         {
-            using var measurement = ReplayFrameMetrics.Measure(ReplayStage.Before);
             ReplayPlayerCapture capture = null;
             try
             {
@@ -102,7 +101,6 @@ namespace InFalsusChartExt
         {
             if (probe.Owner == null)
                 return;
-            using var measurement = ReplayFrameMetrics.Measure(ReplayStage.After);
 
             try
             {

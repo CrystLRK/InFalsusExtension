@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 
 namespace InFalsusChartExt
 {
@@ -9,8 +8,6 @@ namespace InFalsusChartExt
         internal static ReplayDiagnostics Active { get; private set; }
         internal readonly int Generation;
         private readonly string _chart;
-        internal ReplayFrameMetrics Metrics { get; private set; }
-        private bool _disabled;
         internal string Route = "not-armed";
         internal string Admission = "not-examined";
         internal string Stage = "installed";
@@ -18,7 +15,7 @@ namespace InFalsusChartExt
         internal string StopReason;
         internal int Events, Capacity;
         internal double ChartMs, FinishMs, FirstMs, PriorMs, FirstFaultMs;
-        internal int Compiled, Processed, Classified, FaultEvents, FaultFrame;
+        internal int Compiled, Processed, Classified, FaultEvents;
         internal bool PointerReady, Began, Candidate, FirstJudge, Saved;
         internal long Scene, CompiledOwner;
         internal string CandidateFailure, ConfirmationFailure;
@@ -56,7 +53,6 @@ namespace InFalsusChartExt
             StopReason = reason;
             FirstFaultMs = ChartMs;
             FaultEvents = Events;
-            FaultFrame = Metrics?.Frames ?? 0;
         }
 
         internal void Evaluation(double time)
@@ -72,7 +68,6 @@ namespace InFalsusChartExt
 
         internal void EventBuffer(int size, int capacity)
         {
-            if (capacity > Capacity) Metrics?.Grow();
             Capacity = capacity;
             Events = size;
         }
@@ -98,35 +93,6 @@ namespace InFalsusChartExt
             Classified = (int)score.Classified;
         }
 
-        internal static void CountMove() => Active?.Metrics?.Move();
-
-        internal static ReplayFrameMetrics.Scope TickStart()
-        {
-            var run = Active;
-            if (run == null || run._disabled) return default;
-            try
-            {
-                long now = Stopwatch.GetTimestamp();
-                bool recording = ReplayRecordingPreference.Current?.Enabled == true;
-                run.Metrics?.Preference(recording);
-                if (ReplayNativeWatch.BlocksHotReload || PracticeRuntime.OwnsNativeGame ||
-                    AutoplayRuntime.Enabled || AutoplayScoreGuard.UsedAutoplayThisChart ||
-                    (byte)Il2Cpp_E._VD._a != 2 || TimingGroupRuntime.IsPauseLayerActive())
-                {
-                    run.Metrics?.Suspend();
-                    return default;
-                }
-                run.Metrics ??= new ReplayFrameMetrics(recording);
-                return run.Metrics.Next(UnityEngine.Time.frameCount, now);
-            }
-            catch
-            {
-                run._disabled = true;
-                run.Metrics?.Suspend();
-                return default;
-            }
-        }
-
         internal static void Finish(string why)
         {
             var run = Active;
@@ -134,20 +100,13 @@ namespace InFalsusChartExt
             if (run == null) return;
             try { run.Print(why); }
             catch { }
-            try
-            {
-                if (run._disabled) Message($"g={run.Generation} sampling=interrupted");
-                run.Metrics?.Print(run.Generation);
-            }
-            catch { }
-            finally { run.Metrics = null; }
         }
 
         private void Print(string why)
         {
             Message($"g={Generation} chart={_chart} end={why} route={Route} owner={Scene:X}/{CompiledOwner:X} " +
                 $"admission={Admission} pointer={PointerReady} began={Began} evaluated={FirstJudge} firstMs={FirstMs:F3} " +
-                $"stage={Stage} firstStop={StopReason ?? "none"} atMs={FirstFaultMs:F3} frame={FaultFrame} eventsAtStop={FaultEvents} " +
+                $"stage={Stage} firstStop={StopReason ?? "none"} atMs={FirstFaultMs:F3} eventsAtStop={FaultEvents} " +
                 $"events={Events}/{Capacity} priorMs={PriorMs:F3} lastMs={ChartMs:F3} endMs={FinishMs:F3} " +
                 $"compiled={Compiled} processed={Processed} classified={Classified} candidate={Candidate} " +
                 $"before={Counts(_before)} after={(_readFinal ? Counts(_after) : "-")} " +

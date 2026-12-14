@@ -21,19 +21,11 @@ namespace InFalsusChartExt
                 "trackUpdate");
         }
 
-        private readonly record struct Measurement(long Practice, ReplayFrameMetrics.Scope Track);
-
         [HarmonyPrefix]
         private static void Prefix(
-            Il2Cppifapp.Game.Scenes.Game.Track __instance, out Measurement __state)
+            Il2Cppifapp.Game.Scenes.Game.Track __instance, out long __state)
         {
-            long practice = PracticeRuntime.TrackMetrics(__instance) != null ? PracticeRateMetrics.Timestamp() : 0;
-            using (ReplayFrameMetrics.Measure(ReplayStage.Prepare)) PrepareTrack(__instance);
-            __state = new Measurement(practice, ReplayFrameMetrics.Measure(ReplayStage.Track));
-        }
-
-        private static void PrepareTrack(Il2Cppifapp.Game.Scenes.Game.Track __instance)
-        {
+            __state = PracticeRuntime.TrackMetrics(__instance) != null ? PracticeRateMetrics.Timestamp() : 0;
             PracticeRuntime.ScrollFor(__instance)?.RestoreLanes();
             NativeSkyGroupVisualRuntime.BeginFrame(__instance);
             OrdinaryHoldVisualRuntime.BeginFrame(__instance);
@@ -54,34 +46,33 @@ namespace InFalsusChartExt
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance, Measurement __state)
+        private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance, long __state)
         {
-            __state.Track.Dispose();
             var presentation = ReplayNativeWatch.PreviewForTrack(__instance) ?? PracticeRuntime.PreviewForTrack(__instance);
             TimingGroupRuntime.SetPresentationPreview(presentation);
             try
             {
-                using (ReplayFrameMetrics.Measure(ReplayStage.Present)) Present(__instance, presentation);
+                Present(__instance, presentation);
             }
             finally
             {
                 TimingGroupRuntime.SetPresentationPreview(null);
-                if (__state.Practice != 0) PracticeRuntime.TrackMetrics(__instance)?.Track.Add(__state.Practice);
+                if (__state != 0) PracticeRuntime.TrackMetrics(__instance)?.Track.Add(__state);
             }
         }
 
         private static void Present(Il2Cppifapp.Game.Scenes.Game.Track __instance, ReplaySeekPreview presentation)
         {
             bool preview = presentation != null;
-            using (ReplayFrameMetrics.Measure(ReplayStage.Sky)) NativeSkyGroupVisualRuntime.Capture(__instance);
+            NativeSkyGroupVisualRuntime.Capture(__instance);
             TrackMoveRuntime.Tick(__instance);
             if (preview) presentation.PresentMeasureLines();
             SceneControlRuntime.Tick(__instance);
             PracticeRuntime.PresentScroll(__instance);
             // Tick binds the screen owner and initializes the current chart timeline.
             if (preview) SceneScreenRuntime.Tick(presentation.PresentationMs);
-            using (ReplayFrameMetrics.Measure(ReplayStage.Sky)) SkyColorRuntime.Tick(__instance);
-            using (ReplayFrameMetrics.Measure(ReplayStage.Background)) BackgroundSkin.Tick();
+            SkyColorRuntime.Tick(__instance);
+            BackgroundSkin.Tick();
             if (!preview) TimingNoInputSkyVisualRuntime.Tick(__instance);
             LineVisualRuntime.Tick(__instance, preview ? null : PracticeRuntime.LineRange(__instance));
             ArcVisualRuntime.Tick(__instance, presentation?.Arcs);
@@ -97,7 +88,7 @@ namespace InFalsusChartExt
             TimingGroupRuntime.Restore();
             if (!preview)
             {
-                using (ReplayFrameMetrics.Measure(ReplayStage.Hold)) OrdinaryHoldVisualRuntime.Present(__instance);
+                OrdinaryHoldVisualRuntime.Present(__instance);
                 TimingGroupVisualRuntime.Tick(__instance);
                 NegativeSpeedVisualRuntime.Tick(__instance);
                 NegativeFlickVisualRuntime.Tick(__instance);
@@ -108,16 +99,13 @@ namespace InFalsusChartExt
             // judge tick. The filter will be re-attached at the list's source instead.
             if (!preview) BombSkinRuntime.Tick(__instance);
             AudioOffsetRuntime.Tick();
-            using (ReplayFrameMetrics.Measure(ReplayStage.Sky))
+            HideGroupSkyColorRuntime.Tick(__instance);
+            NormalSkyInternalEdgeRuntime.Tick(__instance);
+            if (!preview)
             {
-                HideGroupSkyColorRuntime.Tick(__instance);
-                NormalSkyInternalEdgeRuntime.Tick(__instance);
-                if (!preview)
-                {
-                    SkyBlockVisualRuntime.Tick(__instance);
-                    SkyBlockLineGlowRuntime.Tick(__instance);
-                    NativeSkyGroupVisualRuntime.Present(__instance);
-                }
+                SkyBlockVisualRuntime.Tick(__instance);
+                SkyBlockLineGlowRuntime.Tick(__instance);
+                NativeSkyGroupVisualRuntime.Present(__instance);
             }
             IndependentVisualTypeFlip.Apply(false);
             ReplayNativeWatch.PublishTrackFrame(__instance, preview);

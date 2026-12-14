@@ -1,8 +1,8 @@
 # ReplayDiagnostics.cs
 
 > 源码：InFalsusChartExt/Features/Replay/ReplayDiagnostics.cs
-> SHA256：`FA2EC92B854E51B8ED1AC1377378863EBC27B90B952C5E450DEBCC6D131A0432`
-> 代码行数：157
+> SHA256：`AA4CE355C863576AADA7DE328E72DFEF642E45F6DA876E955F385C8B83BA5685`
+> 代码行数：116
 
 ## 2026-12-14 字形及录制诊断
 
@@ -23,3 +23,7 @@ TickStart 只在本局主线程手动游玩时建立统计，关闭录制也能�
 ## 2026-12-14 回放末判与分段采样
 
 两加载器均由 Update/OnUpdate 调用 TickStart，采样线程由首次有效 Tick 绑定，避免用谱面安装线程代替游玩线程。
+
+## 2026-12-14 性能优化收尾
+
+撤掉逐帧计时、GC 和延迟时序查询。Fail 仍只保留首错谱时和事件数，Finish 按代次输出一次，保留终点前后六分类和发布结果。测试跨局释放、暂停和失败。

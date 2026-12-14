@@ -1,8 +1,8 @@
 # ReplayPlayerCapture.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayPlayerCapture.cs`
-> SHA256：`AAB0A22126709FCE7300D912FD87573EC8190673A5ED20F0D038DDA709D0E13E`
-> 代码行数：649
+> SHA256：`3B215F8C976DEFF0AAE5AA03B7A1C775E57474FCEED39CEF662B0D059214B134`
+> 代码行数：645
 
 普通自制玩家局已完成安装之后，可由明确注册的原消费观察源绑定录制。起曲与即时重开均从实际目标场景交接；本类限制普通人工 Freeplay，核当前冻结库、ChartRuntimeFrame、判定者、玩家及编译身份。后续只在接收初次真实消费前开启录制，扩展 Skynote 分相位接在原自有消费者。
 
@@ -51,3 +51,7 @@ ObserveVerifiedCompletion 在普通和练习路径沿用同 tick 和归属检查
 ## 2026-12-14 回放末判与分段采样
 
 ObservePointer 与 ObserveFrameEnd 计时改成本局作用域，练习指针不纳入普通局耗时。验证异常退出和原输入事件一致。
+
+## 2026-12-14 性能优化收尾
+
+指针及 ObserveFrameEnd 撤掉临时采样。保留原业务顺序及首错，验证同帧末判与关闭录制。

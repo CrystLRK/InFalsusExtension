@@ -80,8 +80,21 @@ namespace InFalsusChartExt
         private static int _lastGuiFrame = -1;
         private static bool _needBindings = true;
 
-        internal static void RequestBindings() => _needBindings = true;
-        internal static void BindHud(SongInfoContainer hud) => _hud = hud;
+        // Cache only the decision, never the native label or its owner.
+        private static (long Library, ushort Song, int Slot, IntPtr Hud, bool Replay)? _hudKey;
+        private static bool _ordinaryHud;
+
+        internal static void RequestBindings()
+        {
+            _hudKey = null;
+            _needBindings = true;
+        }
+
+        internal static void BindHud(SongInfoContainer hud)
+        {
+            _hudKey = null;
+            _hud = hud;
+        }
         internal static void BindTransition(TransitionLayer layer) => _transition = layer;
         internal static void BindResults(ResultsJacketContainer jacket) => _results = jacket;
         private static bool _lateInstalled;
@@ -175,7 +188,7 @@ namespace InFalsusChartExt
 
         private static void OnWillRenderCanvases()
         {
-            using (ReplayFrameMetrics.Measure(ReplayStage.Canvas)) Tick();
+            Tick();
         }
 
         internal static void OnGUI()
@@ -194,6 +207,7 @@ namespace InFalsusChartExt
                     if (!discover) return;
                     var huds = UnityEngine.Object.FindObjectsOfType<
                         SongInfoContainer>();
+                    _hudKey = null;
                     _hud = null;
                     if (huds != null)
                     {
@@ -210,7 +224,8 @@ namespace InFalsusChartExt
                         }
                     }
                 }
-                if (!TryPresentation(_hud, out var song, out int slot, out _, out _)) return;
+                if (!TryPresentation(_hud, out var song, out int slot, out _, out bool replay)) return;
+                if (CanSkipOrdinaryHud(_hud, song, slot, replay)) return;
                 ApplyTextArray(
                     _hud.difficultyLevelText,
                     song, slot,
@@ -219,6 +234,44 @@ namespace InFalsusChartExt
             catch (Exception e)
             {
                 Guard("hud tick", e);
+            }
+        }
+
+        private static bool CanSkipOrdinaryHud(SongInfoContainer hud, SongInfo song, int slot, bool replay)
+        {
+            try
+            {
+                var library = CustomSong.Lifecycle.CustomSongRuntime.Generations.Active;
+                if (library == null || library.Retired || slot < 0 || slot > 3) return false;
+                var key = (library.Number, (ushort)song.Id.Value, slot, hud.Pointer, replay);
+                if (_hudKey != key)
+                {
+                    _hudKey = null;
+                    // Do not cache a missing or still-initializing custom chart.
+                    SongChartInfo chart = ChartOf(song, slot);
+                    if (chart == null || !chart.Available) return false;
+                    // Inspect the label itself even while the custom registry is switching.
+                    string special = chart.LevelSectionIndicator;
+                    _ordinaryHud = string.IsNullOrWhiteSpace(special) ||
+                        special == chart.Rating.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    _hudKey = key;
+                }
+                if (!_ordinaryHud) return false;
+                if (Applied.Count == 0 && Originals.Count == 0) return true;
+                var labels = hud.difficultyLevelText;
+                if (labels == null) return false;
+                for (int i = 0; i < labels.Length; ++i)
+                {
+                    var text = labels[i];
+                    if (text != null && (Applied.ContainsKey(text.Pointer) || Originals.ContainsKey(text.Pointer)))
+                        return false;
+                }
+                return true;
+            }
+            catch
+            {
+                _hudKey = null;
+                return false;
             }
         }
 

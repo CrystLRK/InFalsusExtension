@@ -162,7 +162,7 @@ namespace InFalsusChartExt
         internal static void Tick()
         {
             Init();
-            using (ReplayFrameMetrics.Measure(ReplayStage.Maintain)) ReplayPlayerCapture.Tick();
+            ReplayPlayerCapture.Tick();
             ReplayLibraryOverlay.Tick(AutoplaySettingsOverlay.Visible);
         }
 

@@ -409,15 +409,12 @@ namespace InFalsusChartExt
         internal static void ObservePointer(ReplayPointerInputReceiver receiver, float displacement, double seconds)
         {
             var capture = _current;
-            ReplayDiagnostics.CountMove();
-            using var pointer = ReplayFrameMetrics.Measure(ReplayStage.Pointer);
             if (capture?._pointerObservation?.Matches(receiver) == true)
                 capture.ObservePointer(displacement, seconds);
         }
 
         internal static void ObservePracticePointer(GameScene scene, float displacement, double seconds)
         {
-            ReplayDiagnostics.CountMove();
             ForPractice(scene)?.ObservePointer(displacement, seconds);
         }
 
@@ -567,7 +564,6 @@ namespace InFalsusChartExt
             var capture = _current;
             if (capture?._subscription is not IReplayNativeInputReceiptSink observer)
                 return;
-            using var check = ReplayFrameMetrics.Measure(ReplayStage.CheckEnd);
             try
             {
                 if (capture._practice)

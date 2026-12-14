@@ -1,8 +1,8 @@
 # SkyBlockVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs`
-> SHA256：`0E04AE2E6361CB331E02430137B1A3DEF2D62B6E6BE5776C64C68BB978B680FE`
-> 代码行数：1557
+> SHA256：`2D8FD1056A5BA85907B3121D710A0F346FF9F2C077C6F739E8DCACEDC22CA196`
+> 代码行数：1558
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -33,3 +33,7 @@ UpdateEntry/UpdateOwnedMesh 仅给 SkyBlockMode.Normal 的 BandMesh 传入有符
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
 无影组不创建或更新投影，alpha 仅检查主体，保留判定与颜色。
+
+## 2026-12-14 性能优化收尾
+
+AcquireEntry 从普通或透明度池取回独立本体后清除上一成员的材质写入缓存。原生池、判定和生成窗口不变。验证相同几何的连续成员和跨色复用。

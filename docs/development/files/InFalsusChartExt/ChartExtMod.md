@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`F1B1005E498F29501F1FBCB9934BD87D8381B3B6E84577049F3ED25B740C1228`
-> 代码行数：492
+> SHA256：`000B35A0732FEB55DEC289E72D3DFD9C9388BFDD0170C306602ACC6ADAE1A2C0`
+> 代码行数：488
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -135,3 +135,7 @@ LateTick 汇总帧间隔及 HUD 片段，退出时收尾。测试无谱空闲、
 ## 2026-12-14 回放末判与分段采样
 
 Tick 建立区间并量自制子系统，LateTick 分开量三类 HUD，OnGUI 重复调用累计。原调用顺序不变。核对两个加载器入口、重进和缺帧。
+
+## 2026-12-14 性能优化收尾
+
+Tick、LateTick、OnGUI 撤掉临时采样。保留原业务顺序及首错，验证同帧末判与关闭录制。

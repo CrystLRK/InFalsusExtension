@@ -14,11 +14,8 @@ namespace InFalsusChartExt
         private static MethodBase TargetMethod() =>
             NativePatchTargetResolver.ResolveHarmony("judgeOz");
 
-        private readonly record struct Measurement(ReplayNativeGroundReceipt.Probe Receipt,
-            ReplayFrameMetrics.Scope Judge);
-
         [HarmonyPrefix]
-        private static void Prefix(Il2Cpp_E._VD __instance, double __0, out Measurement __state)
+        private static void Prefix(Il2Cpp_E._VD __instance, double __0, out ReplayNativeGroundReceipt.Probe __state)
         {
             if (ReplayNativeWatch.OwnsJudge(__instance))
             {
@@ -26,17 +23,15 @@ namespace InFalsusChartExt
                 return;
             }
             AutoplayRuntime.ApplyInputs(true, __0);
-            var receipt = ReplayNativeGroundReceipt.BeforeJudge(__instance, __0);
-            __state = new Measurement(receipt, ReplayFrameMetrics.Measure(ReplayStage.Judge));
+            __state = ReplayNativeGroundReceipt.BeforeJudge(__instance, __0);
         }
 
         [HarmonyPostfix]
-        private static void Postfix(Il2Cpp_E._VD __instance, Measurement __state)
+        private static void Postfix(Il2Cpp_E._VD __instance, ReplayNativeGroundReceipt.Probe __state)
         {
-            __state.Judge.Dispose();
             if (ReplayNativeWatch.OwnsJudge(__instance))
                 return;
-            ReplayNativeGroundReceipt.AfterJudge(__instance, __state.Receipt);
+            ReplayNativeGroundReceipt.AfterJudge(__instance, __state);
             AutoplayRuntime.ApplyOutcomes();
         }
     }

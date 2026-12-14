@@ -16,7 +16,52 @@ namespace InFalsusChartExt
         private readonly byte[] _parameters;
         private readonly int _capacity;
         private readonly double _sensitivity;
-        private readonly List<ReplayRecordedEvent> _events = new();
+        private readonly EventBuffer _events = new();
+
+        // Attempt-local storage. Only block references grow during play.
+        // Publish a separate contiguous array to the existing V2 writer.
+        private sealed class EventBuffer
+        {
+            private const int BlockSize = 2048;
+            private readonly List<ReplayRecordedEvent[]> _blocks = new();
+            internal int Count { get; private set; }
+            internal int Capacity => _blocks.Count * BlockSize;
+
+            private ref ReplayRecordedEvent At(int index) =>
+                ref _blocks[index / BlockSize][index % BlockSize];
+
+            internal ReplayRecordedEventKind LastKind => At(Count - 1).Kind;
+
+            internal void Add(in ReplayRecordedEvent value)
+            {
+                if (Count == Capacity) _blocks.Add(new ReplayRecordedEvent[BlockSize]);
+                At(Count) = value;
+                ++Count;
+            }
+
+            // Skynote precedes the latest evaluation and up to six clock refreshes.
+            // Move only this suffix, including when it straddles a block boundary.
+            internal void Insert(int index, in ReplayRecordedEvent value)
+            {
+                if ((uint)index >= (uint)Count) throw new ArgumentOutOfRangeException(nameof(index));
+                Add(default);
+                for (int i = Count - 1; i > index; --i)
+                    At(i) = At(i - 1);
+                At(index) = value;
+            }
+
+            internal ReplayRecordedEvent[] ToArray()
+            {
+                var result = new ReplayRecordedEvent[Count];
+                for (int i = 0; i < _blocks.Count; ++i)
+                {
+                    int offset = i * BlockSize;
+                    Array.Copy(_blocks[i], 0, result, offset, Math.Min(BlockSize, Count - offset));
+                }
+                return result;
+            }
+        }
+
         private ReplayGroundEventTimes _lastInput;
         private ReplayRecordedEvent _lastEvaluation;
         private int _skynoteEvaluation = -1;
@@ -112,7 +157,7 @@ namespace InFalsusChartExt
         internal bool ObserveSkynoteAction(double chartTimeMs)
         {
             if (_skynoteEvaluation < 0 || _events.Count >= _capacity - 1 || _pointerObserved ||
-                chartTimeMs != _lastEvaluation.ChartTimeMs || _events[^1].Kind == ReplayRecordedEventKind.Complete)
+                chartTimeMs != _lastEvaluation.ChartTimeMs || _events.LastKind == ReplayRecordedEventKind.Complete)
                 return false;
 
             _events.Insert(_skynoteEvaluation, new ReplayRecordedEvent(ReplayRecordedEventKind.SkynoteAction,
@@ -131,7 +176,7 @@ namespace InFalsusChartExt
             float expectedRaw = _raw + (float)(displacement * _sensitivity);
             if (_events.Count >= _capacity - 1) return Refuse("pointer-capacity");
             if (_pointerObserved) return Refuse("duplicate-pointer");
-            if (_events[^1].Kind == ReplayRecordedEventKind.Complete) return Refuse("pointer-after-end");
+            if (_events.LastKind == ReplayRecordedEventKind.Complete) return Refuse("pointer-after-end");
             if (evaluated.InputTimeSeconds != seconds) return Refuse("pointer-clock");
             if (sensitivity != _sensitivity) return Refuse("sensitivity-changed");
             if (!float.IsFinite(displacement) || !float.IsFinite(expectedRaw)) return Refuse("invalid-pointer");
@@ -149,7 +194,7 @@ namespace InFalsusChartExt
 
         internal ReplayRecordedGame Finish(ReplayResultSummary result)
         {
-            if (_events.Count < 2 || _events[^1].Kind == ReplayRecordedEventKind.Complete || !result.IsValid())
+            if (_events.Count < 2 || _events.LastKind == ReplayRecordedEventKind.Complete || !result.IsValid())
                 return null;
 
             var last = _lastEvaluation;

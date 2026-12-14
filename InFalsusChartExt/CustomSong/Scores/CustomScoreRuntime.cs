@@ -229,8 +229,7 @@ namespace InFalsusChartExt.CustomSong.Scores
         }
 
         /// <summary>
-        /// Read-only record probe. Dumps only records that are still not
-        /// finalized or are not Shiny at results time, plus a compact summary.
+        /// Summarize all records. Only unfinished judgments need per-record diagnostics.
         /// </summary>
         private static void LogRecordProbe()
         {
@@ -282,11 +281,12 @@ namespace InFalsusChartExt.CustomSong.Scores
                                 *(record + InteropUtil.JudgmentOffset);
                             byte final =
                                 *(record + InteropUtil.FinalOffset);
-                            if (final != 0 &&
-                                judgment == ChartExtState.JudgeShiny)
+                            if (final != 0)
+                            {
+                                if (judgment != ChartExtState.JudgeShiny) nonShiny++;
                                 continue;
-                            if (final == 0) unjudged++;
-                            else nonShiny++;
+                            }
+                            unjudged++;
                             if (logged++ >= 80) continue;
                             double relative =
                                 BitConverter.Int64BitsToDouble(
