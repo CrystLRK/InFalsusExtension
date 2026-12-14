@@ -39,6 +39,9 @@ namespace InFalsusChartExt
             public int Localization;
             public Il2CppFastText.FastText Owner;
             public int InstanceId;
+            public Il2CppFastText.Data.FastTextFontFamily Source, Resolved;
+            public int SourceLocale, Style;
+            public string Value;
         }
 
         private static readonly Dictionary<IntPtr, FontState> Originals =
@@ -48,6 +51,9 @@ namespace InFalsusChartExt
             internal Il2CppFastText.FastText Owner;
             internal int InstanceId;
             internal string Text;
+            internal string Display;
+            internal int Style, Locale;
+            internal IntPtr Layout, Family;
         }
         private static readonly Dictionary<IntPtr, AppliedState> Applied = new();
         private static Il2CppFastText.FastText _lastDonor;
@@ -63,6 +69,7 @@ namespace InFalsusChartExt
         private const long PendingLifetime = 800;
         private const int PendingLimit = 12;
         private static SongInfo _currentSong;
+        private static SongSelectScene _selectionScene;
         private static SongInfoContainer _hud;
         private static TransitionLayer _transition;
         private static ResultsJacketContainer _results;
@@ -71,18 +78,50 @@ namespace InFalsusChartExt
         private static int _logs;
         private static int _errors;
         private static int _lastGuiFrame = -1;
+        private static bool _needBindings = true;
+
+        // Cache only the decision, never the native label or its owner.
+        private static (long Library, ushort Song, int Slot, IntPtr Hud, bool Replay)? _hudKey;
+        private static bool _ordinaryHud;
+
+        internal static void RequestBindings()
+        {
+            _hudKey = null;
+            _needBindings = true;
+        }
+
+        internal static void BindHud(SongInfoContainer hud)
+        {
+            _hudKey = null;
+            _hud = hud;
+        }
+        internal static void BindTransition(TransitionLayer layer) => _transition = layer;
+        internal static void BindResults(ResultsJacketContainer jacket) => _results = jacket;
         private static bool _lateInstalled;
 
-        internal static void ResetForScene()
+        internal static void ResetForScene() => ResetForScene(false);
+
+        internal static void ResetForChart() => ResetForScene(true);
+
+        private static void ResetForScene(bool preserveActiveSelection)
         {
-            var owners = new List<FontState>(Originals.Values);
-            foreach (FontState state in owners)
+            SongTitleFontFallback.ClearArtists(preserveActiveSelection);
+            int? selectionHandle = preserveActiveSelection && _selectionScene != null &&
+                _selectionScene.gameObject.activeInHierarchy && _selectionScene.gameObject.scene.isLoaded
+                ? _selectionScene.gameObject.scene.handle : null;
+            if (!selectionHandle.HasValue)
+                _selectionScene = null;
+            foreach (var entry in new List<KeyValuePair<IntPtr, FontState>>(Originals))
             {
+                FontState state = entry.Value;
+                if (InSelectionScene(state.Owner, selectionHandle)) continue;
                 if (IsFontOwnerAlive(state)) RestoreFont(state.Owner);
-                else if (state.Owner is not null) Originals.Remove(state.Owner.Pointer);
+                else Originals.Remove(entry.Key);
             }
-            foreach (AppliedState state in new List<AppliedState>(Applied.Values))
+            foreach (var entry in new List<KeyValuePair<IntPtr, AppliedState>>(Applied))
             {
+                AppliedState state = entry.Value;
+                if (InSelectionScene(state.Owner, selectionHandle)) continue;
                 try
                 {
                     if (state.Owner != null && state.Owner.GetInstanceID() == state.InstanceId &&
@@ -93,8 +132,9 @@ namespace InFalsusChartExt
                     }
                 }
                 catch (Exception e) { Guard("scene label restore", e); }
+                Applied.Remove(entry.Key);
             }
-            Applied.Clear();
+            RequestBindings();
             Pending.Clear();
             _lastDonor = null;
             _hud = null;
@@ -104,14 +144,24 @@ namespace InFalsusChartExt
             // scene transition; the next selection overwrites it.
         }
 
+        private static bool InSelectionScene(Component owner, int? selectionHandle) =>
+            selectionHandle.HasValue && owner != null && owner.gameObject.scene.handle == selectionHandle;
+
         internal static void Tick()
         {
-            if (!_hasCurrent) return;
+            SongTitleFontFallback.TickLoadingArtist();
+            if (!_hasCurrent && !ReplayNativeWatch.HasDifficultyPresentation) return;
+            if (_lastGuiFrame == Time.frameCount) return;
+            _lastGuiFrame = Time.frameCount;
+            // A scene can already contain labels when ownership is published.
+            // Only probe missing owners once per lifecycle notification.
+            bool discover = _needBindings;
+            _needBindings = false;
             try
             {
-                TickHud();
-                TickTransition();
-                TickResults();
+                TickHud(discover);
+                TickTransition(discover);
+                TickResults(discover);
             }
             catch (Exception e)
             {
@@ -143,12 +193,10 @@ namespace InFalsusChartExt
 
         internal static void OnGUI()
         {
-            if (Time.frameCount == _lastGuiFrame) return;
-            _lastGuiFrame = Time.frameCount;
-            Tick();
+            if (!_lateInstalled) Tick();
         }
 
-        private static void TickHud()
+        private static void TickHud(bool discover)
         {
             try
             {
@@ -156,9 +204,10 @@ namespace InFalsusChartExt
                     _hud.Pointer == IntPtr.Zero ||
                     !_hud.gameObject.activeInHierarchy)
                 {
-                    if ((Time.frameCount & 15) != 0) return;
+                    if (!discover) return;
                     var huds = UnityEngine.Object.FindObjectsOfType<
                         SongInfoContainer>();
+                    _hudKey = null;
                     _hud = null;
                     if (huds != null)
                     {
@@ -175,10 +224,11 @@ namespace InFalsusChartExt
                         }
                     }
                 }
-                if (_hud == null) return;
+                if (!TryPresentation(_hud, out var song, out int slot, out _, out bool replay)) return;
+                if (CanSkipOrdinaryHud(_hud, song, slot, replay)) return;
                 ApplyTextArray(
                     _hud.difficultyLevelText,
-                    _currentSong, _currentSlot,
+                    song, slot,
                     DonorFromHud(_hud), true);
             }
             catch (Exception e)
@@ -187,7 +237,45 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void TickTransition()
+        private static bool CanSkipOrdinaryHud(SongInfoContainer hud, SongInfo song, int slot, bool replay)
+        {
+            try
+            {
+                var library = CustomSong.Lifecycle.CustomSongRuntime.Generations.Active;
+                if (library == null || library.Retired || slot < 0 || slot > 3) return false;
+                var key = (library.Number, (ushort)song.Id.Value, slot, hud.Pointer, replay);
+                if (_hudKey != key)
+                {
+                    _hudKey = null;
+                    // Do not cache a missing or still-initializing custom chart.
+                    SongChartInfo chart = ChartOf(song, slot);
+                    if (chart == null || !chart.Available) return false;
+                    // Inspect the label itself even while the custom registry is switching.
+                    string special = chart.LevelSectionIndicator;
+                    _ordinaryHud = string.IsNullOrWhiteSpace(special) ||
+                        special == chart.Rating.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    _hudKey = key;
+                }
+                if (!_ordinaryHud) return false;
+                if (Applied.Count == 0 && Originals.Count == 0) return true;
+                var labels = hud.difficultyLevelText;
+                if (labels == null) return false;
+                for (int i = 0; i < labels.Length; ++i)
+                {
+                    var text = labels[i];
+                    if (text != null && (Applied.ContainsKey(text.Pointer) || Originals.ContainsKey(text.Pointer)))
+                        return false;
+                }
+                return true;
+            }
+            catch
+            {
+                _hudKey = null;
+                return false;
+            }
+        }
+
+        private static void TickTransition(bool discover)
         {
             try
             {
@@ -195,7 +283,7 @@ namespace InFalsusChartExt
                     _transition.Pointer == IntPtr.Zero ||
                     !_transition.gameObject.activeInHierarchy)
                 {
-                    if ((Time.frameCount & 15) != 0) return;
+                    if (!discover) return;
                     var layers = UnityEngine.Object.FindObjectsOfType<
                         TransitionLayer>();
                     _transition = null;
@@ -214,11 +302,11 @@ namespace InFalsusChartExt
                         }
                     }
                 }
-                if (_transition == null) return;
+                if (!TryPresentation(_transition, out var song, out int slot, out _, out _)) return;
                 var elements = _transition.difficultyElements;
                 ApplyConstrainedArray(
                     elements.LevelTextValue,
-                    _currentSong, _currentSlot,
+                    song, slot,
                     DonorFromTransition(_transition), true);
             }
             catch (Exception e)
@@ -227,7 +315,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void TickResults()
+        private static void TickResults(bool discover)
         {
             try
             {
@@ -235,7 +323,7 @@ namespace InFalsusChartExt
                     _results.Pointer == IntPtr.Zero ||
                     !_results.gameObject.activeInHierarchy)
                 {
-                    if ((Time.frameCount & 15) != 0) return;
+                    if (!discover) return;
                     var containers = UnityEngine.Object.FindObjectsOfType<
                         ResultsJacketContainer>();
                     _results = null;
@@ -272,18 +360,18 @@ namespace InFalsusChartExt
                         }
                     }
                 }
-                if (_results == null) return;
+                if (!TryPresentation(_results, out var song, out int slot, out _, out _)) return;
                 Il2CppFastText.FastText donor =
                     DonorFromResults(_results);
                 ApplyConstrained(
                     _results.coloredDifficultyNumber,
-                    _currentSong, _currentSlot, donor, true);
+                    song, slot, donor, true);
                 ApplyConstrainedArray(
                     _results.textsC2d,
-                    _currentSong, _currentSlot, donor, true);
+                    song, slot, donor, true);
                 ApplyTextArray(
                     _results.texts,
-                    _currentSong, _currentSlot, donor);
+                    song, slot, donor);
             }
             catch (Exception e)
             {
@@ -291,7 +379,19 @@ namespace InFalsusChartExt
             }
         }
 
-        private static int SlotOf(ChartDifficultyFlag difficulty)
+        private static bool TryPresentation(Component component, out SongInfo song, out int slot,
+            out ChartDifficultyFlag difficulty, out bool replay)
+        {
+            if (ReplayNativeWatch.TryDifficultyPresentation(component, out replay, out song, out slot, out difficulty))
+                return true;
+            if (replay || component == null || !_hasCurrent)
+                return false;
+            song = _currentSong;
+            slot = _currentSlot;
+            return true;
+        }
+
+        internal static int SlotOf(ChartDifficultyFlag difficulty)
         {
             switch (difficulty)
             {
@@ -406,7 +506,7 @@ namespace InFalsusChartExt
                                 Il2CppFastText.FastText.UpdateType.Default);
                             text.EnsureDirtyFlagsProcessed();
                             if (constrained != null)
-                                constrained._qQA();
+                                constrained.IfceRef0175();
                         }
                     }
                     catch (Exception e)
@@ -429,6 +529,18 @@ namespace InFalsusChartExt
                  (current != rating && current != special)))
                 return;
 
+            // Check the live value as the native widget can rewrite a rating.
+            // Preserve font/style changes even when the string is unchanged.
+            if (current == special && Applied.TryGetValue(text.Pointer, out var shown) &&
+                shown.Display == special && shown.InstanceId == text.GetInstanceID() &&
+                (constrained == null || shown.Layout == constrained.Pointer) &&
+                shown.Style == (int)text.Style && shown.Locale == (int)text.targetLocalization &&
+                shown.Family == (text.fontFamilyAsset?.Pointer ?? IntPtr.Zero) &&
+                (!HasNonAscii(special) || (Originals.TryGetValue(text.Pointer, out var font) &&
+                 font.Resolved != null && (donor == null || donor == text || donor.fontFamilyAsset == null ||
+                 (SongTitleFontFallback.ArtistSource(donor) == font.Source && (int)donor.targetLocalization == font.SourceLocale)))))
+                return;
+
             if (current != special)
             {
                 if (Applied.Count >= 1024) return;
@@ -440,10 +552,10 @@ namespace InFalsusChartExt
                 Applied[text.Pointer] = new AppliedState { Owner = text, InstanceId = text.GetInstanceID(), Text = rating ?? string.Empty };
             }
 
-            if (HasNonAscii(special) && donor != null)
+            if (HasNonAscii(special))
             {
-                SwapFont(text, donor);
-                _lastDonor = donor;
+                SwapFont(text, donor, special);
+                if (donor != null) _lastDonor = donor;
             }
             else
                 RestoreFont(text);
@@ -458,10 +570,19 @@ namespace InFalsusChartExt
             catch (Exception e)
             {
                 Guard("label text", e);
+                return;
             }
             if (constrained != null)
             {
-                try { constrained._qQA(); } catch { }
+                try { constrained.IfceRef0175(); } catch { return; }
+            }
+            if (Applied.TryGetValue(text.Pointer, out var written))
+            {
+                written.Display = special;
+                written.Layout = constrained?.Pointer ?? IntPtr.Zero;
+                written.Style = (int)text.Style;
+                written.Locale = (int)text.targetLocalization;
+                written.Family = text.fontFamilyAsset?.Pointer ?? IntPtr.Zero;
             }
             if (_logs++ < 5)
             {
@@ -472,30 +593,52 @@ namespace InFalsusChartExt
 
         private static void SwapFont(
             Il2CppFastText.FastText text,
-            Il2CppFastText.FastText donor)
+            Il2CppFastText.FastText donor, string special)
         {
             try
             {
-                if (text.fontFamilyAsset == donor.fontFamilyAsset)
-                    return;
                 IntPtr key = text.Pointer;
-                if (Originals.TryGetValue(key, out FontState captured) &&
-                    !IsFontOwnerAlive(captured)) Originals.Remove(key);
-                if (!Originals.ContainsKey(key))
+                int instance = text.GetInstanceID();
+                if (!Originals.TryGetValue(key, out FontState captured) ||
+                    captured.InstanceId != instance || !IsFontOwnerAlive(captured))
                 {
+                    Originals.Remove(key);
                     if (Originals.Count >= 1024) return;
-                    Originals[key] = new FontState
+                    captured = new FontState
                     {
                         Family = text.fontFamilyAsset,
                         Localization = (int)text.targetLocalization,
                         Owner = text,
-                        InstanceId = text.GetInstanceID(),
+                        InstanceId = instance,
                     };
                 }
-                SetFamily(text, donor.fontFamilyAsset);
-                text.targetLocalization =
-                    (Il2CppStr.Strings.Localization)
-                    (int)donor.targetLocalization;
+                // Never resolve against a replacement left on a recycled card.
+                var borrowed = donor != null && donor != text ? SongTitleFontFallback.ArtistSource(donor) : null;
+                var source = borrowed != null ? borrowed : captured.Family;
+                var locale = borrowed != null
+                    ? donor.targetLocalization : (Il2CppStr.Strings.Localization)captured.Localization;
+                var style = text.Style;
+                if (captured.Value != special || captured.Source != source ||
+                    captured.Style != (int)style || captured.SourceLocale != (int)locale ||
+                    captured.Resolved == null)
+                {
+                    var resolved = source;
+                    try
+                    {
+                        resolved = SongTitleFontFallback.SelectForLevel(source, style, special, locale) ?? source;
+                    }
+                    catch (Exception e) { Guard("level glyph coverage", e); }
+                    captured.Source = source;
+                    captured.SourceLocale = (int)locale;
+                    captured.Style = (int)style;
+                    captured.Value = special;
+                    captured.Resolved = resolved;
+                    Originals[key] = captured;
+                }
+                if (captured.Resolved != null && text.fontFamilyAsset != captured.Resolved)
+                    SetFamily(text, captured.Resolved);
+                if (text.targetLocalization != locale)
+                    text.targetLocalization = locale;
             }
             catch (Exception e)
             {
@@ -561,7 +704,7 @@ namespace InFalsusChartExt
         {
             if (constrained == null) return;
             Il2CppFastText.FastText text = null;
-            try { text = constrained._i; } catch { }
+            try { text = constrained.IfceRef0048; } catch { }
             if (text == null) return;
             ApplyText(text, constrained, song, slot, donor, force);
         }
@@ -632,8 +775,8 @@ namespace InFalsusChartExt
                 var titles = hud.songTitle;
                 if (titles != null)
                     for (int i = 0; i < titles.Length; i++)
-                        if (titles[i] != null && titles[i]._i != null)
-                            return titles[i]._i;
+                        if (titles[i] != null && titles[i].IfceRef0048 != null)
+                            return titles[i].IfceRef0048;
             }
             catch { }
             return null;
@@ -648,8 +791,8 @@ namespace InFalsusChartExt
                 var artists = layer.artist;
                 if (artists != null)
                     for (int i = 0; i < artists.Length; i++)
-                        if (artists[i] != null && artists[i]._i != null)
-                            return artists[i]._i;
+                        if (artists[i] != null && artists[i].IfceRef0048 != null)
+                            return artists[i].IfceRef0048;
             }
             catch { }
             try
@@ -657,8 +800,8 @@ namespace InFalsusChartExt
                 var titles = layer.songTitle;
                 if (titles != null)
                     for (int i = 0; i < titles.Length; i++)
-                        if (titles[i] != null && titles[i]._i != null)
-                            return titles[i]._i;
+                        if (titles[i] != null && titles[i].IfceRef0048 != null)
+                            return titles[i].IfceRef0048;
             }
             catch { }
             return null;
@@ -699,8 +842,8 @@ namespace InFalsusChartExt
                 var names = card.songNameTexts;
                 if (names != null)
                     for (int i = 0; i < names.Length; i++)
-                        if (names[i] != null && names[i]._i != null)
-                            return names[i]._i;
+                        if (names[i] != null && names[i].IfceRef0048 != null)
+                            return names[i].IfceRef0048;
             }
             catch { }
             try
@@ -708,8 +851,8 @@ namespace InFalsusChartExt
                 var artists = card.artistNameTexts;
                 if (artists != null)
                     for (int i = 0; i < artists.Length; i++)
-                        if (artists[i] != null && artists[i]._i != null)
-                            return artists[i]._i;
+                        if (artists[i] != null && artists[i].IfceRef0048 != null)
+                            return artists[i].IfceRef0048;
             }
             catch { }
             return _lastDonor;
@@ -756,8 +899,9 @@ namespace InFalsusChartExt
             if (scene == null) return;
             try
             {
-                SongInfo song = scene._wr;
-                int slot = SlotOf(scene._Sr);
+                SongInfo song = scene.IfceRef0373;
+                int slot = SlotOf(scene.IfceRef0057);
+                _selectionScene = scene;
                 _currentSong = song;
                 _currentSlot = slot;
                 _hasCurrent = true;
@@ -797,7 +941,7 @@ namespace InFalsusChartExt
                     e.GetType().Name + ": " + e.Message);
         }
 
-        [HarmonyPatch(typeof(LargeSongCard), "_OS")]
+        [HarmonyPatch(typeof(LargeSongCard), "IfceLookup0124")]
         private static class LargeCardPatch
         {
             [HarmonyPostfix]
@@ -806,11 +950,11 @@ namespace InFalsusChartExt
                 try
                 {
                     if (__instance == null) return;
-                    Il2Cpp_K._SH selection = null;
-                    try { selection = __instance._oy; } catch { }
+                    IfceRef0012.IfceRef0259 selection = null;
+                    try { selection = __instance.IfceRef0374; } catch { }
                     if (selection == null)
                     {
-                        try { selection = __instance._A; } catch { }
+                        try { selection = __instance.IfceRef0041; } catch { }
                     }
                     if (selection == null)
                     {
@@ -819,18 +963,18 @@ namespace InFalsusChartExt
                             __instance.difficultyNumbers,
                             _currentSong, _currentSlot,
                             DonorFromCard(__instance), true);
-                        ApplyPending(_currentSong, _currentSlot);
+                        ApplyPending(_currentSong);
                         return;
                     }
-                    SongInfo song = selection._a;
-                    int slot = SlotOf(selection._e);
+                    SongInfo song = selection.IfceRef0001;
+                    int slot = SlotOf(selection.IfceRef0042);
                     ApplyConstrainedArray(
                         __instance.difficultyNumbers,
                         song, slot, DonorFromCard(__instance), true);
                     _currentSong = song;
                     _currentSlot = slot;
                     _hasCurrent = true;
-                    ApplyPending(song, slot);
+                    ApplyPending(song);
                 }
                 catch (Exception e)
                 {
@@ -851,12 +995,30 @@ namespace InFalsusChartExt
             [HarmonyTargetMethod]
             private static MethodBase TargetMethod()
             {
-                // The method name depends on the game build, not the loader.
-                // 1.0.5 uses _BN; latest uses _Sp.
-                return AccessTools.Method(
-                           typeof(SongSelectDifficultyButton), "_Sp") ??
-                       AccessTools.Method(
-                           typeof(SongSelectDifficultyButton), "_BN");
+                var profile = NativeAbiProfileStore.Selected;
+                var name = profile.String("Appearance","difficultyBind");
+                var expected = profile.StringArray("Appearance","difficultyParameters");
+                MethodInfo found = null;
+                foreach (var method in typeof(SongSelectDifficultyButton).GetMethods(
+                             BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                {
+                    if (method.Name != name || method.ReturnType != typeof(void) || method.IsGenericMethod) continue;
+                    var parameters = method.GetParameters();
+                    if (parameters.Length != expected.Length) continue;
+                    bool match = true;
+                    for (int i = 0; i < expected.Length; ++i)
+                    {
+                        string actual = parameters[i].ParameterType.FullName;
+#if MELONLOADER
+                        if (actual.StartsWith("Il2Cpp", StringComparison.Ordinal)) actual = actual.Substring(6);
+#endif
+                        if (actual != expected[i]) match = false;
+                    }
+                    if (!match) continue;
+                    if (found != null) return null;
+                    found = method;
+                }
+                return found;
             }
 
             [HarmonyPostfix]
@@ -896,8 +1058,15 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void ApplyPending(SongInfo song, int slot)
+        private static void ApplyPending(SongInfo song)
         {
+            SongSelectScene scene = _selectionScene;
+            if (scene == null || scene.IfceRef0373?.Id.Value != song?.Id.Value)
+                return;
+            var buttons = scene.difficultyButtons;
+            if (buttons == null)
+                return;
+            var donor = DonorFromCard(scene.largeSongCard);
             long now = Environment.TickCount64;
             for (int i = Pending.Count - 1; i >= 0; i--)
             {
@@ -909,14 +1078,12 @@ namespace InFalsusChartExt
                 }
                 if (pending.Button == null) continue;
                 int pendingSlot = SlotOf(pending.Difficulty);
-                if (pendingSlot != slot) continue;
+                if ((uint)pendingSlot >= (uint)buttons.Length ||
+                    buttons[pendingSlot]?.Pointer != pending.Button.Pointer)
+                    continue;
                 SongChartInfo chart = ChartOf(song, pendingSlot);
                 if (chart == null || chart.Rating != pending.Level)
                     continue;
-                SongSelectScene scene = FindScene();
-                Il2CppFastText.FastText donor = scene != null
-                    ? DonorFromCard(scene.largeSongCard)
-                    : null;
                 ApplyTextArray(
                     pending.Button.difficultyNumberText,
                     song, pendingSlot, donor, true);
@@ -927,18 +1094,19 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(SongInfoContainer), "_QCA")]
+        [HarmonyPatch(typeof(SongInfoContainer), "IfceLookup0142")]
         private static class HudPatch
         {
             [HarmonyPostfix]
             private static void Postfix(SongInfoContainer __instance)
             {
+                BindHud(__instance);
                 try
                 {
-                    if (!_hasCurrent) return;
+                    if (!TryPresentation(__instance, out var song, out int slot, out _, out _)) return;
                     ApplyTextArray(
                         __instance.difficultyLevelText,
-                        _currentSong, _currentSlot,
+                        song, slot,
                         DonorFromHud(__instance), true);
                 }
                 catch (Exception e)
@@ -948,19 +1116,21 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(TransitionLayer), "_IA")]
+        [HarmonyPatch(typeof(TransitionLayer), "IfceLookup0157")]
         private static class TransitionPatch
         {
             [HarmonyPostfix]
             private static void Postfix(TransitionLayer __instance)
             {
+                SongTitleFontFallback.TickLoadingArtist(__instance);
+                BindTransition(__instance);
                 try
                 {
-                    if (!_hasCurrent) return;
+                    if (!TryPresentation(__instance, out var song, out int slot, out _, out _)) return;
                     var elements = __instance.difficultyElements;
                     ApplyConstrainedArray(
                         elements.LevelTextValue,
-                        _currentSong, _currentSlot,
+                        song, slot,
                         DonorFromTransition(__instance), true);
                 }
                 catch (Exception e)
@@ -970,19 +1140,20 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(TransitionLayer), "_jA")]
+        [HarmonyPatch(typeof(TransitionLayer), "IfceLookup0143")]
         private static class TransitionAfterDivePatch
         {
             [HarmonyPostfix]
             private static void Postfix(TransitionLayer __instance)
             {
+                BindTransition(__instance);
                 try
                 {
-                    if (!_hasCurrent) return;
+                    if (!TryPresentation(__instance, out var song, out int slot, out _, out _)) return;
                     var elements = __instance.difficultyElements;
                     ApplyConstrainedArray(
                         elements.LevelTextValue,
-                        _currentSong, _currentSlot,
+                        song, slot,
                         DonorFromTransition(__instance), true);
                 }
                 catch (Exception e)
@@ -992,23 +1163,33 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(ResultsJacketContainer), "_Wm")]
+        [HarmonyPatch(typeof(ResultsJacketContainer), "IfceLookup0144")]
         private static class ResultsPatch
         {
+            [HarmonyPrefix]
+            private static void Prefix(ResultsJacketContainer __instance) =>
+                DifficultyPageAppearance.BeforeFrameBinding(__instance);
+
             [HarmonyPostfix]
             private static void Postfix(ResultsJacketContainer __instance)
             {
+                BindResults(__instance);
                 try
                 {
-                    if (!_hasCurrent) return;
+                    bool apply = TryPresentation(__instance, out var song, out int slot, out var difficulty, out bool replay);
+                    if (!replay)
+                        DifficultyPageAppearance.RefreshResults(__instance);
+                    else if (apply)
+                        DifficultyPageAppearance.RefreshResults(__instance, song.Id.Value, difficulty);
+                    if (!apply) return;
                     Il2CppFastText.FastText donor =
                         DonorFromResults(__instance);
                     ApplyConstrained(
                         __instance.coloredDifficultyNumber,
-                        _currentSong, _currentSlot, donor, true);
+                        song, slot, donor, true);
                     ApplyTextArray(
                         __instance.texts,
-                        _currentSong, _currentSlot, donor);
+                        song, slot, donor);
                 }
                 catch (Exception e)
                 {
@@ -1017,7 +1198,7 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(SmallSongCard), "_tS")]
+        [HarmonyPatch(typeof(SmallSongCard), "IfceLookup0073")]
         private static class SmallCardPatch
         {
             [HarmonyPostfix]
@@ -1026,11 +1207,11 @@ namespace InFalsusChartExt
                 try
                 {
                     if (__instance == null) return;
-                    Il2Cpp_K._SH selection = null;
-                    try { selection = __instance._py; } catch { }
+                    IfceRef0012.IfceRef0259 selection = null;
+                    try { selection = __instance.IfceRef0058; } catch { }
                     if (selection == null) return;
-                    SongInfo song = selection._a;
-                    int slot = SlotOf(selection._e);
+                    SongInfo song = selection.IfceRef0001;
+                    int slot = SlotOf(selection.IfceRef0042);
                     Il2CppFastText.FastText donor =
                         DonorFromSmall(__instance);
                     ApplyConstrained(
@@ -1047,18 +1228,25 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(PackSongCardMember), "_pc")]
+        [HarmonyPatch(typeof(PackSongCardMember), "IfceLookup0145")]
         private static class PackSongCardPatch
         {
+            [HarmonyPrefix]
+            private static void Prefix(PackSongCardMember __instance)
+            {
+                SongTitleFontFallback.BindPackArtist(__instance, null);
+                DifficultyPageAppearance.BeforeFrameBinding(__instance);
+            }
+
             [HarmonyPostfix]
             private static void Postfix(
                 PackSongCardMember __instance,
-                Il2Cpp_K._SH __1)
+                IfceRef0012.IfceRef0259 __1)
             {
                 try
                 {
                     if (__instance == null || __1 == null) return;
-                    ApplyPackCard(__instance, __1._a, SlotOf(__1._e));
+                    ApplyPackCard(__instance, __1.IfceRef0001, SlotOf(__1.IfceRef0042));
                 }
                 catch (Exception e)
                 {
@@ -1067,18 +1255,27 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(PackSongCardMember), "_ef")]
+        [HarmonyPatch(typeof(PackSongCardMember), "IfceLookup0146")]
         private static class PackSongCardAltPatch
         {
+            [HarmonyPrefix]
+            private static void Prefix(PackSongCardMember __instance, IfceRef0012.IfceRef0259 __1)
+            {
+                SongTitleFontFallback.BindPackArtist(__instance, __1);
+                DifficultyPageAppearance.BeforeFrameBinding(__instance);
+            }
+
             [HarmonyPostfix]
             private static void Postfix(
                 PackSongCardMember __instance,
-                Il2Cpp_K._SH __1)
+                IfceRef0012.IfceRef0259 __1)
             {
+                SongTitleFontFallback.BindPackArtist(__instance, __1, published: true);
+                DifficultyPageAppearance.ClearPack(__instance);
                 try
                 {
                     if (__instance == null || __1 == null) return;
-                    ApplyPackCard(__instance, __1._a, SlotOf(__1._e));
+                    ApplyPackCard(__instance, __1.IfceRef0001, SlotOf(__1.IfceRef0042));
                 }
                 catch (Exception e)
                 {
@@ -1087,20 +1284,25 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(PackSongCardMember), "_qc")]
+        [HarmonyPatch(typeof(PackSongCardMember), "IfceLookup0147")]
         private static class PackSongCardDifficultyPatch
         {
+            [HarmonyPrefix]
+            private static void Prefix(PackSongCardMember __instance) =>
+                DifficultyPageAppearance.BeforeFrameBinding(__instance);
+
             [HarmonyPostfix]
-            private static void Postfix(PackSongCardMember __instance)
+            private static void Postfix(PackSongCardMember __instance, DataAccess __0)
             {
+                DifficultyPageAppearance.RefreshPack(__instance, __0);
                 try
                 {
                     if (__instance == null) return;
-                    Il2Cpp_K._SH selection = null;
-                    try { selection = __instance._if; } catch { }
+                    IfceRef0012.IfceRef0259 selection = null;
+                    try { selection = __instance.IfceRef0040; } catch { }
                     if (selection == null) return;
                     ApplyPackCard(
-                        __instance, selection._a, SlotOf(selection._e));
+                        __instance, selection.IfceRef0001, SlotOf(selection.IfceRef0042));
                 }
                 catch (Exception e)
                 {
@@ -1109,7 +1311,7 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(SongSelectScene), "_MN")]
+        [HarmonyPatch(typeof(SongSelectScene), "IfceLookup0071")]
         private static class SelectionPatch
         {
             [HarmonyPostfix]
@@ -1120,7 +1322,7 @@ namespace InFalsusChartExt
             {
                 try
                 {
-                    _currentSong = __instance._wr;
+                    _currentSong = __instance.IfceRef0373;
                     _currentSlot = SlotOf(__1);
                     _hasCurrent = true;
                     RefreshScene(__instance);
@@ -1132,7 +1334,7 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(SongSelectScene), "_pN")]
+        [HarmonyPatch(typeof(SongSelectScene), "IfceLookup0148")]
         private static class SelectionDifficultyPatch
         {
             [HarmonyPostfix]
@@ -1146,7 +1348,7 @@ namespace InFalsusChartExt
             }
         }
 
-        [HarmonyPatch(typeof(SongSelectScene), "_uN")]
+        [HarmonyPatch(typeof(SongSelectScene), "IfceLookup0149")]
         private static class SelectionDifficultyAltPatch
         {
             [HarmonyPostfix]
@@ -1160,21 +1362,5 @@ namespace InFalsusChartExt
             }
         }
 
-        private static SongSelectScene FindScene()
-        {
-            try
-            {
-                var scenes = UnityEngine.Object.FindObjectsOfType<
-                    SongSelectScene>();
-                if (scenes == null) return null;
-                for (int i = 0; i < scenes.Length; i++)
-                    if (scenes[i] != null &&
-                        scenes[i].Pointer != IntPtr.Zero &&
-                        scenes[i].gameObject.activeInHierarchy)
-                        return scenes[i];
-            }
-            catch { }
-            return null;
-        }
     }
 }

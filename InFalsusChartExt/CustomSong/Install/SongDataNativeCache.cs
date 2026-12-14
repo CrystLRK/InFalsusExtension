@@ -27,7 +27,7 @@ namespace InFalsusChartExt.CustomSong.Install
         internal static void Refresh(SongData data)
         {
             Reset(data);
-            data._yOA();
+            data.IfceRef0053();
         }
 
         private static void ResetField(

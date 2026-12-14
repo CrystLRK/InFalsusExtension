@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using System.Text.Json;
 
 namespace InFalsusChartExt
@@ -51,10 +50,8 @@ namespace InFalsusChartExt
 
         static SpecialScreenCatalog()
         {
-            using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Ifce.SpecialScreen107");
-            if (stream == null) throw new InvalidDataException("缺少专属screen效果契约");
-            using JsonDocument document = JsonDocument.Parse(stream);
-            JsonElement root = document.RootElement;
+            var abi = NativeAbiProfileStore.Selected ?? throw new InvalidDataException("Missing screen profile");
+            JsonElement root = abi.Root.GetProperty("SpecialScreen");
             if (root.GetProperty("schema").GetString() != "ifce.special-screen.1")
                 throw new InvalidDataException("专属screen契约版本不支持");
             GameAssemblySha256 = root.GetProperty("gameAssemblySha256").GetString();

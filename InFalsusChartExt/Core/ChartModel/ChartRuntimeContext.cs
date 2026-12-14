@@ -11,8 +11,27 @@ namespace InFalsusChartExt
         internal bool IsExtension;
         internal NativeChart NativeChart;
         internal VisualChart VisualChart;
+        internal bool CrossingsRestored;
+        internal OutsideGround Outside;
+        // Bound after _Ib. Never carry this timing across attempts or recompiles.
+        internal (IntPtr Player, int Compile, double EndMs) JudgmentTail;
+        internal bool SkyMirrored, SelectiveVisualsMirrored;
         internal ChartRuntimeRules Rules;
         internal SkyBlockPlan SkyBlocks;
+        internal TimingNoInputSkyVisualRuntime.Geometry SkyGeometry;
+        // Per-attempt views. Never serialize these or share them with a sliced plan.
+        internal SkyBlock[] BombBlocks = Array.Empty<SkyBlock>();
+        internal SkyBlockMember[] BombMembers = Array.Empty<SkyBlockMember>();
+
+        internal void IndexBombAreas()
+        {
+            if (SkyBlocks == null) return;
+            BombBlocks = SkyBlocks.Blocks.FindAll(b => b.Mode == SkyBlockMode.BombArea).ToArray();
+            // Members are ordered by start time. JudgeMembers are ordered by ID.
+            var ids = SkyBlocks.JudgeMemberIds;
+            BombMembers = SkyBlocks.Members.FindAll(m => m.Mode == SkyBlockMode.BombArea && ids.Contains(m.Id)).ToArray();
+        }
+
         internal BombPlan Bombs;
         internal SkynotePlan Skynotes;
 
@@ -21,11 +40,17 @@ namespace InFalsusChartExt
             NativeChart?.Clear();
             VisualChart?.Clear();
             Rules?.Clear();
+            BombBlocks = Array.Empty<SkyBlock>();
+            BombMembers = Array.Empty<SkyBlockMember>();
             SkyBlocks?.Clear();
+            Outside = null;
+            JudgmentTail = default;
             NativeChart = null;
             VisualChart = null;
             Rules = null;
             SkyBlocks = null;
+            SkyGeometry = null;
+            SkyMirrored = SelectiveVisualsMirrored = false;
             Bombs = null;
             Skynotes = null;
         }
@@ -70,6 +95,7 @@ namespace InFalsusChartExt
                 Bombs = ingress.Bombs,
                 Skynotes = ingress.Skynotes,
             };
+            prepared.IndexBombAreas();
             ingress.NativeChart = null;
             ingress.VisualChart = null;
             ingress.Rules = null;
@@ -89,6 +115,7 @@ namespace InFalsusChartExt
             }
             DisposeCurrent();
             _current = prepared;
+            ReplayDiagnostics.Begin(prepared);
 
             if (_beginLogs < 24)
             {
@@ -137,6 +164,7 @@ namespace InFalsusChartExt
             ChartRuntimeFrame current = _current;
             _current = null;
             if (current == null) return;
+            ReplayDiagnostics.Finish("dispose");
             try
             {
                 current.Dispose();

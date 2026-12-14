@@ -30,6 +30,7 @@ namespace InFalsusChartExt.CustomSong.Config
             "deselected",
             "deselectedHover",
             "outline",
+            "backingImage",
         };
 
         private readonly JsonDocumentOptions JsonOptions =
@@ -120,7 +121,7 @@ namespace InFalsusChartExt.CustomSong.Config
                         {
                             _diagnostics.Add(
                                 $"[CustomSong] pack.json '{entry.Name}' " +
-                                "is not one of the seven visual keys; ignored");
+                                "is not a supported visual key; ignored");
                             continue;
                         }
                         string[] slots = ReadPictureFaces(
@@ -245,6 +246,7 @@ namespace InFalsusChartExt.CustomSong.Config
 
                 built.BackgroundPaths = ReadBackgroundDifficulties(
                     root, directory);
+                built.AnomalyMedia = CustomAnomalyMedia.ReadSlots(root, directory);
 
                 string[] charts = ReadDifficultyTexts(
                     root, "chart", false, "chart");
@@ -260,6 +262,7 @@ namespace InFalsusChartExt.CustomSong.Config
 
                 built.ChartPaths = new string[DifficultyCount];
                 built.Ratings = ratings;
+                built.ReadConstants(root, _diagnostics.Add);
                 built.LevelSections = new string[DifficultyCount];
                 built.ChartDesigners = new string[DifficultyCount][];
                 built.JacketDesigners = new string[DifficultyCount][];
@@ -312,6 +315,7 @@ namespace InFalsusChartExt.CustomSong.Config
                     throw new InvalidDataException(
                         "song contains no available difficulty");
 
+                built.DifficultyStyles = DifficultyStyleReader.Read(root, built.Id, _diagnostics.Add);
                 document = built;
                 return true;
             }

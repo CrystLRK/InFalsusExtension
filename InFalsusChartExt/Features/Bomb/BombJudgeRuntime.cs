@@ -24,6 +24,7 @@ namespace InFalsusChartExt
             internal BombDescriptor Bomb;
             internal bool InputInitialized;
             internal bool WasHeld;
+            internal int HeldMask;
             internal bool PressedInWindow;
             internal int InputIndex;
             internal bool Done;
@@ -55,11 +56,11 @@ namespace InFalsusChartExt
                     player == null ||
                     player.Pointer == IntPtr.Zero)
                     return;
-                Il2Cpp_b._T compiled = player._ve;
+                IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
                 if (compiled == null ||
                     compiled.Pointer == IntPtr.Zero)
                     return;
-                var sides = compiled._vC;
+                var sides = compiled.IfceRef0248;
                 if (sides == null ||
                     sides.Pointer == IntPtr.Zero)
                     return;
@@ -67,13 +68,13 @@ namespace InFalsusChartExt
                      side < NativeLayoutCatalog.SideCount;
                      side++)
                 {
-                    if (!sides.ContainsKey((Il2Cpp_b._CA)side))
+                    if (!sides.ContainsKey((IfceRef0008.IfceRef0030)side))
                         continue;
-                    Il2Cpp_b._hA list = sides[(Il2Cpp_b._CA)side];
+                    IfceRef0008.IfceRef0023 list = sides[(IfceRef0008.IfceRef0030)side];
                     if (list == null || list.Pointer == IntPtr.Zero)
                         continue;
-                    var notes = list._ye;
-                    int count = list._ze;
+                    var notes = list.IfceRef0249;
+                    int count = list.IfceRef0250;
                     if (notes == null || count <= 0)
                         continue;
                     IntPtr data =
@@ -102,7 +103,7 @@ namespace InFalsusChartExt
         }
 
         internal static unsafe void AfterNativeJudge(
-            Il2Cpp_E._VD judge)
+            IfceRef0010.IfceRef0026 judge)
         {
             if (!BuildProfile.Supports(NativeCapability.BombJudge))
                 return;
@@ -127,19 +128,19 @@ namespace InFalsusChartExt
                 _lastNow = now;
 
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null || player.Pointer == IntPtr.Zero)
                     return;
-                Il2Cpp_b._T compiled = player._ve;
+                IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
                 if (compiled == null ||
                     compiled.Pointer == IntPtr.Zero)
                     return;
-                var records = compiled._XC;
+                var records = compiled.IfceRef0223;
                 if (records == null ||
                     records.Pointer == IntPtr.Zero)
                     return;
                 Il2Cppifapp.Game.Scenes.Game.Track track =
-                    Il2Cppifapp.Game.Scenes.Game.Track._a;
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 if (track == null || track.Pointer == IntPtr.Zero)
                     return;
                 if (!EnsurePresentationQueue(judge))
@@ -150,6 +151,7 @@ namespace InFalsusChartExt
                        InputWarmupMs <= now)
                 {
                     BombDescriptor due = plan.Due[_dueCursor++];
+                    if (OutsideGround.Current?.Contains(due.NativeId) == true) continue;
                     if (!StateById.ContainsKey(due.NativeId))
                     {
                         var state = new BombState { Bomb = due };
@@ -173,11 +175,18 @@ namespace InFalsusChartExt
                         continue;
                     int heldIndex = -1;
                     bool held = TryReadHeldState(
-                        judge.Pointer, note, out heldIndex);
+                        judge.Pointer, note, out heldIndex, out int mask);
                     bool newPress = IsNewPress(
                         state.InputInitialized,
                         state.WasHeld,
                         held);
+                    if (ChartExtState.IndependentNativeVisualIds.Contains(bomb.NativeId))
+                    {
+                        int added = mask & ~state.HeldMask;
+                        newPress = state.InputInitialized && added != 0;
+                        if (newPress) heldIndex = System.Numerics.BitOperations.TrailingZeroCount((uint)added);
+                        state.HeldMask = mask;
+                    }
                     state.InputInitialized = true;
                     state.WasHeld = held;
                     if (!state.PressedInWindow &&
@@ -235,7 +244,7 @@ namespace InFalsusChartExt
             BombDescriptor bomb,
             BombState state,
             IntPtr note,
-            Il2CppSystem.Memory<Il2Cpp_K._cH> memory,
+            Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory,
             bool pressed)
         {
             if (memory._object == null ||
@@ -286,7 +295,7 @@ namespace InFalsusChartExt
             float presentationProgress =
                 (laneFirst + laneLast) * 0.5f / 5f;
             Vector3 position =
-                track._dBA(presentationProgress);
+                track.IfceRef0233(presentationProgress);
             if (!EnqueuePresentation(
                     bomb.NativeId,
                     laneFirst,
@@ -300,9 +309,9 @@ namespace InFalsusChartExt
             }
             if (pressed && state.InputIndex >= 0)
             {
-                Il2Cpp_b._fA noteValue =
-                    *(Il2Cpp_b._fA*)note;
-                track._HBA(
+                IfceRef0008.IfceRef0022 noteValue =
+                    *(IfceRef0008.IfceRef0022*)note;
+                track.IfceRef0251(
                     ref noteValue,
                     state.InputIndex);
             }
@@ -334,9 +343,10 @@ namespace InFalsusChartExt
         private static bool TryReadHeldState(
             IntPtr judge,
             IntPtr note,
-            out int inputIndex)
+            out int inputIndex, out int mask)
         {
             inputIndex = -1;
+            mask = 0;
             if (judge == IntPtr.Zero || note == IntPtr.Zero)
                 return false;
             IntPtr states = Marshal.ReadIntPtr(
@@ -361,11 +371,11 @@ namespace InFalsusChartExt
                         state +
                         NativeLayoutCatalog.SkyJudge.InputHeld) != 0)
                 {
-                    inputIndex = i;
-                    return true;
+                    if (inputIndex < 0) inputIndex = i;
+                    mask |= 1 << i;
                 }
             }
-            return false;
+            return mask != 0;
         }
 
         internal static bool IsNewPress(
@@ -404,7 +414,7 @@ namespace InFalsusChartExt
                 LogError(
                     "presentation",
                     new InvalidOperationException(
-                        "native _PEA.Enqueue raised an exception"));
+                        "native IfceLookup0038.Enqueue raised an exception"));
                 return false;
             }
             return true;
@@ -444,7 +454,7 @@ namespace InFalsusChartExt
         }
 
         private static bool EnsurePresentationQueue(
-            Il2Cpp_E._VD judge)
+            IfceRef0010.IfceRef0026 judge)
         {
             IntPtr queuePtr = Marshal.ReadIntPtr(
                 judge.Pointer +
@@ -464,7 +474,7 @@ namespace InFalsusChartExt
                     _queueErrorLogged = true;
                     ChartExtMod.Log.Error(
                         "[ChartExt] bomb judge: " +
-                        "_PEA.Enqueue signature was not found");
+                        "IfceLookup0038.Enqueue signature was not found");
                 }
                 return false;
             }

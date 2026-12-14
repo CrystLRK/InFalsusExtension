@@ -98,8 +98,8 @@ namespace InFalsusChartExt
                         ranges.z = entry.NextRange.x;
                         ranges.w = entry.NextRange.y;
                     }
-                    ApplyPool(track._UMA, entry.Id, ranges);
-                    ApplyPool(track._vMA, entry.Id, ranges);
+                    ApplyPool(track.IfceRef0346, entry.Id, ranges);
+                    ApplyPool(track.IfceRef0347, entry.Id, ranges);
                 }
             }
             catch (Exception e)
@@ -384,20 +384,20 @@ namespace InFalsusChartExt
         }
 
         private static void ApplyPool(
-            Il2Cpp_k._JG<long,
+            IfceRef0004.IfceRef0348<long,
                 Il2Cppifapp.Game.Scenes.Game.SkySafeArea> pool,
             long id, Vector4 ranges)
         {
             if (pool == null || pool.Pointer == IntPtr.Zero) return;
-            ApplyEntries(pool._QXA, id, ranges);
-            ApplyEntries(pool._rXA, id, ranges);
+            ApplyEntries(pool.IfceRef0349, id, ranges);
+            ApplyEntries(pool.IfceRef0350, id, ranges);
         }
 
         private static void ApplyEntries(
             Il2CppSystem.Collections.Generic.Dictionary<
                 long,
                 Il2CppSystem.ValueTuple<
-                    Il2Cpp_k._Sg,
+                    IfceRef0004.IfceRef0351,
                     UnityEngine.GameObject,
                     UnityEngine.Transform,
                     Il2Cppifapp.Game.Scenes.Game.SkySafeArea>> entries,

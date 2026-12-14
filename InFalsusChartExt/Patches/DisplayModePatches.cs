@@ -141,7 +141,7 @@ namespace InFalsusChartExt
         {
             Type panel = typeof(UiSettingDisplayPanel);
             return DisplayModePatchResolver.FindNamed(
-                       panel, "_vf", typeof(bool)) ??
+                       panel, "IfceLookup0151", typeof(bool)) ??
                    DisplayModePatchResolver.FindBySignature(
                        panel, typeof(void), typeof(bool));
         }
@@ -179,7 +179,7 @@ namespace InFalsusChartExt
         {
             Type panel = typeof(UiSettingDisplayPanel);
             return DisplayModePatchResolver.FindNamed(
-                       panel, "_zf",
+                       panel, "IfceLookup0152",
                        typeof(UiSettingMultiselectorArrow),
                        typeof(int)) ??
                    DisplayModePatchResolver.FindBySignature(
@@ -208,7 +208,7 @@ namespace InFalsusChartExt
             Type selector =
                 typeof(UiSettingMultiselectorArrow);
             return DisplayModePatchResolver.FindNamed(
-                       selector, "_Tg", typeof(int)) ??
+                       selector, "IfceLookup0153", typeof(int)) ??
                    DisplayModePatchResolver.FindBySignature(
                        selector, typeof(void), typeof(int));
         }

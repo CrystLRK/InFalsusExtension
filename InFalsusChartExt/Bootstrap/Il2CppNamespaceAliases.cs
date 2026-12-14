@@ -1,12 +1,12 @@
 #if BEPINEX
 extern alias GameData;
 global using Il2Cppifapp = ifapp;
-global using Il2Cpp_J = _J;
-global using Il2Cpp_k = _k;
-global using Il2Cpp_n = _n;
-global using Il2Cpp_b = _b;
-global using Il2Cpp_E = _E;
-global using Il2Cpp_K = GameData::_K;
+global using IfceRef0002 = IfceRef0003;
+global using IfceRef0004 = IfceRef0005;
+global using IfceRef0006 = IfceRef0007;
+global using IfceRef0008 = IfceRef0009;
+global using IfceRef0010 = IfceRef0011;
+global using IfceRef0012 = GameData::IfceRef0013;
 global using Il2CppStr = Str;
 global using Il2CppFastText = FastText;
 global using Il2CppFMOD = FMOD;

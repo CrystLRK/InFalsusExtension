@@ -5,17 +5,18 @@ using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
+using Il2Cppifapp.Game.Scenes.SongSelect;
 #elif BEPINEX
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
+using ifapp.Game.Scenes.SongSelect;
 #endif
 
 namespace InFalsusChartExt.CustomSong.Install
 {
     /// <summary>
-    /// Tracks the song-select difficulty and rewrites the preview window just
-    /// before the native preview recorder reads it. Both entry points are
-    /// normal managed methods; no UI clone or native detour is involved.
+    /// Updates selection and preview before native work, then gives the
+    /// installed chart's display data to the successfully bound song view.
     /// </summary>
     [HarmonyPatch]
     internal static class SongSelectDifficultyPatch
@@ -31,7 +32,7 @@ namespace InFalsusChartExt.CustomSong.Install
             bool available =
                 AccessTools.Method(
                     typeof(SongSelectScene),
-                    "_MN") is not null;
+                    "IfceLookup0071") is not null;
             if (!available && !_warned)
             {
                 _warned = true;
@@ -46,13 +47,15 @@ namespace InFalsusChartExt.CustomSong.Install
         private static MethodBase TargetMethod() =>
             AccessTools.Method(
                 typeof(SongSelectScene),
-                "_MN");
+                "IfceLookup0071");
 
         [HarmonyPrefix]
         private static void Prefix(
+            SongSelectScene __instance,
             SongId __0,
             ChartDifficultyFlag __1)
         {
+            SongSelectDifficultyAppearance.BeforeSelection(__instance);
             SongSelectionState.Set(__0.Value, __1);
             if (!CustomSongRuntime.IsInstalled)
                 return;
@@ -61,5 +64,41 @@ namespace InFalsusChartExt.CustomSong.Install
                 SongSelectionState.DifficultySlot);
         }
 
+        [HarmonyPostfix]
+        private static void Postfix(SongSelectScene __instance, SongId __0, bool __result)
+        {
+            if (__instance != null)
+                SongSelectDifficultyAppearance.Refresh(__instance, __result ? __0.Value : __instance.IfceRef0056.Value);
+        }
+    }
+
+    [HarmonyPatch(typeof(MainActionButton), "IfceLookup0072")]
+    internal static class SongSelectPlayDifficultyPatch
+    {
+        [HarmonyPrepare]
+        private static bool Prepare() => BuildProfile.Supports(NativeCapability.CustomSong);
+
+        [HarmonyPrefix]
+        private static void Prefix(MainActionButton __instance) =>
+            SongSelectDifficultyAppearance.BeforePlayRebind(__instance);
+
+        [HarmonyPostfix]
+        private static void Postfix(MainActionButton __instance, ChartDifficultyFlag __0) =>
+            SongSelectDifficultyAppearance.AfterPlayRebind(__instance, __0);
+    }
+
+    [HarmonyPatch(typeof(SmallSongCard), "IfceLookup0073")]
+    internal static class SmallSongCardDifficultyPatch
+    {
+        [HarmonyPrepare]
+        private static bool Prepare() => BuildProfile.Supports(NativeCapability.CustomSong);
+
+        [HarmonyPrefix]
+        private static void Prefix(SmallSongCard __instance) =>
+            SongSelectDifficultyAppearance.BeforeSmallCard(__instance);
+
+        [HarmonyPostfix]
+        private static void Postfix(SmallSongCard __instance) =>
+            SongSelectDifficultyAppearance.AfterSmallCard(__instance);
     }
 }

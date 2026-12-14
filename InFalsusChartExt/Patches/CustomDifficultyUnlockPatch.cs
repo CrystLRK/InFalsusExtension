@@ -98,7 +98,7 @@ namespace InFalsusChartExt
             try
             {
                 return TryGetOwnedDifficulty(songInfo, difficulty, out bool available) && available
-                    ? (byte)Il2Cpp_K._Ch._vZA
+                    ? (byte)IfceRef0012.IfceRef0384.IfceRef0385
                     : original;
             }
             catch (Exception exception)

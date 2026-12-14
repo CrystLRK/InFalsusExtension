@@ -31,7 +31,7 @@ namespace InFalsusChartExt
             if (capacity > 1000000) throw new ArgumentException("Owned Hold geometry exceeds its vertex budget");
             _source = source; _indices = indices; Output = new HoldMeshVertex[capacity];
         }
-        internal void Fill(CopiedHoldLayout.Segment segment, SignedHoldVisualPath path, double scale, bool back, float repeat, float consumed)
+        internal void Fill(CopiedHoldLayout.Segment segment, SignedHoldVisualPath path, double scale, bool back, float repeat, float consumed, Vector3 flightDelta = default)
         {
             Count = 0;
             Minimum = new Vector3(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity);
@@ -39,6 +39,9 @@ namespace InFalsusChartExt
             if (!segment.Enabled || segment.Width == 0 || segment.Scale == 0) return;
             double factor = Math.Abs(scale);
             bool stationaryHead = path.Length <= 1e-12 || factor <= 1e-20;
+            if (stationaryHead)
+                flightDelta = default;
+            float depthScale = 1f + flightDelta.z;
             for (int triangle = 0; triangle < _indices.Length; triangle += 3)
             {
                 HoldMeshVertex v0 = Prepare(_source[_indices[triangle]], segment, back, repeat, consumed);
@@ -57,11 +60,12 @@ namespace InFalsusChartExt
                     count = Clip(_b, count, _a, upper, false);
                     if (count < 3) continue;
                     int sign = stationaryHead ? 1 : path.Directions[slab] * (scale < 0 ? -1 : 1);
+                    bool forward = (sign > 0) == (depthScale >= 0f);
                     for (int i = 1; i < count - 1; i++)
                     {
-                        Emit(_a[0], path, scale, sign);
-                        Emit(_a[sign > 0 ? i : i + 1], path, scale, sign);
-                        Emit(_a[sign > 0 ? i + 1 : i], path, scale, sign);
+                        Emit(_a[0], path, scale, sign, flightDelta, depthScale);
+                        Emit(_a[forward ? i : i + 1], path, scale, sign, flightDelta, depthScale);
+                        Emit(_a[forward ? i + 1 : i], path, scale, sign, flightDelta, depthScale);
                     }
                 }
             }
@@ -100,10 +104,25 @@ namespace InFalsusChartExt
             return written;
         }
         private static bool SamePosition(HoldMeshVertex a, HoldMeshVertex b) => a.Position.x == b.Position.x && a.Position.y == b.Position.y && a.Position.z == b.Position.z;
-        private void Emit(HoldMeshVertex vertex, SignedHoldVisualPath path, double scale, int sign)
+        private void Emit(HoldMeshVertex vertex, SignedHoldVisualPath path, double scale,
+            int sign, Vector3 flightDelta, float depthScale)
         {
             vertex.Position.z = (float)path.WarpDistance(vertex.Position.z, scale);
             vertex.Normal.z *= sign;
+            if (!flightDelta.Equals(default(Vector3)))
+            {
+                float z = vertex.Position.z;
+                vertex.Position.x += flightDelta.x * z;
+                vertex.Position.y += flightDelta.y * z;
+                vertex.Position.z = depthScale * z;
+                // Cofactor of a shear that only replaces the longitudinal basis.
+                // Flip it with the winding when the transformed basis reverses.
+                Vector3 n = vertex.Normal;
+                float orientation = depthScale < 0f ? -1f : 1f;
+                vertex.Normal = new Vector3(
+                    orientation * depthScale * n.x, orientation * depthScale * n.y,
+                    orientation * (n.z - flightDelta.x * n.x - flightDelta.y * n.y));
+            }
             float normalLength = (float)Math.Sqrt(vertex.Normal.x * vertex.Normal.x + vertex.Normal.y * vertex.Normal.y + vertex.Normal.z * vertex.Normal.z);
             if (normalLength > 1e-12f) vertex.Normal = new Vector3(vertex.Normal.x / normalLength, vertex.Normal.y / normalLength, vertex.Normal.z / normalLength);
             if (!float.IsFinite(vertex.Position.x) || !float.IsFinite(vertex.Position.y) || !float.IsFinite(vertex.Position.z)) throw new InvalidOperationException("Non-finite owned Hold vertex");

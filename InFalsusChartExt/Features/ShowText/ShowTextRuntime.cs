@@ -395,24 +395,7 @@ namespace InFalsusChartExt
                 }
                 if (_font == null && !_fontFailed)
                 {
-                    // 逐级回退：单名字体（前一版的字符串数组重载在运行期不存在）→ 系统 Arial → 内置字体。
-                    try
-                    {
-                        var names =
-                            new Il2CppInterop.Runtime.InteropTypes.Arrays
-                                .Il2CppStringArray(new[]
-                            {
-                                "Microsoft YaHei",
-                                "Meiryo",
-                                "Arial",
-                            });
-                        _font = Font.CreateDynamicFontFromOSFont(names, 64);
-                    }
-                    catch { }
-                    try { _font = Font.CreateDynamicFontFromOSFont("Microsoft YaHei", 48); } catch { }
-                    if (_font == null) { try { _font = Font.CreateDynamicFontFromOSFont("Meiryo", 48); } catch { } }
-                    if (_font == null) { try { _font = Font.CreateDynamicFontFromOSFont("Arial", 48); } catch { } }
-                    if (_font == null) { try { _font = Resources.GetBuiltinResource<Font>("Arial.ttf"); } catch { } }
+                    _font = RuntimeCanvasUi.SharedFont;
                     if (_font == null) { try { _font = GUI.skin != null ? GUI.skin.label.font : null; } catch { } }
                     if (_font == null)
                     {
@@ -730,9 +713,9 @@ namespace InFalsusChartExt
 
         private static double NowMs()
         {
-            var judge = Il2Cppifapp.Game.Scenes.GameScene._DN;
+            var judge = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
             if (judge == null || judge.Pointer == IntPtr.Zero) return double.NaN;
-            return judge._c * 1000.0;
+            return PracticeRuntime.DisplayedPreviewTime() ?? ReplayNativeWatch.DisplayedPreviewTime() ?? judge.IfceRef0084 * 1000.0;
         }
 
         private static bool EnsureFastRenderer()
@@ -1154,6 +1137,16 @@ namespace InFalsusChartExt
                 text.alignment = Il2CppFastText.Data.AlignmentOptions.Center;
                 if (_customFamily != null)
                     FastTextFontSupport.Apply(text, _customFamily);
+                // Select once from the whole phrase, never from the staggered substring.
+                try
+                {
+                    var face = SongTitleFontFallback.SelectForText(text, st.Text);
+                    if (face != null) text.SetFontFamilyAsset(face);
+                }
+                catch (Exception error)
+                {
+                    if (_errors++ < 3) ChartExtMod.Log.Warning("[Fonts] SHOWTEXT: " + error.Message);
+                }
                 go.SetActive(true);
                 text.SetFontSize(st.Size, Il2CppFastText.FastText.UpdateType.Default);
                 text.SetTextColor(st.Color, Il2CppFastText.FastText.UpdateType.Default);

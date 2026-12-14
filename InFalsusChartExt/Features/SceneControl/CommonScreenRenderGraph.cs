@@ -300,7 +300,7 @@ namespace InFalsusChartExt
                     throw new InvalidOperationException("当前HDR输出/XR/非2D分支尚未验收");
                 if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11)
                     throw new InvalidOperationException("公共变体表尚未验证当前图形后端：" + SystemInfo.graphicsDeviceType);
-                if (!string.Equals(BuildProfile.Current.GameAssemblyHash, CommonScreenVariantPolicy.GameAssemblySha256, StringComparison.OrdinalIgnoreCase))
+                if (!BuildProfile.Current.SupportsFeature(VerifiedFeature.CommonScreenRenderGraph))
                     throw new InvalidOperationException("公共变体表与当前游戏版本不匹配");
                 var postProcessing = frameData.Get<UniversalPostProcessingData>();
                 var settings = new CommonScreenFrameSettings(camera.isAlphaOutputEnabled, postProcessing.useFastSRGBLinearConversion);

@@ -8,17 +8,17 @@ using InFalsusChartExt.CustomSong.Install;
 using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.UI.Settings;
-using Il2Cpp_g;
-using Il2Cpp_d;
-using SceneNotice = Il2Cpp_j._Of;
+using IfceRef0090;
+using IfceRef0063;
+using SceneNotice = IfceRef0187.IfceRef0188;
 using Triangle = Il2Cpp.GenericTriangleTransition;
 #elif BEPINEX
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 using ifapp.Game.UI.Settings;
-using _g;
-using _d;
-using SceneNotice = _j._Of;
+using IfceRef0091;
+using IfceRef0035;
+using SceneNotice = IfceRef0189.IfceRef0188;
 using Triangle = global::GenericTriangleTransition;
 #endif
 using UnityEngine;
@@ -79,7 +79,7 @@ namespace InFalsusChartExt
             if (!scene.IsValid() || !scene.isLoaded) throw new InvalidOperationException("Custom reload source is not loaded");
             _sourceHandle = scene.handle; _sourceName = scene.name; _sourceInstance = source.GetInstanceID();
             _sourceKey = source is SongSelectScene ? "SongSelectScene" : source is HubScene ? "HubScene" : "TitleScene";
-            _core = CoreScene._c ?? throw new InvalidOperationException("Core scene is unavailable");
+            _core = CoreScene.IfceRef0084 ?? throw new InvalidOperationException("Core scene is unavailable");
             _afterUnload = afterUnload; _cleanupReady = cleanupReady; _commit = commit; _admission = admission;
             _unloaded = DelegateSupport.ConvertDelegate<UnityAction<Scene>>(new Action<Scene>(OnUnloaded));
             SceneManager.add_sceneUnloaded(_unloaded);
@@ -101,28 +101,28 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("Custom reload settings owner is no longer active");
             // Complete _hG close wrapper: start its native close tween, invoke
             // and consume the exact saved close callback; then wait for OnDisable.
-            _settings._iG();
-            _settings._xI?.Invoke();
-            _settings._xI = null;
+            _settings.IfceRef0190();
+            _settings.IfceRef0191?.Invoke();
+            _settings.IfceRef0191 = null;
             while (_settings.gameObject.activeInHierarchy || InputContains(_settings) || InputContains(_settings.gameplayPanel))
             { CheckSource(); CheckAdmission(); yield return null; }
             CheckAdmission();
             Lock();
-            _core.UiTextToolTip._MH();
-            var audio = _YE._gPA._a;
-            if (audio != null) Il2Cpp_J._zf._psA._QFA(audio, 0, 0.5);
+            _core.UiTextToolTip.IfceRef0192();
+            var audio = IfceRef0092.IfceRef0093.IfceRef0001;
+            if (audio != null) IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0193(audio, 0, 0.5);
             _core.genericTriangleTransition.TimeMultiplier = 0.85f;
-            while ((int)_core.genericTriangleTransition._e() != 0) { CheckAdmission(); yield return null; }
-            _core.genericTriangleTransition._F((Triangle._C)0);
-            Il2Cpp_J._zf._psA._oFA((Il2Cpp_J._fg)50, (Il2Cpp_J._IF._jF)8, 1);
-            while ((int)_core.genericTriangleTransition._e() != 2) { CheckAdmission(); yield return null; }
+            while ((int)_core.genericTriangleTransition.IfceRef0042() != 0) { CheckAdmission(); yield return null; }
+            _core.genericTriangleTransition.IfceRef0060((Triangle.IfceRef0184)0);
+            IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0080((IfceRef0002.IfceRef0081)50, (IfceRef0002.IfceRef0033.IfceRef0082)8, 1);
+            while ((int)_core.genericTriangleTransition.IfceRef0042() != 2) { CheckAdmission(); yield return null; }
             CheckAdmission();
-            audio = _YE._gPA._a;
-            if (audio != null) { Il2Cpp_J._zf._psA._ZFA(ref audio); _YE._gPA._a = null; }
-            _core.UiModal._VtA();
-            var saved = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<Il2Cpp_K._rH>>(
-                new Action<Il2Cpp_K._rH>(_ => { }));
-            _callbacks.Add(saved); Il2Cpp_K._NH._CEb._SoA(saved);
+            audio = IfceRef0092.IfceRef0093.IfceRef0001;
+            if (audio != null) { IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0194(ref audio); IfceRef0092.IfceRef0093.IfceRef0001 = null; }
+            _core.UiModal.IfceRef0156();
+            var saved = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<IfceRef0012.IfceRef0195>>(
+                new Action<IfceRef0012.IfceRef0195>(_ => { }));
+            _callbacks.Add(saved); IfceRef0012.IfceRef0043.IfceRef0044.IfceRef0196(saved);
             _uploadSlice = QualitySettings.asyncUploadTimeSlice;
             QualitySettings.asyncUploadTimeSlice = 33; _uploadChanged = true;
             IEnumerator unload = Unload(_sourceKey, _sourceHandle);
@@ -133,7 +133,7 @@ namespace InFalsusChartExt
             IEnumerator publication = _afterUnload();
             using IDisposable publicationCleanup = publication as IDisposable;
             while (publication.MoveNext()) yield return null;
-            _wC._Bs();
+            IfceRef0197.IfceRef0198();
             IEnumerator load = Load();
             using IDisposable loadCleanup = load as IDisposable;
             while (load.MoveNext()) yield return null;
@@ -173,29 +173,29 @@ namespace InFalsusChartExt
             Stage = "RevealTarget";
             // Retain the native transition's streaming/renderer cleanup phase.
             // No additional periodic GC or memory workaround is introduced.
-            Il2Cpp_k._BG._RxA._IJA();
+            IfceRef0004.IfceRef0014.IfceRef0015.IfceRef0199();
             UnityEngine.Scripting.GarbageCollector.GCMode = UnityEngine.Scripting.GarbageCollector.Mode.Enabled;
             Il2CppSystem.GC.Collect(); Il2CppSystem.GC.WaitForPendingFinalizers();
             RestoreUploadSlice();
             _core.runtimeRendererFeaturesAccess.ClearAllEffects();
-            Il2Cpp_J._Ig sound = Il2Cpp_J._zf._psA._sFA((Il2Cpp_J._fg)51, (Il2Cpp_J._IF._jF)8);
+            IfceRef0002.IfceRef0200 sound = IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0201((IfceRef0002.IfceRef0081)51, (IfceRef0002.IfceRef0033.IfceRef0082)8);
             try
             {
                 double start = Time.realtimeSinceStartupAsDouble;
                 while (Time.realtimeSinceStartupAsDouble - start < 0.1000000014901161 || sound.keepWaiting) yield return null;
-                _core.genericTriangleTransition._g((Triangle._C)0);
-                Il2Cpp_J._zf._psA._PFA(sound._a, Il2Cpp_k._sg._A, (Il2Cpp_J._zF)0);
+                _core.genericTriangleTransition.IfceRef0091((Triangle.IfceRef0184)0);
+                IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0202(sound.IfceRef0001, IfceRef0004.IfceRef0203.IfceRef0041, (IfceRef0002.IfceRef0204)0);
                 while (_core.genericTriangleTransition.progress <= 1.5f) yield return null;
-                _core.genericTriangleTransition._f();
+                _core.genericTriangleTransition.IfceRef0205();
             }
             finally { sound?.Dispose(); }
             CheckTarget();
-            _target._eVA();
+            _target.IfceRef0129();
             while (!HubPrepared() || !HubOwnsInput(true)) { CheckTarget(); CheckOperation(); yield return null; }
-            Il2Cpp_K._uG._flA(Il2Cpp_K._NH._CEb._EEb, Il2Cpp_K._NH._CEb);
-            SceneNotice._nfA("HubScene");
+            IfceRef0012.IfceRef0206.IfceRef0207(IfceRef0012.IfceRef0043.IfceRef0044.IfceRef0208, IfceRef0012.IfceRef0043.IfceRef0044);
+            SceneNotice.IfceRef0209("HubScene");
             Unlock();
-            if (!HubOwnsInput(false) || _target.DisableInputEvents || CoreScene._C)
+            if (!HubOwnsInput(false) || _target.DisableInputEvents || CoreScene.IfceRef0184)
                 throw new InvalidOperationException("Custom reload Hub did not regain input ownership");
         }
 
@@ -226,10 +226,10 @@ namespace InFalsusChartExt
             if (!_sourceUnloaded)
             {
                 CheckSource(); restore(); RestoreUploadSlice();
-                _core.genericTriangleTransition._f(); Unlock(); yield break;
+                _core.genericTriangleTransition.IfceRef0205(); Unlock(); yield break;
             }
             restore();
-            _wC._Bs();
+            IfceRef0197.IfceRef0198();
             IEnumerator load = Load();
             using IDisposable loadCleanup = load as IDisposable;
             while (load.MoveNext()) yield return null;
@@ -341,9 +341,9 @@ namespace InFalsusChartExt
         private void Lock()
         {
             if (_locked) return;
-            if (_core == null || CoreScene._c?.Pointer != _core.Pointer)
+            if (_core == null || CoreScene.IfceRef0084?.Pointer != _core.Pointer)
                 throw new InvalidOperationException("Custom reload Core owner changed");
-            CoreScene._C = true; InputManager.Instance.TakeInputControl(_core);
+            CoreScene.IfceRef0184 = true; InputManager.Instance.TakeInputControl(_core);
             _core.DisableInputEvents = true;
             InputManager.CursorLockMode = (InputManager.CursorMode)0; _locked = true;
         }
@@ -351,7 +351,7 @@ namespace InFalsusChartExt
         {
             if (!_locked) return;
             InputManager.Instance.ReleaseInputControl(_core);
-            _core.DisableInputEvents = false; CoreScene._C = false; _locked = false;
+            _core.DisableInputEvents = false; CoreScene.IfceRef0184 = false; _locked = false;
         }
         private void RestoreUploadSlice()
         { if (_uploadChanged) { QualitySettings.asyncUploadTimeSlice = _uploadSlice; _uploadChanged = false; } }

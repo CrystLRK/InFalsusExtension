@@ -30,7 +30,7 @@ namespace InFalsusChartExt
         private static List<Material> _spanTemplateMaterials;
         private static List<Material> _sideLeftTemplateMaterials;
         private static List<Material> _sideRightTemplateMaterials;
-        private static Il2Cppifapp.Game.Scenes.Game.Track.__c
+        private static Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252
             _tapPoolCallback;
         private static Transform _parent;
         private static float _rootY;
@@ -49,28 +49,15 @@ namespace InFalsusChartExt
         private static readonly List<long> DeadEntryIds =
             new List<long>();
 
-        private readonly struct FlipTarget
-        {
-            internal FlipTarget(IntPtr address, int currentType, int targetType)
-            {
-                Address = address;
-                CurrentType = currentType;
-                TargetType = targetType;
-            }
-
-            internal IntPtr Address { get; }
-            internal int CurrentType { get; }
-            internal int TargetType { get; }
-        }
-
-        private static readonly List<FlipTarget> FlipTargets =
-            new List<FlipTarget>();
+        // Keep compiled identities only. Resolve the live side view again on restore.
+        private static readonly List<ChartExtState.GroupSlot> Flipped = new();
 
         private sealed class VisualEntry
         {
             public GameObject Go;
             public Il2Cppifapp.Game.Scenes.Game.TapNote Note;
             public MeshRenderer Renderer;
+            public OwnedTapAlpha GroupAlpha;
             public float RootY;
             public Quaternion RootRot;
             public Vector3 RootScale;
@@ -86,144 +73,50 @@ namespace InFalsusChartExt
         {
             try
             {
-                if (spawnPhase)
-                {
-                    int frame = Time.frameCount;
-                    if (_lastSpawnFlipFrame == frame)
-                        return;
-                    _lastSpawnFlipFrame = frame;
-                    if (trackPtr != IntPtr.Zero && ChartExtState.LastChartIsExtension &&
-                        ChartExtState.GroupedSlots.Count != 0)
-                        PrepareTapTemplates(new Il2Cppifapp.Game.Scenes.Game.Track(trackPtr));
-                }
-                FlipTargets.Clear();
-                var slots = ChartExtState.GroupedSlots;
-                double nowMs = spawnPhase
-                    ? TimingGroupRuntime.CurrentMs()
-                    : double.NaN;
-                double windowEnd = spawnPhase
-                    ? nowMs + (trackPtr != IntPtr.Zero
-                        ? VisualSpawnTiming.MaxLeadMs(trackPtr)
-                        : 4000.0) + 1000.0
-                    : double.NaN;
-                double windowStart = spawnPhase
-                    ? nowMs - 3000.0
-                    : double.NaN;
                 if (!spawnPhase)
                 {
-                    // A chart recompile can invalidate the locked slot
-                    // identity after a note was flipped to type 6. Restore
-                    // by raw side/position first; otherwise the note stays
-                    // hidden forever because the identity check skips it.
-                    for (int i = 0; i < slots.Count; i++)
-                    {
-                        var s = slots[i];
-                        if (s.Type != 1 ||
-                            ChartExtState.BombIds.Contains(s.Id))
-                            continue;
-                        RestoreRawSlotType(s);
-                    }
+                    RestoreAllVisualTypes();
+                    return;
                 }
-                for (int i = 0; i < slots.Count; i++)
-                {
-                    var s = slots[i];
-                    if (s.Type != 1) continue;
-                    if (spawnPhase &&
-                        (s.StartMs > windowEnd ||
-                         s.EndMs < windowStart))
-                        continue;
-                    if (!TimingGroupRuntime.TryResolveGroupedSlot(
-                            s, out IntPtr note, out int currentType, true))
-                    {
-                        // Owner/generation can change during a chart rebuild.
-                        // If the raw slot still holds the same note id, hide
-                        // it by position; otherwise leave it to native.
-                        if (!TryResolveRawSlot(
-                                s,
-                                out note,
-                                out currentType,
-                                out bool sameId) ||
-                            !sameId)
-                        {
-                            LogFlipIdentityMismatch(s);
-                            continue;
-                        }
-                    }
-                    if (ChartExtState.BombIds.Contains(s.Id))
-                        continue;
-                    if (spawnPhase)
-                    {
-                        int lane = Marshal.ReadInt32(
-                            note + NativeLayoutCatalog.Note.Lane);
-                        int width = Marshal.ReadInt32(note + NativeLayoutCatalog.Note.PackedStartWidth);
-                        GameObject template = TemplateFor(lane, width);
-                        if (template == null)
-                        {
-                            // Never hide the native note when the replacement
-                            // template for this lane is not ready.
-                            continue;
-                        }
-                    }
-                    int targetType = spawnPhase ? VisibleType : s.Type;
-                    if (currentType == targetType) continue;
-                    if ((spawnPhase && currentType != s.Type) ||
-                        (!spawnPhase && currentType != VisibleType))
-                    {
-                        LogFlipIdentityMismatch(s);
-                        continue;
-                    }
-                    FlipTargets.Add(new FlipTarget(
-                        note + NativeLayoutCatalog.Note.Type,
-                        currentType,
-                        targetType));
-                }
+                int frame = Time.frameCount;
+                if (_lastSpawnFlipFrame == frame) return;
+                _lastSpawnFlipFrame = frame;
+                RestoreAllVisualTypes();
+                if (Flipped.Count != 0) return;
+                if (trackPtr != IntPtr.Zero && ChartExtState.LastChartIsExtension &&
+                    ChartExtState.GroupedSlots.Count != 0)
+                    PrepareTapTemplates(new Il2Cppifapp.Game.Scenes.Game.Track(trackPtr));
 
-                int written = 0;
-                try
+                double nowMs = TimingGroupRuntime.CurrentMs();
+                double windowEnd = nowMs + (trackPtr != IntPtr.Zero
+                    ? VisualSpawnTiming.MaxLeadMs(trackPtr) : 4000.0) + 1000.0;
+                double windowStart = nowMs - 3000.0;
+                var slots = GroupSlotWindows.Taps(windowStart, windowEnd);
+                if (slots.Count == 0 || !TimingGroupRuntime.HasCurrentCompiledIdentity(
+                        slots[0].CompiledOwner, slots[0].CompileGeneration)) return;
+                foreach (var slot in slots)
                 {
-                    for (; written < FlipTargets.Count; written++)
+                    if (slot.Type != 1 || slot.StartMs > windowEnd || slot.EndMs < windowStart ||
+                        ChartExtState.BombIds.Contains(slot.Id)) continue;
+                    if (slot.CompiledOwner != slots[0].CompiledOwner ||
+                        slot.CompileGeneration != slots[0].CompileGeneration ||
+                        !TimingGroupRuntime.TryResolveGroupedSlot(slot, out IntPtr note, out _, false))
                     {
-                        FlipTarget target = FlipTargets[written];
-                        Marshal.WriteInt32(target.Address, target.TargetType);
+                        LogFlipIdentityMismatch(slot);
+                        continue;
                     }
-                }
-                catch (Exception e)
-                {
-                    RollbackFlipWrites(written);
-                    if (_errors++ < 20)
-                        ChartExtMod.Log.Error(
-                            "[ChartExt] timing visual type flip failed and " +
-                            "was rolled back: " + e.Message);
+                    int lane = Marshal.ReadInt32(note + NativeLayoutCatalog.Note.Lane);
+                    int width = Marshal.ReadInt32(note + NativeLayoutCatalog.Note.PackedStartWidth);
+                    if (TemplateFor(lane, width) == null) continue;
+                    Flipped.Add(slot);
+                    Marshal.WriteInt32(note + NativeLayoutCatalog.Note.Type, VisibleType);
                 }
             }
             catch (Exception e)
             {
-                RollbackFlipWrites(FlipTargets.Count);
+                RestoreAllVisualTypes();
                 if (_errors++ < 20)
-                    ChartExtMod.Log.Error(
-                        "[ChartExt] timing visual flip failed: " + e.Message);
-            }
-            finally
-            {
-                FlipTargets.Clear();
-            }
-        }
-
-        private static void RollbackFlipWrites(int count)
-        {
-            for (int i = Math.Min(count, FlipTargets.Count) - 1;
-                 i >= 0;
-                 i--)
-            {
-                FlipTarget target = FlipTargets[i];
-                try
-                {
-                    if (Marshal.ReadInt32(target.Address) ==
-                        target.TargetType)
-                        Marshal.WriteInt32(
-                            target.Address, target.CurrentType);
-                }
-                catch { }
+                    ChartExtMod.Log.Error("[ChartExt] timing visual flip failed: " + e.Message);
             }
         }
 
@@ -235,62 +128,6 @@ namespace InFalsusChartExt
                 $"[ChartExt] timing visual flip skipped: " +
                 $"side={slot.Side} pos={slot.Position} id={slot.Id} " +
                 $"owner/gen changed");
-        }
-
-        private static void RestoreRawSlotType(
-            ChartExtState.GroupSlot slot)
-        {
-            try
-            {
-                IntPtr basePtr =
-                    NativeNoteSlotTable.SlotBase(slot.Side);
-                if (basePtr == IntPtr.Zero)
-                    return;
-                IntPtr note = basePtr +
-                    slot.Position * NativeLayoutCatalog.NoteStride;
-                if (Marshal.ReadInt32(
-                        note + NativeLayoutCatalog.Note.Type) ==
-                    VisibleType)
-                {
-                    Marshal.WriteInt32(
-                        note + NativeLayoutCatalog.Note.Type,
-                        1);
-                }
-            }
-            catch
-            {
-            }
-        }
-
-        private static bool TryResolveRawSlot(
-            ChartExtState.GroupSlot slot,
-            out IntPtr note,
-            out int currentType,
-            out bool sameId)
-        {
-            note = IntPtr.Zero;
-            currentType = 0;
-            sameId = false;
-            try
-            {
-                if (slot.Side < 0 || slot.Position < 0)
-                    return false;
-                IntPtr basePtr =
-                    NativeNoteSlotTable.SlotBase(slot.Side);
-                if (basePtr == IntPtr.Zero)
-                    return false;
-                note = basePtr +
-                    slot.Position * NativeLayoutCatalog.NoteStride;
-                sameId = Marshal.ReadInt64(
-                    note + NativeLayoutCatalog.Note.Id) == slot.Id;
-                currentType = Marshal.ReadInt32(
-                    note + NativeLayoutCatalog.Note.Type);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
         }
 
         internal static void Tick(Il2Cppifapp.Game.Scenes.Game.Track track)
@@ -318,7 +155,7 @@ namespace InFalsusChartExt
                     GroupNowVisualCache.Clear();
                 }
 
-                var slots = ChartExtState.GroupedSlots;
+                var slots = GroupSlotWindows.Taps(windowStart, windowEnd);
                 for (int i = 0; i < slots.Count; i++)
                 {
                     var slot = slots[i];
@@ -331,7 +168,7 @@ namespace InFalsusChartExt
                         continue;
                     long id = Marshal.ReadInt64(
                         note + NativeLayoutCatalog.Note.Id);
-                    if (ChartExtState.BombIds.Contains(id))
+                    if (ChartExtState.IndependentNativeVisualIds.Contains(id) || ChartExtState.BombIds.Contains(id))
                         continue;
 
                     int be = Marshal.ReadInt32(
@@ -414,7 +251,7 @@ namespace InFalsusChartExt
                     }
                     if (e == null)
                     {
-                        e = CreateEntry(lane, width);
+                        e = CreateEntry(lane, width, slot.Group);
                         if (e == null) continue;
                         Entries[id] = e;
                     }
@@ -437,10 +274,12 @@ namespace InFalsusChartExt
                             distance);
                     if (lane >= 1 && lane <= 4)
                     {
-                        tr.localPosition = new Vector3(
-                            frame.LaneX(lane, width),
-                            0f,
-                            (float)distance);
+                        tr.localPosition = GroupPointFlight.Apply(
+                            slot.Group, new Vector3(
+                                frame.LaneX(lane, width),
+                                0f,
+                                (float)distance),
+                            0f, (float)distance);
                         tr.localRotation = frame.CenterRotation;
                         tr.localScale = new Vector3(
                             width * frame.CenterScale.x,
@@ -449,11 +288,12 @@ namespace InFalsusChartExt
                     }
                     else if (lane == 0)
                     {
-                        tr.localPosition = new Vector3(
-                            frame.SideLeftPosition.x,
-                            frame.SideLeftPosition.y,
-                            frame.SideLeftPosition.z +
-                            (float)distance);
+                        tr.localPosition = GroupPointFlight.Apply(
+                            slot.Group, new Vector3(
+                                frame.SideLeftPosition.x,
+                                frame.SideLeftPosition.y,
+                                frame.SideLeftPosition.z + (float)distance),
+                            frame.SideLeftPosition.z, (float)distance);
                         tr.localRotation = frame.SideLeftRotation;
                         tr.localScale = new Vector3(
                             1.08f,
@@ -462,11 +302,12 @@ namespace InFalsusChartExt
                     }
                     else
                     {
-                        tr.localPosition = new Vector3(
-                            frame.SideRightPosition.x,
-                            frame.SideRightPosition.y,
-                            frame.SideRightPosition.z +
-                            (float)distance);
+                        tr.localPosition = GroupPointFlight.Apply(
+                            slot.Group, new Vector3(
+                                frame.SideRightPosition.x,
+                                frame.SideRightPosition.y,
+                                frame.SideRightPosition.z + (float)distance),
+                            frame.SideRightPosition.z, (float)distance);
                         tr.localRotation = frame.SideRightRotation;
                         tr.localScale = new Vector3(
                             1.08f,
@@ -476,7 +317,7 @@ namespace InFalsusChartExt
 
                     float alpha = frame.Alpha(lead, false);
                     if (e.Note != null && e.Note.Pointer != IntPtr.Zero)
-                        e.Note._ybA(alpha);
+                        e.Note.IfceRef0253(e.GroupAlpha.Apply(e.Note, slot.Group, nowMs, alpha));
                     if (!e.Visible)
                     {
                         e.Go.SetActive(true);
@@ -512,8 +353,18 @@ namespace InFalsusChartExt
             }
         }
 
+        internal static void HideReplayOutput()
+        {
+            foreach (var entry in Entries.Values)
+            {
+                if (entry.Go != null) entry.Go.SetActive(false);
+                entry.Visible = false;
+            }
+        }
+
         internal static void ResetForChartSwitch()
         {
+            _lastSpawnFlipFrame = _groupCacheFrame = -1;
             _chartKey = null;
             _chartGeneration = -1;
             _track = IntPtr.Zero;
@@ -528,18 +379,45 @@ namespace InFalsusChartExt
         /// </summary>
         internal static void RestoreAllVisualTypes()
         {
-            var slots = ChartExtState.GroupedSlots;
-            for (int i = 0; i < slots.Count; i++)
+            if (Flipped.Count == 0) return;
+            var owner = Flipped[0];
+            if (!TimingGroupRuntime.HasCurrentCompiledIdentity(owner.CompiledOwner,
+                    owner.CompileGeneration)) return;
+            int pending = 0;
+            for (int i = 0; i < Flipped.Count; ++i)
             {
-                var slot = slots[i];
-                if (slot.Type != 1 ||
-                    ChartExtState.BombIds.Contains(slot.Id))
-                    continue;
-                RestoreRawSlotType(slot);
+                var slot = Flipped[i];
+                try
+                {
+                    if (TimingGroupRuntime.TryResolveGroupedSlot(
+                            slot, out IntPtr note, out int current, true))
+                    {
+                        if (current == VisibleType)
+                            Marshal.WriteInt32(note + NativeLayoutCatalog.Note.Type, slot.Type);
+                        continue;
+                    }
+                    // A replacement at the same position must never inherit a pending write.
+                    if (NativeNoteSlotTable.SlotBase(slot.Side) != IntPtr.Zero)
+                    {
+                        LogFlipIdentityMismatch(slot);
+                        continue;
+                    }
+                }
+                catch (Exception) { }
+                // Retry a temporarily unavailable view, never write to a different id.
+                Flipped[pending++] = slot;
             }
+            Flipped.RemoveRange(pending, Flipped.Count - pending);
         }
 
-        private static VisualEntry CreateEntry(int lane, int width)
+        internal static void EndCompile()
+        {
+            RestoreAllVisualTypes();
+            Flipped.Clear();
+            _lastSpawnFlipFrame = _groupCacheFrame = -1;
+        }
+
+        private static VisualEntry CreateEntry(int lane, int width, int group)
         {
             GameObject go = null;
             List<Material> materials = null;
@@ -567,15 +445,22 @@ namespace InFalsusChartExt
                         note.Pointer +
                         NativeLayoutCatalog.TapNote.MeshRenderer))
                     : go.GetComponent<MeshRenderer>();
+                bool hasGroupAlpha = ChartExtState.HasGroupAlphaTarget(group);
+                Material material = null;
                 if (mr2 != null)
+                {
+                    material = hasGroupAlpha ? mr2.sharedMaterial : mr2.material;
                     Marshal.WriteIntPtr(
                         note.Pointer +
                         NativeLayoutCatalog.TapNote.RuntimeMaterial,
-                        mr2.material.Pointer);
+                        material.Pointer);
+                }
                 ApplyTapGuideSetting(go, tr, note);
                 var result = new VisualEntry
                 {
                     Go = go, Note = note, Renderer = mr2,
+                    GroupAlpha = hasGroupAlpha
+                        ? OwnedTapAlpha.Bind(go, mr2, material, materials, lane == 0 || lane == 5) : default,
                     TemplateKind = TemplateKind(lane, width),
                     RootY = tr.localPosition.y,
                     RootRot = tr.localRotation,
@@ -750,13 +635,13 @@ namespace InFalsusChartExt
             try
             {
                 _tapPoolCallback ??= new
-                    Il2Cppifapp.Game.Scenes.Game.Track.__c();
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252();
                 var tuple = new Il2CppSystem.ValueTuple<
                     GameObject,
                     Transform,
                     Il2Cppifapp.Game.Scenes.Game.TapNote>(
                         gameObject, root, note);
-                _tapPoolCallback._LBA(tuple);
+                _tapPoolCallback.IfceRef0255(tuple);
             }
             catch { }
         }

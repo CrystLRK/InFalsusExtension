@@ -625,10 +625,10 @@ namespace InFalsusChartExt
                     return false;
                 }
                 _nativeLayerType = type.GetNestedType(
-                    "_Og", BindingFlags.Public);
+                    "IfceLookup0127", BindingFlags.Public);
                 if (_nativeLayerType == null)
                     _nativeLayerType = type.GetNestedType(
-                        "_Og",
+                        "IfceLookup0127",
                         BindingFlags.Public |
                         BindingFlags.NonPublic);
                 if (_nativeLayerType == null)
@@ -637,8 +637,8 @@ namespace InFalsusChartExt
                                  .GetAssemblies())
                     {
                         _nativeLayerType = assembly.GetType(
-                            "Il2Cpp_k._Og", false)
-                            ?? assembly.GetType("_k._Og", false);
+                            "IfceLookup0128.IfceLookup0127", false)
+                            ?? assembly.GetType("IfceLookup0129.IfceLookup0127", false);
                         if (_nativeLayerType != null) break;
                     }
                 }

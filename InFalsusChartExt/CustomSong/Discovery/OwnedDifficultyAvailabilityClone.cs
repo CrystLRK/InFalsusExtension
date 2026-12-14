@@ -13,7 +13,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
         private IntPtr _table;
         internal IntPtr Entry => _allocation;
         internal const int BodySize = 1132;
-        internal const string BodySha256 = "86348A66AE88FB512556B0FADEDF60AA3F192CC2EA4EE79FCD5A6274368BE64D";
+        internal static string BodySha256 => NativeAbiProfileStore.Selected.String("Availability","bodyHash");
 
         [DllImport("kernel32")] private static extern IntPtr VirtualAlloc(IntPtr address, UIntPtr size, uint allocationType, uint protect);
         [DllImport("kernel32")] private static extern bool VirtualProtect(IntPtr address, UIntPtr size, uint protect, out uint old);

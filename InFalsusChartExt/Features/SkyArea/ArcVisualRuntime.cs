@@ -24,6 +24,7 @@ namespace InFalsusChartExt
 
         private sealed class ArcInfo
         {
+            public double Start, End;
             public int Index;
             public ChartExtState.ArcEntry Entry;
             public bool KeepRearSegment;
@@ -37,6 +38,10 @@ namespace InFalsusChartExt
             public GameObject ShadowGameObject;
             public MeshFilter ShadowFilter;
             public MeshRenderer ShadowRenderer;
+            public Material ShadowMaterial;
+            public MaterialPropertyBlock ShadowAlphaBlock;
+            public bool SupportsGroupAlpha;
+            public float LastShadowAlpha = 1f;
             public Il2Cppifapp.Game.Scenes.Game.SkySafeArea BandArea;
             public Il2Cppifapp.Game.Scenes.Game.SkySafeArea ShadowArea;
             public Mesh Mesh;
@@ -63,11 +68,15 @@ namespace InFalsusChartExt
             public double PathStart = double.NaN;
             public double PathEnd = double.NaN;
             public float ZScale = float.NaN;
+            public Vector3 FlightAxis;
             public double ShadowPathStart = double.NaN;
             public double ShadowPathEnd = double.NaN;
             public float ShadowZScale = float.NaN;
         }
 
+        private static SkyVisualWindowIndex _windows;
+        private static readonly List<int> Candidates = new List<int>();
+        private static readonly Dictionary<int, double> Clocks = new Dictionary<int, double>();
         private static readonly List<ArcInfo> Arcs =
             new List<ArcInfo>();
         private static readonly Dictionary<int, Visual> Assigned =
@@ -78,9 +87,12 @@ namespace InFalsusChartExt
             new List<int>();
         private static readonly Stack<Visual> Pool =
             new Stack<Visual>();
+        private static IntPtr _track, _parent;
         private static int _generation = -1;
+        private static IReadOnlyList<ChartExtState.ArcEntry> _source;
         private static int _errors;
         private static int _logs;
+        private static readonly int ShadowColorId = Shader.PropertyToID("_Color");
 
         private static int DurationOf(ChartExtState.ArcEntry entry)
             => entry.DurationMs > 0
@@ -88,13 +100,13 @@ namespace InFalsusChartExt
                 : MinimumDurationMs;
 
         internal static void Tick(
-            Il2Cppifapp.Game.Scenes.Game.Track track)
+            Il2Cppifapp.Game.Scenes.Game.Track track, IReadOnlyList<ChartExtState.ArcEntry> preview = null)
         {
             if (!BuildProfile.Supports(NativeCapability.VisualNotes))
                 return;
             try
             {
-                if (!EnsureChart(track))
+                if (!EnsureChart(track, preview ?? ChartExtState.ArcEntries))
                     return;
                 if (!VisualTrackFrame.TryCapture(
                         track, out VisualTrackFrame frame))
@@ -104,7 +116,19 @@ namespace InFalsusChartExt
                     return;
 
                 Seen.Clear();
-                for (int i = 0; i < Arcs.Count; i++)
+                Candidates.Clear();
+                Clocks.Clear();
+                double rear = Math.Max(frame.NoClipTailMs, frame.MaxLeadMs);
+                for (int clock = 0; clock < _windows.ClockCount; clock++)
+                {
+                    int group = _windows.ClockAt(clock);
+                    double position = IndependentVisualClock.VisualTimeMs(group, now);
+                    Clocks.Add(group, position);
+                    // The index is half-open. The exact per-object check below is inclusive.
+                    _windows.Query(clock, position, frame.MaxLeadMs + 0.001, rear + 0.001, Candidates);
+                }
+                Candidates.Sort();
+                foreach (int i in Candidates)
                 {
                     ArcInfo info = Arcs[i];
                     if (!TryResolveMotion(
@@ -166,31 +190,43 @@ namespace InFalsusChartExt
         internal static void ResetForChartSwitch()
         {
             ReleaseAll();
+            _windows = null; Candidates.Clear(); Clocks.Clear();
             Arcs.Clear();
             Seen.Clear();
             Dead.Clear();
             while (Pool.Count > 0)
                 DestroyVisual(Pool.Pop());
             _generation = -1;
+            _source = null;
+            _track = _parent = IntPtr.Zero;
         }
 
         private static bool EnsureChart(
-            Il2Cppifapp.Game.Scenes.Game.Track track)
+            Il2Cppifapp.Game.Scenes.Game.Track track, IReadOnlyList<ChartExtState.ArcEntry> source)
         {
             if (track == null || track.Pointer == IntPtr.Zero)
                 return false;
-            if (ChartExtState.ArcEntries.Count == 0)
+            if (source.Count == 0 && Arcs.Count == 0)
                 return false;
             int generation = ChartExtState.ChartGeneration;
-            if (_generation == generation)
+            Transform parent = track.notesContainer ?? track.transform;
+            if (parent == null) return false;
+            if (_track != track.Pointer || _parent != parent.Pointer)
+            {
+                ResetForChartSwitch();
+                _track = track.Pointer;
+                _parent = parent.Pointer;
+            }
+            if (_generation == generation && ReferenceEquals(_source, source))
                 return Arcs.Count > 0;
 
             ReleaseAll();
+            _windows = null; Candidates.Clear(); Clocks.Clear();
             Arcs.Clear();
-            for (int i = 0; i < ChartExtState.ArcEntries.Count; i++)
+            for (int i = 0; i < source.Count; i++)
             {
                 ChartExtState.ArcEntry entry =
-                    ChartExtState.ArcEntries[i];
+                    source[i];
                 Arcs.Add(new ArcInfo
                 {
                     Index = i,
@@ -202,7 +238,19 @@ namespace InFalsusChartExt
                             entry.TimeMs) < 0.0,
                 });
             }
+            var windows = new List<SkyVisualWindowIndex.Window>(Arcs.Count);
+            foreach (var info in Arcs)
+            {
+                var arc = info.Entry;
+                info.Start = IndependentVisualClock.VisualTimeMs(arc.TimingGroup, arc.TimeMs);
+                info.End = IndependentVisualClock.VisualTimeMs(arc.TimingGroup, arc.TimeMs + DurationOf(arc));
+                double min = Math.Min(info.Start, info.End), max = Math.Max(info.Start, info.End);
+                windows.Add(new SkyVisualWindowIndex.Window(info.Index, info.Entry.TimingGroup,
+                    min, Math.BitIncrement(max)));
+            }
+            _windows = new SkyVisualWindowIndex(windows);
             _generation = generation;
+            _source = source;
             if (_logs++ < 4)
                 ChartExtMod.Log.Msg(
                     $"[ChartExt] arc runtime prepared: {Arcs.Count} arc(s)");
@@ -220,12 +268,8 @@ namespace InFalsusChartExt
             visible = false;
             ChartExtState.ArcEntry entry = info.Entry;
             int durationMs = DurationOf(entry);
-            if (!ContinuousVisualTiming.TryResolve(
-                    entry.TimingGroup,
-                    now,
-                    entry.TimeMs,
-                    entry.TimeMs + durationMs,
-                    out motion))
+            if (!ContinuousVisualTiming.TryResolveAt(now, entry.TimeMs, entry.TimeMs + durationMs,
+                    Clocks[entry.TimingGroup], info.Start, info.End, out motion))
                 return false;
 
             double headLead = motion.LeadMs;
@@ -268,14 +312,17 @@ namespace InFalsusChartExt
                     out double zLength))
                 return;
             double lineScale = frame.Scale;
+            float headDepth = (float)(lineScale * rootLead);
+            bool angled = GroupPointFlight.TryGetAxis(entry.TimingGroup, out Vector3 axis);
+            Vector3 shadowAxis = new Vector3(axis.x, 0f, axis.z);
             Vector3 root = new Vector3(
                 frame.RestPosition.x,
                 homeY,
-                frame.RestPosition.z +
-                (float)(lineScale * rootLead));
+                frame.RestPosition.z + headDepth);
             float meshZScale = (float)(lineScale * zLength);
             Transform transform = visual.GameObject.transform;
-            transform.localPosition = root;
+            transform.localPosition = angled
+                ? GroupPointFlight.Apply(root, frame.RestPosition.z, headDepth, axis) : root;
             transform.localRotation = Quaternion.identity;
             transform.localScale = new Vector3(1f, 1f, meshZScale);
             Transform shadowTransform =
@@ -284,7 +331,8 @@ namespace InFalsusChartExt
                     : null;
             if (shadowTransform != null)
             {
-                shadowTransform.localPosition = root;
+                shadowTransform.localPosition = angled
+                    ? GroupPointFlight.Apply(root, frame.RestPosition.z, headDepth, shadowAxis) : root;
                 shadowTransform.localRotation =
                     Quaternion.identity;
                 shadowTransform.localScale =
@@ -297,20 +345,22 @@ namespace InFalsusChartExt
                 visual.ShadowGameObject.SetActive(true);
             if (Math.Abs(pathStart - visual.PathStart) > 1e-7 ||
                 Math.Abs(pathEnd - visual.PathEnd) > 1e-7 ||
+                !visual.FlightAxis.Equals(axis) ||
                 !float.IsFinite(visual.ZScale) ||
                 Math.Abs(meshZScale - visual.ZScale) > 1e-4f)
             {
                 FillMesh(
                     visual, entry, frame,
                     (float)pathStart, (float)pathEnd,
-                    meshZScale, false);
+                    meshZScale, false, angled ? axis : null);
                 if (visual.ShadowMesh != null)
                 {
                     FillMesh(
                         visual, entry, frame,
                         (float)pathStart, (float)pathEnd,
-                        meshZScale, true);
+                        meshZScale, true, angled ? shadowAxis : null);
                 }
+                visual.FlightAxis = axis;
             }
             Bounds visibleBounds = visual.Renderer.bounds;
             if (visual.ShadowRenderer != null)
@@ -327,7 +377,7 @@ namespace InFalsusChartExt
 
             ApplyNativeColor(
                 visual, frame.TypedTrack,
-                entry.GroupId, now);
+                entry.GroupId, entry.TimingGroup, now);
         }
 
         private static bool TryGetRenderPath(
@@ -507,7 +557,7 @@ namespace InFalsusChartExt
             float pathStart,
             float pathEnd,
             float zScale,
-            bool shadow)
+            bool shadow, Vector3? flightAxis)
         {
             var vertices = shadow
                 ? visual.ShadowVertices
@@ -554,7 +604,14 @@ namespace InFalsusChartExt
                     ? 0f
                     : (yValue - GroundY) /
                       (SkyY - GroundY) * ySpan;
-                centers[i] = new Vector3(x, y, u);
+                if (flightAxis.HasValue && u != 0f)
+                {
+                    Vector3 axis = flightAxis.Value;
+                    float depth = u * zScale;
+                    centers[i] = new Vector3(x + depth * axis.x, y + depth * axis.y, u * axis.z);
+                }
+                else
+                    centers[i] = new Vector3(x, y, u);
             }
 
             int vertex = 0;
@@ -717,20 +774,18 @@ namespace InFalsusChartExt
         private static void ApplyNativeColor(
             Visual visual,
             Il2Cppifapp.Game.Scenes.Game.Track track,
-            long authoredGroup,
+            long authoredGroup, int timingGroup,
             double nowMs)
         {
             try
             {
                 var details = track.safeAreaColorDetails;
-                if (SkyColorRuntime.TryGetActiveColor(
-                        authoredGroup, nowMs,
-                        out uint rgba, out bool edgeGlow) &&
-                    track.safeAreaColorDetails != null)
+                bool colored = SkyColorRuntime.TryGetActiveColor(authoredGroup, nowMs, out var style);
+                if (colored && track.safeAreaColorDetails != null)
                 {
                     var tinted = SkyColorRuntime.GetClone(
                         track.safeAreaColorDetails.Pointer,
-                        rgba, edgeGlow);
+                        style);
                     if (tinted != null)
                         details = tinted;
                 }
@@ -739,14 +794,34 @@ namespace InFalsusChartExt
                 if (visual.ShadowArea != null)
                     visual.ShadowArea.colorDetails = details;
                 uint lineRgba = DefaultArcRgba;
-                if (SkyColorRuntime.TryGetActiveColor(
-                        authoredGroup, nowMs,
-                        out uint activeRgba, out _))
-                    lineRgba = activeRgba;
-                LineVisualRuntime.ApplyRendererColor(
-                    visual.Renderer, lineRgba);
+                if (colored)
+                    lineRgba = style.HasAlpha ? style.Rgba : (style.Rgba & 0xFFFFFF00u) | (lineRgba & 0xFFu);
+                float alpha = visual.SupportsGroupAlpha
+                    ? ChartExtState.GroupAlphaAt(timingGroup, nowMs)
+                    : 1f;
+                ApplyShadowAlpha(visual, alpha);
+                LineVisualRuntime.ApplyRendererColor(visual.Renderer, lineRgba, alpha);
             }
             catch { }
+        }
+
+        private static void ApplyShadowAlpha(Visual visual, float alpha)
+        {
+            if (visual.LastShadowAlpha == alpha ||
+                visual.ShadowMaterial == null || visual.ShadowRenderer == null)
+                return;
+            if (alpha == 1f)
+            {
+                visual.ShadowRenderer.SetPropertyBlock(null);
+                visual.LastShadowAlpha = 1f;
+                return;
+            }
+            visual.ShadowAlphaBlock ??= new MaterialPropertyBlock();
+            Color color = visual.ShadowMaterial.GetColor(ShadowColorId);
+            color.a *= alpha;
+            visual.ShadowAlphaBlock.SetColor(ShadowColorId, color);
+            visual.ShadowRenderer.SetPropertyBlock(visual.ShadowAlphaBlock);
+            visual.LastShadowAlpha = alpha;
         }
 
         private static Visual Acquire(
@@ -828,6 +903,7 @@ namespace InFalsusChartExt
 
                 MeshFilter shadowFilter = null;
                 MeshRenderer shadowRenderer = null;
+                Material ownedShadowMaterial = null;
                 Il2Cppifapp.Game.Scenes.Game.SkySafeArea shadowArea = null;
                 if (shadowObject != null)
                 {
@@ -852,6 +928,7 @@ namespace InFalsusChartExt
                         };
                         shadowRenderer.sharedMaterial = material;
                         ownedMaterials.Add(material);
+                        ownedShadowMaterial = material;
                     }
                 }
 
@@ -870,6 +947,15 @@ namespace InFalsusChartExt
                     ShadowGameObject = shadowObject,
                     ShadowFilter = shadowFilter,
                     ShadowRenderer = shadowRenderer,
+                    ShadowMaterial = ownedShadowMaterial,
+                    SupportsGroupAlpha =
+                        LineVisualRuntime.SupportsSharedMaterialGroupAlpha(renderer.sharedMaterial) &&
+                        (shadowObject == null || ownedShadowMaterial != null &&
+                         ownedShadowMaterial.shader != null &&
+                         ownedShadowMaterial.shader.name == "Unlit/StenciledUnlitSprite" &&
+                         ownedShadowMaterial.passCount == 1 &&
+                         ownedShadowMaterial.HasProperty(ShadowColorId) &&
+                         TrackFadeShaderPolicy.TryAdmit(ownedShadowMaterial, out _, out _)),
                     BandArea = bodyArea,
                     ShadowArea = shadowArea,
                     Mesh = mesh,

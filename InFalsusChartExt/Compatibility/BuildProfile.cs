@@ -1,8 +1,6 @@
 // Game build compatibility profile and capability gates.
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Security.Cryptography;
 
 namespace InFalsusChartExt
 {
@@ -34,6 +32,33 @@ namespace InFalsusChartExt
         CustomDifficultyUnlock = 1u << 21,
     }
 
+    // Build eligibility only. Layout, target and asset checks still apply.
+    [Flags]
+    internal enum VerifiedFeature : uint
+    {
+        None = 0,
+        AutoplaySettingsPointer = 1u << 0,
+        CommonScreenRenderGraph = 1u << 1,
+        DifficultyPageAppearance = 1u << 2,
+        EngineMouseInputLease = 1u << 3,
+        GameplayStateGuard = 1u << 4,
+        NativeSkyGroupVisualRuntime = 1u << 5,
+        OrdinaryHoldVisualRuntime = 1u << 6,
+        OwnedHoldOpacity = 1u << 7,
+        OwnedLoadingChartCredit = 1u << 8,
+        OwnedTapAlpha = 1u << 9,
+        PracticeOfficialSelection = 1u << 10,
+        ReplayNativeGroundReceipt = 1u << 11,
+        ReplayResultWrites = 1u << 12,
+        SkyAreaOpacity = 1u << 13,
+        SkyColorMaterials = 1u << 14,
+        SongSelectDifficultyAppearance = 1u << 15,
+        SongTitleFontFallback = 1u << 16,
+        StandardScoreHud = 1u << 17,
+        StaticPortraitRuntime = 1u << 18,
+        TrackFadeShaderPolicy = 1u << 19,
+    }
+
     internal enum NativeBuildKind
     {
         Unknown,
@@ -54,6 +79,12 @@ namespace InFalsusChartExt
         internal bool Supports(NativeCapability capability)
             => (Capabilities & capability) == capability;
 
+        internal VerifiedFeature VerifiedFeatures
+            => Abi?.VerifiedFeatures ?? VerifiedFeature.None;
+
+        internal bool SupportsFeature(VerifiedFeature feature)
+            => feature != VerifiedFeature.None && (VerifiedFeatures & feature) == feature;
+
         internal bool SupportsCapacityPatch
             => Supports(NativeCapability.CapacityPatch);
         internal bool SupportsBackgroundNativeHook
@@ -66,8 +97,6 @@ namespace InFalsusChartExt
     /// </summary>
     internal static class BuildProfile
     {
-        private static readonly Dictionary<string, string> HashCache =
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<string> DisableReasons =
             new List<string>();
         private static GameBuildProfile _current;
@@ -80,11 +109,11 @@ namespace InFalsusChartExt
             {
                 string root = PluginEnvironment.GameRoot;
                 if (_current == null ||
-                    (_current.Abi is null &&
+                    (_current.Abi is null && (NativeAbiProfileStore.Selected != null ||
                      !string.Equals(
                          _detectedRoot,
                          root,
-                         StringComparison.OrdinalIgnoreCase)))
+                         StringComparison.OrdinalIgnoreCase))))
                 {
                     _detectedRoot = root;
                     _current = Detect();
@@ -142,6 +171,7 @@ namespace InFalsusChartExt
                 $"metadata={ShortHash(profile.MetadataHash)}, " +
                 $"coreAbi={(profile.CoreAbiValidated ? "valid" : "pending")}, " +
                 $"capabilities=0x{(uint)profile.Capabilities:X8}, " +
+                $"verifiedFeatures=0x{(uint)profile.VerifiedFeatures:X8}, " +
                 $"capacity={profile.SupportsCapacityPatch}, " +
                 $"chartIngress={Supports(NativeCapability.ChartIngress)}, " +
                 $"timingGroup={Supports(NativeCapability.TimingGroup)}, " +
@@ -213,15 +243,9 @@ namespace InFalsusChartExt
 
         private static GameBuildProfile Detect()
         {
-            string root = GameRoot();
-            string gameAssembly = Path.Combine(root, "GameAssembly.dll");
-            string metadata = FindMetadata(root);
-            string gameHash = HashFile(gameAssembly);
-            string metadataHash = HashFile(metadata);
-
-            NativeAbiProfile abi =
-                NativeAbiProfileStore.Select(
-                    gameHash, metadataHash);
+            NativeAbiProfile abi = NativeAbiProfileStore.Selected;
+            string gameHash = abi?.GameAssemblySha256;
+            string metadataHash = abi?.MetadataSha256;
             if (abi is not null)
             {
                 return new GameBuildProfile
@@ -266,63 +290,6 @@ namespace InFalsusChartExt
                 return NativeBuildKind.NewUnvalidated;
             }
             return NativeBuildKind.Unknown;
-        }
-
-        private static string GameRoot()
-        {
-            try
-            {
-                if (!string.IsNullOrWhiteSpace(
-                        PluginEnvironment.GameRoot))
-                    return PluginEnvironment.GameRoot;
-            }
-            catch
-            {
-            }
-            return Environment.CurrentDirectory;
-        }
-
-        private static string FindMetadata(string root)
-        {
-            try
-            {
-                string direct = Path.Combine(
-                    root, "infalsus_Data", "il2cpp_data",
-                    "Metadata", "global-metadata.dat");
-                if (File.Exists(direct)) return direct;
-                foreach (string dataDir in Directory.GetDirectories(
-                             root, "*_Data"))
-                {
-                    string candidate = Path.Combine(
-                        dataDir, "il2cpp_data", "Metadata",
-                        "global-metadata.dat");
-                    if (File.Exists(candidate)) return candidate;
-                }
-            }
-            catch { }
-            return string.Empty;
-        }
-
-        private static string HashFile(string path)
-        {
-            if (string.IsNullOrEmpty(path) || !File.Exists(path))
-                return string.Empty;
-            if (HashCache.TryGetValue(path, out string cached))
-                return cached;
-            try
-            {
-                using var stream = new FileStream(
-                    path, FileMode.Open, FileAccess.Read,
-                    FileShare.ReadWrite | FileShare.Delete);
-                using SHA256 sha = SHA256.Create();
-                string hash = Convert.ToHexString(sha.ComputeHash(stream));
-                HashCache[path] = hash;
-                return hash;
-            }
-            catch
-            {
-                return string.Empty;
-            }
         }
 
         private static string ShortHash(string value)

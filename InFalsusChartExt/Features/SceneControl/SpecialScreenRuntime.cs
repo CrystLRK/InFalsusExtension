@@ -25,6 +25,8 @@ namespace InFalsusChartExt
             Reset();
             _generation = ChartExtState.ChartGeneration;
             _sourceCount = ChartExtState.SceneControls.Count;
+            // Shared chart entries also protect gameplay's authored tail. Only gate our renderer input.
+            if (CustomPreparedBindingScope.SuppressOwnedScreen) return;
             foreach (var entry in ChartExtState.SceneControls)
             {
                 if (entry.Mode != ChartExtState.SceneScreen) continue;

@@ -64,7 +64,7 @@ namespace InFalsusChartExt.CustomSong.Install
             strings.OnAfterDeserialize();
             songData.OnAfterDeserialize();
             SongDataNativeCache.Reset(songData);
-            songData._yOA();
+            songData.IfceRef0053();
             packData.OnAfterDeserialize();
         }
 
@@ -76,7 +76,7 @@ namespace InFalsusChartExt.CustomSong.Install
             Truncate(mapping.IdValues, count);
             if (mapping.IdStr is not null)
                 Truncate(mapping.IdStr, count);
-            mapping._TZA();
+            mapping.IfceRef0052();
         }
 
         private static void Truncate<T>(

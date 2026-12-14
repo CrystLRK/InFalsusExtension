@@ -23,10 +23,15 @@ namespace InFalsusChartExt
         {
             try
             {
-                Verify(Path.Combine(root, "infalsus_Data", "StreamingAssets", "aa", "StandaloneWindows64", "384d0760ce19f5c9be6fb63611aa83d0.bundle"),
-                    "51B280F15EEE8EE0DCD8B35929896F85390471D5ABFDAA573C7A474343552011");
-                Verify(Path.Combine(root, "infalsus_Data", "StreamingAssets", "aa", "StandaloneWindows64", "8719fa86ae7f9dbe9b11654f9dc69197.bundle"),
-                    "BCCB8D367E702CA7544BC327BF9B6DF77B81435E48167BF1AA16FBE62A6BD297");
+                var profile = NativeAbiProfileStore.Selected;
+                foreach (string slot in new[] { "primary", "secondary" })
+                {
+                    string file = profile.String("TrackAssets", slot);
+                    if (Path.GetFileName(file) != file || file.Contains(':') || !file.EndsWith(".bundle", StringComparison.Ordinal))
+                        throw new InvalidDataException("Invalid track asset");
+                    Verify(Path.Combine(root, "infalsus_Data", "StreamingAssets", "aa", "StandaloneWindows64", file),
+                        profile.String("TrackAssets", slot+"Hash"));
+                }
                 Verify(Path.Combine(root, "infalsus_Data", "globalgamemanagers.assets"), CommonScreenVariantPolicy.AssetSha256);
                 return null;
             }
@@ -56,7 +61,7 @@ namespace InFalsusChartExt
             transparentKeyword = false; error = null;
             if (!ResourcesReady(out error)) return false;
             if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 ||
-                !string.Equals(BuildProfile.Current.GameAssemblyHash, CommonScreenVariantPolicy.GameAssemblySha256, StringComparison.OrdinalIgnoreCase))
+                !BuildProfile.Current.SupportsFeature(VerifiedFeature.TrackFadeShaderPolicy))
             { error = "Unsupported track fade native build or graphics API"; return false; }
             Shader shader = source.shader;
             if (shader == null || source.passCount < 1) { error = "Missing track fade forward pass"; return false; }

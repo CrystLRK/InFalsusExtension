@@ -31,6 +31,25 @@ scenecontrol(12000,screen,stop,tokonagi.monochrome)
 
 `stop` 只关闭指定子模式，且立即执行，不带强度或淡出时长；`clear,0` 立即清除本谱所有新 screen 效果。背景及其它兼容效果是否继续，取决于它们自己的活动状态。
 
+### 自制谱异象重演
+
+在明文 SPC 的 chart(...) 之前添加以下谱头指令：
+
+~~~
+#config ONLY_ANOMALY=true
+chart(120, 4)
+~~~
+
+开启游戏里的异象重演开关时，本谱的 SCREEN 指令照常执行。重演关闭时，本谱的 SCREEN 指令不执行。省略该谱头或写 false，SCREEN 按普通谱面事件执行。同一谱头只声明一次。
+
+歌曲目录中的 if 可以通过 anomaly 选择重演片头。一个相对 MP4 路径供四个难度共用；也可写四槽数组，依次对应 MIN、EVO、ULT、FBD。null 槽没有片头。
+
+~~~json
+{"anomaly": [null, null, "anomaly/ult.mp4", "anomaly/fbd.mp4"]}
+~~~
+
+视频缺失、读取或解码失败，或玩家跳过时，游戏继续进入谱面。重演开关开启时，受 ONLY_ANOMALY 控制的 SCREEN 仍按谱面时钟执行。
+
 ## 2. 渐变、淡出与多参数写法
 
 ### 从零渐变到目标，再淡出并真正停止

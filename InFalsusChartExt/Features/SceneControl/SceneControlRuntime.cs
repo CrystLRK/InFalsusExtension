@@ -98,6 +98,7 @@ namespace InFalsusChartExt
         private static int _screenShadowErrors;
         internal static void ResetForChartSwitch()
         {
+            HudDisplay.Reset();
             SpecialScreenRuntime.Reset();
             ClearTrackTint();
             DestroyScreenShadowResources();
@@ -187,7 +188,8 @@ namespace InFalsusChartExt
                 if (_lastPreparedFrame == frame) return;
                 _lastPreparedFrame = frame;
                 EnsureTimeline();
-                SceneScreenRuntime.Tick(nowMs);
+                if (!ReplayNativeWatch.PreparingPreview && !PracticeRuntime.PreparingPreview)
+                    SceneScreenRuntime.Tick(nowMs);
                 if (double.IsNaN(_hideLastNow) ||
                     nowMs + 0.5 < _hideLastNow)
                 {
@@ -241,7 +243,8 @@ namespace InFalsusChartExt
                     ChartExtState.SceneControls[i];
                 if (entry.Mode == ChartExtState.SceneHideGroup)
                 {
-                    HideGroupEvents.Add(entry);
+                    if (ChartExtState.IsSceneControlGroupTarget(entry.GroupId))
+                        HideGroupEvents.Add(entry);
                     continue;
                 }
                 if (entry.Mode != ChartExtState.SceneTrackDisplay)
@@ -268,8 +271,8 @@ namespace InFalsusChartExt
 
         internal static bool IsTimingGroupHidden(int group)
         {
-            return HiddenGroups.Count > 0 &&
-                   HiddenGroups.Contains(group);
+            return ChartExtState.IsSceneControlGroupTarget(group) &&
+                   (TimingGroupRuntime.PreviewGroupHidden(group) ?? HiddenGroups.Contains(group));
         }
 
         internal static bool IsNoteHidden(long id)
@@ -282,7 +285,7 @@ namespace InFalsusChartExt
         /// judge list: hiding a note's mesh must not remove its judgement.</summary>
         internal static void FilterSpawnList(
             Il2CppSystem.Collections.Generic.Dictionary<
-                Il2Cpp_b._CA,
+                IfceRef0008.IfceRef0030,
                 Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
             try
@@ -293,7 +296,7 @@ namespace InFalsusChartExt
                 int removed = 0;
                 for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
                 {
-                    var key = (Il2Cpp_b._CA)side;
+                    var key = (IfceRef0008.IfceRef0030)side;
                     if (!lists.ContainsKey(key)) continue;
                     var list = lists[key];
                     if (list == null || list.Pointer == IntPtr.Zero) continue;

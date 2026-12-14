@@ -142,13 +142,13 @@ namespace InFalsusChartExt
 
         internal OwnedSkyBlockBuilder TryBuild(
             IReadOnlyList<Icp1Codec.Note> notes,
-            int generation)
+            int generation, uint? sourceLastEnd = null)
         {
             if (notes == null || notes.Count == 0) return null;
             var plan = new OwnedSkyBlockBuilder(_state) { Generation = generation };
             try
             {
-                plan.Build(notes);
+                plan.Build(notes, sourceLastEnd);
                 return plan;
             }
             catch (Exception e)
@@ -164,9 +164,9 @@ namespace InFalsusChartExt
             }
         }
 
-        private void Build(IReadOnlyList<Icp1Codec.Note> notes)
+        private void Build(IReadOnlyList<Icp1Codec.Note> notes, uint? sourceLastEnd)
         {
-            _chartLastEnd = 0;
+            _chartLastEnd = sourceLastEnd.GetValueOrDefault();
             for (int i = 0; i < notes.Count; i++)
             {
                 CustomCompileBudget.Check();

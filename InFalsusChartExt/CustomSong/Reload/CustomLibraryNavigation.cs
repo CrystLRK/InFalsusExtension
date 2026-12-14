@@ -121,7 +121,7 @@ namespace InFalsusChartExt
             GC.KeepAlive(roundtrip); GC.KeepAlive(freshGeneral); GC.KeepAlive(map); GC.KeepAlive(selected); GC.KeepAlive(_save);
         }
 
-        private static SingleFileSaveDataV2 CurrentSave() => Il2Cpp_K._NH._CEb?._DEb?._iEb
+        private static SingleFileSaveDataV2 CurrentSave() => IfceRef0012.IfceRef0043.IfceRef0044?.IfceRef0180?.IfceRef0181
             ?? throw new InvalidOperationException("Current save owner is unavailable for custom reload");
         private static IntPtr Field(IntPtr type, string name)
         {

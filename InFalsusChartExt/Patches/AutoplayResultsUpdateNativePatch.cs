@@ -91,6 +91,8 @@ namespace InFalsusChartExt
         {
             try
             {
+                if (ReplayResultWrites.ProtectBest(instance, songInfo, result, existingScore))
+                    return (int)GameResultsV4.UpdateResult.NoChange;
                 if (AutoplayScoreGuard.ShouldSuppressResults)
                 {
                     // The native caller owns the existing-best slot and the

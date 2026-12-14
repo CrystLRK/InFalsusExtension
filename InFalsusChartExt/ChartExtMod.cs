@@ -1,35 +1,34 @@
-// Loader-neutral runtime plus thin MelonLoader/BepInEx host entries.
+// Loader-neutral runtime. The host passes a single selected profile snapshot.
 using System;
 using System.Collections.Generic;
 using System.IO;
 using InFalsusChartExt.CustomSong.Audio;
+using InFalsusChartExt.CustomSong.Install;
 using InFalsusChartExt.CustomSong.Lifecycle;
-#if MELONLOADER
-using MelonLoader;
-#elif BEPINEX
-using System.Reflection;
-using BepInEx;
-using BepInEx.Unity.IL2CPP;
-using HarmonyLib;
-using Il2CppInterop.Runtime;
-using UnityEngine;
-using UnityEngine.Events;
-using UnityEngine.SceneManagement;
-#endif
-
-#if MELONLOADER
-[assembly: MelonInfo(
-    typeof(InFalsusChartExt.MelonChartExtMod),
-    "InFalsus Chart Ext",
-    "0.5.0",
-    "IFCE")]
-[assembly: MelonGame("lowiro", "infalsus")]
-#endif
 
 namespace InFalsusChartExt
 {
     internal static class ChartExtMod
     {
+        internal static Type HostType { get; private set; }
+
+        internal static void Start(Type host, string root, string directory, object logger, object settings,
+            string gameHash, string metadataHash, byte[] document)
+        {
+            HostType = host;
+#if MELONLOADER
+            PluginEnvironment.Initialize(PluginLoaderKind.MelonLoader, root, directory);
+            Initialize(new PluginLog((MelonLoader.MelonLogger.Instance)logger), new PluginConfig());
+#else
+            PluginEnvironment.Initialize(PluginLoaderKind.BepInEx, root, directory);
+            Initialize(new PluginLog((BepInEx.Logging.ManualLogSource)logger),
+                new PluginConfig((BepInEx.Configuration.ConfigFile)settings,
+                    Path.Combine(root, "UserData", "MelonPreferences.cfg")));
+#endif
+            NativeAbiProfileStore.Activate(gameHash, metadataHash, document);
+            InitializeRuntime();
+        }
+
         internal static PluginLog Log { get; private set; }
         internal static PluginConfig Config { get; private set; }
 
@@ -45,6 +44,7 @@ namespace InFalsusChartExt
         {
             MigrateLegacyData();
             BuildProfile.Initialize();
+            StaticPortraitRuntime.Install();
             TrackFadeShaderPolicy.BeginVerification();
             LinkPlayVersionCompatibility.Install();
             CustomDifficultyUnlockPatch.Install();
@@ -61,6 +61,7 @@ namespace InFalsusChartExt
             Log.Msg("[ChartExt] loaded; patches installed.");
             OptionsOverlay.Init();
             StartupLoadingScreen.Begin();
+            SongTitleFontFallback.PrepareFonts();
 
             try
             {
@@ -145,19 +146,37 @@ namespace InFalsusChartExt
 
         internal static void Tick()
         {
+            StaticPortraitRuntime.Tick();
             StartupLoadingScreen.Tick();
             ChartRuntimeLifecycle.Tick();
             SpecialScreenRuntime.WatchLifetime();
             StoryTransitionLaunchRuntime.Tick();
             NativeNoteSlotTable.Refresh();
-            GameplayStateGuard.Tick();
-            AutoplayRuntime.Tick();
+            ReplayNativeWatch.Tick();
+            CustomRatingRun.ObserveFrameEnd();
+            ReplayPlayerCapture.ObserveFrameEnd();
+            if (!ReplayNativeWatch.OwnsActiveGame)
+            {
+                if (PracticeRuntime.AllowsTailGuard)
+                    GameplayStateGuard.Tick();
+                AutoplayRuntime.Tick();
+            }
             AutoplaySettingsOverlay.Tick();
             AudioOffsetRuntime.Tick();
             OptionsOverlay.Tick();
             DisplayModeRuntime.Tick();
-            RunMergedSubsystem(
-                "installer", () => CustomSongRuntime.Tick());
+            PracticeRuntime.Tick();
+            RunMergedSubsystem("installer", () => CustomSongRuntime.Tick());
+        }
+
+        internal static void LateTick()
+        {
+            ReplayLibraryOverlay.LateTick();
+            CustomRatingRun.ObserveFrameEnd();
+            ReplayPlayerCapture.ObserveFrameEnd();
+            StandardScoreHud.LateTick();
+            JudgmentDetailsHud.LateTick();
+            HudDisplay.LateTick();
         }
 
         internal static void OnGUI()
@@ -167,17 +186,21 @@ namespace InFalsusChartExt
             CustomSongLaunchNotice.OnGUI();
             CustomLibraryReloadCoordinator.OnGUI();
             SpecialLevelRuntime.OnGUI();
-            OptionsOverlay.OnGUI();
             AutoplayScoreGuard.OnGUI();
             DisplayModeRuntime.DrawWarning();
             StartupLoadingScreen.OnGUI();
             AutoplaySettingsOverlay.OnGUI();
+            ReplayLibraryOverlay.ReadPathTextEvent();
+            ReplayNativeWatch.ReadSpeedTextEvent();
+            CustomSongLaunchRoutes.DrawAnomaly();
+            PracticeRuntime.OnGUI();
         }
 
         internal static void OnSceneLoaded(
             int buildIndex,
             string sceneName)
         {
+            if (OwnedRehearsalBanner.OwnsScene(sceneName)) return;
             StoryTransitionLaunchRuntime.OnSceneLoaded(sceneName);
             StartupLoadingScreen.OnSceneLoaded(sceneName);
             if (!string.IsNullOrWhiteSpace(sceneName) &&
@@ -195,6 +218,9 @@ namespace InFalsusChartExt
             int buildIndex,
             string sceneName)
         {
+            if (OwnedRehearsalBanner.OwnsScene(sceneName)) return;
+            StandardScoreHud.Dispose();
+            JudgmentDetailsHud.Dispose();
             StoryTransitionLaunchRuntime.OnSceneUnloaded(sceneName);
             ModPackCardCapacity.Prune();
             ChartRuntimeLifecycle.OnSceneUnloaded(
@@ -203,16 +229,41 @@ namespace InFalsusChartExt
 
         internal static void OnApplicationFocus(bool focus)
         {
+            ReplayLibraryOverlay.OnApplicationFocus(focus);
+            ReplayNativeWatch.OnApplicationFocus(focus);
+            AutoplaySettingsOverlay.OnApplicationFocus(focus);
+            PracticeRuntime.OnApplicationFocus(focus);
             DisplayModeRuntime.OnApplicationFocus(focus);
         }
 
         internal static void OnApplicationQuit()
         {
+            ReplayDiagnostics.Finish("quit");
+            PracticeRuntime.Close();
+            ReplayLibraryOverlay.Shutdown();
+            AutoplaySettingsOverlay.Hide();
+            ReplayNativeWatch.Close();
+            CustomSongLaunchRoutes.CancelAnomaly();
+            SongSelectDifficultyAppearance.Dispose();
+            DifficultyPageAppearance.Dispose();
+            StaticPortraitRuntime.Dispose();
+            OwnedLoadingChartCredit.Clear();
             CustomSongAudioController.PrepareForShutdown();
         }
 
         internal static void Dispose()
         {
+            PracticeRuntime.Close();
+            ReplayLibraryOverlay.Shutdown();
+            AutoplaySettingsOverlay.Hide();
+            ReplayNativeWatch.Close();
+            ReplayResultWrites.Uninstall();
+            ReplayPlayerCapture.Stop();
+            StandardScoreHud.Dispose();
+            JudgmentDetailsHud.Dispose();
+            SongSelectDifficultyAppearance.Dispose();
+            DifficultyPageAppearance.Dispose();
+            StaticPortraitRuntime.Dispose();
             LinkPlayVersionCompatibility.Uninstall();
             CustomSongAudioController.PrepareForShutdown();
             ChartRuntimeLifecycle.DisposeForModUnload();
@@ -251,177 +302,4 @@ namespace InFalsusChartExt
         }
     }
 
-#if MELONLOADER
-    public sealed class MelonChartExtMod : MelonMod
-    {
-        public override void OnInitializeMelon()
-        {
-            string pluginDirectory = Path.GetDirectoryName(
-                typeof(MelonChartExtMod).Assembly.Location)
-                ?? Environment.CurrentDirectory;
-            string gameRoot = Path.GetFullPath(
-                Path.Combine(pluginDirectory, ".."));
-            PluginEnvironment.Initialize(
-                PluginLoaderKind.MelonLoader,
-                gameRoot,
-                pluginDirectory);
-            ChartExtMod.Initialize(
-                new PluginLog(LoggerInstance),
-                new PluginConfig());
-            ChartExtMod.InitializeRuntime();
-        }
-
-        public override void OnUpdate()
-        {
-            ChartExtMod.Tick();
-        }
-
-        public override void OnGUI()
-        {
-            ChartExtMod.OnGUI();
-        }
-
-        public override void OnSceneWasLoaded(
-            int buildIndex,
-            string sceneName)
-        {
-            ChartExtMod.OnSceneLoaded(buildIndex, sceneName);
-        }
-
-        public override void OnSceneWasUnloaded(
-            int buildIndex,
-            string sceneName)
-        {
-            ChartExtMod.OnSceneUnloaded(buildIndex, sceneName);
-        }
-
-        public void OnApplicationFocus(bool focus)
-        {
-            ChartExtMod.OnApplicationFocus(focus);
-        }
-
-        public override void OnApplicationQuit()
-        {
-            ChartExtMod.OnApplicationQuit();
-        }
-
-        public override void OnDeinitializeMelon()
-        {
-            ChartExtMod.Dispose();
-        }
-    }
-#elif BEPINEX
-    [BepInPlugin(
-        "com.ifce.chartext",
-        "InFalsus Chart Ext",
-        "0.5.0")]
-    [BepInProcess("infalsus.exe")]
-    public sealed class BepInExChartExtPlugin : BasePlugin
-    {
-        private static readonly UnityAction<Scene, LoadSceneMode>
-            SceneLoadedHandler =
-                DelegateSupport.ConvertDelegate<
-                    UnityAction<Scene, LoadSceneMode>>(
-                    new Action<Scene, LoadSceneMode>(
-                        OnSceneLoaded));
-        private static readonly UnityAction<Scene>
-            SceneUnloadedHandler =
-                DelegateSupport.ConvertDelegate<
-                    UnityAction<Scene>>(
-                    new Action<Scene>(OnSceneUnloaded));
-
-        private Harmony _harmony;
-        private BepInExRuntimeBehaviour _behaviour;
-
-        public override void Load()
-        {
-            string pluginDirectory = Path.GetDirectoryName(
-                typeof(BepInExChartExtPlugin).Assembly.Location)
-                ?? Environment.CurrentDirectory;
-            PluginEnvironment.Initialize(
-                PluginLoaderKind.BepInEx,
-                BepInEx.Paths.GameRootPath,
-                pluginDirectory);
-            ChartExtMod.Initialize(
-                new PluginLog(Log),
-                new PluginConfig(
-                    Config,
-                    Path.Combine(
-                        PluginEnvironment.GameRoot,
-                        "UserData",
-                        "MelonPreferences.cfg")));
-            ChartExtMod.InitializeRuntime();
-
-            // MelonLoader patches all [HarmonyPatch] types automatically.
-            // BepInEx does not, so install them explicitly after the build
-            // profile and native capacity preparation.
-            _harmony = Harmony.CreateAndPatchAll(
-                Assembly.GetExecutingAssembly(),
-                "com.ifce.chartext");
-
-            SceneManager.add_sceneLoaded(SceneLoadedHandler);
-            SceneManager.add_sceneUnloaded(SceneUnloadedHandler);
-            _behaviour = AddComponent<BepInExRuntimeBehaviour>();
-            Log.LogInfo(
-                "[ChartExt] BepInEx plugin loaded; patches installed.");
-        }
-
-        public override bool Unload()
-        {
-            try
-            {
-                SceneManager.remove_sceneLoaded(
-                    SceneLoadedHandler);
-                SceneManager.remove_sceneUnloaded(
-                    SceneUnloadedHandler);
-            }
-            catch
-            {
-            }
-            try { _harmony?.UnpatchSelf(); }
-            catch { }
-            ChartExtMod.Dispose();
-            _behaviour = null;
-            _harmony = null;
-            return true;
-        }
-
-        private static void OnSceneLoaded(
-            Scene scene,
-            LoadSceneMode mode)
-        {
-            ChartExtMod.OnSceneLoaded(
-                scene.buildIndex, scene.name);
-        }
-
-        private static void OnSceneUnloaded(Scene scene)
-        {
-            ChartExtMod.OnSceneUnloaded(
-                scene.buildIndex, scene.name);
-        }
-    }
-
-    public sealed class BepInExRuntimeBehaviour : MonoBehaviour
-    {
-        public void Update()
-        {
-            ChartExtMod.Tick();
-        }
-
-        public void OnGUI()
-        {
-            ChartExtMod.OnGUI();
-        }
-
-        public void OnApplicationFocus(bool focus)
-        {
-            ChartExtMod.OnApplicationFocus(focus);
-        }
-
-        public void OnApplicationQuit()
-        {
-            ChartExtMod.OnApplicationQuit();
-        }
-    }
-#endif
 }

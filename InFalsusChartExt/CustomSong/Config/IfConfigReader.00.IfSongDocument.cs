@@ -18,13 +18,38 @@ namespace InFalsusChartExt.CustomSong.Config
         internal float[] PreviewStarts;
         internal float[] PreviewEnds;
         internal string[] BackgroundPaths;
+        internal CustomAnomalyMedia[] AnomalyMedia;
         internal string[] JacketLargePaths;
         internal string[] JacketSmallPaths;
         internal string[] ChartPaths;
         internal int[] Ratings;
+        internal decimal?[] Constants;
+
+        internal void ReadConstants(JsonElement root, Action<string> warn)
+        {
+            if (!root.TryGetProperty("constant", out var values)) return;
+            if (values.ValueKind != JsonValueKind.Array ||
+                values.GetArrayLength() != CustomSongSchema.DifficultyCount)
+            {
+                warn($"[CustomRating] Ignoring constant for {Id}: expected four slots.");
+                return;
+            }
+            Constants = new decimal?[CustomSongSchema.DifficultyCount];
+            for (int i = 0; i < Constants.Length; ++i)
+            {
+                var item = values[i];
+                if (item.ValueKind == JsonValueKind.Null) continue;
+                if (item.ValueKind == JsonValueKind.Number && item.TryGetDecimal(out decimal v) &&
+                    v > 0 && decimal.Round(v, 1) == v)
+                    Constants[i] = v;
+                else
+                    warn($"[CustomRating] Ignoring invalid constant for {Id} slot {i}.");
+            }
+        }
         internal string[] LevelSections;
         internal string[][] ChartDesigners;
         internal string[][] JacketDesigners;
+        internal DifficultyAppearance[] DifficultyStyles;
     }
 
 }

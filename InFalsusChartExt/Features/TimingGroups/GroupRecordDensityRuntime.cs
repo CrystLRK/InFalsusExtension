@@ -47,7 +47,7 @@ namespace InFalsusChartExt
         private static int _appliedGeneration = -1;
         private static int _errors;
 
-        internal static void Apply(Il2Cpp_b._T chart)
+        internal static void Apply(IfceRef0008.IfceRef0024 chart)
         {
             if (!BuildProfile.Supports(NativeCapability.TimingGroup))
                 return;
@@ -110,41 +110,41 @@ namespace InFalsusChartExt
 
         /// <summary>收集所有“组内长音符”，同时统计 seen/grouped。</summary>
         private static Dictionary<long, Target> CollectTargets(
-            Il2Cpp_b._T chart)
+            IfceRef0008.IfceRef0024 chart)
         {
             var targets = new Dictionary<long, Target>();
             _lastSeen = 0;
             _lastGrouped = 0;
-            var sides = chart._vC;
+            var sides = chart.IfceRef0248;
             if (sides == null)
                 return targets;
             for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
             {
-                if (!sides.ContainsKey((Il2Cpp_b._CA)side))
+                if (!sides.ContainsKey((IfceRef0008.IfceRef0030)side))
                     continue;
-                Il2Cpp_b._hA list = sides[(Il2Cpp_b._CA)side];
+                IfceRef0008.IfceRef0023 list = sides[(IfceRef0008.IfceRef0030)side];
                 if (list == null || list.Pointer == IntPtr.Zero)
                     continue;
-                Il2CppStructArray<Il2Cpp_b._fA> notes = list._ye;
-                int count = list._ze;
+                Il2CppStructArray<IfceRef0008.IfceRef0022> notes = list.IfceRef0249;
+                int count = list.IfceRef0250;
                 if (notes == null || count <= 0)
                     continue;
                 for (int i = 0; i < count && i < notes.Length; i++)
                 {
-                    Il2Cpp_b._fA note = notes[i];
-                    if ((int)note._be != 2 && (int)note._be != 5)
+                    IfceRef0008.IfceRef0022 note = notes[i];
+                    if ((int)note.IfceRef0366 != 2 && (int)note.IfceRef0366 != 5)
                         continue;
                     _lastSeen++;
-                    int group = ChartExtState.TimingGroupOf(note._ZD);
+                    int group = ChartExtState.TimingGroupOf(note.IfceRef0265);
                     if (group <= 0)
                         continue;
                     _lastGrouped++;
-                    targets[note._ZD] = new Target
+                    targets[note.IfceRef0265] = new Target
                     {
-                        StartMs = note._Be,
-                        EndMs = note._ce,
+                        StartMs = note.IfceRef0375,
+                        EndMs = note.IfceRef0376,
                         Group = group,
-                        Type = (int)note._be,
+                        Type = (int)note.IfceRef0366,
                     };
                 }
             }
@@ -152,12 +152,12 @@ namespace InFalsusChartExt
         }
 
         private static unsafe int RebuildPool(
-            Il2Cpp_b._T chart,
+            IfceRef0008.IfceRef0024 chart,
             IntPtr dictionary,
             double baseBpm,
             Dictionary<long, Target> targets)
         {
-            var keys = chart._XC.Keys;
+            var keys = chart.IfceRef0223.Keys;
             if (keys == null)
                 return 0;
             var entries = new List<(long Key, Memory16 Mem)>();
@@ -200,7 +200,7 @@ namespace InFalsusChartExt
             if (planned <= 0)
                 return 0;
 
-            var rebuilt = new Il2CppStructArray<Il2Cpp_K._cH>(planned);
+            var rebuilt = new Il2CppStructArray<IfceRef0012.IfceRef0021>(planned);
             IntPtr dstBase =
                 rebuilt.Pointer + NativeLayoutCatalog.ArrayDataOffset;
             int write = 0;

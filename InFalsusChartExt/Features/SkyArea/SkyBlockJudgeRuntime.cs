@@ -15,7 +15,7 @@ namespace InFalsusChartExt
     /// </summary>
     internal static class SkyBlockJudgeRuntime
     {
-        private const float CursorTolerance = 0.02f;
+        internal const float CursorTolerance = 0.02f;
         private const double WarningMs = 300.0;
         private const double PenaltyMs = 500.0;
 
@@ -81,7 +81,9 @@ namespace InFalsusChartExt
             }
             if (_generation != plan.Generation)
             {
+                ResetBombWindow();
                 _generation = plan.Generation;
+                _hasPreviousCursor = false;
                 _nextGlowSerial = 0;
                 _sweepIndex = 0;
                 _lastNow = double.NaN;
@@ -103,38 +105,49 @@ namespace InFalsusChartExt
             return plan != null && plan.IsJudgeMember(id);
         }
 
-        /// <summary>
-        /// Returns BombAreas that are active at the chart time. Autoplay uses
-        /// a read-only snapshot so its cursor routing cannot alter judgement
-        /// ownership, records, or bullet lifetime.
-        /// </summary>
-        internal static void CollectActiveBombAreas(
-            double nowMs,
-            List<SkyBlockMember> output)
+        private static int _nextBomb;
+        private static double _bombClock = double.NaN;
+        private static void ResetBombWindow()
         {
-            if (output == null)
-                return;
-            output.Clear();
-            if (!double.IsFinite(nowMs))
-                return;
-            SkyBlockPlan plan = CurrentPlan();
-            if (plan == null)
-                return;
-            for (int i = 0; i < plan.JudgeMembers.Count; i++)
+            _nextBomb = 0;
+            _bombClock = double.NaN;
+            CursorBombAreas.Clear();
+        }
+
+        internal static double CollectBombWindow(double now, List<SkyBandRange> barriers, double current)
+        {
+            barriers.Clear();
+            if (!ChartRuntimeContext.IsActive || !double.IsFinite(now)) return current;
+            var members = ChartRuntimeContext.Current.BombMembers;
+            if (members.Length == 0) return current;
+            if (now < _bombClock) ResetBombWindow();
+            _bombClock = now;
+            bool previous = _hasPreviousCursor && _lastNow <= now;
+            double from = previous ? _lastNow : now;
+            while (_nextBomb < members.Length && members[_nextBomb].StartMs <= now + 120d)
             {
-                SkyBlockMember member = plan.JudgeMembers[i];
-                if (member == null ||
-                    member.Mode != SkyBlockMode.BombArea)
-                    continue;
-                if (nowMs < member.StartMs ||
-                    nowMs > member.EndMs)
-                    continue;
-                output.Add(member);
+                var m = members[_nextBomb++];
+                if (m.EndMs >= from) CursorBombAreas.Add(m);
             }
+            for (int i = CursorBombAreas.Count - 1; i >= 0; --i)
+            {
+                var m = CursorBombAreas[i];
+                if (m.EndMs < from || m.JudgementSettled)
+                {
+                    CursorBombAreas.RemoveAt(i);
+                    continue;
+                }
+                // Both edges are monotone. The interval contains every record crossed
+                // between the previous judge and now, even if a whole strip was skipped.
+                var a = m.RangeAt(Math.Max(from, m.StartMs));
+                var b = m.RangeAt(Math.Min(now + 25d, m.EndMs));
+                barriers.Add(new SkyBandRange(Math.Min(a.Lo, b.Lo), Math.Max(a.Hi, b.Hi)));
+            }
+            return previous ? _previousCursorX : current;
         }
 
         internal static void AfterNativeJudge(
-            Il2Cpp_E._VD judge)
+            IfceRef0010.IfceRef0026 judge)
         {
             if (!BuildProfile.Supports(NativeCapability.SkyBlock))
                 return;
@@ -147,7 +160,7 @@ namespace InFalsusChartExt
 
             try
             {
-                if ((byte)Il2Cpp_E._VD._a != 2)
+                if ((byte)IfceRef0010.IfceRef0026.IfceRef0001 != 2)
                     return;
                 double now = BitConverter.Int64BitsToDouble(
                     Marshal.ReadInt64(
@@ -178,9 +191,7 @@ namespace InFalsusChartExt
                 SkyBandRange sweptRange =
                     new SkyBandRange(sweptLo, sweptHi);
                 RefreshActiveLayers(plan, now);
-                bool auto =
-                    AutoplayRuntime.Enabled &&
-                    !AutoplayRuntime.GroundOnly;
+                bool auto = AutoplayRuntime.CanAutomateSky && AutoplayScoreGuard.EnsureRunGuard();
                 EvaluateGroupStates(
                     now, cursorX, sweptRange,
                     cursorMoved, auto);
@@ -189,45 +200,57 @@ namespace InFalsusChartExt
                     cursorMoved, auto);
                 AdvanceGroupStates(now, cursorX);
                 UpdateSkyHoldFeedback(judge);
-                if (plan.Blocks.Count > 0)
-                {
-                    for (int bi = 0;
-                         bi < plan.Blocks.Count;
-                         bi++)
-                    {
-                        if (plan.Blocks[bi].Mode ==
-                            SkyBlockMode.BombArea)
-                        {
-                            UpdateBlockVisualState(
-                                plan.Blocks[bi]);
-                        }
-                    }
-                }
-                for (int i = 0;
-                     i < plan.JudgeMembers.Count;
-                     i++)
-                {
-                    SkyBlockMember member =
-                        plan.JudgeMembers[i];
-                    if (member.Mode != SkyBlockMode.BombArea)
-                        continue;
-                    if (member.BombAreaFailed)
-                    {
-                        SkyColorRuntime.ReleaseBombAreaColor(
-                            member.Id);
-                        continue;
-                    }
-                    SkyColorRuntime.ApplyBombAreaColor(
-                        member.Id,
-                        BombAreaRgba(member),
-                        true);
-                }
+                ChartRuntimeFrame frame = ChartRuntimeContext.Current;
+                if (frame?.SkyBlocks != plan) return;
                 _previousCursorX = cursorX;
                 _hasPreviousCursor = true;
+                if (frame.BombMembers.Length != 0)
+                    RefreshBombColors(plan);
             }
             catch (Exception e)
             {
                 LogError("judge", e);
+            }
+        }
+
+        // Follow actual spawned slots so negative speeds and pre-roll need no time cutoff.
+        private static readonly HashSet<long> ColoredBombs = new();
+        private static readonly List<long> RetiredBombs = new();
+        private static void RefreshBombColors(SkyBlockPlan plan)
+        {
+            var spawn = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001?.IfceRef0333;
+            var sides = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028?.IfceRef0222?.IfceRef0248;
+            var side = (IfceRef0008.IfceRef0030)4;
+            if (spawn == null || sides == null || !spawn.ContainsKey(side) || !sides.ContainsKey(side)) return;
+            var positions = spawn[side];
+            var compiled = sides[side];
+            var notes = compiled?.IfceRef0249;
+            if (positions == null || notes == null) return;
+            int limit = Math.Min(compiled.IfceRef0250, notes.Length);
+            int count = Marshal.ReadInt32(positions.Pointer + NativeLayoutCatalog.Runtime.ListCount);
+            IntPtr items = Marshal.ReadIntPtr(positions.Pointer + NativeLayoutCatalog.Runtime.ListItems);
+            if (count < 0 || items == IntPtr.Zero ||
+                count > Marshal.ReadInt32(items + NativeLayoutCatalog.ArrayLengthOffset)) return;
+            for (int i = 0; i < count; ++i)
+            {
+                int slot = Marshal.ReadInt32(items + NativeLayoutCatalog.ArrayDataOffset + i * sizeof(int));
+                if ((uint)slot >= (uint)limit) continue;
+                long id = notes[slot].IfceRef0265;
+                if (!plan.MemberById.TryGetValue(id, out var member) ||
+                    member.Mode != SkyBlockMode.BombArea || member.JudgementSettled || member.BombAreaFailed)
+                    continue;
+                SkyColorRuntime.ApplyBombAreaColor(id, BombAreaRgba(member), true);
+                ColoredBombs.Add(id);
+            }
+            RetiredBombs.Clear();
+            foreach (long id in ColoredBombs)
+                if (!plan.MemberById.TryGetValue(id, out var m) || m.JudgementSettled ||
+                    m.BombAreaFailed || !SkyColorRuntime.IsBombAreaVisible(id))
+                    RetiredBombs.Add(id);
+            foreach (long id in RetiredBombs)
+            {
+                SkyColorRuntime.ReleaseBombAreaColor(id);
+                ColoredBombs.Remove(id);
             }
         }
 
@@ -249,6 +272,9 @@ namespace InFalsusChartExt
         internal static void ResetForChartSwitch()
         {
             SkyColorRuntime.ReleaseAllBombAreaColors();
+            ResetBombWindow();
+            ColoredBombs.Clear();
+            RetiredBombs.Clear();
             ChartRuntimeFrame frame = ChartRuntimeContext.Current;
             SkyBlockPlan plan =
                 ChartRuntimeContext.IsActive
@@ -293,6 +319,7 @@ namespace InFalsusChartExt
             for (int i = 0; i < ActiveLayers.Count; i++)
             {
                 SkyJudgmentLayer layer = ActiveLayers[i];
+                if (layer.Block?.Mode == SkyBlockMode.BombArea) continue;
                 for (int gi = 0; gi < layer.GroupStates.Count; gi++)
                 {
                     SkyGroupState state = layer.GroupStates[gi];
@@ -310,6 +337,7 @@ namespace InFalsusChartExt
             for (int i = 0; i < PendingLayers.Count; i++)
             {
                 SkyJudgmentLayer layer = PendingLayers[i].Layer;
+                if (layer.Block?.Mode == SkyBlockMode.BombArea) continue;
                 for (int gi = 0; gi < layer.GroupStates.Count; gi++)
                     BeginGroupStateEvaluation(
                         layer.GroupStates[gi],
@@ -386,19 +414,19 @@ namespace InFalsusChartExt
             bool auto)
         {
             Il2Cppifapp.Game.LogicalNotePlayer player =
-                Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
             if (player == null || player.Pointer == IntPtr.Zero)
                 return;
-            Il2Cpp_b._T compiled = player._ve;
+            IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
             if (compiled == null ||
                 compiled.Pointer == IntPtr.Zero)
                 return;
-            var records = compiled._XC;
+            var records = compiled.IfceRef0223;
             if (records == null ||
                 records.Pointer == IntPtr.Zero)
                 return;
             Il2Cppifapp.Game.Scenes.Game.Track track =
-                Il2Cppifapp.Game.Scenes.Game.Track._a;
+                Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
             if (track == null || track.Pointer == IntPtr.Zero)
                 return;
 
@@ -424,10 +452,29 @@ namespace InFalsusChartExt
             }
         }
 
+        internal static byte BombGrade(SkyBandRange range, float cursor, SkyBandRange sweep,
+            bool moved, bool perfectAuto)
+        {
+            bool touched = range.Contains(cursor, CursorTolerance) ||
+                (moved && range.Overlaps(sweep, CursorTolerance));
+            return !perfectAuto && touched ? ChartExtState.JudgeMiss : ChartExtState.JudgeShiny;
+        }
+
+        internal static void CommitBombPoint(SkyBlockMember member, int index, int count, byte grade)
+        {
+            // The snapshot counter tracks the furthest presented point, not a success streak.
+            if (index < member.BombAreaPassedRecords) return;
+            member.BombAreaPassedRecords = index + 1;
+            member.BombAreaTotalRecords = count;
+            member.LastJudgement = grade;
+            member.BombAreaFailed = grade == ChartExtState.JudgeShiny;
+            member.JudgementSettled = index + 1 == count;
+        }
+
         private static unsafe void ConsumeLayerRecords(
             SkyJudgmentLayer layer,
             Il2CppSystem.Collections.Generic.Dictionary<
-                long, Il2CppSystem.Memory<Il2Cpp_K._cH>> records,
+                long, Il2CppSystem.Memory<IfceRef0012.IfceRef0021>> records,
             Il2Cppifapp.Game.Scenes.Game.Track track,
             float cursorX,
             SkyBandRange sweptRange,
@@ -450,7 +497,7 @@ namespace InFalsusChartExt
                     continue;
                 if (!records.ContainsKey(member.Id))
                     continue;
-                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                     records[member.Id];
                 if (memory._object == null ||
                     memory._object.Pointer == IntPtr.Zero)
@@ -458,8 +505,6 @@ namespace InFalsusChartExt
                 int count = memory._length;
                 if (count <= 0 || count > 100000)
                     continue;
-                if (member.Mode == SkyBlockMode.BombArea)
-                    member.BombAreaTotalRecords = count;
                 IntPtr arrayObject =
                     memory._object.Pointer;
                 int sliceIndex = memory._index;
@@ -530,30 +575,11 @@ namespace InFalsusChartExt
                     continue;
                 SkyBandRange range =
                     due.Member.RangeAt(due.RecordTime);
-                bool recordCovered =
-                    auto ||
-                    GroupContains(
-                        layer, state, due.RecordTime,
-                        cursorX, sweptRange, cursorMoved);
-                UpdateWarningState(
-                    state, due.RecordTime, recordCovered);
                 if (due.Member.Mode == SkyBlockMode.BombArea)
                 {
-                    if (!recordCovered)
-                    {
-                        due.Member.BombAreaFailed = true;
-                        due.Member.JudgementSettled = true;
-                    }
-                    else if (!due.Member.BombAreaFailed)
-                        due.Member.BombAreaPassedRecords++;
-                    byte bombGrade = due.Member.BombAreaFailed
-                        ? ChartExtState.JudgePerfectEarly
-                        : ChartExtState.JudgeMiss;
-                    // BombArea is an inverted bomb: a fully covered strip is
-                    // the BREAK result, while a strip that crosses the line
-                    // without being held remains the ordinary EXACT result
-                    // shared by native notes.
-                    Vector3 bombPosition = track._dBA(
+                    byte bombGrade = BombGrade(range, cursorX, sweptRange, cursorMoved,
+                        auto && !AutoplayEngineInput.Enabled);
+                    Vector3 bombPosition = track.IfceRef0233(
                         (range.Lo + range.Hi) * 0.5f);
                     byte* bombRecord = (byte*)due.Record;
                     byte bombOldJudgment =
@@ -567,29 +593,31 @@ namespace InFalsusChartExt
                         bombGrade;
                     *(bombRecord +
                         NativeLayoutCatalog.Record.Final) = 1;
-                    if (!EnqueuePresentation(
-                            due.Member.Id,
-                            due.GlobalIndex,
-                            bombPosition))
+                    bool queued = false;
+                    try
                     {
-                        *(bombRecord +
-                            NativeLayoutCatalog.Record.Judgment) =
-                            bombOldJudgment;
-                        *(bombRecord +
-                            NativeLayoutCatalog.Record.Final) =
-                            bombOldFinal;
-                        continue;
+                        queued = EnqueuePresentation(due.Member.Id, due.GlobalIndex, bombPosition);
                     }
-                    if (due.RecordIndex == due.RecordCount - 1)
+                    finally
                     {
-                        due.Member.JudgementSettled = true;
-                        if (!due.Member.BombAreaFailed)
-                            due.Member.BombAreaPassedRecords =
-                                due.Member.BombAreaTotalRecords;
-                        due.Member.LastJudgement = bombGrade;
+                        if (!queued)
+                        {
+                            *(bombRecord + NativeLayoutCatalog.Record.Judgment) = bombOldJudgment;
+                            *(bombRecord + NativeLayoutCatalog.Record.Final) = bombOldFinal;
+                        }
                     }
+                    if (!queued) continue;
+                    CommitBombPoint(due.Member, due.RecordIndex, due.RecordCount, bombGrade);
+                    if (auto) AutoplayScoreGuard.MarkUsed();
                     continue;
                 }
+                bool recordCovered =
+                    auto ||
+                    GroupContains(
+                        layer, state, due.RecordTime,
+                        cursorX, sweptRange, cursorMoved);
+                UpdateWarningState(
+                    state, due.RecordTime, recordCovered);
                 double noteLength =
                     (double)(due.Member.EndMs -
                              due.Member.StartMs) +
@@ -609,7 +637,7 @@ namespace InFalsusChartExt
                 {
                     grade = ChartExtState.JudgeShiny;
                 }
-                Vector3 position = track._dBA(
+                Vector3 position = track.IfceRef0233(
                     (range.Lo + range.Hi) * 0.5f);
                 byte* record = (byte*)due.Record;
                 byte oldJudgment =
@@ -694,6 +722,12 @@ namespace InFalsusChartExt
                 layer.Block.Mode != SkyBlockMode.Normal ||
                 state == null ||
                 layer.Members.Count == 0)
+                return false;
+
+            // GroupContains already tested the ordinary range and the swept cursor.
+            // No second range or peer exists that could grant extra padding.
+            if (layer.Block.Members.Count == 1 && state.Members.Count == 1 &&
+                layer.Block.OverlapPeers.Count == 0)
                 return false;
 
             CoverageScratch.Clear();
@@ -1070,12 +1104,13 @@ namespace InFalsusChartExt
         }
 
         private static void UpdateSkyHoldFeedback(
-            Il2Cpp_E._VD judge)
+            IfceRef0010.IfceRef0026 judge)
         {
             bool independentActive = false;
             for (int li = 0; li < ActiveLayers.Count; li++)
             {
                 SkyJudgmentLayer layer = ActiveLayers[li];
+                if (layer.Block?.Mode == SkyBlockMode.BombArea) continue;
                 for (int gi = 0;
                      gi < layer.GroupStates.Count;
                      gi++)
@@ -1119,6 +1154,8 @@ namespace InFalsusChartExt
                 independentActive &&
                 !_independentHoldActive;
             _independentHoldActive = independentActive;
+            if (ReplayNativeWatch.IsRestoringInput(judge))
+                return;
             SkyBlockFeedbackRuntime.SetSkyHoldActive(
                 independentActive, nativeActive);
             if (started && !nativeActive)
@@ -1180,7 +1217,7 @@ namespace InFalsusChartExt
         }
 
         private static bool EnsurePresentationQueue(
-            Il2Cpp_E._VD judge)
+            IfceRef0010.IfceRef0026 judge)
         {
             IntPtr queuePtr = Marshal.ReadIntPtr(
                 judge.Pointer +
@@ -1199,7 +1236,7 @@ namespace InFalsusChartExt
                     _queueErrorLogged = true;
                     ChartExtMod.Log.Error(
                         "[ChartExt] skyblock judge: " +
-                        "_PEA Enqueue signature was not found");
+                        "IfceLookup0038 Enqueue signature was not found");
                 }
                 return false;
             }
@@ -1339,6 +1376,11 @@ namespace InFalsusChartExt
                      mi++)
                 {
                     block.Members[mi].GlowSerial = 0L;
+                    if (block.Members[mi].Mode == SkyBlockMode.BombArea)
+                    {
+                        block.Members[mi].JudgementSettled = false;
+                        block.Members[mi].LastJudgement = 0;
+                    }
                     block.Members[mi].BombAreaFailed = false;
                     block.Members[mi].BombAreaPassedRecords = 0;
                     block.Members[mi].BombAreaTotalRecords = 0;
@@ -1364,7 +1406,7 @@ namespace InFalsusChartExt
         }
 
         internal static bool EnsureNativePresentationQueue(
-            Il2Cpp_E._VD judge) =>
+            IfceRef0010.IfceRef0026 judge) =>
             judge is not null &&
             judge.Pointer != IntPtr.Zero &&
             EnsurePresentationQueue(judge);

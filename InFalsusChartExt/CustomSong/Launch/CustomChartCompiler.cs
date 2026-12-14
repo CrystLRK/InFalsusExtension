@@ -10,11 +10,17 @@ namespace InFalsusChartExt
         internal readonly ChartIngressResult Ingress;
         internal readonly byte[] Encoded;
         internal readonly List<long> NegativeSkyIds;
-        internal CustomCompiledChart(CustomCompileState state, ChartIngressResult ingress, byte[] encoded, List<long> negativeSkyIds)
-        { State = state; Ingress = ingress; Encoded = encoded; NegativeSkyIds = negativeSkyIds; }
+        internal readonly bool AnomalyOnlyScreen;
+        internal CustomCompiledChart(CustomCompileState state, ChartIngressResult ingress, byte[] encoded,
+            List<long> negativeSkyIds, bool anomalyOnlyScreen)
+        {
+            State = state; Ingress = ingress; Encoded = encoded; NegativeSkyIds = negativeSkyIds;
+            AnomalyOnlyScreen = anomalyOnlyScreen;
+        }
     }
     internal sealed class CustomChartCompiler
     {
+        private const int AnomalyScreenMode = 6;
         private readonly CustomCompilePolicy _policy;
         internal CustomChartCompiler(CustomCompilePolicy policy) { _policy = policy ?? throw new ArgumentNullException(nameof(policy)); }
         private CustomCompileState _state;
@@ -43,10 +49,28 @@ namespace InFalsusChartExt
                 if (chart.Events[index].Type > 5)
                     throw new InvalidDataException("unsupported source event at " + index);
                 int markerNotes = 0;
+                int anomalyDeclarationIndex = -1;
+                bool hasOrdinaryScreen = false, hasAnomalyScreen = false;
                 foreach (Icp1Codec.Note n in chart.Notes)
                 {
                     CustomCompileBudget.Check();
                     uint containerMagic = n.Type == 3 ? ((n.Flags >> 8) & 0xFFFFFF) : 0;
+                    if (containerMagic == ChartExtState.SceneControlMagic)
+                    {
+                        int mode = (int)(n.Flags & 0xFF);
+                        if (mode == ChartExtState.SceneScreen) hasOrdinaryScreen = true;
+                        if (mode == AnomalyScreenMode)
+                        {
+                            if (IsAnomalyScreenDeclaration(n))
+                            {
+                                if (anomalyDeclarationIndex >= 0)
+                                    throw new InvalidDataException("Duplicate ONLY_ANOMALY declaration");
+                                anomalyDeclarationIndex = (int)n.Index;
+                                continue;
+                            }
+                            hasAnomalyScreen = true;
+                        }
+                    }
                     if (n.Type == 3 &&
                         (containerMagic == ChartExtState.TrackMoveMagic ||
                          containerMagic == ChartExtState.ShowTextMagic ||
@@ -61,7 +85,7 @@ namespace InFalsusChartExt
                         markerNotes++;
                     // bomb / noinput 标记位（同一 bit）：原版 303 张谱里 type1 的 flags 恒为 0、
                     // type5 从无 0x8000，因此该位可作为"本 Mod 扩展谱面"的安全入口判据。
-                    else if (SkynotePlan.IsCarrier(n) ||
+                    else if (FreeGround.IsFree(n) || SkynotePlan.IsCarrier(n) ||
                              ((n.Type == 1 || n.Type == 5) && (n.Flags & ChartExtState.NoInputFlag) != 0))
                         markerNotes++;
                     // timinggroup：组号存在 group 的高 32 位（官谱从未使用；trackmove 的 group
@@ -69,6 +93,11 @@ namespace InFalsusChartExt
                     else if (n.Type != 3 && ((ulong)n.Group >> 32) != 0)
                         markerNotes++;
                 }
+                bool anomalyOnlyScreen = anomalyDeclarationIndex >= 0 || hasAnomalyScreen;
+                if (anomalyOnlyScreen && hasOrdinaryScreen)
+                    throw new InvalidDataException("Cannot mix ordinary and ONLY_ANOMALY SCREEN");
+                if (anomalyDeclarationIndex >= 0 && hasAnomalyScreen)
+                    throw new InvalidDataException("ONLY_ANOMALY declaration requires a chart without SCREEN events");
                 // type2 有双重语义：
                 //  - Mod 扩展 noinput：打包器固定 time=0、value2=0（value1=天域组号）；
                 //  - 原生 BPM 过渡（demo 的 BpmChangeV3：bpm(t,bpm,拍数,mode≠0)）：time/拍数正常携带。
@@ -87,12 +116,23 @@ namespace InFalsusChartExt
 
             if (markerNotes == 0 && markerEvents == 0)
             {
+                if (anomalyDeclarationIndex >= 0)
+                {
+                    chart.Notes.RemoveAt(anomalyDeclarationIndex);
+                    // Keep group data and the order of the native-only chart.
+                    for (int i = anomalyDeclarationIndex; i < chart.Notes.Count; i++)
+                    {
+                        CustomCompileBudget.Check();
+                        chart.Notes[i].Index = i;
+                    }
+                }
                 CaptureGlobalSpeedEvents(chart.Events);
                 var ingress = _ingress.NativeOnly(key, source, chart.Notes, chart.Events, nativeT2, true);
                 int aliases = new OwnedSkyBlockBuilder(_state).ApplyRuntimeGroups(chart.Notes);
                 int holdGroups = OwnedHoldRuntimeGroups.Apply(chart.Notes);
                 return new CustomCompiledChart(_state, ingress,
-                    aliases > 0 || holdGroups > 0 ? Icp1Codec.Encode(chart, key) : data, new List<long>());
+                    aliases > 0 || holdGroups > 0 || anomalyOnlyScreen ? Icp1Codec.Encode(chart, key) : data,
+                    new List<long>(), anomalyOnlyScreen);
             }
             _state.LastChartIsExtension = true;
                 // 兼容两种 noinput 表示：
@@ -125,6 +165,27 @@ namespace InFalsusChartExt
                     if (note.Type == 3 && containerMagic == ChartExtState.SceneControlMagic)
                     {
                         int mode = (int)(note.Flags & 0xFF);
+                        if (ChartExtState.SceneControlTargetsGroup(mode) &&
+                            !ChartExtState.IsSceneControlGroupTarget(note.Group))
+                            continue;
+                        if (mode == ChartExtState.SceneHudDisplay)
+                        {
+                            _state.SceneControls.Add(HudDisplay.Read(note, currentNoteOrder));
+                            continue;
+                        }
+                        if (mode == ChartExtState.SceneGroupAlpha)
+                        {
+                            if (!GroupAlphaTimeline.TryReadControl(note, currentNoteOrder, out var groupAlpha))
+                                throw new InvalidDataException("invalid group alpha record at note " + currentNoteOrder);
+                            _state.SceneControls.Add(groupAlpha);
+                            continue;
+                        }
+                        bool conditionalScreen = mode == AnomalyScreenMode;
+                        if (conditionalScreen)
+                        {
+                            if (note.Index == anomalyDeclarationIndex) continue;
+                            mode = ChartExtState.SceneScreen;
+                        }
                         ChartExtState.SceneControlEntry scene =
                             new ChartExtState.SceneControlEntry
                         {
@@ -154,6 +215,8 @@ namespace InFalsusChartExt
                             else
                                 scene.ScreenAux3 =
                                     (float)((long)(packed >> 32)) / 1000000f;
+                            if (conditionalScreen)
+                                ValidateAnomalyScreenPayload(note, scene, (uint)(packed >> 32));
                         }
                         _state.SceneControls.Add(scene);
                         continue;
@@ -161,15 +224,7 @@ namespace InFalsusChartExt
 
                     if (note.Type == 3 && containerMagic == ChartExtState.SetColorMagic)
                     {
-                        _state.SkyColorEvents.Add(new ChartExtState.SkyColorEntry
-                        {
-                            TimeMs = (int)note.StartMs,
-                            SkyGroupId = (long)((ulong)note.Group & 0xFFFFFFFF),
-                            Rgba = note.EndMs,
-                            EdgeGlow = note.Pairs.Length > 0 && note.Pairs[0] != 0,
-                            Mode = (int)(note.Flags & 0xFF),
-                            SourceOrder = currentNoteOrder,
-                        });
+                        _state.SkyColorEvents.Add(ChartExtState.SkyColorEntry.Decode(note, currentNoteOrder));
                         continue;
                     }
 
@@ -282,6 +337,8 @@ namespace InFalsusChartExt
                             {
                                 AngleX = (int)ReadLineFraction(note, 0),
                                 AngleY = (int)ReadLineFraction(note, 1),
+                                NoShadow = ReadLineFraction(note, 2) == 1,
+                                IgnoreMirror = ReadLineFraction(note, 3) == 1,
                             };
                         continue;
                     }
@@ -370,7 +427,8 @@ namespace InFalsusChartExt
                          in _state.SceneControls)
                 {
                     CustomCompileBudget.Check();
-                    if (entry.Mode == ChartExtState.SceneHideGroup)
+                    if (entry.Mode == ChartExtState.SceneHideGroup &&
+                        ChartExtState.IsSceneControlGroupTarget(entry.GroupId))
                         _state.HideGroupControlledTimingGroups.Add(
                             entry.GroupId);
                 }
@@ -534,6 +592,8 @@ namespace InFalsusChartExt
                 var bombIdsBeforeMigration =
                     new System.Collections.Generic.HashSet<long>(
                         _state.BombIds);
+                var freeGround = FreeGround.Prepare(keptNotes, noteTimingGroupBeforeMigration,
+                    bombIdsBeforeMigration);
                 SkynotePlan skynotes = SkynotePlan.Extract(keptNotes,
                     noteTimingGroupBeforeMigration, _state.NoInputTimingGroups,
                     _state.NoClipTimingGroups);
@@ -598,6 +658,8 @@ namespace InFalsusChartExt
                     if (bombAreaOldKeptIds.Contains(oldId))
                         _state.BombAreaIds.Add(i);
                 }
+
+                FreeGround.Bind(freeGround, oldIdByNew, visualNotes, _state.IndependentNativeVisualIds);
 
                 // L2：组时间线起点 = 组内第一个 note 的 start。
                 _state.GroupOrigins.Clear();
@@ -671,10 +733,10 @@ namespace InFalsusChartExt
 
                 // 防御性兜底：处理完成后若没有任何真实扩展内容（trackmove / noinput / bomb 全空），
                 // 说明只是入口判据误触发——保持原始字节不变，绝不重编码非本 Mod 的谱面。
-                if (skynotes == null && _state.TrackMoves.Count == 0 && noInputGroups.Count == 0 &&
+                if (!anomalyOnlyScreen && skynotes == null && _state.TrackMoves.Count == 0 && noInputGroups.Count == 0 &&
                     _state.BombIds.Count == 0 &&
                     _state.BombAreaIds.Count == 0 &&
-                    removedVisualNotes == 0 &&
+                    freeGround == null && removedVisualNotes == 0 &&
                     _state.ShowTextEntries.Count == 0 && _state.NoteTimingGroup.Count == 0 &&
                     _state.GroupSpeeds.Count == 0 &&
                     !_state.HasAudioOffset && _state.SceneControls.Count == 0 &&
@@ -687,13 +749,56 @@ namespace InFalsusChartExt
                     _state = new CustomCompileState(_policy) { LastChartName = key };
                     var fallbackIngress = new OwnedChartIngress(_state).NativeOnly(
                         key, source, chart.Notes, chart.Events, nativeT2);
-                    return new CustomCompiledChart(_state, fallbackIngress, data, new List<long>());
+                    return new CustomCompiledChart(_state, fallbackIngress, data, new List<long>(), false);
                 }
                 NormalizeGlobalNegativeBpm(chart);
                 OwnedHoldRuntimeGroups.Apply(chart.Notes);
 
             return new CustomCompiledChart(_state, transformedIngress,
-                Icp1Codec.Encode(chart, key), negativeSkyIds);
+                Icp1Codec.Encode(chart, key), negativeSkyIds, anomalyOnlyScreen);
+        }
+
+        private static bool IsAnomalyScreenDeclaration(Icp1Codec.Note note)
+        {
+            if (note.StartMs != 0 || note.Group != 0 || note.EndMs != 0) return false;
+            for (int i = 0; i < 4; i++)
+                if (note.Pairs[i * 2] != 0 || note.Pairs[i * 2 + 1] != 1 || note.Cipher[i] != 1)
+                    return false;
+            return true;
+        }
+
+        private static void ValidateAnomalyScreenPayload(Icp1Codec.Note note,
+            ChartExtState.SceneControlEntry scene, uint operation)
+        {
+            if ((ulong)note.StartMs + note.EndMs > int.MaxValue)
+                throw new InvalidDataException("ONLY_ANOMALY SCREEN time exceeds the signed chart timeline");
+            for (int i = 0; i < 4; i++)
+                if (!note.TryGetScaledPair(i, out _, out _))
+                    throw new InvalidDataException("ONLY_ANOMALY SCREEN has an invalid fraction");
+
+            Span<float> values = stackalloc float[] { scene.ScreenStrength, scene.ScreenAux0, scene.ScreenAux1, scene.ScreenAux2 };
+            int parameterCount = 0;
+            if (scene.ScreenEffect == 10)
+            {
+                if (operation != 0 || scene.DurationMs != 0)
+                    throw new InvalidDataException("ONLY_ANOMALY SCREEN clear must be immediate");
+            }
+            else
+            {
+                if (!SpecialScreenCatalog.Effects.TryGetValue(scene.ScreenEffect, out var effect))
+                    throw new InvalidDataException("Unknown ONLY_ANOMALY SCREEN effect: " + scene.ScreenEffect);
+                if (operation > 1 || (operation == 1 && scene.DurationMs != 0))
+                    throw new InvalidDataException("Invalid ONLY_ANOMALY SCREEN operation or stop duration");
+                if (operation == 0)
+                {
+                    parameterCount = effect.Parameters.Length;
+                    for (int i = 0; i < parameterCount; i++)
+                        SpecialScreenCatalog.Validate(effect, i, values[i], scene.DurationMs);
+                }
+            }
+            for (int i = parameterCount; i < values.Length; i++)
+                if (values[i] != 0f)
+                    throw new InvalidDataException("ONLY_ANOMALY SCREEN has excess parameters");
         }
         private void NormalizeGlobalNegativeBpm(
             Icp1Codec.Chart chart)

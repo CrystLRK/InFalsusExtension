@@ -95,8 +95,8 @@ namespace InFalsusChartExt
                 if (moves.Count == 0)
                 {
                     Il2Cppifapp.Game.LogicalNotePlayer currentPlayer =
-                        Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                    Il2Cpp_b._T currentChart = currentPlayer?._ve;
+                        Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                    IfceRef0008.IfceRef0024 currentChart = currentPlayer?.IfceRef0222;
                     if (_captured && currentChart != null &&
                         currentChart.Pointer == _chartPointer)
                         Restore(track);
@@ -105,18 +105,18 @@ namespace InFalsusChartExt
                     return;
                 }
 
-                Il2Cppifapp.Game.LogicalNotePlayer player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                Il2Cppifapp.Game.LogicalNotePlayer player = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null || player.Pointer == IntPtr.Zero) return;
-                Il2Cpp_b._T chart = player._ve;
+                IfceRef0008.IfceRef0024 chart = player.IfceRef0222;
                 if (chart == null || chart.Pointer == IntPtr.Zero)
                 {
                     DiscardCapture();
                     return;
                 }
 
-                Il2Cpp_E._VD judge = Il2Cppifapp.Game.Scenes.GameScene._DN;
+                IfceRef0010.IfceRef0026 judge = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
                 if (judge == null || judge.Pointer == IntPtr.Zero) return;
-                double nowMs = judge._c * 1000.0;
+                double nowMs = TimingGroupRuntime.RawPresentationTime(judge.IfceRef0084 * 1000.0);
 
                 if (!_captured || _chartPointer != chart.Pointer)
                 {
@@ -208,10 +208,10 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.Scenes.Game.Track track =
-                    Il2Cppifapp.Game.Scenes.Game.Track._a;
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                Il2Cpp_b._T chart = player?._ve;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                IfceRef0008.IfceRef0024 chart = player?.IfceRef0222;
                 if (_captured && track != null &&
                     track.Pointer != IntPtr.Zero &&
                     chart != null && chart.Pointer == _chartPointer)

@@ -36,16 +36,16 @@ namespace InFalsusChartExt
         /// 判定相前缀则兜底还原真实时间（防任何异常路径残留）。</summary>
         [HarmonyPrefix]
         private static void Prefix(
-            Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._CA, Il2Cppifapp.Game.Common.UnorderedListVal<int>> __3)
+            Il2CppSystem.Collections.Generic.Dictionary<IfceRef0008.IfceRef0030, Il2Cppifapp.Game.Common.UnorderedListVal<int>> __3)
         {
             try
             {
                 SceneControlRuntime.PrepareForFrame(
                     TimingGroupRuntime.CurrentMs());
                 if (__3 == null || __3.Pointer == IntPtr.Zero) return;
-                Il2Cppifapp.Game.Scenes.Game.Track track = Il2Cppifapp.Game.Scenes.Game.Track._a;
+                Il2Cppifapp.Game.Scenes.Game.Track track = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 if (track == null || track.Pointer == IntPtr.Zero) return;
-                var spawn = track._QnA;
+                var spawn = track.IfceRef0333;
                 bool spawnPhase = spawn != null &&
                     spawn.Pointer == __3.Pointer;
                 bool timingActive = TimingGroupRuntime.Active;
@@ -81,7 +81,7 @@ namespace InFalsusChartExt
 
         [HarmonyPostfix]
         private static void Postfix(
-            Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._CA, Il2Cppifapp.Game.Common.UnorderedListVal<int>> __3)
+            Il2CppSystem.Collections.Generic.Dictionary<IfceRef0008.IfceRef0030, Il2Cppifapp.Game.Common.UnorderedListVal<int>> __3)
         {
             try
             {
@@ -117,15 +117,16 @@ namespace InFalsusChartExt
                 bool wantNegative =
                     NegativeSpeedVisualRuntime.Enabled &&
                     ChartExtState.NegativeSpeedSlots.Count > 0;
+                var outside = OutsideGround.Current;
                 bool wantIndependentVisual =
                     ChartExtState.IndependentNativeVisualIds.Count > 0;
                 if (!wantBomb && !wantTiming &&
                     !wantSceneControl && !wantSkyBlockVisual &&
                     !wantSkyBlockJudge && !wantNegative &&
-                    !wantIndependentVisual) return;
-                Il2Cppifapp.Game.Scenes.Game.Track track = Il2Cppifapp.Game.Scenes.Game.Track._a;
+                    !wantIndependentVisual && outside == null) return;
+                Il2Cppifapp.Game.Scenes.Game.Track track = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 if (track == null || track.Pointer == IntPtr.Zero) return;
-                var spawn = track._QnA;
+                var spawn = track.IfceRef0333;
                 bool spawnPhase = spawn != null && spawn.Pointer == __3.Pointer;
                 // `_hb` 已用真实 note start 生成完本帧列表。现在再写 timinggroup
                 // 的渲染时间，既保留原版生成窗口，又让后面的 Track 渲染循环
@@ -165,7 +166,7 @@ namespace InFalsusChartExt
 
                 if (!wantSkyBlockVisual &&
                     !wantSkyBlockJudge &&
-                    !wantBomb)
+                    !wantBomb && outside == null)
                     return;
                 if (spawnPhase)
                 {
@@ -173,13 +174,17 @@ namespace InFalsusChartExt
                         SpawnOrderFilter.StripBlockVisuals(__3);
                     return;
                 }
-                if (wantSkyBlockJudge || wantBomb)
+                if (wantSkyBlockJudge || wantBomb || outside != null)
                     JudgeListFilter.Strip(
-                        __3, blockPlan, bombPlan);
+                        __3, blockPlan, bombPlan, outside);
             }
             catch (Exception e)
             {
                 if (_errorLogs < 20) { _errorLogs++; ChartExtMod.Log.Error("[ChartExt] hb strip failed: " + e); }
+            }
+            finally
+            {
+                ReplayNativeWatch.FilterReplayTrackBuckets(__3);
             }
         }
     }

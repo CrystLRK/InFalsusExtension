@@ -1,31 +1,16 @@
-// Code organization: runtime options overlay. Runtime behavior is unchanged.
+// Plugin-owned runtime options and preferences.
 using System;
-using System.Runtime.InteropServices;
 using InFalsusChartExt.CustomSong.Scores;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace InFalsusChartExt
 {
-    /// <summary>
-    /// 游戏内选项面板（IMGUI，F8 开关）：自定义背景贴图等辅助选项。
-    /// Autoplay 已迁移到游戏原生“音符设定”页。
-    /// 状态由当前加载器的配置适配层持久化。
-    ///
-    /// 独占全屏入口由 DisplayModeRuntime 扩展原版显示设置选择器；
-    /// 本面板继续承载 Mod 自有的调试/辅助开关。
-    /// </summary>
+    // Configures extension-owned preferences shown in the gameplay settings page.
     internal static class OptionsOverlay
     {
-        [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vk);
-        private const int VK_F8 = 0x77;
-        private static bool _f8Down;
-
-        private static bool _visible;
         private static bool _initialized;
         private static PluginConfigCategory _category;
         private static PluginConfigEntry<bool> _autoplaySaveScoresEntry;
-        private static PluginConfigEntry<bool> _backgroundEntry;
         private static PluginConfigEntry<bool> _hideGroupColorDebugEntry;
         private static PluginConfigEntry<bool> _skyMergeAuthoredEntry;
         private static PluginConfigEntry<bool> _skySharedBranchJudgementEntry;
@@ -33,6 +18,18 @@ namespace InFalsusChartExt
         private static PluginConfigEntry<bool> _negativeSpeedEntry;
         private static PluginConfigEntry<bool> _hideNoInputBracketsEntry;
         private static PluginConfigEntry<bool> _storyReplayEntry;
+        private static PluginConfigEntry<bool> _projectedScoreEntry;
+        private static PluginConfigEntry<bool> _judgments;
+        internal static bool CustomRatingEnabled { get; private set; }
+        internal static bool ShowJudgments => _judgments?.Value == true;
+
+        internal static void ToggleJudgments()
+        {
+            if (_judgments == null) return;
+            _judgments.Value = !_judgments.Value;
+            _category.Save();
+        }
+        private static PluginConfigEntry<bool> _defaultPracticeEntry, _practiceScrollEntry;
         private static int _errors;
 
         internal static void Init()
@@ -48,8 +45,6 @@ namespace InFalsusChartExt
                     "Autoplay 保存成绩",
                     "默认关闭：AUTOPLAY 对局不写原生/自制谱最佳成绩。"
                     + "开启后按普通对局写入成绩。修改后需重启游戏。");
-                _backgroundEntry = _category.Bind("CustomBackground", true,
-                    "自定义谱面背景", "使用谱面同级 background.png / <谱名>.background.png");
                 _hideGroupColorDebugEntry = _category.Bind(
                     "HideGroupSkyColorDebug", false,
                     "Hidegroup SkyArea 蓝色调试",
@@ -92,7 +87,6 @@ namespace InFalsusChartExt
                 // AUTO / GROUND ONLY are session-only. A previous session
                 // must never auto-enable them on the next launch.
                 AutoplayRuntime.Mode = AutoplayMode.Off;
-                BackgroundSkin.Enabled = _backgroundEntry.Value;
                 HideGroupSkyColorRuntime.DebugColorEnabled =
                     _hideGroupColorDebugEntry.Value;
                 SkyBlockPolicy.MergeAcrossAuthoredGroups =
@@ -106,6 +100,21 @@ namespace InFalsusChartExt
                     _negativeSpeedEntry.Value;
                 TimingNoInputSkyVisualRuntime.HideBrackets =
                     _hideNoInputBracketsEntry.Value;
+                _projectedScoreEntry = _category.Bind(
+                    "ShowProjectedScore", false, "显示可达终局分",
+                    "自由游玩和练习时，原分数位置显示剩余判定全为 Shiny 可达的终局分。");
+                StandardScoreHud.Enabled = _projectedScoreEntry.Value;
+                _judgments = _category.Bind("ShowJudgmentDetails", false, "实时判定统计",
+                    "在普通游玩和练习左侧显示判定数量和早晚分布。");
+                ReplayRecordingPreference.Bind(_category);
+                _defaultPracticeEntry = _category.Bind("DefaultPractice", false, "默认进入练习模式",
+                    "普通选曲开始时先显示练习菜单。");
+                _practiceScrollEntry = _category.Bind("PracticeKeepScrollSpeed", true, "练习保持流速",
+                    "练习倍速时保持音符移动速度，调整显示间距。");
+                ReplayOrdinaryGroundRecording.Register();
+                ReplayLibraryOverlay.BindLauncher(ReplayPrivateChartWatch.Instance);
+                CustomRatingEnabled = _category.Bind("EnableCustomRating", false,
+                    "启用自制谱评级", "仅收录有定数的自制谱正常手打完局。关闭时保留已有记录，重启生效。").Value;
             }
             catch (Exception e)
             {
@@ -113,79 +122,52 @@ namespace InFalsusChartExt
             }
         }
 
+        internal static bool CanRecordReplay =>
+            ReplayPlayerCapture.Available && ReplayRecordingPreference.Current != null;
+
+        internal static bool PracticeKeepScrollSpeed => _practiceScrollEntry?.Value ?? true;
+
+        internal static void TogglePracticeScroll()
+        {
+            if (_practiceScrollEntry == null) return;
+            _practiceScrollEntry.Value = !_practiceScrollEntry.Value;
+            _category.Save();
+        }
+
+        internal static bool DefaultPractice => _defaultPracticeEntry?.Value == true;
+
+        internal static void ToggleDefaultPractice()
+        {
+            if (_defaultPracticeEntry == null || !PracticeRuntime.NativeAvailable)
+                return;
+            _defaultPracticeEntry.Value = !_defaultPracticeEntry.Value;
+            _category.Save();
+        }
+
+        internal static void ToggleProjectedScore()
+        {
+            if (_projectedScoreEntry == null) return;
+            bool enabled = !StandardScoreHud.Enabled;
+            StandardScoreHud.Enabled = enabled;
+            _projectedScoreEntry.Value = enabled;
+            _category.Save();
+        }
+
+        internal static void ToggleReplayRecording()
+        {
+            if (!CanRecordReplay) return;
+            var preference = ReplayRecordingPreference.Current;
+            bool enabled = !preference.Enabled;
+            if (!enabled) ReplayPlayerCapture.Stop();
+            preference.Save(enabled);
+        }
+
         internal static void Tick()
         {
             Init();
-            try
-            {
-                bool f8 = false;
-                try
-                {
-                    Keyboard keyboard = Keyboard.current;
-                    if (keyboard != null)
-                    {
-                        f8 = keyboard.f8Key.wasPressedThisFrame;
-                    }
-                }
-                catch { }
-                // Win32 边沿兜底：游戏对输入后端敏感，双通道保证快捷键可用。
-                if (WinEdge(VK_F8, ref _f8Down)) f8 = true;
-                if (f8) _visible = !_visible;
-            }
-            catch
-            {
-                // 输入轮询失败不影响游戏
-            }
+            ReplayPlayerCapture.Tick();
+            ReplayLibraryOverlay.Tick(AutoplaySettingsOverlay.Visible);
         }
 
-        private static bool WinEdge(int vk, ref bool downState)
-        {
-            bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
-            bool edge = down && !downState;
-            downState = down;
-            return edge;
-        }
-
-        internal static void OnGUI()
-        {
-            if (!_visible) return;
-            try
-            {
-                int oldDepth = GUI.depth;
-                GUI.depth = -900;
-                Rect panel = new Rect(Screen.width - 380f, 60f, 360f, 220f);
-                GUI.Box(panel, "InFalsusChartExt 选项（F8 开关）");
-                GUILayout.BeginArea(new Rect(panel.x + 12f, panel.y + 28f, panel.width - 24f, panel.height - 40f));
-                DrawContents();
-                GUILayout.EndArea();
-                GUI.depth = oldDepth;
-            }
-            catch
-            {
-                // IMGUI 绘制失败不影响游戏
-            }
-        }
-
-        private static void DrawContents()
-        {
-            bool background = GUILayout.Toggle(BackgroundSkin.Enabled, " 自定义谱面背景贴图");
-            if (background != BackgroundSkin.Enabled)
-            {
-                BackgroundSkin.SetEnabled(background);
-                if (_backgroundEntry != null)
-                {
-                    _backgroundEntry.Value = background;
-                    _category.Save();
-                }
-            }
-            if (GUILayout.Button(" 重新载入背景贴图"))
-                BackgroundSkin.Reload();
-            GUILayout.Label("谱面: " + (ChartExtState.LastChartName ?? "-"));
-            GUILayout.Label("背景文件: " + (BackgroundSkin.CurrentFile ?? "(未找到)"));
-            GUILayout.Label("自制谱成绩: " + CustomScoreRuntime.Status);
-            GUILayout.Label(
-                "提示：Autoplay 设置位于游戏“音符设定”页且仅本局有效；"
-                + "SkyArea 分组配置仅从配置文件读取。");
-        }
     }
 }

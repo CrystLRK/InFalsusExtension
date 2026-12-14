@@ -1,9 +1,9 @@
 using System.Reflection;
 using HarmonyLib;
 #if MELONLOADER
-using Il2Cpp_J;
+using IfceRef0002;
 #elif BEPINEX
-using _J;
+using IfceRef0003;
 #endif
 
 namespace InFalsusChartExt
@@ -20,7 +20,7 @@ namespace InFalsusChartExt
             NativePatchTargetResolver.ResolveHarmony("audioFactory");
 
         [HarmonyPostfix]
-        private static void Postfix(_Cg __result, bool __6)
+        private static void Postfix(IfceRef0027 __result, bool __6)
         {
             if (!__6) AudioOffsetRuntime.Register(__result);
         }

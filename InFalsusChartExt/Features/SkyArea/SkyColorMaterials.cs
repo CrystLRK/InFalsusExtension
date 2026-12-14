@@ -26,8 +26,6 @@ namespace InFalsusChartExt
             internal bool? Styled;
             internal bool Restoring;
         }
-        private const string SignedGameAssembly =
-            "0314ADAEDF482BB9C3D8D300B69E1FA47235AAF618033C03BD631ADE567AB98F";
         private const string DepthNormalsPass = "DepthNormalsOnly";
         private const string SignedAsset = "assets/skyareasigned.shader";
         private const string MemoryICall = "UnityEngine.AssetBundle::LoadFromMemory_Internal_Injected";
@@ -148,12 +146,16 @@ namespace InFalsusChartExt
             return span;
         }
 
-        private static void SetStyle(Material material, uint rgba, bool glow)
+        private static void SetStyle(Material material, uint rgba, bool glow, bool hasAlpha)
         {
-            material.SetFloat("_IFSetColor",1); material.SetFloat("_IFFlatColor",glow?0:1);
-            var color = material.GetColor("_Color"); color.a = (rgba & 255)/255f; material.SetColor("_Color",color);
+            material.SetFloat("_IFSetColor", hasAlpha ? 1 : 0);
+            material.SetFloat("_IFFlatColor", glow ? 0 : 1);
+            if (!hasAlpha) return;
+            var color = material.GetColor("_Color");
+            color.a = (rgba & 255) / 255f;
+            material.SetColor("_Color", color);
         }
-        internal static void ApplyNative(long note, Il2Cppifapp.Game.Scenes.Game.SkySafeArea native, uint rgba, bool glow)
+        internal static void ApplyNative(long note, Il2Cppifapp.Game.Scenes.Game.SkySafeArea native, uint rgba, bool glow, bool hasAlpha)
         {
             if (!Ensure()) return;
             long key = native.Pointer.ToInt64();
@@ -177,7 +179,7 @@ namespace InFalsusChartExt
                 // Native _KZ retains its own material handle. Consume its CURRENT
                 // uniforms, not a frozen clone from the first colored frame.
                 body.Target.CopyPropertiesFromMaterial(body.Original);
-                SetStyle(body.Target,rgba,glow);
+                SetStyle(body.Target, rgba, glow, hasAlpha);
                 if (body.Renderer.sharedMaterial != body.Target) body.Renderer.sharedMaterial=body.Target;
             }
         }
@@ -195,12 +197,12 @@ namespace InFalsusChartExt
             }
             area.Bodies.Clear();
         }
-        internal static void ApplyOwned(Material material,uint rgba,bool glow)
+        internal static void ApplyOwned(Material material,uint rgba,bool glow,bool hasAlpha = true)
         {
             if(material==null||!Ensure()) return;
             long key=material.Pointer.ToInt64();
             if(!Owned.ContainsKey(key)) Owned[key]=(material,material.shader);
-            material.shader=_shader; SetStyle(material,rgba,glow);
+            material.shader=_shader; SetStyle(material, rgba, glow, hasAlpha);
         }
         internal static void RestoreOwned(Material material)
         {
@@ -224,7 +226,7 @@ namespace InFalsusChartExt
                 if (material == null) return false;
                 key = material.Pointer.ToInt64();
                 Shader original = material.shader;
-                if (!string.Equals(BuildProfile.Current.GameAssemblyHash, SignedGameAssembly, StringComparison.OrdinalIgnoreCase) ||
+                if (!BuildProfile.Current.SupportsFeature(VerifiedFeature.SkyColorMaterials) ||
                     SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 ||
                     original == null || original.name != "Shader Graphs/SkyArea" ||
                     !material.HasProperty("_ArchTexture") || !material.HasProperty("_DotTexture") ||
@@ -254,7 +256,7 @@ namespace InFalsusChartExt
                 material.renderQueue = state.Queue;
                 stage = SignedStage.ShaderValidation;
                 if (material.FindPass("Universal Forward") < 0 || material.FindPass(DepthNormalsPass) < 0 ||
-                    !material.HasProperty("_IFEndpointWindows"))
+                    !material.HasProperty("_IFEndpointWindows") || !material.HasProperty(SkyAreaOpacity.BodyProperty))
                 {
                     // No further material may bind this asset during this chart.
                     _signedRejected = true;
@@ -270,17 +272,18 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static void ApplySignedStyle(Material material, bool styled, uint rgba, bool glow)
+        internal static void ApplySignedStyle(Material material, bool styled, SkyColorRuntime.Style style)
         {
             var state = Signed[material.Pointer.ToInt64()];
-            if (state.Styled != styled)
+            bool explicitAlpha = styled && style.HasAlpha;
+            if (state.Styled != explicitAlpha)
             {
-                material.SetFloat("_IFSrcBlendAlpha", (float)(styled ? BlendMode.SrcAlpha : BlendMode.One));
-                material.SetShaderPassEnabled(DepthNormalsPass, !styled && state.DepthNormals);
-                state.Styled = styled;
+                material.SetFloat("_IFSrcBlendAlpha", (float)(explicitAlpha ? BlendMode.SrcAlpha : BlendMode.One));
+                material.SetShaderPassEnabled(DepthNormalsPass, !explicitAlpha && state.DepthNormals);
+                state.Styled = explicitAlpha;
             }
             if (styled)
-                SetStyle(material, rgba, glow);
+                SetStyle(material, style.Rgba, style.Glow, style.HasAlpha);
             else
             {
                 material.SetFloat("_IFSetColor", 0);

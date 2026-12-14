@@ -34,13 +34,13 @@ namespace InFalsusChartExt
                 if (UnityEngine.Time.realtimeSinceStartup < _nextRefresh) return;
                 _nextRefresh = UnityEngine.Time.realtimeSinceStartup + 0.25f;
 
-                var player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                var player = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null || player.Pointer == IntPtr.Zero)
                 {
                     Clear();
                     return;
                 }
-                var dictionary = player._Hb();
+                var dictionary = player.IfceRef0029();
                 if (dictionary == null || dictionary.Pointer == IntPtr.Zero)
                 {
                     Clear();
@@ -49,7 +49,7 @@ namespace InFalsusChartExt
 
                 for (int side = 0; side < SideCount; side++)
                 {
-                    var key = (Il2Cpp_b._CA)side;
+                    var key = (IfceRef0008.IfceRef0030)side;
                     if (!dictionary.ContainsKey(key))
                     {
                         SideSlotBase[side] = IntPtr.Zero;

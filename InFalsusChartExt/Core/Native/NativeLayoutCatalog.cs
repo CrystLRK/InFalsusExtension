@@ -315,61 +315,61 @@ namespace InFalsusChartExt
                         failures);
                 }
 
-                IntPtr noteClass = OpenClass<Il2Cpp_b._fA>();
+                IntPtr noteClass = OpenClass<IfceRef0008.IfceRef0022>();
                 int boxed = BoxedValueHeader;
-                ok &= Field(noteClass, "_ZD", boxed + Note.Id, "_fA._ZD", failures);
-                ok &= Field(noteClass, "_ae", boxed + Note.Group, "_fA._ae", failures);
-                ok &= Field(noteClass, "_Ae", boxed + Note.Side, "_fA._Ae", failures);
-                ok &= Field(noteClass, "_be", boxed + Note.Type, "_fA._be", failures);
-                ok &= Field(noteClass, "_Be", boxed + Note.StartMs, "_fA._Be", failures);
-                ok &= Field(noteClass, "_ce", boxed + Note.EndMs, "_fA._ce", failures);
-                ok &= Field(noteClass, "_Ce", boxed + Note.PackedStart, "_fA._Ce", failures);
-                ok &= Field(noteClass, "_de", boxed + Note.PackedEnd, "_fA._de", failures);
-                ok &= Field(noteClass, "_De", boxed + Note.PackedStartWidth, "_fA._De", failures);
-                ok &= Field(noteClass, "_ee", boxed + Note.PackedEndWidth, "_fA._ee", failures);
-                ok &= Field(noteClass, "_Ee", boxed + Note.RuntimeLead, "_fA._Ee", failures);
-                ok &= Field(noteClass, "_Ge", boxed + Note.Consumed, "_fA._Ge", failures);
-                ok &= Field(noteClass, "_he", boxed + Note.Flags, "_fA._he", failures);
-                ok &= Field(noteClass, "_He", boxed + Note.LaneFirst, "_fA._He", failures);
-                ok &= Field(noteClass, "_ie", boxed + Note.LaneLast, "_fA._ie", failures);
-                ok &= ValueSize(noteClass, NoteStride, "_fA", failures);
+                ok &= Field(noteClass, "IfceLookup0011", boxed + Note.Id, "IfceLookup0012.IfceLookup0011", failures);
+                ok &= Field(noteClass, "IfceLookup0013", boxed + Note.Group, "IfceLookup0012.IfceLookup0013", failures);
+                ok &= Field(noteClass, "IfceLookup0014", boxed + Note.Side, "IfceLookup0012.IfceLookup0014", failures);
+                ok &= Field(noteClass, "IfceLookup0015", boxed + Note.Type, "IfceLookup0012.IfceLookup0015", failures);
+                ok &= Field(noteClass, "IfceLookup0016", boxed + Note.StartMs, "IfceLookup0012.IfceLookup0016", failures);
+                ok &= Field(noteClass, "IfceLookup0017", boxed + Note.EndMs, "IfceLookup0012.IfceLookup0017", failures);
+                ok &= Field(noteClass, "IfceLookup0018", boxed + Note.PackedStart, "IfceLookup0012.IfceLookup0018", failures);
+                ok &= Field(noteClass, "IfceLookup0019", boxed + Note.PackedEnd, "IfceLookup0012.IfceLookup0019", failures);
+                ok &= Field(noteClass, "IfceLookup0020", boxed + Note.PackedStartWidth, "IfceLookup0012.IfceLookup0020", failures);
+                ok &= Field(noteClass, "IfceLookup0021", boxed + Note.PackedEndWidth, "IfceLookup0012.IfceLookup0021", failures);
+                ok &= Field(noteClass, "IfceLookup0022", boxed + Note.RuntimeLead, "IfceLookup0012.IfceLookup0022", failures);
+                ok &= Field(noteClass, "IfceLookup0023", boxed + Note.Consumed, "IfceLookup0012.IfceLookup0023", failures);
+                ok &= Field(noteClass, "IfceLookup0024", boxed + Note.Flags, "IfceLookup0012.IfceLookup0024", failures);
+                ok &= Field(noteClass, "IfceLookup0025", boxed + Note.LaneFirst, "IfceLookup0012.IfceLookup0025", failures);
+                ok &= Field(noteClass, "IfceLookup0026", boxed + Note.LaneLast, "IfceLookup0012.IfceLookup0026", failures);
+                ok &= ValueSize(noteClass, NoteStride, "IfceLookup0012", failures);
 
-                IntPtr sideClass = OpenClass<Il2Cpp_b._hA>();
-                ok &= Field(sideClass, "_ye", CompiledSide.PositionArray, "_hA._ye", failures);
-                ok &= Field(sideClass, "_Ye", CompiledSide.MemoryObject, "_hA._Ye", failures);
-                ok &= Field(sideClass, "_ze", CompiledSide.MemoryCount, "_hA._ze", failures);
+                IntPtr sideClass = OpenClass<IfceRef0008.IfceRef0023>();
+                ok &= Field(sideClass, "IfceLookup0002", CompiledSide.PositionArray, "IfceLookup0001.IfceLookup0002", failures);
+                ok &= Field(sideClass, "IfceLookup0027", CompiledSide.MemoryObject, "IfceLookup0001.IfceLookup0027", failures);
+                ok &= Field(sideClass, "IfceLookup0028", CompiledSide.MemoryCount, "IfceLookup0001.IfceLookup0028", failures);
 
-                IntPtr compiledClass = OpenClass<Il2Cpp_b._T>();
-                ok &= Field(compiledClass, "_XC", Compiled.RecordDictionary, "_T._XC", failures);
-                ok &= Field(compiledClass, "_ZC", Compiled.WarpMemoryObject, "_T._ZC", failures);
-                IntPtr warpEntryClass = OpenClass<Il2Cpp_b._IA>();
-                ok &= Field(warpEntryClass, "_CE", boxed, "_IA._CE", failures);
-                ok &= Field(warpEntryClass, "_dE",
-                    boxed + Compiled.WarpEntryEnd, "_IA._dE", failures);
+                IntPtr compiledClass = OpenClass<IfceRef0008.IfceRef0024>();
+                ok &= Field(compiledClass, "IfceLookup0029", Compiled.RecordDictionary, "IfceLookup0003.IfceLookup0029", failures);
+                ok &= Field(compiledClass, "IfceLookup0030", Compiled.WarpMemoryObject, "IfceLookup0003.IfceLookup0030", failures);
+                IntPtr warpEntryClass = OpenClass<IfceRef0008.IfceRef0025>();
+                ok &= Field(warpEntryClass, "IfceLookup0031", boxed, "IfceLookup0032.IfceLookup0031", failures);
+                ok &= Field(warpEntryClass, "IfceLookup0033",
+                    boxed + Compiled.WarpEntryEnd, "IfceLookup0032.IfceLookup0033", failures);
                 ok &= ValueSize(
-                    warpEntryClass, Compiled.WarpEntryStride, "_IA", failures);
+                    warpEntryClass, Compiled.WarpEntryStride, "IfceLookup0032", failures);
 
-                IntPtr recordClass = OpenClass<Il2Cpp_K._cH>();
-                ok &= Field(recordClass, "_Tdb", boxed + Record.GlobalIndex, "_cH._Tdb", failures);
-                ok &= Field(recordClass, "_udb", boxed + Record.RelativeTime, "_cH._udb", failures);
-                ok &= Field(recordClass, "_wdb", boxed + Record.Judgment, "_cH._wdb", failures);
-                ok &= Field(recordClass, "_Wdb", boxed + Record.Final, "_cH._Wdb", failures);
-                ok &= ValueSize(recordClass, Record.Stride, "_cH", failures);
+                IntPtr recordClass = OpenClass<IfceRef0012.IfceRef0021>();
+                ok &= Field(recordClass, "IfceLookup0034", boxed + Record.GlobalIndex, "IfceLookup0035.IfceLookup0034", failures);
+                ok &= Field(recordClass, "IfceLookup0007", boxed + Record.RelativeTime, "IfceLookup0035.IfceLookup0007", failures);
+                ok &= Field(recordClass, "IfceLookup0005", boxed + Record.Judgment, "IfceLookup0035.IfceLookup0005", failures);
+                ok &= Field(recordClass, "IfceLookup0006", boxed + Record.Final, "IfceLookup0035.IfceLookup0006", failures);
+                ok &= ValueSize(recordClass, Record.Stride, "IfceLookup0035", failures);
 
-                IntPtr judgeClass = OpenClass<Il2Cpp_E._VD>();
-                ok &= Field(judgeClass, "_tEA",
-                    SkyJudge.CursorX, "_VD._tEA", failures);
-                ok &= Field(judgeClass, "_WEA",
-                    SkyJudge.ChartTime, "_VD._WEA", failures);
-                ok &= Field(judgeClass, "_PEA",
+                IntPtr judgeClass = OpenClass<IfceRef0010.IfceRef0026>();
+                ok &= Field(judgeClass, "IfceLookup0036",
+                    SkyJudge.CursorX, "IfceLookup0004.IfceLookup0036", failures);
+                ok &= Field(judgeClass, "IfceLookup0037",
+                    SkyJudge.ChartTime, "IfceLookup0004.IfceLookup0037", failures);
+                ok &= Field(judgeClass, "IfceLookup0038",
                     SkyJudge.PendingPresentation,
-                    "_VD._PEA", failures);
-                ok &= Field(judgeClass, "_pEA",
+                    "IfceLookup0004.IfceLookup0038", failures);
+                ok &= Field(judgeClass, "IfceLookup0039",
                     SkyJudge.InputStates,
-                    "_VD._pEA", failures);
-                ok &= Field(judgeClass, "_qEA",
+                    "IfceLookup0004.IfceLookup0039", failures);
+                ok &= Field(judgeClass, "IfceLookup0040",
                     SkyJudge.RecordStates,
-                    "_VD._qEA", failures);
+                    "IfceLookup0004.IfceLookup0040", failures);
 
                 IntPtr trackClass =
                     OpenClass<Il2Cppifapp.Game.Scenes.Game.Track>();
@@ -390,30 +390,30 @@ namespace InFalsusChartExt
                 ok &= Field(trackClass, "notesContainer", Track.NotesContainer, "Track.notesContainer", failures);
                 ok &= Field(trackClass, "leftWallRenderer", Track.LeftWallRenderer, "Track.leftWallRenderer", failures);
                 ok &= Field(trackClass, "rightWallRenderer", Track.RightWallRenderer, "Track.rightWallRenderer", failures);
-                ok &= Field(trackClass, "_MMA", Track.RuntimeRenderers, "Track._MMA", failures);
-                ok &= Field(trackClass, "_ZMA", Track.HomePosition, "Track._ZMA", failures);
-                ok &= Field(trackClass, "_anA", Track.CenterRotation, "Track._anA", failures);
-                ok &= Field(trackClass, "_AnA", Track.HoldRotation, "Track._AnA", failures);
-                ok &= Field(trackClass, "_enA", Track.RestPosition, "Track._enA", failures);
-                ok &= Field(trackClass, "_EnA", Track.RestRotation, "Track._EnA", failures);
-                ok &= Field(trackClass, "_FnA", Track.SideLeftPosition, "Track._FnA", failures);
-                ok &= Field(trackClass, "_gnA", Track.SideLeftRotation, "Track._gnA", failures);
-                ok &= Field(trackClass, "_GnA", Track.SideRightPosition, "Track._GnA", failures);
-                ok &= Field(trackClass, "_hnA", Track.SideRightRotation, "Track._hnA", failures);
-                ok &= Field(trackClass, "_InA", Track.CenterScaleX, "Track._InA", failures);
-                ok &= Field(trackClass, "_jnA", Track.SideScaleVector, "Track._jnA", failures);
-                ok &= Field(trackClass, "_MnA", Track.LaneCenters, "Track._MnA", failures);
-                ok &= Field(trackClass, "_nnA", Track.TrackWidth, "Track._nnA", failures);
-                ok &= Field(trackClass, "_NnA", Track.NoteWidthScale, "Track._NnA", failures);
-                ok &= Field(trackClass, "_qnA", Track.BaseSpeed, "Track._qnA", failures);
-                ok &= Field(trackClass, "_RnA", Track.DepthFactor, "Track._RnA", failures);
-                ok &= Field(trackClass, "_wnA", Track.LaneRenderers, "Track._wnA", failures);
+                ok &= Field(trackClass, "IfceLookup0041", Track.RuntimeRenderers, "Track.IfceLookup0041", failures);
+                ok &= Field(trackClass, "IfceLookup0042", Track.HomePosition, "Track.IfceLookup0042", failures);
+                ok &= Field(trackClass, "IfceLookup0043", Track.CenterRotation, "Track.IfceLookup0043", failures);
+                ok &= Field(trackClass, "IfceLookup0044", Track.HoldRotation, "Track.IfceLookup0044", failures);
+                ok &= Field(trackClass, "IfceLookup0045", Track.RestPosition, "Track.IfceLookup0045", failures);
+                ok &= Field(trackClass, "IfceLookup0046", Track.RestRotation, "Track.IfceLookup0046", failures);
+                ok &= Field(trackClass, "IfceLookup0047", Track.SideLeftPosition, "Track.IfceLookup0047", failures);
+                ok &= Field(trackClass, "IfceLookup0048", Track.SideLeftRotation, "Track.IfceLookup0048", failures);
+                ok &= Field(trackClass, "IfceLookup0049", Track.SideRightPosition, "Track.IfceLookup0049", failures);
+                ok &= Field(trackClass, "IfceLookup0050", Track.SideRightRotation, "Track.IfceLookup0050", failures);
+                ok &= Field(trackClass, "IfceLookup0051", Track.CenterScaleX, "Track.IfceLookup0051", failures);
+                ok &= Field(trackClass, "IfceLookup0052", Track.SideScaleVector, "Track.IfceLookup0052", failures);
+                ok &= Field(trackClass, "IfceLookup0053", Track.LaneCenters, "Track.IfceLookup0053", failures);
+                ok &= Field(trackClass, "IfceLookup0054", Track.TrackWidth, "Track.IfceLookup0054", failures);
+                ok &= Field(trackClass, "IfceLookup0055", Track.NoteWidthScale, "Track.IfceLookup0055", failures);
+                ok &= Field(trackClass, "IfceLookup0056", Track.BaseSpeed, "Track.IfceLookup0056", failures);
+                ok &= Field(trackClass, "IfceLookup0057", Track.DepthFactor, "Track.IfceLookup0057", failures);
+                ok &= Field(trackClass, "IfceLookup0058", Track.LaneRenderers, "Track.IfceLookup0058", failures);
 
                 IntPtr skyClass =
                     OpenClass<Il2Cppifapp.Game.Scenes.Game.SkySafeArea>();
                 ok &= Field(skyClass, "meshRenderer", SkySafeArea.MeshRenderer, "SkySafeArea.meshRenderer", failures);
                 ok &= Field(skyClass, "colorDetails", SkySafeArea.ColorDetails, "SkySafeArea.colorDetails", failures);
-                ok &= Field(skyClass, "_aFA", SkySafeArea.NativeNoteId, "SkySafeArea._aFA", failures);
+                ok &= Field(skyClass, "IfceLookup0059", SkySafeArea.NativeNoteId, "SkySafeArea.IfceLookup0059", failures);
 
                 IntPtr colorClass =
                     OpenClass<Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails>();
@@ -437,10 +437,10 @@ namespace InFalsusChartExt
                 ok &= Field(tapNoteClass, "meshRenderer", TapNote.MeshRenderer, "TapNote.meshRenderer", failures);
                 ok &= Field(tapNoteClass, "leftGuideObjects", TapNote.LeftGuideObjects, "TapNote.leftGuideObjects", failures);
                 ok &= Field(tapNoteClass, "rightGuideObjects", TapNote.RightGuideObjects, "TapNote.rightGuideObjects", failures);
-                ok &= Field(tapNoteClass, "_bMA", TapNote.RuntimeMaterial, "TapNote._bMA", failures);
+                ok &= Field(tapNoteClass, "IfceLookup0060", TapNote.RuntimeMaterial, "TapNote.IfceLookup0060", failures);
 
-                IntPtr audioClass = OpenClass<Il2Cpp_J._Cg>();
-                ok &= Field(audioClass, "_rUA", Audio.Channel, "_Cg._rUA", failures);
+                IntPtr audioClass = OpenClass<IfceRef0002.IfceRef0027>();
+                ok &= Field(audioClass, "IfceLookup0061", Audio.Channel, "IfceLookup0062.IfceLookup0061", failures);
 
                 IntPtr resultClass =
                     OpenClass<Il2Cppifapp.Game.Data.GameResultV4>();
@@ -461,21 +461,21 @@ namespace InFalsusChartExt
                 ok &= Field(songDataClass, "chartIdJacketMaterials",
                     CustomSong.ChartIdJacketArray,
                     "SongData.chartIdJacketMaterials", failures);
-                ok &= Field(songDataClass, "_Dfb",
+                ok &= Field(songDataClass, "IfceLookup0063",
                     CustomSong.SongIdJacketCache,
-                    "SongData._Dfb", failures);
-                ok &= Field(songDataClass, "_efb",
+                    "SongData.IfceLookup0063", failures);
+                ok &= Field(songDataClass, "IfceLookup0064",
                     CustomSong.ChartIdJacketCache,
-                    "SongData._efb", failures);
+                    "SongData.IfceLookup0064", failures);
 
-                IntPtr customAudioClass = OpenClass<Il2Cpp_J._Cg>();
-                ok &= Field(customAudioClass, "_rUA",
-                    CustomSong.AudioChannel, "_Cg._rUA", failures);
-                ok &= Field(customAudioClass, "_sUA",
-                    CustomSong.AudioSound, "_Cg._sUA", failures);
-                ok &= Field(customAudioClass, "_TUA",
+                IntPtr customAudioClass = OpenClass<IfceRef0002.IfceRef0027>();
+                ok &= Field(customAudioClass, "IfceLookup0061",
+                    CustomSong.AudioChannel, "IfceLookup0062.IfceLookup0061", failures);
+                ok &= Field(customAudioClass, "IfceLookup0065",
+                    CustomSong.AudioSound, "IfceLookup0062.IfceLookup0065", failures);
+                ok &= Field(customAudioClass, "IfceLookup0066",
                     CustomSong.AudioConfigured,
-                    "_Cg._TUA", failures);
+                    "IfceLookup0062.IfceLookup0066", failures);
 
                 // Constrained2D._H is a property whose generated proxy type is
                 // intentionally absent. Verify the owning class exists, while the
@@ -494,7 +494,7 @@ namespace InFalsusChartExt
                     ok = false;
                     AddFailure(
                         "record runtime layout",
-                        "InteropUtil could not resolve the live _cH record layout",
+                        "InteropUtil could not resolve the live IfceLookup0035 record layout",
                         failures);
                 }
             }

@@ -30,6 +30,8 @@ namespace InFalsusChartExt
             public GameObject Band;
             public GameObject Shadow;
             public OwnedSkyContinuousMesh BandMesh, ShadowMesh;
+            public SkyAreaOpacity.Layer ShadowOpacity, LeftBracketOpacity, RightBracketOpacity;
+            public bool HasGroupOpacity;
             public Transform BandTransform;
             public Transform ShadowTransform;
             public GameObject LeftBracket;
@@ -48,7 +50,7 @@ namespace InFalsusChartExt
                 new List<Material>(4);
         }
 
-        private sealed class RangeInfo
+        internal sealed class RangeInfo
         {
             public long Id;
             public long Group;
@@ -68,27 +70,29 @@ namespace InFalsusChartExt
             public bool NegativeSpan;
             public Vector2 PreviousRange = new Vector2(0f, 1f);
             public Vector2 NextRange = new Vector2(0f, 1f);
-            public readonly List<Vector2> PreviousRanges =
-                new List<Vector2>(2);
-            public readonly List<Vector2> NextRanges =
-                new List<Vector2>(2);
             public VisualNoteDescriptor Descriptor;
             public ContinuousVisualPath Path;
         }
 
         private static readonly Dictionary<long, Entry> Entries =
             new Dictionary<long, Entry>();
-        private static readonly Dictionary<long, RangeInfo> Ranges =
-            new Dictionary<long, RangeInfo>();
-        private static readonly List<RangeInfo> OrderedRanges =
-            new List<RangeInfo>();
+        internal sealed class Geometry
+        {
+            internal readonly Dictionary<long, RangeInfo> ById = new Dictionary<long, RangeInfo>();
+            internal readonly List<GroupRangeIndex> Groups = new List<GroupRangeIndex>();
+            internal readonly List<RangeInfo> Negative = new List<RangeInfo>();
+            internal Geometry(ChartRuntimeFrame frame)
+            {
+                BuildRanges(frame, ById, new List<RangeInfo>(), Negative, Groups);
+            }
+        }
+        private static Geometry _geometry;
+        private static IntPtr _ownerTrack;
         private static readonly List<RangeInfo> ActiveRanges =
-            new List<RangeInfo>();
-        private static readonly List<RangeInfo> NegativeRanges =
             new List<RangeInfo>();
         // Each immutable index belongs to one W_g time domain. Querying by
         // interval, rather than advancing a cursor, also supports time reversal.
-        private sealed class GroupRangeIndex
+        internal sealed class GroupRangeIndex
         {
             internal readonly int Group;
             private readonly RangeInfo[] _items;
@@ -135,8 +139,6 @@ namespace InFalsusChartExt
             }
         }
 
-        private static readonly List<GroupRangeIndex> GroupRanges =
-            new List<GroupRangeIndex>();
         private static readonly List<long> DeadIds = new List<long>();
         private static int _generation = -1;
         private static int _errors;
@@ -205,11 +207,11 @@ namespace InFalsusChartExt
                         continue;
                     }
 
-                    Il2Cpp_b._fA note =
+                    IfceRef0008.IfceRef0022 note =
                         BuildRenderNote(info, leadMs);
                     if (!Entries.TryGetValue(visualId, out Entry entry))
                     {
-                        entry = CreateEntry(track, visualId);
+                        entry = CreateEntry(track, visualId, ChartExtState.HasGroupAlphaTarget(info.TimingGroup), ChartExtState.NoShadow(info.TimingGroup));
                         if (entry == null) continue;
                         entry.IsHead = info.IsFirst;
                         entry.HeadInBounds =
@@ -221,11 +223,14 @@ namespace InFalsusChartExt
                         Entries[visualId] = entry;
                     }
                     entry.SeenFrame = frame;
+                    float opacity = entry.HasGroupOpacity ? ChartExtState.GroupAlphaAt(info.TimingGroup, now) : 1f;
                     UpdateEntry(track, entry, info, ref note, now,
-                        leadMs, durationMs, progress);
+                        leadMs, durationMs, progress, opacity);
                     UpdateBrackets(
                         track, entry, ref note, leadMs,
                         maxLeadMs);
+                    if (entry.HasGroupOpacity)
+                        ApplyOpacity(entry, opacity);
                 }
 
                 DeadIds.Clear();
@@ -247,10 +252,67 @@ namespace InFalsusChartExt
             }
         }
 
+        // The same mesh, motion, opacity and bracket routines as Tick, with private output.
+        internal sealed class PreviewSky : IDisposable
+        {
+            private Entry _entry;
+            private readonly RangeInfo _info;
+            private bool _visible, _brackets;
+
+            internal PreviewSky(Il2Cppifapp.Game.Scenes.Game.Track track, RangeInfo info)
+            {
+                _info = info;
+                _entry = CreateEntry(track, info.Id, ChartExtState.HasGroupAlphaTarget(info.TimingGroup), ChartExtState.NoShadow(info.TimingGroup))
+                    ?? throw new InvalidOperationException("Sky preview prefab unavailable.");
+                _entry.IsHead = info.IsFirst;
+                _entry.HeadInBounds = IsBracketHeadInBounds(info.StartLo, info.StartHi);
+                _entry.AuthoredGroup = info.Group;
+                _entry.PreviousRange = info.PreviousRange;
+                _entry.NextRange = info.NextRange;
+            }
+
+            internal void Prepare(VisualTrackFrame frame)
+            {
+                var info = _info;
+                var track = frame.TypedTrack;
+                double now = frame.NowMs;
+                _visible = _brackets = false;
+                if (!TryGetGroupMotion(info.TimingGroup, now, info.StartMs, info.EndMs,
+                        out double lead, out double duration, out double progress))
+                    return;
+                if (info.Lifetime == VisualNoteLifetime.NoClip) progress = 0d;
+                float opacity = _entry.HasGroupOpacity ? ChartExtState.GroupAlphaAt(info.TimingGroup, now) : 1f;
+                var record = BuildRenderNote(info, lead);
+                UpdateEntry(track, _entry, info, ref record, now, lead, duration, progress, opacity);
+                UpdateBrackets(track, _entry, ref record, lead, frame.MaxLeadMs);
+                if (_entry.HasGroupOpacity) ApplyOpacity(_entry, opacity);
+                _visible = opacity != 0f;
+                _brackets = _entry.LeftBracket != null && _entry.LeftBracket.activeSelf;
+            }
+
+            internal void SetActive(bool active)
+            {
+                if (_entry == null) return;
+                if (_entry.Band != null && _entry.Band.activeSelf != (active && _visible))
+                    _entry.Band.SetActive(active && _visible);
+                if (_entry.Shadow != null && _entry.Shadow.activeSelf != (active && _visible))
+                    _entry.Shadow.SetActive(active && _visible);
+                SetBracketsActive(_entry, active && _visible && _brackets);
+            }
+
+            public void Dispose()
+            {
+                DestroyEntry(_entry);
+                _entry = null;
+            }
+        }
+
         private static void CollectActiveRanges(
             double now, double maxLeadMs, double noClipTailMs)
         {
             ActiveRanges.Clear();
+            var GroupRanges = _geometry.Groups;
+            var NegativeRanges = _geometry.Negative;
             for (int i = 0; i < GroupRanges.Count; i++)
             {
                 GroupRangeIndex index = GroupRanges[i];
@@ -304,39 +366,45 @@ namespace InFalsusChartExt
                 frame == null || frame.VisualChart == null)
                 return false;
             int generation = frame.Generation;
-            if (_generation == generation)
-                return true;
+            if (_generation == generation && _ownerTrack == track.Pointer &&
+                _geometry != null && ReferenceEquals(_geometry, frame.SkyGeometry))
+                return _geometry.ById.Count != 0;
 
             DestroyAll();
-            Ranges.Clear();
-            OrderedRanges.Clear();
             ActiveRanges.Clear();
-            NegativeRanges.Clear();
-            GroupRanges.Clear();
-            BuildRanges();
+            _geometry = GetGeometry(frame);
+            _ownerTrack = track.Pointer;
             _generation = generation;
-            return Ranges.Count > 0;
+            return _geometry.ById.Count != 0;
+        }
+
+        internal static void HideReplayOutput()
+        {
+            foreach (long id in Entries.Keys)
+                Hide(id);
         }
 
         internal static void ResetForChartSwitch()
         {
             DestroyAll();
-            Ranges.Clear();
-            OrderedRanges.Clear();
             ActiveRanges.Clear();
-            NegativeRanges.Clear();
-            GroupRanges.Clear();
+            _geometry = null;
+            _ownerTrack = IntPtr.Zero;
             DeadIds.Clear();
             _generation = -1;
         }
 
-        private static void BuildRanges()
+        // Publish only a complete build. No frame, slot or Unity object is retained.
+        private static Geometry GetGeometry(ChartRuntimeFrame frame) =>
+            frame.SkyGeometry ??= new Geometry(frame);
+
+        internal static IReadOnlyDictionary<long, RangeInfo> CapturePreviewRanges(ChartRuntimeFrame frame) =>
+            GetGeometry(frame).ById;
+
+        private static void BuildRanges(ChartRuntimeFrame frame,
+            Dictionary<long, RangeInfo> ranges, List<RangeInfo> ordered,
+            List<RangeInfo> negative, List<GroupRangeIndex> indexes)
         {
-            Ranges.Clear();
-            OrderedRanges.Clear();
-            NegativeRanges.Clear();
-            GroupRanges.Clear();
-            ChartRuntimeFrame frame = ChartRuntimeContext.Current;
             if (frame?.VisualChart == null) return;
 
             for (int i = 0; i < frame.VisualChart.Notes.Count; i++)
@@ -373,12 +441,12 @@ namespace InFalsusChartExt
                 info.VisualEndMs = Math.Max(info.Path.Maximum, info.Path.Minimum + 1e-6);
                 // Every signed interval now has a proper extrema index.
                 info.NegativeSpan = false;
-                OrderedRanges.Add(info);
-                Ranges[info.Id] = info;
+                ordered.Add(info);
+                ranges[info.Id] = info;
                 if (info.NegativeSpan)
-                    NegativeRanges.Add(info);
+                    negative?.Add(info);
             }
-            OrderedRanges.Sort((a, b) =>
+            ordered.Sort((a, b) =>
             {
                 int c = a.VisualStartMs.CompareTo(b.VisualStartMs);
                 if (c != 0) return c;
@@ -386,24 +454,27 @@ namespace InFalsusChartExt
                 return c != 0 ? c : a.Id.CompareTo(b.Id);
             });
 
-            var byTimingGroup = new Dictionary<int, List<RangeInfo>>();
-            for (int i = 0; i < OrderedRanges.Count; i++)
+            if (indexes != null)
             {
-                RangeInfo info = OrderedRanges[i];
-                if (info.NegativeSpan) continue;
-                if (!byTimingGroup.TryGetValue(info.TimingGroup, out var group))
-                    byTimingGroup[info.TimingGroup] = group = new List<RangeInfo>();
-                group.Add(info);
+                var byTimingGroup = new Dictionary<int, List<RangeInfo>>();
+                for (int i = 0; i < ordered.Count; i++)
+                {
+                    RangeInfo info = ordered[i];
+                    if (info.NegativeSpan) continue;
+                    if (!byTimingGroup.TryGetValue(info.TimingGroup, out var group))
+                        byTimingGroup[info.TimingGroup] = group = new List<RangeInfo>();
+                    group.Add(info);
+                }
+                foreach (var pair in byTimingGroup)
+                    indexes.Add(new GroupRangeIndex(pair.Key, pair.Value));
             }
-            foreach (var pair in byTimingGroup)
-                GroupRanges.Add(new GroupRangeIndex(pair.Key, pair.Value));
 
             var tailsByEndBucket = new Dictionary<long, List<int>>();
             var edges = new List<(int Earlier, int Later, float Lo,
                 float Hi)>();
-            for (int i = 0; i < OrderedRanges.Count; i++)
+            for (int i = 0; i < ordered.Count; i++)
             {
-                RangeInfo current = OrderedRanges[i];
+                RangeInfo current = ordered[i];
                 long firstBucket = (long)Math.Floor(
                     (current.StartMs - JoinTimeToleranceMs) /
                     JoinTimeToleranceMs);
@@ -421,7 +492,7 @@ namespace InFalsusChartExt
                     {
                         int previousIndex = candidates[ci];
                         RangeInfo previous =
-                            OrderedRanges[previousIndex];
+                            ordered[previousIndex];
                         if (previous.Lifetime != current.Lifetime)
                             continue;
                         if (previous.StartMs >= current.StartMs)
@@ -456,7 +527,7 @@ namespace InFalsusChartExt
                 endList.Add(i);
             }
 
-            var parent = new int[OrderedRanges.Count];
+            var parent = new int[ordered.Count];
             for (int i = 0; i < parent.Length; i++)
                 parent[i] = i;
             for (int i = 0; i < edges.Count; i++)
@@ -472,17 +543,15 @@ namespace InFalsusChartExt
                     Find(parent, edges[i].Later))
                     continue;
                 RangeInfo previous =
-                    OrderedRanges[edges[i].Earlier];
+                    ordered[edges[i].Earlier];
                 RangeInfo current =
-                    OrderedRanges[edges[i].Later];
+                    ordered[edges[i].Later];
+                // The renderer consumes only the envelope of all intersections.
+                Vector2 edge = new Vector2(edges[i].Lo, edges[i].Hi);
+                previous.NextRange = previous.IsLast ? edge : Envelope(previous.NextRange, edge);
+                current.PreviousRange = current.IsFirst ? edge : Envelope(current.PreviousRange, edge);
                 previous.IsLast = false;
                 current.IsFirst = false;
-                AddRange(
-                    previous.NextRanges,
-                    new Vector2(edges[i].Lo, edges[i].Hi));
-                AddRange(
-                    current.PreviousRanges,
-                    new Vector2(edges[i].Lo, edges[i].Hi));
             }
 
             // A same-authored-group continuation still suppresses the next
@@ -491,9 +560,9 @@ namespace InFalsusChartExt
             var lastByAuthoredGroup =
                 new Dictionary<(VisualNoteLifetime, long),
                     RangeInfo>();
-            for (int i = 0; i < OrderedRanges.Count; i++)
+            for (int i = 0; i < ordered.Count; i++)
             {
-                RangeInfo current = OrderedRanges[i];
+                RangeInfo current = ordered[i];
                 var key = (current.Lifetime, current.Group);
                 if (lastByAuthoredGroup.TryGetValue(
                         key, out RangeInfo previous) &&
@@ -506,65 +575,10 @@ namespace InFalsusChartExt
                 lastByAuthoredGroup[key] = current;
             }
 
-            for (int i = 0; i < OrderedRanges.Count; i++)
-            {
-                RangeInfo info = OrderedRanges[i];
-                info.PreviousRange = MergeRenderRanges(
-                    info.PreviousRanges);
-                info.NextRange = MergeRenderRanges(
-                    info.NextRanges);
-            }
         }
 
-        private static Vector2 MergeRenderRanges(
-            List<Vector2> ranges)
-        {
-            if (ranges.Count == 0)
-                return new Vector2(0f, 1f);
-            float lo = ranges[0].x;
-            float hi = ranges[0].y;
-            for (int i = 1; i < ranges.Count; i++)
-            {
-                if (ranges[i].x < lo) lo = ranges[i].x;
-                if (ranges[i].y > hi) hi = ranges[i].y;
-            }
-            return new Vector2(lo, hi);
-        }
-
-        private static void AddRange(
-            List<Vector2> ranges, Vector2 added)
-        {
-            int insert = 0;
-            while (insert < ranges.Count &&
-                   ranges[insert].x < added.x)
-                insert++;
-            ranges.Insert(insert, added);
-
-            int write = 0;
-            for (int read = 0; read < ranges.Count; read++)
-            {
-                if (write == 0)
-                {
-                    ranges[write++] = ranges[read];
-                    continue;
-                }
-                Vector2 previous = ranges[write - 1];
-                Vector2 current = ranges[read];
-                if (current.x <=
-                    previous.y + JoinSpaceTolerance)
-                {
-                    ranges[write - 1] = new Vector2(
-                        previous.x,
-                        Math.Max(previous.y, current.y));
-                }
-                else
-                {
-                    ranges[write++] = current;
-                }
-            }
-            if (write < ranges.Count)
-                ranges.RemoveRange(write, ranges.Count - write);
-        }
+        private static Vector2 Envelope(Vector2 a, Vector2 b) =>
+            new Vector2(Math.Min(a.x, b.x), Math.Max(a.y, b.y));
 
         private static int Find(int[] parent, int index)
         {
@@ -576,7 +590,7 @@ namespace InFalsusChartExt
             return index;
         }
 
-        private static unsafe Il2Cpp_b._fA BuildRenderNote(
+        private static unsafe IfceRef0008.IfceRef0022 BuildRenderNote(
             RangeInfo info, double leadMs)
         {
             byte* buffer = stackalloc byte[
@@ -622,7 +636,7 @@ namespace InFalsusChartExt
                 ptr + NativeLayoutCatalog.Note.Flags,
                 unchecked((int)flags));
 
-            return Unsafe.ReadUnaligned<Il2Cpp_b._fA>(
+            return Unsafe.ReadUnaligned<IfceRef0008.IfceRef0022>(
                 (void*)buffer);
         }
 
@@ -640,34 +654,37 @@ namespace InFalsusChartExt
         }
 
         private static Entry CreateEntry(
-            Il2Cppifapp.Game.Scenes.Game.Track track, long id)
+            Il2Cppifapp.Game.Scenes.Game.Track track, long id, bool groupOpacity, bool noShadow)
         {
             Entry entry = null;
             try
             {
-                entry = new Entry { Id = id };
+                entry = new Entry { Id = id, HasGroupOpacity = groupOpacity };
                 entry.Band = CreateArea(
                     track, track.safeAreaPrefab,
                     $"IFCE_NoInputSky_{id}",
                     entry.OwnedMaterials);
-                entry.Shadow = CreateArea(
+                entry.Shadow = noShadow ? null : CreateArea(
                     track, track.safeAreaShadowPrefab,
                     $"IFCE_NoInputSkyShadow_{id}",
                     entry.OwnedMaterials);
-                if (entry.Band is null || entry.Shadow is null)
+                if (entry.Band is null || (!noShadow && entry.Shadow is null))
                 {
                     DestroyEntry(entry);
                     return null;
                 }
                 entry.BandMesh = new OwnedSkyContinuousMesh(entry.Band, false);
-                entry.ShadowMesh = new OwnedSkyContinuousMesh(entry.Shadow, true);
+                entry.ShadowMesh = noShadow ? null : new OwnedSkyContinuousMesh(entry.Shadow, true);
+                if (groupOpacity && !noShadow)
+                    entry.ShadowOpacity = SkyAreaOpacity.TryBindLayer(
+                        entry.Shadow.GetComponentsInChildren<MeshRenderer>(true), entry.OwnedMaterials, shadow: true);
                 entry.BandTransform = entry.Band.transform;
-                entry.ShadowTransform = entry.Shadow.transform;
+                entry.ShadowTransform = entry.Shadow?.transform;
                 entry.BandArea =
                     entry.Band.GetComponent<
                         Il2Cppifapp.Game.Scenes.Game.SkySafeArea>();
                 entry.ShadowArea =
-                    entry.Shadow.GetComponent<
+                    entry.Shadow?.GetComponent<
                         Il2Cppifapp.Game.Scenes.Game.SkySafeArea>();
                 if (entry.BandArea != null)
                 {
@@ -733,8 +750,8 @@ namespace InFalsusChartExt
 
         private static void UpdateEntry(
             Il2Cppifapp.Game.Scenes.Game.Track track,
-            Entry entry, RangeInfo info, ref Il2Cpp_b._fA note,
-            double nowMs, double leadMs, double durationMs, double progress)
+            Entry entry, RangeInfo info, ref IfceRef0008.IfceRef0022 note,
+            double nowMs, double leadMs, double durationMs, double progress, float opacity)
         {
             float bandWidth = BitConverter.Int32BitsToSingle(Marshal.ReadInt32(
                 track.Pointer + NativeLayoutCatalog.Track.TrackWidth));
@@ -754,31 +771,61 @@ namespace InFalsusChartExt
             int leftEase = (flags & 8) != 0 ? 1 : (flags & 16) != 0 ? 2 : 0;
             int rightEase = (flags & 64) != 0 ? 1 : (flags & 128) != 0 ? 2 : 0;
             var colors = entry.BaseColorDetails ?? track.safeAreaColorDetails;
-            if (SkyColorRuntime.TryGetActiveColor(info.Group, nowMs, out uint rgba, out bool edgeGlow) &&
+            if (SkyColorRuntime.TryGetActiveColor(info.Group, nowMs, out var style) &&
                 track.safeAreaColorDetails != null)
-                colors = SkyColorRuntime.GetClone(track.safeAreaColorDetails.Pointer, rgba, edgeGlow) ?? colors;
+                colors = SkyColorRuntime.GetClone(track.safeAreaColorDetails.Pointer, style) ?? colors;
+            bool angled = GroupPointFlight.TryGetAxis(info.TimingGroup, out Vector3 axis);
+            Vector3 shadowAxis = new Vector3(axis.x, 0f, axis.z);
             entry.BandMesh.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,
                 descriptor.EndCenter, descriptor.EndWidth, leftEase, rightEase, bandWidth, zPerMs,
                 visualNow, info.Path.Wind[0], visualScale, 0f, info.IsFirst, info.IsLast,
-                info.PreviousRange, info.NextRange, colors, signedSkyEligible: true);
-            entry.ShadowMesh.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,
+                info.PreviousRange, info.NextRange, colors, signedSkyEligible: true,
+                flightAxis: angled ? axis : null, groupAlpha: opacity, useGroupOpacity: entry.HasGroupOpacity);
+            entry.ShadowMesh?.Update(info.Path, cut, descriptor.StartCenter, descriptor.StartWidth,
                 descriptor.EndCenter, descriptor.EndWidth, leftEase, rightEase, shadowWidth, zPerMs,
                 visualNow, info.Path.Wind[0], trackScale, 0f, info.IsFirst, info.IsLast,
-                info.PreviousRange, info.NextRange, colors);
+                info.PreviousRange, info.NextRange, colors, flightAxis: angled ? shadowAxis : null);
             Vector3 sky = ReadVector3(track.Pointer + NativeLayoutCatalog.Track.RestPosition);
             Vector3 home = ReadVector3(track.Pointer + NativeLayoutCatalog.Track.HomePosition);
             float z = (float)(leadMs * zPerMs);
-            entry.BandTransform.localPosition = new Vector3(
+            Vector3 bandPosition = new Vector3(
                 sky.x + (float)((descriptor.StartCenter - 0.5) * bandWidth), sky.y, sky.z + z);
-            entry.ShadowTransform.localPosition = new Vector3(
+            Vector3 shadowPosition = new Vector3(
                 home.x + (float)((descriptor.StartCenter - 0.5) * shadowWidth), home.y, home.z + z);
-            if (!entry.Band.activeSelf) entry.Band.SetActive(true);
-            if (!entry.Shadow.activeSelf) entry.Shadow.SetActive(true);
+            entry.BandTransform.localPosition = angled
+                ? GroupPointFlight.Apply(bandPosition, sky.z, z, axis) : bandPosition;
+            if (entry.ShadowTransform != null) entry.ShadowTransform.localPosition = angled
+                ? GroupPointFlight.Apply(shadowPosition, home.z, z, shadowAxis) : shadowPosition;
+            bool visible = opacity != 0f;
+            if (entry.Band.activeSelf != visible) entry.Band.SetActive(visible);
+            if (entry.Shadow != null && entry.Shadow.activeSelf != visible) entry.Shadow.SetActive(visible);
+        }
+
+        private static void ApplyOpacity(Entry entry, float opacity)
+        {
+            if (opacity == 0f)
+            {
+                SetBracketsActive(entry, false);
+                return;
+            }
+            bool brackets = entry.LeftBracket != null && entry.LeftBracket.activeSelf;
+            float value = entry.BandMesh.HasOpacityOutput ? opacity : 1f;
+            bool complete = entry.Shadow == null || entry.ShadowOpacity?.TryApply(value) == true;
+            if (brackets)
+            {
+                complete &= entry.LeftBracketOpacity?.TryApply(value) == true;
+                complete &= entry.RightBracketOpacity?.TryApply(value) == true;
+            }
+            if (complete || value == 1f) return;
+            entry.BandMesh.RestoreGroupOpacity();
+            entry.ShadowOpacity?.TryApply(1f);
+            entry.LeftBracketOpacity?.TryApply(1f);
+            entry.RightBracketOpacity?.TryApply(1f);
         }
 
         private static void UpdateBrackets(
             Il2Cppifapp.Game.Scenes.Game.Track track,
-            Entry entry, ref Il2Cpp_b._fA note,
+            Entry entry, ref IfceRef0008.IfceRef0022 note,
             double leadMs, double maxLeadMs)
         {
             if (HideBrackets)
@@ -788,7 +835,7 @@ namespace InFalsusChartExt
             }
             bool visible = entry.IsHead &&
                            entry.HeadInBounds &&
-                           note._Ee > BracketLeadMinMs &&
+                           note.IfceRef0369 > BracketLeadMinMs &&
                            leadMs <= maxLeadMs;
             if (!visible)
             {
@@ -816,7 +863,7 @@ namespace InFalsusChartExt
                 ReadQuaternion(
                     track.Pointer + NativeLayoutCatalog.Track.RestRotation);
             float halfWidth =
-                bandScale * Math.Abs(note._De._LD) * 0.5f;
+                bandScale * Math.Abs(note.IfceRef0372.IfceRef0371) * 0.5f;
 
             Transform leftBracket = entry.LeftBracketTransform;
             if (leftBracket == null)
@@ -877,6 +924,13 @@ namespace InFalsusChartExt
                     CloneMaterials(entry.RightBracket));
                 entry.OwnedMaterials.AddRange(
                     bracketMaterials);
+                if (entry.HasGroupOpacity)
+                {
+                    entry.LeftBracketOpacity = SkyAreaOpacity.TryBindLayer(
+                        entry.LeftBracket.GetComponentsInChildren<MeshRenderer>(true), bracketMaterials, shadow: false);
+                    entry.RightBracketOpacity = SkyAreaOpacity.TryBindLayer(
+                        entry.RightBracket.GetComponentsInChildren<MeshRenderer>(true), bracketMaterials, shadow: false);
+                }
             }
             catch (Exception e)
             {

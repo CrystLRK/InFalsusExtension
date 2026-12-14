@@ -18,8 +18,8 @@ namespace InFalsusChartExt.CustomSong.Scores
         {
             try
             {
-                Il2Cpp_K._NH save = Il2Cpp_K._NH._CEb;
-                return save?._vNA();
+                IfceRef0012.IfceRef0043 save = IfceRef0012.IfceRef0043.IfceRef0044;
+                return save?.IfceRef0130();
             }
             catch (Exception exception)
             {
