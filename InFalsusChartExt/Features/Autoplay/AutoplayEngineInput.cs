@@ -38,6 +38,50 @@ namespace InFalsusChartExt
         private static double _gestureClock;
         private static double _sequenceSign, _sequenceStart = double.NaN;
         private static readonly double[] FlickLeads = new double[MaxFlickGroup];
+
+        // Keep the original extent until the last member retires. Native final
+        // can lag the physical sweep or remove just part of a simultaneous chord.
+        private enum SweepPhase { Approach, Crossing, Arrived }
+        private struct FlickChord
+        {
+            internal int Time, Count;
+            internal double Direction, Entry, EntryTolerance, Exit, Lead;
+            internal bool Mixed;
+
+            internal void Include(int time, double lead, double center, double half, double direction)
+            {
+                // The window is ordered by authored time, then by source order.
+                if (Count != 0 && time != Time)
+                {
+                    if ((double)time - Time <= FlickGroupWindowMs) Mixed = true;
+                    return;
+                }
+                double inset = Math.Min(.025, half * .7);
+                double start = Math.Clamp(center - direction * inset, 0, 1);
+                double end = Math.Clamp(center + direction * inset, 0, 1);
+                if (Count++ == 0)
+                {
+                    Time = time;
+                    Direction = direction;
+                    Entry = start;
+                    EntryTolerance = inset;
+                    Exit = end;
+                    Lead = lead;
+                    return;
+                }
+                if (direction != Direction) Mixed = true;
+                if (direction * (start - Entry) < 0)
+                {
+                    Entry = start;
+                    EntryTolerance = inset;
+                }
+                if (direction * (end - Exit) > 0) Exit = end;
+                Lead = Math.Min(Lead, lead);
+            }
+        }
+
+        private static FlickChord _chord;
+        private static SweepPhase _phase;
         private readonly record struct CursorSample(double Time, double X, double Target, double Lead, double Left, double Right);
         private static readonly CursorSample[] Recent = new CursorSample[8];
         private static readonly string[] Misses = new string[6];
@@ -141,6 +185,8 @@ namespace InFalsusChartExt
         internal static void CancelSkyGesture()
         {
             FlushMisses();
+            _chord = default;
+            _phase = SweepPhase.Approach;
             SkyWindow.Clear();
             _skyTime = double.NaN;
             _skyCursor = 0;
@@ -383,6 +429,8 @@ namespace InFalsusChartExt
             _activeSkyCount = 0;
             _flickGroupCount = 0;
             double flickGroupStartMs = double.NaN;
+            FlickChord chord = default;
+            int nearSkyStart = 0;
             bool hasNearSky = false;
             double nearSkyLeadMs = double.MaxValue;
             double nearSkyCenter = 0.0, nearHalf = 0.0;
@@ -421,6 +469,7 @@ namespace InFalsusChartExt
                             out _,
                             out double flickHalf))
                         continue;
+                    chord.Include(due.StartMs, runtimeLead, flickCenter, flickHalf, flickSign);
                     if (runtimeLead > FlickEarlyWindowMs)
                     {
                         if (runtimeLead < approachMs)
@@ -477,6 +526,7 @@ namespace InFalsusChartExt
                                      skyLeadMs < nearSkyLeadMs)
                             {
                                 hasNearSky = true;
+                                nearSkyStart = due.StartMs;
                                 nearSkyLeadMs = skyLeadMs;
                                 nearSkyCenter = skyX;
                                 nearHalf = skyHalf;
@@ -512,6 +562,7 @@ namespace InFalsusChartExt
                                  out double nextHalf))
                     {
                         hasNearSky = true;
+                        nearSkyStart = due.StartMs;
                         nearSkyLeadMs = due.StartMs - nowMs;
                         nearSkyCenter = nextX;
                         nearHalf = nextHalf;
@@ -532,12 +583,13 @@ namespace InFalsusChartExt
             }
             bool swipe = _flickGroupCount != 0;
             double step = Math.Min(FlickGestureStepCap, Math.Max(.04, dt * 9d));
-            double target = swipe ? FlickTarget(current, flickGroupStartMs) : current;
+            bool routed = TrackChord(chord);
+            double target = swipe && !routed ? FlickTarget(current, flickGroupStartMs) : current;
             if (preferred >= 0 && _skyRight < _skyLeft)
             {
                 // Disjoint active bands cannot both contain the endpoint. Begin
                 // the transfer when only the travel time plus one frame remains.
-                if (swipe && _enabled)
+                if (swipe && _enabled && !routed)
                 {
                     double best = double.PositiveInfinity;
                     for (int i = 0; i < _flickGroupCount; ++i)
@@ -563,7 +615,15 @@ namespace InFalsusChartExt
             if (preferred >= 0) { _skyLeft += margin; _skyRight -= margin; }
             // Auto follows the active band even while the cursor is still inside.
             // Upcoming notes must not pull it away before an actual flick gesture.
-            if (!_enabled && !swipe && preferred >= 0)
+            bool routeNow = routed && (swipe || preferred < 0 && (!hasNearSky || nearSkyStart >= chord.Time));
+            if (routeNow)
+            {
+                bool landing = hasNearSky && nearSkyStart == chord.Time;
+                target = RouteChord(current, dt, landing, nearSkyCenter, nearHalf, ref step);
+                // Approach uses the same bounded input path. Keep the actual
+                // gesture flag separate for pending Skynote and diagnostic logic.
+            }
+            else if (!_enabled && !swipe && preferred >= 0)
                 target = (_skyLeft + _skyRight) * 0.5;
             else if (!swipe && approachMs < nearSkyLeadMs)
                 target = approach;
@@ -577,7 +637,74 @@ namespace InFalsusChartExt
                 return;
             if (swipe && _enabled)
                 Recent[_samples++ % Recent.Length] = new CursorSample(nowMs, current, safe, FlickLeads[0], _skyLeft, _skyRight);
-            MoveCursor(judge, current, safe, swipe, dt, step);
+            MoveCursor(judge, current, safe, swipe || routeNow, dt, step);
+        }
+
+        private static bool TrackChord(FlickChord pending)
+        {
+            bool same = pending.Count != 0 && _chord.Count != 0 &&
+                pending.Time == _chord.Time && pending.Direction == _chord.Direction;
+            // Retiring one direction of a mixed group must not reclassify
+            // its remaining members as a new chord at the same timestamp.
+            if (_chord.Mixed && pending.Count != 0 && pending.Time == _chord.Time)
+                pending.Mixed = true;
+            if (pending.Mixed || pending.Count == 0 || (!same && pending.Count < 2))
+            {
+                _chord = pending.Mixed ? pending : default;
+                _phase = SweepPhase.Approach;
+                return false;
+            }
+            if (!same)
+            {
+                _chord = pending;
+                _phase = SweepPhase.Approach;
+            }
+            else _chord.Lead = pending.Lead;
+            return true;
+        }
+
+        private static double RouteChord(double current, double dt, bool landing,
+            double center, double half, ref double step)
+        {
+            double sign = _chord.Direction;
+            double end = _chord.Exit;
+            if (landing)
+            {
+                double edge = Math.Clamp(center - sign * Math.Max(0, half - .005), 0, 1);
+                if (sign * (edge - end) > 0) end = edge;
+            }
+
+            // Budget includes this input. At low frame rates we may need the
+            // full early window. Otherwise start inside the native shiny window.
+            double frameMs = Math.Max(1, dt * 1000);
+            double frames = Math.Max(1, Math.Ceiling(_chord.Lead / frameMs));
+            if (_phase == SweepPhase.Approach)
+            {
+                double needed = Math.Ceiling(Math.Abs(end - _chord.Entry) / FlickGestureStepCap);
+                double gap = sign * (current - _chord.Entry);
+                // A preceding SkyArea can still be opening towards the first
+                // member. Do not reverse short of it just because time is tight.
+                bool shortOfEntry = gap > _chord.EntryTolerance && _chord.Lead > -50;
+                if (_chord.Lead > FlickEarlyWindowMs || shortOfEntry ||
+                    (frames > needed && (_chord.Lead > 50 || gap > .001)))
+                {
+                    double available = Math.Max(1, frames - needed);
+                    step = Math.Min(FlickGestureStepCap, Math.Max(step, Math.Abs(gap) / available));
+                    return _chord.Entry;
+                }
+                _phase = SweepPhase.Crossing;
+            }
+
+            // Advance on the measured cursor only. A clipped/blocked move does
+            // not complete the chord. Never reverse to entry while awaiting final.
+            if (sign * (current - _chord.Exit) >= -.001)
+                _phase = SweepPhase.Arrived;
+            if (_phase == SweepPhase.Arrived && !landing)
+                return current;
+            double remaining = sign * (end - current);
+            if (remaining <= 0) return current;
+            step = Math.Min(FlickGestureStepCap, Math.Max(step, remaining / frames));
+            return end;
         }
 
         private static unsafe bool FlickFinal(long id)

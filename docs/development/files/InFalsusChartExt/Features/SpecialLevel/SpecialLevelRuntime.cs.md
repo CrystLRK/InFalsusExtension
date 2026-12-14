@@ -1,8 +1,8 @@
 # SpecialLevelRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`6BEE8C72C0419A37093CF164A1CC69DE2889D995C5FB6EA9B70292609000A4E6`
-> 代码行数：1292
+> SHA256：`AA40246DB2C7E80E99F71B4A1251526D4A8FDCBFD5894DCDF90C74393A7A305A`
+> 代码行数：1294
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -35,3 +35,7 @@
 ## 2026-12-13 自制曲曲师补字
 
 曲包 _pc 在复用前清除原 Artist 绑定，_ef 接到实际曲师文本赋值之前，_qc 切难度不重置曲师。角标沿用原 donor 方案，命中缓存和重新取字均经 ArtistSource 选择曲师节点替换前的字体，角标自身缺字仍单独回退。ResetForChart 清理已卸载的节点，ResetForScene 归还剩余绑定。不新增挂点或逐帧扫描，角标借用仅多一次有界字典查询。验证多卡、切难度、切歌、复用、场景清理。
+
+## 2026-12-14 曲师全场景及同向多 Flick
+
+在原有 Tick 中让 TickLoadingArtist 回收已空闲或更换的过场层，独立于当前难度选中状态。空闲时仅检查托管引用。曲包 _ef 发布后再调用 BindPackArtist 核对实际文字，按需刷新原参数，既有前置与角标借用原字体保持。测试场景包括卡片复用、无字形缺失、加载退出与重进。

@@ -82,6 +82,7 @@ namespace InFalsusChartExt
 
         internal static void ClearArtists(bool keepLoaded)
         {
+            if (!keepLoaded) _artistLayer = null;
             if (Artists.Count == 0) return;
             foreach (var key in new List<IntPtr>(Artists.Keys))
             {
@@ -100,14 +101,22 @@ namespace InFalsusChartExt
             try
             {
                 if (selection == null || !Enabled()) return null;
-                var song = selection._A;
-                return CustomSongRuntime.TryGetSongByRuntimeId(song.Value, out _)
+                return ResolveArtist(selection._A);
+            }
+            catch (Exception error) { Report(error); return null; }
+        }
+
+        private static string ResolveArtist(SongId song)
+        {
+            try
+            {
+                return Enabled() && CustomSongRuntime.TryGetSongByRuntimeId(song.Value, out _)
                     ? Strings.GetDynamic(DynamicStringTypeFlags.SongArtist, song).CreateString() : null;
             }
             catch (Exception error) { Report(error); return null; }
         }
 
-        private static void BindArtist(TitleText text, string artist)
+        private static void BindArtist(TitleText text, string artist, bool published = false)
         {
             if (text == null) return;
             var key = text.Pointer;
@@ -118,19 +127,28 @@ namespace InFalsusChartExt
                     RestoreArtist(key);
                     return;
                 }
+                if (published && !DisplaysTitle(text, artist)) return;
                 var original = ArtistSource(text);
-                // The binding runs before SetText publishes the new locale.
                 Strings.Get(default(Strings.Key), out var locale);
+                if (published) locale = text.targetLocalization;
                 var fallback = SelectFamily(original, text.Style, artist, locale);
                 if (fallback == null)
                 {
                     RestoreArtist(key);
                     return;
                 }
-                if (text.fontFamilyAsset == fallback) return;
                 if (Artists.Count >= 1024 && !Artists.ContainsKey(key)) return;
-                Artists[key] = new ArtistBinding(text, text.GetInstanceID(), original, fallback);
-                text.SetFontFamilyAsset(fallback);
+                if (text.fontFamilyAsset != fallback)
+                {
+                    Artists[key] = new ArtistBinding(text, text.GetInstanceID(), original, fallback);
+                    text.SetFontFamilyAsset(fallback);
+                }
+                // An already shaped label must also lay out its existing text again.
+                if (published)
+                {
+                    var parameters = text.textParameters;
+                    text.SetText(ref parameters);
+                }
             }
             catch (Exception error)
             {
@@ -139,17 +157,41 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static void BindPackArtist(PackCard card, Selection selection)
+        private static void BindArtists(Il2CppReferenceArray<Constrained2D> nodes, string artist, bool published)
         {
+            if (nodes == null) return;
+            for (int i = 0; i < nodes.Length; ++i)
+                BindArtist(nodes[i]?._i, artist, published);
+        }
+
+        private static void BindArtists(Il2CppReferenceArray<TitleText> nodes, SongId song)
+        {
+            if (nodes == null) return;
+            var artist = ResolveArtist(song);
+            for (int i = 0; i < nodes.Length; ++i)
+                BindArtist(nodes[i], artist);
+        }
+
+        internal static void BindPackArtist(PackCard card, Selection selection, bool published = false)
+        {
+            try { BindArtists(card?.artistNameTexts, ResolveArtist(selection), published); }
+            catch (Exception error) { Report(error); }
+        }
+
+        // The loading banner outlives an individual chart. Release only our own
+        // labels once the transition returns to idle, even on a cancelled load.
+        private static TransitionLayer _artistLayer;
+        internal static void TickLoadingArtist()
+        {
+            var owner = _artistLayer;
+            if (ReferenceEquals(owner, null)) return;
             try
             {
-                var texts = card?.artistNameTexts;
-                if (texts == null) return;
-                string artist = ResolveArtist(selection);
-                for (int i = 0; i < texts.Length; ++i)
-                    BindArtist(texts[i]?._i, artist);
+                if (owner != null && owner == TransitionLayer._zB && (int)owner._A != 0) return;
+                _artistLayer = null;
+                if (owner != null) BindArtists(owner.artist, null, false);
             }
-            catch (Exception error) { Report(error); }
+            catch (Exception error) { _artistLayer = null; Report(error); }
         }
 
         private static bool Enabled()
@@ -393,9 +435,19 @@ namespace InFalsusChartExt
             }
         }
 
-        internal static TitleFamilies PrepareLoadingTitle(TransitionLayer layer, SongId song) =>
-            TitleFamilies.Begin(song, layer.songTitle, layer.defaultSongFontFamily, layer.tokonagiFontFamily,
+        internal static TitleFamilies PrepareLoadingTitle(TransitionLayer layer, SongId song)
+        {
+            try
+            {
+                if (_artistLayer != null && _artistLayer != layer)
+                    BindArtists(_artistLayer.artist, null, false);
+                _artistLayer = layer;
+                BindArtists(layer.artist, ResolveArtist(song), false);
+            }
+            catch (Exception error) { Report(error); }
+            return TitleFamilies.Begin(song, layer.songTitle, layer.defaultSongFontFamily, layer.tokonagiFontFamily,
                 family => layer.defaultSongFontFamily = family, family => layer.tokonagiFontFamily = family);
+        }
 
         internal static TitleFamilies PrepareGameplayTitle(GameScene scene, SongId song)
         {
@@ -403,6 +455,8 @@ namespace InFalsusChartExt
             {
                 var hud = scene?.songInfoContainer;
                 if (hud == null || !Enabled()) return null;
+                try { BindArtists(hud.songArtist, song); }
+                catch (Exception error) { Report(error); }
                 return TitleFamilies.Begin(song, hud.songTitle, hud.defaultSongFontFamily,
                     hud.tokonagiFontFamily, family => hud.defaultSongFontFamily = family,
                     family => hud.tokonagiFontFamily = family);
@@ -410,13 +464,19 @@ namespace InFalsusChartExt
             catch (Exception error) { Report(error); return null; }
         }
 
-        internal static TitleFamilies PrepareRehearsalTitle(StorySongTransitionScene scene, SongId song) =>
-            TitleFamilies.Begin(song, scene.songTitle, scene.defaultSongFontFamily, scene.tokonagiFontFamily,
+        internal static TitleFamilies PrepareRehearsalTitle(StorySongTransitionScene scene, SongId song)
+        {
+            try { BindArtists(scene.artistText, ResolveArtist(song), false); }
+            catch (Exception error) { Report(error); }
+            return TitleFamilies.Begin(song, scene.songTitle, scene.defaultSongFontFamily, scene.tokonagiFontFamily,
                 family => { if (scene != null) scene.defaultSongFontFamily = family; },
                 family => { if (scene != null) scene.tokonagiFontFamily = family; });
+        }
 
         internal static TitleFamilies ApplyReadyRehearsalTitle(StorySongTransitionScene scene, SongId song)
         {
+            try { BindArtists(scene.artistText, ResolveArtist(song), true); }
+            catch (Exception error) { Report(error); }
             var nodes = scene.songTitle;
             if (nodes == null || nodes.Length != 2 || !TryResolveTitle(song, out var content, out _)) return null;
             var title = nodes[0]?._i;
@@ -464,6 +524,8 @@ namespace InFalsusChartExt
                 if (__instance == null) return;
                 var payload = ResultsScene._Mq;
                 if (payload == null || !CustomSongRuntime.TryGetSongByRuntimeId(payload._LYA.Id.Value, out _)) return;
+                try { BindArtists(__instance.textMapping?.Artist, payload._LYA.Id); }
+                catch (Exception error) { Report(error); }
                 var titles = __instance.textMapping?.SongTitle;
                 if (titles == null || titles.Length == 0 || titles[0] == null) return;
                 var style = titles[0].Style;

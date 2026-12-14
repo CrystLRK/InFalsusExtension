@@ -136,6 +136,7 @@ namespace InFalsusChartExt
 
         internal static void Tick()
         {
+            SongTitleFontFallback.TickLoadingArtist();
             if (!_hasCurrent && !ReplayNativeWatch.HasDifficultyPresentation) return;
             if (_lastGuiFrame == Time.frameCount) return;
             _lastGuiFrame = Time.frameCount;
@@ -1197,6 +1198,7 @@ namespace InFalsusChartExt
                 PackSongCardMember __instance,
                 Il2Cpp_K._SH __1)
             {
+                SongTitleFontFallback.BindPackArtist(__instance, __1, published: true);
                 DifficultyPageAppearance.ClearPack(__instance);
                 try
                 {

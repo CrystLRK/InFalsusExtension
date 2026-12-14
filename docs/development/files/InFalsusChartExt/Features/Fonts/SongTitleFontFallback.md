@@ -1,8 +1,8 @@
 # SongTitleFontFallback.cs
 
 > 源码：InFalsusChartExt/Features/Fonts/SongTitleFontFallback.cs
-> SHA256：`42C2B4F9501E70556485017A4AD20B6E5112750791ACD1DD947ED397738F31F1`
-> 代码行数：577
+> SHA256：`9FD4475F1621DBFEBB4278EE243DC33BD5745A65DC85D74BDF297D7D2F195D39`
+> 代码行数：639
 
 Steam 1.0.7 的选曲大卡 _OS 及小卡 _tS 在原生布局前，为已发布自制曲解析当前语言的 SongTitle。沿 CustomSong 的整标题覆盖判定，有一个或多个需要字形的字符在原活动 face 缺失，且外置字库覆盖全部需要字形的字符时，仅在当前标题绑定使用外置备用字体。FastText 以该字体整形整标题，已有字符的字形和宽度也可能随之变化。原方法继续发布文本、测量、颜色、裁切和滚动。Finalizer 退役临时卡片字段，原卡在正常重绑时重新给标题写家族。
 
@@ -31,3 +31,7 @@ SelectForLevel 按指定来源和角标样式复用原有覆盖检查。来源�
 ## 2026-12-13 自制曲曲师补字
 
 选曲页 LargeSongCard._OS 与 SmallSongCard._tS，以及曲包 PackSongCardMember._ef 按已发布自制曲的 SongArtist 动态文字绑定，逐节点取实际样式及即将写入的语言。与曲名独立计算完整字形覆盖，沿用外置资源。原版卡片继续设置文本、显隐、位置与裁剪。ArtistBinding 以节点指针、实例 ID 和实际家族记录归属，切回官谱、空值、原字体可显示或备用覆盖失败时只归还自己仍持有的家族。上限 1024，保留已加载场景，退出清除。验证大小卡片、曲包、同节点重绑、曲名与曲师互不牵连、角标借用及字体缺失。
+
+## 2026-12-14 曲师全场景及同向多 Flick
+
+自制曲的 SongArtist 单独按 SongId 解析。BindArtists 对加载层 artist、异象 artistText 的 Constrained2D 和 HUD songArtist、结算 textMapping.Artist 的 FastText 各节点选用整串回退。异象已发布入口及曲包后置核对当前文本再原样重排。复用原有场景入口，歌名未缺字也执行。加载层退出由 TickLoadingArtist 归还原字体，其余沿用实例身份、重绑与场景清理，原字体、外置字形不足或失败均不改共享资源。测试涵盖单曲双副本、无缺字、已发布、异象、加载取消、重用与替换字库。

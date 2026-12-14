@@ -1,8 +1,8 @@
 # AutoplayEngineInput.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplayEngineInput.cs`
-> SHA256：`40B6E3D4AABAC7D867CF626DC83ECE501324ACEFDAF4F0D2A562EC1B0F669A39`
-> 代码行数：1364
+> SHA256：`8C2FD52C53809FA54B4A78F0440C88F89F587C09173C8C54097259333B04FD19`
+> 代码行数：1491
 
 以 Active 中 IsGround/Pressed 的成功写入判据报告占用，未写候选可无原生操作丢弃。Sky 跳过地面 drive/过期和 consume，保留同一原天空定位及 BombArea 避让。Sky 未有目标及 BombArea 时停止空闲归中以避免无对象的模拟使用。跨到 Ground 退役自己的天空手势。
 
@@ -31,3 +31,7 @@ UpdateCursor 同时读取当前雷区窗口及待点天空键，TryGetManagedSky
 ## 2026-12-14 普通 Auto 的游标计时
 
 同帧内，InputManager 重派的鼠标事件可能先于 GameScene.Update 触发 _Oz，沿用上次真实移动的时间。TickCursorOnly 仍只处理首个有效调用。UpdateCursor 在普通 Auto 正常局（全自动或仅天键）用 _sg._A 的当前秒数计算移动间隔，_gestureClock 留给 InjectMouseDelta 的 _Mz。ENGINE 和练习保留手势时钟。谱面位置仍由 nowMs 决定。非有限时间直接返回，不写入上次有效时间。保留首步 1/60 秒、间隔限幅、取消和切谱重置。没有新状态、扫描或挂点，每个有效普通 Auto 帧增加一次计时读取。局部验证覆盖旧鼠标事件先到、镜像、持续移动、暂停恢复、手势、练习和 ENGINE，实际轨迹与时延由玩家验收。
+
+## 2026-12-14 曲师全场景及同向多 Flick
+
+UpdateCursor 在原 SkyWindow 内用 FlickChord 记录最早同刻同向 Flick 的方向和两端。TrackChord 保留已启动组的范围，RouteChord 按实际位置确认预定位、单向扫过与着陆，按剩余帧分配位移并保留 0.25 上限。成员提前 final 不会让游标折返。单键、混向、相邻但不同刻的组沿用原路径。活跃天区、雷区及 Skynote 仍限制目标。只使用既有模拟输入，ENGINE 不改判定记录。普通 Auto 与 ENGINE 沿用各自时钟，取消、倒退、重开和关闭由 CancelSkyGesture 清理值类型状态，无新集合。局部验证包含 Testify 第四档双向密集组、低帧率、撤销、部分退役、普通及混向、EOM 天区。
