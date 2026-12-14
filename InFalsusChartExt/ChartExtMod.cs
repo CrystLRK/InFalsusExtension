@@ -153,6 +153,7 @@ namespace InFalsusChartExt
             StoryTransitionLaunchRuntime.Tick();
             NativeNoteSlotTable.Refresh();
             ReplayNativeWatch.Tick();
+            CustomRatingRun.ObserveFrameEnd();
             ReplayPlayerCapture.ObserveFrameEnd();
             if (!ReplayNativeWatch.OwnsActiveGame)
             {
@@ -171,6 +172,7 @@ namespace InFalsusChartExt
         internal static void LateTick()
         {
             ReplayLibraryOverlay.LateTick();
+            CustomRatingRun.ObserveFrameEnd();
             ReplayPlayerCapture.ObserveFrameEnd();
             StandardScoreHud.LateTick();
             JudgmentDetailsHud.LateTick();

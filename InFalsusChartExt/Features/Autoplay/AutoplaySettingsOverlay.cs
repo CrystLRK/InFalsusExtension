@@ -26,7 +26,7 @@ namespace InFalsusChartExt
         private static RuntimeCanvasUi.CanvasButton _reload;
         private static Text _reloadStatus;
         private static Text _rangeStatus;
-        private static RuntimeCanvasUi.CanvasButton _score, _record, _replays, _reloadBackground, _practice, _judgments;
+        private static RuntimeCanvasUi.CanvasButton _score, _record, _replays, _rating, _reloadBackground, _practice, _judgments;
         private static PluginConfigEntry<bool> _storyReplayEntry;
         private static PluginConfigCategory _storyReplayCategory;
         private static bool _failed;
@@ -275,8 +275,11 @@ namespace InFalsusChartExt
                     new Vector2(18f, -459f), OptionsOverlay.ToggleProjectedScore);
                 _record = RuntimeCanvasUi.CreateButton(panel, "", new Vector2(334f, 38f),
                     new Vector2(18f, -503f), OptionsOverlay.ToggleReplayRecording);
-                _replays = RuntimeCanvasUi.CreateButton(panel, "本地回放", new Vector2(334f, 38f),
+                bool rating = OptionsOverlay.CustomRatingEnabled;
+                _replays = RuntimeCanvasUi.CreateButton(panel, "本地回放", new Vector2(rating ? 163f : 334f, 38f),
                     new Vector2(18f, -547f), ReplayLibraryOverlay.Open);
+                _rating = rating ? RuntimeCanvasUi.CreateButton(panel, "自制 B30", new Vector2(163f, 38f),
+                    new Vector2(189f, -547f), ReplayLibraryOverlay.OpenRating) : null;
                 _reloadBackground = RuntimeCanvasUi.CreateButton(panel, "重新载入背景贴图", new Vector2(334f, 38f),
                     new Vector2(18f, -591f), BackgroundSkin.Reload);
                 _practice = RuntimeCanvasUi.CreateButton(panel, "", new Vector2(334f, 38f),
@@ -285,6 +288,11 @@ namespace InFalsusChartExt
                     new Vector2(18f, -679f), OptionsOverlay.ToggleJudgments);
                 _pointerButtons = new[] { _none, _auto, _engine, _ground, _sky, _storyReplay, _reload, _score,
                     _record, _replays, _reloadBackground, _practice, _judgments };
+                if (_rating != null)
+                {
+                    Array.Resize(ref _pointerButtons, _pointerButtons.Length + 1);
+                    _pointerButtons[^1] = _rating;
+                }
                 RefreshReload();
                 RefreshOptions();
                 Refresh();
@@ -337,6 +345,7 @@ namespace InFalsusChartExt
                 OptionsOverlay.CanRecordReplay);
             if (_replays.Label != null)
                 SetOption(_replays, "本地回放", ReplayLibraryOverlay.CanOpen);
+            if (_rating != null) SetOption(_rating, "自制 B30", ReplayLibraryOverlay.CanOpen);
             SetOption(_practice, OptionsOverlay.DefaultPractice ? "默认进入练习：开启" : "默认进入练习：关闭",
                 PracticeRuntime.NativeAvailable);
         }
@@ -512,7 +521,7 @@ namespace InFalsusChartExt
                 return true;
             }
             if (ClickOption(_judgments, position) || ClickOption(_score, position) ||
-                ClickOption(_record, position) || ClickOption(_replays, position) ||
+                ClickOption(_record, position) || ClickOption(_replays, position) || ClickOption(_rating, position) ||
                 ClickOption(_reloadBackground, position) || ClickOption(_practice, position))
             {
                 RefreshOptions();

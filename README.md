@@ -2,7 +2,7 @@
 
 ------
 
-**本文档适用 InFalsusExtension 1.0.0 开发候选。**
+**当前模组版本：1.0.0-prerelease-1**
 
 **制作和导入 1.0.0 扩展谱面请使用随候选配套的 [SPCConverter NEW](https://github.com/CrystLRK/SPCConverter)。**
 
@@ -21,7 +21,7 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
 - 自动游玩，包括轮椅模式及自动游玩模式；
 
-  - 提供 Ground-Only 选项，开启时只会自动判定地面 Note。
+  - 提供 Ground-Only / Sky-Only 选项，开启时只会自动判定地面 / 天空 Note。
   - 默认情况下，只要开启任何形式的自动游玩模式，该次游玩**将不会记录成绩**。
 
 - 练习模式，支持调整区间、倍速、镜像、保持流速和循环练习。
@@ -37,7 +37,7 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
   - `trackmove(time_ms, x, y, z, angle_xoz, angle_yoz, angle_xoy, ease, duration_ms)`
 
   - ```
-    timinggroup(id, [noinput=true | noclip=true]) {
+    timinggroup(id, [noinput=true | noclip=true, noshadow=true, ignoremirror=true, anglex(), angley()]) {
     	...
     }
     ```
@@ -84,11 +84,12 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
 - `EnableNegativeSpeedModify`：是否启用负流速 SkyArea / Hold 的视觉修正，默认 `true`；
 - `HideNoInputBrackets`：是否隐藏 NoInput / NoClip SkyArea 的方括号，默认 `true`；
+- `EnableCustomRating` 控制自制谱评级，默认 `false`，修改后重启游戏生效。
 - `AutoplaySaveScores`：自动游玩时是否保存成绩，默认 `false`。
 
 ## 使用要求
 
-- 当前开发候选 **1.0.0**，模组支持 Steam 正式版 **1.0.7b**，1.5 版本发布后也将尽快跟进支持。
+- 截止目前模组正式版本 **1.0.0**，模组支持 Steam 正式版 **1.0.5**，**1.0.7b**，**1.5**。
 - 游戏本体需要已安装 MelonLoader 0.7.x **或** BepInEx 6 IL2CPP 模组加载器。
 - 需在 Release 内获取**符合当前加载器**的模组文件。
 
@@ -139,9 +140,19 @@ In Falsus/
 
 建议使用 [SPCConverter](https://github.com/CrystLRK/SPCConverter) 项目一键导入In Falsus Studio 工程或 Falsum 歌曲包。
 
-导入后需**重启游戏**才可以正常游玩导入的自制谱面。
+导入后需**重启游戏**或在设置中手动点击**重载自制谱**才可以正常游玩导入的自制谱面。
 
 明文谱面（SPC V0）需先用 SPCConverter 转换为 SPC V1。生成后请勿手动修改 `.spc` 文件名，否则游戏可能无法读取。
+
+## 自制 B30
+
+在加载器配置的 `[InFalsusChartExt]` 下将 `EnableCustomRating` 改为 `true`，重启游戏后在设置的「本地回放」旁打开「自制 B30」。无需安装 InFalsusRating。
+
+- 只收录开启后完整打到结算的自制谱手打成绩。未通关但打完全曲也计入。提前失败、中退、重开前的对局、练习、回放、Auto 和 ENGINE 都不计入。关闭回放录制不影响评级。
+- 在 SPCConverter NEW 的「难度」页填写定数。歌曲 `if` 也可写 `"constant": [null, null, null, 12.5]`，依次对应 MIN、EVO、ULT、FBD。定数须为正数，最多一位小数。留空仍可游玩，不从等级或角标推算。
+- 同一谱面分别保留最高分、最高 Pace 和最高 Clear。总评取单曲评级最高的 30 项加权平均，第 1 名权重为 4，第 2 至 6 名为 2，其余为 1。不足 30 项按实际入选项计算。定数由谱师填写，排名仅供个人参考。
+- 仅修改定数后，重载自制谱即可按新定数重算。替换谱面内容不会继承旧谱评级。备份时请保留 `InFalsusChartExt/custom-rating-v1.json`。
+- 关闭开关会隐藏榜单、停止计算和记录，保留已有评级成绩。再次开启不补录历史成绩或关闭期间的对局。
 
 ## 练习模式
 
@@ -180,10 +191,11 @@ In Falsus/
 
 ## 注意事项
 
-1. **使用本模组时，请不要使用其他类型的歌曲加载相关 Mod。**本 Mod 暂未对其他 Mod 作出适配，因此如果加载多个效果相同的 Mod，极易引发错误并导致游戏崩溃，**如果加载了功能不冲突的其他 Mod 并仍然导致游戏崩溃，请禁用本 Mod 并带着日志提交 Issue。**
+1. **使用本模组时，请不要使用其他类型的歌曲加载相关 Mod。**如果加载多个效果相同的 Mod，极易引发错误并导致游戏崩溃，**如果加载了功能不冲突的其他 Mod 并仍然导致游戏崩溃，请禁用本 Mod 并带着日志提交 Issue。**
    - 日志位置：
      - MelonLoader：`./MelonLoader/Logs`下**修改时间最晚的**`.log`文件。
      - BepInEx：`./BepInEx/LogOutput.log`
+2. 本模组的 BepInEx 版已确认兼容  [InFalsusPerfPatch](https://github.com/Nanagokyuu/InFalsusPerfPatch) 与 [InFalsusRating](https://github.com/ATres001/InFalsusRating) ，可同时加载并推荐加载以上 Mod。
 
 ## 许可证
 

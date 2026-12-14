@@ -243,6 +243,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
         internal ChartDifficultyFlag Difficulty { get; }
         internal int Slot { get; }
         internal int Rating { get; }
+        internal decimal? Constant { get; init; }
         internal string LevelSectionIndicator { get; }
         internal string[] ChartDesigners { get; }
         internal string[] JacketDesigners { get; }

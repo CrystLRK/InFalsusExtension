@@ -23,6 +23,7 @@ namespace InFalsusChartExt
                 return;
             }
             AutoplayRuntime.ApplyInputs(true, __0);
+            CustomRatingRun.BeforeJudge(__instance);
             __state = ReplayNativeGroundReceipt.BeforeJudge(__instance, __0);
         }
 

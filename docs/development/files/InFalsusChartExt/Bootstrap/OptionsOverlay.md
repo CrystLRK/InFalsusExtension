@@ -1,8 +1,8 @@
 # OptionsOverlay.cs
 
 > 源码：`InFalsusChartExt/Bootstrap/OptionsOverlay.cs`
-> SHA256：`43D16FEF54477AC3061E4AF0764B4923BD165CF57CE2CCA5ABF821C1AE60CD9F`
-> 代码行数：170
+> SHA256：`95BBA534B0A19F8B7FECCCC75AF76B67604A9CD3FFBC43569788DFCAFBF65784`
+> 代码行数：173
 
 F8 插件面板和既有双加载器 PluginConfig 适配器。ShowProjectedScore 默认关，切换立即改变自有 HUD 显示偏好，并经已有配置保存接口持久化。无游戏成绩/存档调用；其它选项维持原入口。新配置独立，0.5.0 忽略未知键。测试及回退见 implementation/assist/hud。
 
@@ -43,3 +43,9 @@ Tick 内记录录制维护的执行次数和耗时，不额外核查谱面。
 ## 2026-12-14 性能优化收尾
 
 Tick 的回放维护 撤掉临时采样。保留原业务顺序及首错，验证同帧末判与关闭录制。
+
+## 2026-12-14 自制评级
+
+Init 在两个加载器共用的配置节绑定 EnableCustomRating，默认关闭，启动取值。失败维持关闭。
+
+静态核对范围为四槽元数据、默认关闭与新手打收录的相关调用。无每帧整库排序，无原生历史回填。未运行游戏或打包器。

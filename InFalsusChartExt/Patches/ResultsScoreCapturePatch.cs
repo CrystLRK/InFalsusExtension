@@ -34,9 +34,11 @@ namespace InFalsusChartExt
         {
             if (__state != null)
             {
+                CustomRatingRun.Cancel();
                 __state.AfterStart(__instance);
                 return;
             }
+            CustomRatingRun.Finish();
             CustomScoreRuntime.CaptureFinalResult();
             ReplayNativeWatch.OnOriginalResultsReady(__instance);
         }

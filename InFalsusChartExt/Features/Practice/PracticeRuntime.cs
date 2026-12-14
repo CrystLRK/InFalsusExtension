@@ -132,6 +132,7 @@ namespace InFalsusChartExt
             if (target == null)
                 return false;
             _native = new PracticeNativeVisit(scene, payload, target);
+            CustomRatingRun.Cancel();
             _notice = null;
             Offer(false);
             return true;

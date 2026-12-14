@@ -1,8 +1,8 @@
 # IfConfigReader.02.IfConfigReader.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Config/IfConfigReader.02.IfConfigReader.cs`
-> SHA256：`63117EC98B457AF3AE04BF8FA32E81251E4FF1F036B0773462C12D3AF00BC5B9`
-> 代码行数：1190
+> SHA256：`1426C1654916DA35E21428233688C9280CB390364882E028A0F62AA69559F662`
+> 代码行数：1191
 
 ## 1.0.0 四槽作者外观和三页显示
 
@@ -68,3 +68,9 @@ output/analysis/code_split_20261129中的Roslyn源码token双条件比对、双�
 ## 2026-12-14 本轮变更与验证
 
 重载 TryReadPack 对 backingImage 使用原图片校验和多语回退。验证带图与缺省包。
+
+## 2026-12-14 自制评级
+
+TryReadSong 以共享 ReadConstants 获取定数和日志诊断，不改等级或缺项回退。
+
+静态核对范围为四槽元数据、默认关闭与新手打收录的相关调用。无每帧整库排序，无原生历史回填。未运行游戏或打包器。

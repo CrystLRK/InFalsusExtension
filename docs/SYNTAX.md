@@ -63,21 +63,6 @@ hold(time_ms, lane, width, duration_ms)
 - `duration_ms`：持续长度，不能为负数；
 - `lane`：`0..5`。
 
-### 自由地键 `tap_f`、`bomb_f`、`hold_f`
-
-```text
-tap_f(time_ms, width, center, denominator)
-bomb_f(time_ms, width, center, denominator)
-hold_f(time_ms, center, width, denominator, duration_ms)
-```
-
-中心为 `center / denominator`，全宽为 `width / denominator`。三个参数都是整数，宽度与分母必须为正，持续时间不能为负。注意 Hold 先写中心。0 在第 0、1 轨接缝，0.5 在第 2、3 轨接缝，1 在第 4、5 轨接缝。
-
-整颗音符采用一轨宽的地面素材横向缩放，跨侧轨仍在同一平面。只要与六轨范围 [−0.25, 1.25] 有实际重叠，就按覆盖轨判定，贴边不算。完全越界仍计入物量，不响应按键。Tap 和 Hold 的各判定点超窗后记 BREAK，Bomb 视为避开，记大 EXACT。普通 Auto 接管地键时均记大 EXACT。noinput、noclip 组仍不计分。
-
-- Tap 与 Hold 各交给游戏一颗覆盖相同轨道的普通键。一次按下只消费一次。Hold 可在范围内换手，保持至少一轨按下。
-- Bomb 沿用地雷判定，在触发窗内任一覆盖轨新按下即 BREAK。已按住另一轨也一样。
-
 示例：
 
 ```text
@@ -670,3 +655,16 @@ skynote(time_ms, center_num, denominator, width_num)
 - 鼠标位于音符横向范围内时，左键按下或滚轮上／下均可判定；长按左键不会重复触发。
 - 仅接受含边界的 ±100ms，命中即为大 EXACT；过早输入忽略，晚于 100ms 仍未命中才判 Miss。同一操作允许命中多个重叠 Skynote。
 - Skynote 的具体判定数量在最终结算中归属于 Tap 一栏。
+
+## 13. 自由地键 `tap_f`、`bomb_f`、`hold_f`
+
+```text
+tap_f(time_ms, width, center, denominator)
+bomb_f(time_ms, width, center, denominator)
+hold_f(time_ms, center, width, denominator, duration_ms)
+```
+
+整颗音符采用一轨宽的地面素材横向缩放。只要与六轨范围 [−0.25, 1.25] 有实际重叠，就按覆盖轨判定，贴边不算。完全越界仍计入物量，不响应按键。Tap 和 Hold 的各判定点超窗后记 BREAK，Bomb 视为避开，记大 EXACT。普通 Auto 接管地键时均记大 EXACT。noinput、noclip 组仍不计分。
+
+- Tap 与 Hold 各交给游戏一颗覆盖相同轨道的普通键。一次按下只消费一次。Hold 可在范围内换手，保持至少一轨按下。
+- Bomb 沿用地雷判定，在触发窗内任一覆盖轨新按下即 BREAK。已按住另一轨也一样。

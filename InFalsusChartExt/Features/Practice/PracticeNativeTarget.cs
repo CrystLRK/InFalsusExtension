@@ -129,7 +129,10 @@ namespace InFalsusChartExt
         internal void ArmNormalRecording(GameScene scene)
         {
             if (IsCustom)
+            {
+                CustomRatingRun.Begin(scene, _chart);
                 ReplayPlayerCapture.ObserveInstalledPracticeTarget(scene, _generation, _chart, practice: false);
+            }
         }
 
         internal CustomSnapshotRoot PrepareModel(PlaybackRange? slice)

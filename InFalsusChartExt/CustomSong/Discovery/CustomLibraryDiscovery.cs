@@ -265,6 +265,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
                     song.AnomalyMedia?[slot])
                 {
                     Appearance = song.DifficultyStyles?[slot],
+                    Constant = song.Constants?[slot],
                 };
                 charts.Add(plan);
             }

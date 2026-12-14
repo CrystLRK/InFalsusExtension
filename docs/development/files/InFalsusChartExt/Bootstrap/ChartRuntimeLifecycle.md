@@ -1,8 +1,8 @@
 # ChartRuntimeLifecycle.cs
 
 > 源码：`InFalsusChartExt/Bootstrap/ChartRuntimeLifecycle.cs`
-> SHA256：`F59322D3871D99C15CE6996918D9623AC34E735DC5B1424B97C004D22166691D`
-> 代码行数：153
+> SHA256：`DE3C3F1AD2B7EEB70341AA3A93BAF40FDB922A97B03B3C6DB9EE4EBB6B6ED9C1`
+> 代码行数：155
 
 ## 现行职责（2026-12-01）
 
@@ -58,3 +58,9 @@ Skynote完整自有视觉/判定生命周期：hb两相仅剔除明确Skynote ID
 本文件涉及的标识为 `IfceRef0001`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-14 自制评级
+
+MarkChartActive 重置上局资格，Dispose 仅释放未自然完局的身份，保留过场中待确认的结果。
+
+静态核对范围为四槽元数据、默认关闭与新手打收录的相关调用。无每帧整库排序，无原生历史回填。未运行游戏或打包器。

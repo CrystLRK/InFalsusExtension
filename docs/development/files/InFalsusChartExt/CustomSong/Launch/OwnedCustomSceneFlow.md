@@ -1,8 +1,8 @@
 # OwnedCustomSceneFlow.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs`
-> SHA256：`2C8C550BB9A494232091E09F2A050A3E499909E4BB1664F6F002F741BEB902E7`
-> 代码行数：218
+> SHA256：`18416F39DDBEAD30CFD9793BA9290D0A370A5AF60916CC76A3666E09B2851CFC`
+> 代码行数：222
 
 ## 当前难度主题色
 
@@ -71,3 +71,9 @@ F02：仅自有开始/重开在原_qk返回后确认所需Skynote完整绑定就
 本文件涉及的标识为 `IfceRef0002`, `IfceRef0008`, `IfceRef0009`, `IfceRef0012`, `IfceRef0013`, `IfceRef0023`, `IfceRef0033`, `IfceRef0035`, `IfceRef0043`, `IfceRef0063`, `IfceRef0064`, `IfceRef0070`, `IfceRef0071`, `IfceRef0073`, `IfceRef0075`, `IfceRef0076`, `IfceRef0077`, `IfceRef0080`, `IfceRef0081`, `IfceRef0082`, `IfceRef0084`, `IfceRef0086`, `IfceRef0088`, `IfceRef0116`, `IfceRef0117`, `IfceRef0118`, `IfceRef0119`, `IfceRef0120`, `IfceRef0121`, `IfceRef0122`, `IfceRef0123`, `IfceRef0124`, `IfceRef0125`, `IfceRef0126`, `IfceRef0127`, `IfceRef0128`, `IfceRef0129`, `IfceRef0130`, `IfceRef0131`, `IfceRef0132`, `IfceRef0133`, `IfceRef0134`, `IfceRef0135`, `IfceRef0136`, `IfceRef0137`, `IfceRef0138`, `IfceRef0139`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-14 自制评级
+
+正常载入排除 bindReplay，普通重试在模型安装后重新申请独立资格，不依赖回放录制是否开启。
+
+静态核对范围为四槽元数据、默认关闭与新手打收录的相关调用。无每帧整库排序，无原生历史回填。未运行游戏或打包器。

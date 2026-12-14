@@ -61,6 +61,7 @@ namespace InFalsusChartExt
                 if (_enabled == value) return;
                 bool engineOwnedSkyInput = EngineOwnsSkyInput;
                 _enabled = value;
+                if (value) CustomRatingRun.Cancel();
                 if (!_enabled)
                 {
                     _mode = AutoplayMode.Off;
@@ -101,6 +102,7 @@ namespace InFalsusChartExt
                     AutoplayEngineInput.Enabled =
                         _mode == AutoplayMode.Engine;
                     _enabled = true;
+                    CustomRatingRun.Cancel();
                 }
                 SyncSkyInputOwner(engineOwnedSkyInput);
                 ResetCursors();

@@ -20,6 +20,7 @@ namespace InFalsusChartExt
         private static PluginConfigEntry<bool> _storyReplayEntry;
         private static PluginConfigEntry<bool> _projectedScoreEntry;
         private static PluginConfigEntry<bool> _judgments;
+        internal static bool CustomRatingEnabled { get; private set; }
         internal static bool ShowJudgments => _judgments?.Value == true;
 
         internal static void ToggleJudgments()
@@ -112,6 +113,8 @@ namespace InFalsusChartExt
                     "练习倍速时保持音符移动速度，调整显示间距。");
                 ReplayOrdinaryGroundRecording.Register();
                 ReplayLibraryOverlay.BindLauncher(ReplayPrivateChartWatch.Instance);
+                CustomRatingEnabled = _category.Bind("EnableCustomRating", false,
+                    "启用自制谱评级", "仅收录有定数的自制谱正常手打完局。关闭时保留已有记录，重启生效。").Value;
             }
             catch (Exception e)
             {

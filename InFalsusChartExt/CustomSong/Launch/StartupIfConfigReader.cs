@@ -262,6 +262,7 @@ namespace InFalsusChartExt.CustomSong.Config
 
                 built.ChartPaths = new string[DifficultyCount];
                 built.Ratings = ratings;
+                built.ReadConstants(root, _diagnostics.Add);
                 built.LevelSections = new string[DifficultyCount];
                 built.ChartDesigners = new string[DifficultyCount][];
                 built.JacketDesigners = new string[DifficultyCount][];

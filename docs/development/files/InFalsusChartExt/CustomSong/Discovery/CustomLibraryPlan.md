@@ -1,8 +1,8 @@
 # CustomLibraryPlan.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Discovery/CustomLibraryPlan.cs`
-> SHA256：`052E537DD72272836C3C23C074AEC71ED8F5E40F5FE72CCA2B796FC24259BE05`
-> 代码行数：291
+> SHA256：`04F67488EA71E19905FC6193F993E54023703B2A2A75D9012CFD7B383E4B83BB`
+> 代码行数：292
 
 ## 1.0.0 四槽作者外观和三页显示
 
@@ -11,3 +11,9 @@
 ## 1.0.0 自制谱异象片头
 
 每个难度计划保存当前槽的不可变可空媒体引用。发布时仍是通过验证的原槽对象。
+
+## 2026-12-14 自制评级
+
+CustomChartPlan.Constant 随不可变计划保留十进制可选值，取消或撤销重载不改变活动计划。
+
+静态核对范围为四槽元数据、默认关闭与新手打收录的相关调用。无每帧整库排序，无原生历史回填。未运行游戏或打包器。

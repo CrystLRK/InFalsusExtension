@@ -1,8 +1,8 @@
 # IfConfigReader.00.IfSongDocument.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Config/IfConfigReader.00.IfSongDocument.cs`
-> SHA256：`E155B1BF17D354B00A50AA1F67820D4D22CFCD08669D3F0D48AF872DD4AFF834`
-> 代码行数：32
+> SHA256：`9B9533213CB8E247ACE1143CF4F1968F8DED6B8CE78ADC9E53936C02D1E1AB46`
+> 代码行数：55
 
 ## 1.0.0 四槽作者外观和三页显示
 
@@ -31,3 +31,9 @@
 ## 对应验证与回退
 
 output/analysis/code_split_20261129中的Roslyn源码token双条件比对、双加载器构建/解析后IL比较、Python AST/身份/pickle比对及既有回归。发行文件只读保留，不以候选重编译哈希相同作为保持行为的证据。回退使用本轮before完整快照与原稳定标签；实机由用户自行验收。
+
+## 2026-12-14 自制评级
+
+TryReadSong 以共享 ReadConstants 获取定数和日志诊断，不改等级或缺项回退。
+
+静态核对范围为四槽元数据、默认关闭与新手打收录的相关调用。无每帧整库排序，无原生历史回填。未运行游戏或打包器。

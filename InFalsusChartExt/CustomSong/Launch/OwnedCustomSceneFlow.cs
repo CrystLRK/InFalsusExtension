@@ -90,7 +90,10 @@ namespace InFalsusChartExt
                         SkynoteRuntime.RequireReady();
                         FreeGround.RequireReady();
                         if (bindReplay == null)
+                        {
+                            CustomRatingRun.Begin(target, request.Chart);
                             ReplayPlayerCapture.OnCustomChartInstalled(target, request);
+                        }
                         else
                             bindReplay(target);
                         DifficultyPageAppearance.ApplyGameplay(target, request.Chart);
@@ -184,6 +187,7 @@ namespace InFalsusChartExt
                             request.LoadModel(key, () => target.IfceRef0128(key,request.Model));
                         SkynoteRuntime.RequireReady();
                         FreeGround.RequireReady();
+                        CustomRatingRun.Begin(target, request.Chart);
                         ReplayPlayerCapture.OnCustomChartInstalled(target, request);
                         DifficultyPageAppearance.ApplyGameplay(target, request.Chart);
                     }

@@ -25,6 +25,7 @@ namespace InFalsusChartExt
             _sceneCleanupPending = false;
             GameplayStateGuard.Reset();
             CustomSongAudioController.OnChartActivated();
+            CustomRatingRun.Cancel();
             AutoplayScoreGuard.BeginChartSession();
         }
 
@@ -86,6 +87,7 @@ namespace InFalsusChartExt
                 // The gameplay session is over; a stale custom selection must
                 // not be installed into the next (possibly official) chart's
                 // audio worker.
+                CustomRatingRun.DiscardUnfinished();
                 Run("custom-song-selection", CustomSongRuntime.ClearSelection);
             }
             Run("showtext", ShowTextRuntime.DisposeResources);

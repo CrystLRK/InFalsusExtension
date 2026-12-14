@@ -1,8 +1,8 @@
 # StartupIfConfigReader.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/StartupIfConfigReader.cs`
-> SHA256：`EEAC55BEC4061C0EAAF436BD0DC3180AD9F95156C02380D3ACD4AE8E19B00F6E`
-> 代码行数：1214
+> SHA256：`17395D5956176531D2BBDE053BFDB338487D29C04A4C57A08CAFC3E29F753AC3`
+> 代码行数：1215
 
 ## 1.0.0 四槽作者外观和三页显示
 
@@ -15,3 +15,9 @@
 ## 2026-12-14 本轮变更与验证
 
 启动 TryReadPack 接受 backingImage，保留原路径验证与 ContentDigests。验证冷启动有图与无图。
+
+## 2026-12-14 自制评级
+
+TryReadSong 在建库阶段调用同一读取器，错值只写本轮诊断，不阻止其他槽位。
+
+静态核对范围为四槽元数据、默认关闭与新手打收录的相关调用。无每帧整库排序，无原生历史回填。未运行游戏或打包器。

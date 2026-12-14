@@ -71,6 +71,7 @@ namespace InFalsusChartExt
         private static string _path = string.Empty;
         private static string _message = string.Empty;
         private static LibraryView _view;
+        private static CustomRatingView _rating;
         private static ReplayInputLease _inputLease;
         private static bool _pathFocused;
         private static bool _replacePath;
@@ -96,7 +97,14 @@ namespace InFalsusChartExt
             _launcher = null;
         }
 
-        internal static void Open()
+        internal static void Open() => OpenModal(false);
+
+        internal static void OpenRating()
+        {
+            if (OptionsOverlay.CustomRatingEnabled) OpenModal(true);
+        }
+
+        private static void OpenModal(bool rating)
         {
             if (OwnsClick || !CanOpen || !Application.isFocused)
                 return;
@@ -106,6 +114,12 @@ namespace InFalsusChartExt
                 if (!TakeInput())
                 {
                     ChartExtMod.Log.Warning("[Replay] the gameplay settings page did not grant input control.");
+                    return;
+                }
+                if (rating)
+                {
+                    _rating = new CustomRatingView();
+                    IsOpen = true;
                     return;
                 }
                 _view = new LibraryView();
@@ -129,7 +143,9 @@ namespace InFalsusChartExt
             FocusPath(false);
             var view = _view;
             _view = null;
-            try { view?.Dispose(); }
+            var rating = _rating;
+            _rating = null;
+            try { rating?.Dispose(); view?.Dispose(); }
             finally
             {
                 if (!letMouseRelease)
@@ -204,6 +220,15 @@ namespace InFalsusChartExt
                 if (IsOpen)
                 {
                     LibraryMouse.CheckDevice();
+                    if (_rating != null)
+                    {
+                        _rating.CheckLibrary();
+                        if (TryClick(out var click) && _rating.BackRequested(click))
+                            Close(letMouseRelease: true);
+                        else if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+                            Close();
+                        return;
+                    }
                     if (TryClick(out var point))
                         HandleClick(point);
                 }
