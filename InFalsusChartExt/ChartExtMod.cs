@@ -171,6 +171,7 @@ namespace InFalsusChartExt
 
         internal static void LateTick()
         {
+            StorySkipRuntime.LateTick();
             ReplayLibraryOverlay.LateTick();
             CustomRatingRun.ObserveFrameEnd();
             ReplayPlayerCapture.ObserveFrameEnd();
@@ -202,6 +203,7 @@ namespace InFalsusChartExt
         {
             if (OwnedRehearsalBanner.OwnsScene(sceneName)) return;
             StoryTransitionLaunchRuntime.OnSceneLoaded(sceneName);
+            StorySkipRuntime.SceneChanged();
             StartupLoadingScreen.OnSceneLoaded(sceneName);
             if (!string.IsNullOrWhiteSpace(sceneName) &&
                 sceneName.IndexOf(
@@ -222,6 +224,7 @@ namespace InFalsusChartExt
             StandardScoreHud.Dispose();
             JudgmentDetailsHud.Dispose();
             StoryTransitionLaunchRuntime.OnSceneUnloaded(sceneName);
+            StorySkipRuntime.SceneChanged();
             ModPackCardCapacity.Prune();
             ChartRuntimeLifecycle.OnSceneUnloaded(
                 buildIndex, sceneName);
@@ -253,6 +256,7 @@ namespace InFalsusChartExt
 
         internal static void Dispose()
         {
+            StorySkipRuntime.Shutdown();
             PracticeRuntime.Close();
             ReplayLibraryOverlay.Shutdown();
             AutoplaySettingsOverlay.Hide();

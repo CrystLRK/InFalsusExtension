@@ -106,6 +106,7 @@
     <Reference Include="Game.Common"><HintPath>$(BepInExInteropDir)\Game.Common.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Tweens"><HintPath>$(BepInExInteropDir)\Tweens.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Game.Input"><HintPath>$(BepInExInteropDir)\Game.Input.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Game.NovelEngine"><HintPath>$(BepInExInteropDir)\Game.NovelEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Game.Audio"><HintPath>$(BepInExInteropDir)\Game.Audio.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Game.NativeTime"><HintPath>$(BepInExInteropDir)\Game.NativeTime.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Game.UI.Common"><HintPath>$(BepInExInteropDir)\Game.UI.Common.dll</HintPath><Private>false</Private></Reference>
