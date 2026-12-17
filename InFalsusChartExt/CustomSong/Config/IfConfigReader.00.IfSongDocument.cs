@@ -10,6 +10,13 @@ namespace InFalsusChartExt.CustomSong.Config
     internal sealed class IfSongDocument
     {
         internal string Id;
+        internal string Copyright = string.Empty;
+
+        internal static string ReadCopyright(JsonElement root) =>
+            root.TryGetProperty("copyright", out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString() ?? string.Empty
+                : string.Empty;
+
         internal string[] Titles;
         internal string[] Composers;
         internal string[] Illustrators;

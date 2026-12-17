@@ -171,6 +171,7 @@ namespace InFalsusChartExt.CustomSong.Config
 
                 var built = new IfSongDocument
                 {
+                    Copyright = IfSongDocument.ReadCopyright(root),
                     Id = ReadRequiredText(root, "id"),
                 };
                 if (TryProperty(root, "schemaVersion", out JsonElement schema))

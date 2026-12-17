@@ -112,6 +112,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
         internal SongConfig Config { get; }
         internal string BaseName { get; }
         internal string[] Titles { get; }
+        internal string Copyright { get; }
         internal string[] Composers { get; }
         internal string[] Illustrators { get; }
         internal string[] AudioPaths { get; }
@@ -131,6 +132,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
             SongConfig config,
             string baseName,
             string[] titles,
+            string copyright,
             string[] composers,
             string[] illustrators,
             string[] audioPaths,
@@ -146,6 +148,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
             Config = config;
             BaseName = baseName;
             Titles = titles;
+            Copyright = copyright ?? string.Empty;
             Composers = composers;
             Illustrators = illustrators;
             AudioPaths = audioPaths;
