@@ -1,8 +1,8 @@
 # SpecialLevelRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`AD732881DDCBB5A3E0F445AFD83564DF9A3A9A6E7E762C214C0F819D00849EE5`
-> 代码行数：1403
+> SHA256：`D2C0104F496C5519FAE439EBFA7FB7CEB5020ED9CCE809E272303425D3965D78`
+> 代码行数：1396
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -79,3 +79,7 @@ OnWillRenderCanvases 撤掉临时采样。TickHud 在确认归属后由 CanSkipO
 ## 2026-12-17 1.5 包内列表、界面与加载页
 
 1.5 在普通加载赋值入口接一次，遭遇复用。核当前歌曲和真实档，复制画师容器同高对称放谱师。特殊等级与难度颜色只用于自制目标。区分初始空闲与退场，取消、复用和销毁仅还原本次发布值。
+
+## 2026-12-17 1.5 进谱闪退修复
+
+在 1.5 撤去 _zLA 的 Harmony 注册，避免含引用的原生 SongInfo 按对象指针槽倒送。LoadingSpecial 只接受调用方手中已有的歌曲和难度。过场只在禁用、销毁时按实例释放。验证旧版危险入口能检出，新版两入口无回调。

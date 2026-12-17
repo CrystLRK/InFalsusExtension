@@ -1,8 +1,8 @@
 # OwnedCustomSceneFlow.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs`
-> SHA256：`13075509B8F7210B0FD064DF8E4DF8EE06A07F198278C4C1671772AD2388B4E3`
-> 代码行数：261
+> SHA256：`D9625DD222EB80C02E6A3493C80E74D05E30A4C1F9069D7008092348C9AD0DD5`
+> 代码行数：268
 
 ## 当前难度主题色
 
@@ -81,3 +81,7 @@ F02：仅自有开始/重开在原_qk返回后确认所需Skynote完整绑定就
 ## 2026-12-17 Steam 1.5 首轮
 
 自制选曲、重试和结算入口按新签名取值，进谱参数长 456 字节，歌曲和难度偏移分别为 360、440。复制包括 DiveRecord 字段，沿用所有权检查。
+
+## 2026-12-17 1.5 进谱闪退修复
+
+1.5 PrepareLoad 先撤上次自有显示，普通和遭遇互斥赋值后共用 Begin，已有歌、难度和请求直接传入 LayerLoadingView。自制回放共用这段。Complete/Abort 按 ID 回收，旧回调不影响新歌。旧版 Begin 保留。验证两个分支、失败和重试。

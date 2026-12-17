@@ -663,12 +663,20 @@ namespace InFalsusChartExt
                     _officialLoadPending = false;
                     _loadingPresentation = false;
                     if (!ReferenceEquals(_current, this) || _abortPending)
+                    {
+#if LAYER_CANVAS
+                        LayerLoadingView.Finish(this, true);
+#endif
                         return;
+                    }
                     try
                     {
                         if (scene == null || scene.Pointer != _scene?.Pointer || _driver == null)
                             throw new InvalidOperationException("Official replay did not bind its game scene.");
                         scene.IfceRef0129();
+#if LAYER_CANVAS
+                        LayerLoadingView.Finish(this, false);
+#endif
                         _officialReady = true;
                     }
                     catch (Exception error) { OnLoadFailed("complete official playback transition", error); }
@@ -684,8 +692,14 @@ namespace InFalsusChartExt
             UnityEngine.CrashReportHandler.CrashReportHandler.SetUserMetadata("last_visual_flags_raw", "0");
             settings.IfceRef0130().TryGetResult(ref song, chart.Difficulty, out GameResultV4 best);
             OwnedLoadingDifficultyAppearance.Clear();
+#if LAYER_CANVAS
+            LayerLoadingView.Clear();
+#endif
             BindLoadingDifficulty(transition);
             transition.IfceRef0131(ref song, chart.Difficulty, ref best, (SceneFlags)0);
+#if LAYER_CANVAS
+            LayerLoadingView.Begin(transition, song, chart.Difficulty, this);
+#endif
             _officialLoadPending = true;
             _transitionDeadline = Time.realtimeSinceStartupAsDouble + 45.0;
             try
@@ -695,6 +709,9 @@ namespace InFalsusChartExt
             }
             catch
             {
+#if LAYER_CANVAS
+                LayerLoadingView.Finish(this, true);
+#endif
                 _officialLoadPending = false;
                 throw;
             }
@@ -729,6 +746,9 @@ namespace InFalsusChartExt
         {
             if (!ReferenceEquals(this, _current))
                 return;
+#if LAYER_CANVAS
+            LayerLoadingView.Finish(this, true);
+#endif
             LogStartFailure(stage, error);
             _loadingPresentation = false;
             if (_scene != null)
@@ -851,6 +871,9 @@ namespace InFalsusChartExt
             RetireSeek();
             if (!OwnsActiveGame)
             {
+#if LAYER_CANVAS
+                LayerLoadingView.Finish(this, true);
+#endif
                 ShowNotice("回放场景已离开。");
                 ReleaseInput();
                 _current = null;
@@ -971,6 +994,9 @@ namespace InFalsusChartExt
 
         private void EndWatch()
         {
+#if LAYER_CANVAS
+            LayerLoadingView.Finish(this, true);
+#endif
             RetireSeek();
             ReleaseInput();
             RetireResults();
@@ -1076,6 +1102,9 @@ namespace InFalsusChartExt
         internal static void Close()
         {
             _settingsLaunch = null;
+#if LAYER_CANVAS
+            LayerLoadingView.Finish(_current, true);
+#endif
             _current?.RetireSeek();
             _current?.ReleaseInput();
             _current?.RetireResults();

@@ -80,8 +80,8 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNativeWatch.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayNativeWatch.md",
-    "sha256": "0D8C07C38F367AE0A177998FBF4B553B22BE7458FB8ABE950215C0602D484636",
-    "lines": 1100
+    "sha256": "1D2E1246E7AF2FDE63081F72D1099EC1C8DE03CB2A139D412F61446DC352AFAD",
+    "lines": 1129
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNativeWatchDriver.cs",
@@ -758,8 +758,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.md",
-    "sha256": "13075509B8F7210B0FD064DF8E4DF8EE06A07F198278C4C1671772AD2388B4E3",
-    "lines": 261
+    "sha256": "D9625DD222EB80C02E6A3493C80E74D05E30A4C1F9069D7008092348C9AD0DD5",
+    "lines": 268
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/TrackFadeShaderPolicy.cs",
@@ -836,8 +836,8 @@
   {
     "source": "InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs.md",
-    "sha256": "AD732881DDCBB5A3E0F445AFD83564DF9A3A9A6E7E762C214C0F819D00849EE5",
-    "lines": 1403
+    "sha256": "D2C0104F496C5519FAE439EBFA7FB7CEB5020ED9CCE809E272303425D3965D78",
+    "lines": 1396
   },
   {
     "source": "InFalsusChartExt/Patches/CustomDifficultyUnlockPatch.cs",
@@ -1040,8 +1040,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.md",
-    "sha256": "63975E9C42CAE5DFECE6997D8B7A5430E1813CDAB80B3FE3EC8F0C83164FEA6A",
-    "lines": 563
+    "sha256": "622828F8349F9ED430A886D9065885D368AEDFB71353EED49856CBB649BCA8F7",
+    "lines": 565
   },
   {
     "source": "InFalsusChartExt/Features/ScoreProjection/StandardScoreHud.cs",
@@ -1460,8 +1460,8 @@
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeNativeLoad.cs",
     "document": "files/InFalsusChartExt/Features/Practice/PracticeNativeLoad.md",
-    "sha256": "E00F0C1705EA8141C6683AC0F783196CEF0EF623813D63A0BC31C36F1BA11A81",
-    "lines": 234
+    "sha256": "7122FCF022211F7721AC360ECBAAED1B465EAD213EB6F55DE2199CBE055B22A3",
+    "lines": 256
   },
   {
     "source": "InFalsusChartExt/Features/Practice/PracticeNativeVisit.cs",
@@ -1904,14 +1904,14 @@
   {
     "source": "InFalsusChartExt/Binding/LayerCanvasNames.json",
     "document": "files/InFalsusChartExt/Binding/LayerCanvasNames.json.md",
-    "sha256": "D6607F6C35AE5B031194F85052C4948387589A99941C8ABE780F5C973802B50E",
-    "lines": 601
+    "sha256": "E4AA377D28B202844B01D7FD32B1E4047AAC3A7004FCEEEBBD3D3ED51F0E8E1F",
+    "lines": 600
   },
   {
     "source": "InFalsusChartExt/Profiles/profiles/latest-150.json",
     "document": "files/InFalsusChartExt/Profiles/profiles/latest-150.json.md",
-    "sha256": "90EEB56768EF431BD618B5EAD4F5597A16CA60D30E31BE60AE62A0196523B0BF",
-    "lines": 4310
+    "sha256": "8FA742416CFDB70ACC1FA7DA93E72C3274BA2DE60CE0A50FA8BF071D73ACE08B",
+    "lines": 4309
   },
   {
     "source": "InFalsusChartExt/Core/ChartFormat/NativeChartMethods.cs",
@@ -1958,8 +1958,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/LayerLoadingView.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/LayerLoadingView.md",
-    "sha256": "EE2F6626A3A6C139DB6AAEF191B05AA977D80492A2636F49A3BAC321F8F97EA5",
-    "lines": 198
+    "sha256": "F0B25C056585E35971A73E05AA108CBA79274C2C4C89A5522E05215275BDAC83",
+    "lines": 279
   },
   {
     "source": "InFalsusChartExt/Features/Autoplay/LayerSettingsInput.cs",

@@ -159,6 +159,9 @@ namespace InFalsusChartExt
             settings.IfceRef0130().TryGetResult(ref song,difficulty,out GameResultV4 best);
             var layer = TransitionLayer.IfceRef0127;
             OwnedLoadingDifficultyAppearance.Clear();
+#if LAYER_CANVAS
+            OwnedLoadingChartCredit.Clear();
+#endif
             if (bindReplay != null)
                 ReplayNativeWatch.BindCustomLoadingDifficulty(request, layer);
             using (SongTitleFontFallback.PrepareLoadingTitle(layer, song, difficulty, request))
@@ -178,7 +181,11 @@ namespace InFalsusChartExt
                 }
             }
             OwnedLoadingDifficultyAppearance.Apply(layer, request.Chart.Appearance, request.Chart.Slot);
+#if LAYER_CANVAS
+            OwnedLoadingChartCredit.Begin(layer, request, song, difficulty);
+#else
             OwnedLoadingChartCredit.Begin(layer, request);
+#endif
             try
             {
 #if LAYER_CANVAS

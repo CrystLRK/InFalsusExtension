@@ -1,8 +1,8 @@
 # latest-150.json
 
 > 源码：`InFalsusChartExt/Profiles/profiles/latest-150.json`
-> SHA256：`90EEB56768EF431BD618B5EAD4F5597A16CA60D30E31BE60AE62A0196523B0BF`
-> 代码行数：4310
+> SHA256：`8FA742416CFDB70ACC1FA7DA93E72C3274BA2DE60CE0A50FA8BF071D73ACE08B`
+> 代码行数：4309
 
 ## 2026-12-17 Steam 1.5 首轮
 
@@ -19,3 +19,7 @@ visibleSongList 指定 Game.Data 的实例集合写入入口，Availability.list
 ## 2026-12-17 1.5 包内列表、界面与加载页
 
 仅新模板补充包内列表入口、设置输入、模态、过渡和街机查询。BepInEx 664 项。保留游戏与元数据双哈希、旧 Profile 及尚未放开的 SCREEN。用三套实装包装接口回绑。
+
+## 2026-12-17 1.5 进谱闪退修复
+
+1.5 移除 IfceLookup0157，保留 IfceRef0131 和 IfceRef0406 正向调用。BepInEx 模板表 663 项。核对生成表及三版投影，旧模板两表不变。配置与 DLL 同步替换。

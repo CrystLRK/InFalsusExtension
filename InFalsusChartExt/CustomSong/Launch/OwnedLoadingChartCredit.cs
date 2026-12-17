@@ -91,14 +91,16 @@ namespace InFalsusChartExt
             _valuePadding = Math.Abs(value.constrained2DTransform.offset.x);
         }
 
-        internal static void Begin(TransitionLayer layer, CustomChartLaunchRequest request)
 #if LAYER_CANVAS
-        { LayerLoadingView.Associate(layer, request); }
+        internal static void Begin(TransitionLayer layer, CustomChartLaunchRequest request,
+            SongInfo song, ChartDifficultyFlag difficulty)
+        { LayerLoadingView.Begin(layer, song, difficulty, request); }
 
         private static OwnedLoadingChartCredit Create(TransitionLayer layer, long requestId,
             ushort songId, ChartDifficultyFlag difficulty, string baseName, string caption, string author)
         { return null; }
 #else
+        internal static void Begin(TransitionLayer layer, CustomChartLaunchRequest request)
         {
             Clear();
             try

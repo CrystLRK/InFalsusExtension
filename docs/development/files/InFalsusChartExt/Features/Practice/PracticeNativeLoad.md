@@ -1,8 +1,8 @@
 # PracticeNativeLoad.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeNativeLoad.cs`
-> SHA256：`E00F0C1705EA8141C6683AC0F783196CEF0EF623813D63A0BC31C36F1BA11A81`
-> 代码行数：234
+> SHA256：`7122FCF022211F7721AC360ECBAAED1B465EAD213EB6F55DE2199CBE055B22A3`
+> 代码行数：256
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
 
@@ -29,3 +29,7 @@
 ## 2026-12-17 Steam 1.5 首轮
 
 按新判定、输入栈或场景层接口编译，未核实的设置与回放入口保持关闭。不得以绑定检查替代练习和回放实机验收。
+
+## 2026-12-17 1.5 进谱闪退修复
+
+1.5 选曲练习 Start 先清旧显示，原赋值返回后按本次实例绑定。ClearUnsubmittedTransfer、OnLoaded 异常、OnCompleted 与 Dispose 只结束当前所有权。暂停重进不补造加载页，官谱、自制练习均测。

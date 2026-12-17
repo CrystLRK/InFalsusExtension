@@ -1129,16 +1129,9 @@ namespace InFalsusChartExt
         }
 
 #if LAYER_CANVAS
-        [HarmonyPatch(typeof(TransitionLayer), "IfceLookup0157")]
-        private static class TransitionPatch
-        {
-            [HarmonyPrefix] private static void Before() => LayerLoadingView.Clear();
-            [HarmonyPostfix] private static void Bind(TransitionLayer __instance, ref SongInfo __0, ChartDifficultyFlag __1)
-            {
-                try { LayerLoadingView.Bind(__instance, __0, __1, SpecialOf(__0, SlotOf(__1))); }
-                catch (Exception e) { LayerLoadingView.Clear(); Guard("transition", e); }
-            }
-        }
+        // SongInfo is a boxed native struct. Never marshal its by-ref argument through a reverse patch.
+        internal static string LoadingSpecial(SongInfo song, ChartDifficultyFlag difficulty) =>
+            SpecialOf(song, SlotOf(difficulty));
 
         [HarmonyPatch(typeof(TransitionLayer), "OnDisable")]
         private static class LayerDisabled
