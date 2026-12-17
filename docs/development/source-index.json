@@ -62,8 +62,8 @@
   {
     "source": "InFalsusChartExt/Core/ChartFormat/InstalledChartMember.cs",
     "document": "files/InFalsusChartExt/Core/ChartFormat/InstalledChartMember.md",
-    "sha256": "5592383849A2AB9811E90C69872111F27301254AB85B651F0018064EDB6E1C58",
-    "lines": 68
+    "sha256": "C222D460FD5FC5E7A635860CE79BA9B2285CA0D99196D73A9545621FB5CBAD16",
+    "lines": 85
   },
   {
     "source": "InFalsusChartExt/Patches/ResultsScoreCapturePatch.cs",
@@ -860,8 +860,8 @@
   {
     "source": "InFalsusChartExt/Profiles/profiles/old-107b.json",
     "document": "files/InFalsusChartExt/Profiles/profiles/old-107b.json.md",
-    "sha256": "C662E147D0443D67DF0BACB661CFAAFC63DB75EED0DBBBC6568036BF457DDD24",
-    "lines": 5141
+    "sha256": "CF8B252A230AD135DDFDA8AEAB34D964FD5236D0C2B317C9A7F370AFFA5AF50E",
+    "lines": 5184
   },
   {
     "source": "InFalsusChartExt/Features/VisualNotes/ContinuousVisualPath.cs",
@@ -1556,8 +1556,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/OwnedNativeChartModel.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/OwnedNativeChartModel.md",
-    "sha256": "B356C757DED79B365F592D6CA0BBF39455131B62FDC03EE116E7A120CC84B362",
-    "lines": 310
+    "sha256": "5287C1D609AA0841CB5D6AEB0AA8B65026F22619B5E85D540828728C723A9DF8",
+    "lines": 312
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyBlockPlan.cs",
@@ -1622,8 +1622,8 @@
   {
     "source": "InFalsusChartExt/Profiles/profiles/old-105.json",
     "document": "files/InFalsusChartExt/Profiles/profiles/old-105.json.md",
-    "sha256": "51041215C4B972DA6FFBF9DDFAA168CD75F6673EA69B01D338A0F36738C2001E",
-    "lines": 5140
+    "sha256": "BBCD0BBFD37FF24D3C05678537708F1B649C192A57F81E42BB7596E3FEB39E6D",
+    "lines": 5183
   },
   {
     "source": "InFalsusChartExt/Binding/CompilerNames.json",
@@ -1664,7 +1664,7 @@
   {
     "source": "InFalsusChartExt/Binding/Tool/Candidate.cs",
     "document": "files/InFalsusChartExt/Binding/Tool/Candidate.md",
-    "sha256": "0DF001B215B98908C76774F1F16B20955B3E13CA701D58E5234C109B87963891",
+    "sha256": "071C3BBDD84FA44B49655CE6871D37C97571279C9621AB12C3DDE927D5AEA120",
     "lines": 208
   },
   {
@@ -1910,7 +1910,13 @@
   {
     "source": "InFalsusChartExt/Profiles/profiles/latest-150.json",
     "document": "files/InFalsusChartExt/Profiles/profiles/latest-150.json.md",
-    "sha256": "5F47AD559C3B1A8EF1FD37426D34B4CB13B12AE63678161B23CF3E9369058584",
-    "lines": 4207
+    "sha256": "7F152F1E48E2FBA06A34BB8ED40FFD0EFB786B0C1090DDE6179F422CA1DCFCC9",
+    "lines": 4214
+  },
+  {
+    "source": "InFalsusChartExt/Core/ChartFormat/NativeChartMethods.cs",
+    "document": "files/InFalsusChartExt/Core/ChartFormat/NativeChartMethods.md",
+    "sha256": "180FDD4D80CE0E933E204BA2C8535C3F44BB0EC89ED3F601437051E67192748D",
+    "lines": 80
   }
 ]

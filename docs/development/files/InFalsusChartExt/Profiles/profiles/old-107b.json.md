@@ -1,8 +1,8 @@
 # old-107b.json
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Profiles/profiles/old-107b.json`
-> SHA256：`C662E147D0443D67DF0BACB661CFAAFC63DB75EED0DBBBC6568036BF457DDD24`
-> 代码行数：5141
+> SHA256：`CF8B252A230AD135DDFDA8AEAB34D964FD5236D0C2B317C9A7F370AFFA5AF50E`
+> 代码行数：5184
 
 ## 当前职责与入口
 
@@ -21,3 +21,7 @@
 外部双加载器映射、36 个目标及独立资源和回放配置。保留卡片状态与过场颜色属性，选择五参数难度方法。与旧版共用 DLL，静态候选待实机。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 自制曲库启动闪退
+
+ChartMethods 段记录该版本 Game 和 Game.Common 的构造与读谱方法编号、名称和返回枚举。仅与对应游戏及元数据双哈希配套使用。

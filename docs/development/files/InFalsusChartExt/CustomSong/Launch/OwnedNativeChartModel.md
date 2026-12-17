@@ -1,8 +1,8 @@
 # OwnedNativeChartModel.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedNativeChartModel.cs`
-> SHA256：`B356C757DED79B365F592D6CA0BBF39455131B62FDC03EE116E7A120CC84B362`
-> 代码行数：310
+> SHA256：`5287C1D609AA0841CB5D6AEB0AA8B65026F22619B5E85D540828728C723A9DF8`
+> 代码行数：312
 
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
@@ -19,3 +19,7 @@ Load 在自制 _qk 范围内绑定模型、谱键和 frame，BindGroupMirror 在
 本文件涉及的标识为 `IfceLookup0011`, `IfceLookup0013`, `IfceLookup0014`, `IfceLookup0015`, `IfceLookup0016`, `IfceLookup0017`, `IfceLookup0018`, `IfceLookup0019`, `IfceLookup0020`, `IfceLookup0021`, `IfceLookup0022`, `IfceLookup0023`, `IfceLookup0024`, `IfceLookup0025`, `IfceLookup0026`, `IfceLookup0083`, `IfceLookup0084`, `IfceLookup0085`, `IfceLookup0086`, `IfceLookup0087`, `IfceLookup0088`, `IfceLookup0089`, `IfceLookup0090`, `IfceLookup0091`, `IfceLookup0092`, `IfceLookup0093`, `IfceLookup0094`, `IfceLookup0095`, `IfceLookup0096`, `IfceLookup0097`, `IfceLookup0158`, `IfceRef0008`, `IfceRef0022`, `IfceRef0062`, `IfceRef0169`, `IfceRef0170`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 自制曲库启动闪退
+
+布局核对后再验证所属类名和构造签名。只有成功找到真实构造方法才缓存并标记可用。避免令牌失配产生非空占位，保留构造后逐字段回读。

@@ -3894,6 +3894,13 @@
     "secondary": "8719fa86ae7f9dbe9b11654f9dc69197.bundle",
     "secondaryHash": "BCCB8D367E702CA7544BC327BF9B6DF77B81435E48167BF1AA16FBE62A6BD297"
   },
+  "ChartMethods": {
+    "modelToken": 100663486,
+    "modelName": ".ctor",
+    "readToken": 100663401,
+    "readName": "_zjA",
+    "readResult": "_eG"
+  },
   "bindingStatus": "verified",
   "bindings": {
     "Melon": {

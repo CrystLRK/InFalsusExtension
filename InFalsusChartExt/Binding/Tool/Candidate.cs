@@ -162,7 +162,7 @@ internal static class Candidate
             candidate["capabilities"]=new JsonArray();
             candidate["bindings"]=new JsonObject { [args[1]]=JsonSerializer.SerializeToNode(table) };
             candidate["review"]=JsonSerializer.SerializeToNode(rows);
-            foreach (var block in new[]{"Replay","Availability","storyReplayRoutes","SpecialScreen","TrackAssets","Appearance"})
+            foreach (var block in new[]{"Replay","Availability","storyReplayRoutes","SpecialScreen","TrackAssets","Appearance","ChartMethods"})
                 candidate.Remove(block);
             candidate["PatchTargets"]=new JsonObject();
             var delta=new {schemaVersion=2,enabled=false,profiles=new[]{new{id,file="profiles/"+id+".json",gameAssemblySha256=code,metadataSha256=metadata}}};

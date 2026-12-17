@@ -1,7 +1,7 @@
 # Candidate.cs
 
 > 源码：`InFalsusChartExt/Binding/Tool/Candidate.cs`
-> SHA256：`0DF001B215B98908C76774F1F16B20955B3E13CA701D58E5234C109B87963891`
+> SHA256：`071C3BBDD84FA44B49655CE6871D37C97571279C9621AB12C3DDE927D5AEA120`
 > 代码行数：208
 
 ## 2026-12-14 启动映射
@@ -13,3 +13,7 @@
 ## 2026-12-17 Steam 1.5 首轮
 
 先由游戏和元数据双哈希选出唯一 Profile。缺省沿用 IFCE.Runtime，layerCanvas 只取 IFCE.LayerCanvas。未知值或缺失模板停止绑定，工具和宿主共用选择规则。
+
+## 2026-12-17 自制曲库启动闪退
+
+生成新版本候选时移除 ChartMethods，防止参考版本编号被误用。未复核前不启用。

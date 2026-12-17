@@ -3589,6 +3589,13 @@
     "secondaryHash": "3CCA913018FA151D290065CF8127BEC915351C18099797D6144E5F86E555CE5D",
     "globalAssets": "4CBED2A2F40F145EAE7A2ACBB690B3D8CDF2C69B2A1E5C8E0FC2A924D4C6C54E"
   },
+  "ChartMethods": {
+    "modelToken": 100663471,
+    "modelName": ".ctor",
+    "readToken": 100663418,
+    "readName": "_cwA",
+    "readResult": "_iH"
+  },
   "bindingStatus": "verified",
   "bindings": {
     "BepInEx": {

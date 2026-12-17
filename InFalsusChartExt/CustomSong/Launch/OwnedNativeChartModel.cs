@@ -288,8 +288,10 @@ namespace InFalsusChartExt
             CheckValue<IfceRef0008.IfceRef0062>(40, new[] { "IfceLookup0095","IfceLookup0096" }, new[] { 0,32 });
             IntPtr tuple = Il2CppClassPointerStore<Il2CppSystem.ValueTuple<IfceRef0008.IfceRef0170, List<IfceRef0008.IfceRef0022>, List<IfceRef0008.IfceRef0169>>>.NativeClassPtr;
             CheckValue(tuple,32,new[] { "Item1","Item2","Item3" },new[] {0,16,24});
-            _constructor=IL2CPP.GetIl2CppMethodByToken(Il2CppClassPointerStore<IfceRef0008.IfceRef0062>.NativeClassPtr,100663486);
-            if (_constructor==IntPtr.Zero) throw new MissingMethodException("validated custom IfceLookup0097 constructor");
+            IntPtr owner = Il2CppClassPointerStore<IfceRef0008.IfceRef0062>.NativeClassPtr;
+            if (Marshal.PtrToStringAnsi(IL2CPP.il2cpp_class_get_name(owner)) != "IfceLookup0097")
+                throw new MissingMethodException("Unexpected custom chart model class");
+            _constructor = NativeChartMethods.Constructor(owner, tuple);
             _layoutsValidated=true;
         }
         private static void CheckValue<T>(int size, string[] names, int[] offsets)
