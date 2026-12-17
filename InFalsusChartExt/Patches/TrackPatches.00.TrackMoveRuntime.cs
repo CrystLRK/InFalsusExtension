@@ -136,19 +136,135 @@ namespace InFalsusChartExt
 
                 UpdateTimeline(nowMs);
 
+#if LAYER_CANVAS
+                BeforeMove(track, nowMs);
+#endif
                 Apply(track);
+#if LAYER_CANVAS
+                FinishSample(false);
+#endif
             }
             catch (Exception e)
             {
+#if LAYER_CANVAS
+                CancelSample();
+#endif
                 if (_errorLogs < 20) { _errorLogs++; ChartExtMod.Log.Error("[ChartExt] trackmove tick failed: " + e); }
             }
         }
+
+#if LAYER_CANVAS
+        // Temporary diagnostic. Remove after obtaining a live TRACKMOVE projection trace.
+        private static int _sampleGeneration = -1, _sampleCount, _sampleMove, _samplePhase;
+        private static int _pendingFrame;
+        private static IntPtr _sampleTrack;
+        private static string _pending;
+
+        private static void CancelSample()
+        {
+            _pending = null;
+            _sampleTrack = IntPtr.Zero;
+        }
+
+        private static void SampleError(Exception error)
+        {
+            CancelSample();
+            _sampleCount = 12;
+            ChartExtMod.Log.Error("[TrackSample] stopped: " + error.Message);
+        }
+
+        private static void BeforeMove(Il2Cppifapp.Game.Scenes.Game.Track track, double now)
+        {
+            try
+            {
+                if (_sampleGeneration != ChartExtState.ChartGeneration)
+                {
+                    CancelSample();
+                    _sampleGeneration = ChartExtState.ChartGeneration;
+                    _sampleCount = _sampleMove = 0;
+                    _samplePhase = -1;
+                }
+                if (_sampleCount >= 12 || _cursor == 0 || !double.IsFinite(now) ||
+                    !CustomSong.Lifecycle.CustomSongRuntime.SelectionCurrent) return;
+                int phase = !_animActive || _animDuration <= 0 ? 4 :
+                    (int)Math.Clamp((now - _animStart) * 4 / _animDuration, 0, 3);
+                if (_cursor == _sampleMove && phase == _samplePhase) return;
+                _sampleMove = _cursor;
+                _samplePhase = phase;
+                _sampleCount++;
+                _pendingFrame = Time.frameCount;
+                _sampleTrack = track.Pointer;
+                _pending = $"[TrackSample] g={_sampleGeneration} sample={_sampleCount} frame={_pendingFrame} t={now:F1} move={_cursor} phase={phase} before " + Snapshot(track, false);
+            }
+            catch (Exception error) { SampleError(error); }
+        }
+
+        private static string Snapshot(Il2Cppifapp.Game.Scenes.Game.Track track, bool includeText)
+        {
+            var core = Il2Cppifapp.Game.Scenes.CoreScene.IfceRef0403;
+            var camera = core == null ? null : core.MainCamera;
+            if (camera == null) return "no-camera";
+            string Describe(Transform item)
+            {
+                if (item == null) return "none";
+                var parent = item.parent;
+                var p = item.position;
+                var screen = camera.WorldToScreenPoint(p);
+                var right = camera.WorldToScreenPoint(item.TransformPoint(Vector3.right));
+                float dx = right.x - screen.x, dy = right.y - screen.y;
+                return $"{item.GetInstanceID()}/{(parent == null ? 0 : parent.GetInstanceID())} w({p.x:F3},{p.y:F3},{p.z:F3}) s({screen.x:F1},{screen.y:F1},{screen.z:F3}) pxUnit={Math.Sqrt(dx*dx+dy*dy):F2}";
+            }
+            var line = track.masterScene.Find("JUDGEMENT_LINE");
+            string view = $"cam={camera.GetInstanceID()} line={Describe(line)} cursor={Describe(track.skyCursor)} extras={Describe(track.cursorExtrasContainer)}";
+            if (!includeText) return view;
+            var scene = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0034;
+            if (scene == null || scene.track == null || scene.track.Pointer != track.Pointer) return view + " no-owner";
+            var root = scene.c2dSceneContainer;
+            if (root == null) return view + " no-root";
+            int count = root.childCount, found = 0;
+            // Pool instances are appended under Scene. Never walk the whole scene tree.
+            for (int i = count - 1; i >= Math.Max(0, count - 48) && found < 3; --i)
+            {
+                var child = root.GetChild(i);
+                if (child == null || !child.gameObject.activeInHierarchy ||
+                    child.GetComponent<Il2Cppifapp.Game.Scenes.JudgementText>() == null) continue;
+                var scale = child.lossyScale;
+                view += $" text={Describe(child)} scale=({scale.x:F4},{scale.y:F4})";
+                ++found;
+            }
+            return view + $" activeSample={found} scannedMax={Math.Min(count,48)}/{count}";
+        }
+
+        private static void FinishSample(bool late)
+        {
+            if (_pending == null) return;
+            try
+            {
+                var track = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
+                if (_sampleGeneration != ChartExtState.ChartGeneration || Time.frameCount != _pendingFrame ||
+                    track == null || track.Pointer != _sampleTrack || !CustomSong.Lifecycle.CustomSongRuntime.SelectionCurrent)
+                {
+                    CancelSample();
+                    return;
+                }
+                if (!late) { _pending += " after " + Snapshot(track, false); return; }
+                ChartExtMod.Log.Msg(_pending + " late " + Snapshot(track, true));
+                CancelSample();
+            }
+            catch (Exception error) { SampleError(error); }
+        }
+
+        internal static void SampleLate() => FinishSample(true);
+#endif
 
         private static void UpdateTimeline(double nowMs)
         {
             List<ChartExtState.TrackMoveEntry> moves = ChartExtState.TrackMoves;
             if (!double.IsNaN(_lastMoveNow) && nowMs < _lastMoveNow)
             {
+#if LAYER_CANVAS
+                CancelSample();
+#endif
                 _cursor = 0;
                 _offsetPos = new V3();
                 _offsetRot = Qt.Identity;
@@ -209,6 +325,9 @@ namespace InFalsusChartExt
 
         internal static void ResetForChartSwitch()
         {
+#if LAYER_CANVAS
+            CancelSample();
+#endif
             try
             {
                 Il2Cppifapp.Game.Scenes.Game.Track track =

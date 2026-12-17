@@ -1,8 +1,8 @@
 # CustomLibraryNavigation.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryNavigation.cs`
-> SHA256：`09F4F72075CC6FDE0FE59D087F6B0833ECD2E9ACFB62B2E1757D08E0E3CEB090`
-> 代码行数：169
+> SHA256：`C3D9C494DF487D0520CBFC3FE298474E25861F1ED8574E6B7C41A29BC3B5C1A2`
+> 代码行数：200
 
 仅为手动重载重新绑定GeneralSaveState的LastSelectedPackId和PackIdToSelectedSongId；读取真实metadata和已有封闭原生值字典，不调用缺键会写入的导航getter。构造复制非旧custom项，custom包/歌按已安装逻辑ID映射新runtime ID，删除项采用原版Invalid。保存旧两字段强根，不冻结其它一般存档。Publish验证save owner/两字段未变，以新读取GeneralSaveState盒写两项后写回，保留官方最新无关字段；Restore重新读取当前值再只还原两项，故不回滚教程、DLC、角色或设置。
 
@@ -27,3 +27,7 @@
 ## 2026-12-17 Steam 1.5 首轮
 
 读取新版 SingleFileSaveDataV4 导航上下文，保留原有选中状态处理范围。
+
+## 2026-12-18 失效选曲与 TRACKMOVE 临时诊断
+
+准备阶段从 OfficialBaseline.Packs 建实际 ID 集合，特殊列表 PackId.Invalid 保留。RequireCustomId 拒绝官方或保留编号碰撞。KeepOtherSelection 仅复制现存官方及特殊列表，拒绝官方选自制歌，失效包不迁移到复用编号。只在构造候选时增加按包计预算，保留旧计划按逻辑身份映射、发布前版本与归属校验、失败回滚。验证稀疏包号、无自制包、残留键、真实冲突及发布取消。

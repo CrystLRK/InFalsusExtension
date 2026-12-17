@@ -1,8 +1,8 @@
 # TrackPatches.00.TrackMoveRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.00.TrackMoveRuntime.cs`
-> SHA256：`BC635F89D9D587CDBA169D4B2B5E344EB5FDDA79FC05C6E6421A4A7BD956FB40`
-> 代码行数：342
+> SHA256：`BCB5A5115D170F970A0AC7831C4721C91EB64DCFBBC752BC7D01C7EC1149C12B`
+> 代码行数：461
 
 ## 职责与拆分性质
 
@@ -59,3 +59,7 @@ output/analysis/code_split_20261129中的Roslyn源码token双条件比对、双�
 ## 2026-12-17 Steam 1.5 首轮
 
 按新包装器映射判定时钟，读取秒值并保留调用方的毫秒换算，原有状态和退出清理不变。
+
+## 2026-12-18 失效选曲与 TRACKMOVE 临时诊断
+
+1.5 临时诊断 BeforeMove 和 FinishSample 记录有效自制谱的轨道变换前后及 LateTick 同帧相机投影。Snapshot 对照判定线、游标、附件位置与每本地单位像素值，限查末 48 个直接子项、3 个活动判定字。每代最多 12 组，CancelSample 在切歌或失效时取消，不保存原生引用。SampleError 首错停采。验证过渡、回正、重试、无判定字、旧模板不含采样，定位后撤除。
