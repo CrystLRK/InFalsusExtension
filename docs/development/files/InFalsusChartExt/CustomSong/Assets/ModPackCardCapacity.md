@@ -1,8 +1,8 @@
 # ModPackCardCapacity.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Assets/ModPackCardCapacity.cs`
-> SHA256：`5334449ED527D9B86D1E4D9D6ABECEB199DB0542CD3DEBF2E1869D5922EFB74C`
-> 代码行数：151
+> SHA256：`D03C348EABDDD48ECC0C93830D933BCD47985FAFE19E08A5B72BBF5864E809ED`
+> 代码行数：152
 
 ## 2026-12-14 启动映射
 
@@ -11,3 +11,7 @@
 本文件涉及的标识为 `IfceRef0031`, `IfceRef0032`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。

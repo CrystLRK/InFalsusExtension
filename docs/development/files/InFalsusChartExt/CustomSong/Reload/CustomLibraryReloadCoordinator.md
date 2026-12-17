@@ -1,8 +1,8 @@
 # CustomLibraryReloadCoordinator.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs`
-> SHA256：`09DDC447CC6FF1CA92C94878CFE200BCA1935BE47E432CFB9DE9BA7EDEFFC533`
-> 代码行数：306
+> SHA256：`75F1D0432CF12EB77C9D94092BF19B1476812E773DA74EA45FD9E11392FA0167`
+> 代码行数：307
 
 ## 单请求事务
 
@@ -53,3 +53,7 @@ T01–T16及U组合要求真实输入/handle、坏难度/空库、同路径资�
 ## 2026-12-17 Steam 1.5 首轮
 
 新版入口和标题页已改变，旧菜单重载不再受理，重启时仍由自制曲库初始化接入。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。

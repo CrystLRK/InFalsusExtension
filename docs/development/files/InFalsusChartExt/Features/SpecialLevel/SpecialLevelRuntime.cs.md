@@ -1,7 +1,7 @@
 # SpecialLevelRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`71804BD3914A4565E0953DC3BFA86C10644F64DCB9110014974A86D0F2821B3F`
+> SHA256：`1F92ABFBC128B77F8E918BBCBA0BE3F1399335F55F9AD24053091757B5D97617`
 > 代码行数：1384
 
 ## 1.0.0 曲包与成绩难度外观
@@ -71,3 +71,7 @@ OnWillRenderCanvases 撤掉临时采样。TickHud 在确认归属后由 CanSkipO
 ## 2026-12-17 Steam 1.5 首轮
 
 新加载层替换了旧过渡对象。隔离依赖旧层字段或回调的装饰，保留可用场景与原生显示。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。

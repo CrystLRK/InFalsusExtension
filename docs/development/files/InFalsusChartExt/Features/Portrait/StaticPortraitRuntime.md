@@ -1,7 +1,7 @@
 # StaticPortraitRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/Portrait/StaticPortraitRuntime.cs`
-> SHA256：`99F00BB0211441239BF9398664ED9DE6EBF20738BF14F2CF61FA98C0B703096A`
+> SHA256：`866DF2428F4881A5328B2522A6D1B4BDD52879F5468B9725C5B05DE8E178DFBC`
 > 代码行数：586
 
 ## 2026-12-13 静态立绘导出与替换
@@ -23,3 +23,7 @@ Install 后 Tick 逐项获取 GameObject 主体材质并后台编码。失败跳
 本文件涉及的标识为 `IfceRef0009`, `IfceRef0035`, `IfceRef0038`, `IfceRef0039`, `IfceRef0041`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。

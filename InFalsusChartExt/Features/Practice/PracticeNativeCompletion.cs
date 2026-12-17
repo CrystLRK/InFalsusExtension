@@ -20,7 +20,7 @@ namespace InFalsusChartExt
         private readonly IfceRef0010.IfceRef0026 _judge;
         private readonly LogicalNotePlayer _player;
         private readonly IntPtr _compiled, _score, _mode, _resultOwner;
-        private readonly int _sceneHandle;
+        private readonly SceneKey _sceneHandle;
         private readonly ushort _songId;
         private readonly string _songKey;
         private readonly byte _difficulty;
@@ -36,7 +36,7 @@ namespace InFalsusChartExt
             _score = _judge?.IfceRef0270()?.Pointer ?? IntPtr.Zero;
             _mode = _judge?.IfceRef0271?.Pointer ?? IntPtr.Zero;
             _resultOwner = scene.IfceRef0272?.Pointer ?? IntPtr.Zero;
-            _sceneHandle = scene.gameObject.scene.handle;
+            _sceneHandle = scene.gameObject.scene.IdentityKey();
             var payload = GameScene.IfceRef0088 ?? throw new InvalidOperationException("Practice target is missing.");
             _songId = payload.IfceRef0070.Id.Value;
             _songKey = payload.IfceRef0070.BaseName;
@@ -49,7 +49,7 @@ namespace InFalsusChartExt
 
         internal bool OwnsAttempt() =>
             _scene != null && !_scene.enabled && _scene.gameObject.scene.isLoaded &&
-            _scene.gameObject.scene.handle == _sceneHandle && GameScene.IfceRef0034?.Pointer == _scene.Pointer &&
+            _scene.gameObject.scene.IdentityKey() == _sceneHandle && GameScene.IfceRef0034?.Pointer == _scene.Pointer &&
             _judge != null && GameScene.IfceRef0224?.Pointer == _judge.Pointer &&
             _player != null && LogicalNotePlayer.IfceRef0028?.Pointer == _player.Pointer &&
             _player.gameObject.Pointer == _scene.gameObject.Pointer &&

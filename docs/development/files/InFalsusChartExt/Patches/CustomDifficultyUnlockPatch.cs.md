@@ -1,8 +1,8 @@
 # CustomDifficultyUnlockPatch.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/CustomDifficultyUnlockPatch.cs`
-> SHA256：`04C4758F5EBBDD7EC507903A1C80582D50A5E259C9CFCBCA8E5B9196718D47B9`
-> 代码行数：142
+> SHA256：`34EF1C531DB5F688CEB47A424DEFE1BAB551D32896B2CCFE0268B00768E92FA0`
+> 代码行数：155
 
 ## 当前职责与入口
 
@@ -19,3 +19,7 @@
 本文件涉及的标识为 `IfceRef0012`, `IfceRef0384`, `IfceRef0385`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+TryResolveChart 复用当代运行 ID 与 BaseName 校验。列表可取首个验证档，其它入口只取精确命中，缺档返回零。按歌曲最多四档，验证缺失、代次与身份冲突。

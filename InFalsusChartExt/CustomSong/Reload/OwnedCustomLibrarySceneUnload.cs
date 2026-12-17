@@ -19,7 +19,7 @@ namespace InFalsusChartExt
         private readonly IfceRef0092 _manager;
         private readonly IntPtr _scenes, _inflight;
         private readonly string _key;
-        private readonly int _sceneHandle;
+        private readonly SceneKey _sceneHandle;
         private readonly SceneInstance _registered;
         private readonly CustomLibrarySceneHandleField _slot;
         private AsyncOperationHandle<SceneInstance> _operation;
@@ -28,7 +28,7 @@ namespace InFalsusChartExt
         internal bool IsUnresolved => Phase is CustomSceneOperationPhase.DispatchAttempted or
             CustomSceneOperationPhase.Pending or CustomSceneOperationPhase.Unresolved;
 
-        internal OwnedCustomLibrarySceneUnload(string key, int sceneHandle)
+        internal OwnedCustomLibrarySceneUnload(string key, SceneKey sceneHandle)
         {
             _manager = IfceRef0092.IfceRef0093 ?? throw new InvalidOperationException("Scene manager is unavailable");
             _key = key; _sceneHandle = sceneHandle;
@@ -40,7 +40,7 @@ namespace InFalsusChartExt
             if (_manager.IfceRef0094 != null || _manager.IfceRef0220.Contains(key) || _slot.Read().IsValid())
                 throw new InvalidOperationException("Another scene operation is active");
             if (!_manager.IfceRef0219.ContainsKey(key) || (_registered = _manager.IfceRef0219[key]) == null ||
-                _registered.Scene.handle != sceneHandle || !_registered.Scene.isLoaded)
+                _registered.Scene.IdentityKey() != sceneHandle || !_registered.Scene.isLoaded)
                 throw new InvalidOperationException("Registered menu scene identity differs from reload source");
         }
 
@@ -106,7 +106,7 @@ namespace InFalsusChartExt
         }
         private void CheckRegistered()
         {
-            if (!_manager.IfceRef0219.ContainsKey(_key) || _manager.IfceRef0219[_key]?.Scene.handle != _sceneHandle)
+            if (!_manager.IfceRef0219.ContainsKey(_key) || _manager.IfceRef0219[_key]?.Scene.IdentityKey() != _sceneHandle)
                 throw new InvalidOperationException("Registered unload scene owner changed");
         }
         private void ReleaseOnce()

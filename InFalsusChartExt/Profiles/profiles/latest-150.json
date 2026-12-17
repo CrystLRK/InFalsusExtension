@@ -356,6 +356,23 @@
       "rva": "0x3f1e80",
       "prologue": "48 89 5C 24 08 57 48 83 EC 20 80 3D 88 5A 69 02"
     },
+    "visibleSongList": {
+      "assembly": "Game.Data.dll",
+      "namespace": "_l",
+      "class": "_qI",
+      "method": "_Vbb",
+      "parameterTypes": [
+        "Il2CppSystem.Collections.Generic.ICollection<Il2Cppifapp.Game.Data.SongId>"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomDifficultyUnlock"
+      ],
+      "managedType": "Il2Cpp_l._qI",
+      "rva": "0x3eddc0",
+      "prologue": "40 55 41 56 48 81 EC C8 00 00 00 80 3D 48 9B 69"
+    },
     "difficultyAvailability": {
       "assembly": "Game.Data.dll",
       "namespace": "_l",
@@ -973,6 +990,7 @@
   "Availability": {
     "bodySize": 1124,
     "gateOffset": 982,
+    "listAccessOffset": 32,
     "bodyHash": "F9C31BCED2C67D70802761C3BABF0CDC5EB99362D9EF09A7B0895D2AA32B8793"
   },
   "SpecialScreen": {

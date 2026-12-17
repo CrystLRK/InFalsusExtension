@@ -1,8 +1,8 @@
 # OwnedCustomSongSelectFlow.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedCustomSongSelectFlow.cs`
-> SHA256：`BF360B51CDFFFDD461B0F4BC7F3F2B0E4ECDC23DB3E27F1BD2A20BACBD7A3B4C`
-> 代码行数：268
+> SHA256：`F46C2C6FE11340CBAFCCFBCDA6B1B9195F6A2CDB6DCC5A59B54E9E6902CFA7D5`
+> 代码行数：269
 
 ## 1.0.0 自制谱异象片头
 
@@ -23,3 +23,7 @@
 ## 2026-12-17 Steam 1.5 首轮
 
 自制选曲使用 TutorialFlagsV2、LayerCanvas 弹窗、快速设置和新版场景标志。原版曲目保留原入口。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。

@@ -96,7 +96,7 @@ namespace InFalsusChartExt
                         BackgroundRoot.SetActive(false);
                         if (!ownerScene.IsValid() || !ownerScene.isLoaded)
                             throw new InvalidOperationException("背景所属谱面场景已失效");
-                        if (BackgroundRoot.scene.handle != ownerScene.handle)
+                        if (BackgroundRoot.scene.IdentityKey() != ownerScene.IdentityKey())
                             SceneManager.MoveGameObjectToScene(BackgroundRoot, ownerScene);
                         BackgroundRoot.name = "Ifce.SpecialScreen.Background";
                         Background = BackgroundRoot.GetComponentInChildren<NativeBackground>(true);
@@ -177,7 +177,8 @@ namespace InFalsusChartExt
         private bool _disposed, _missingBackgroundLogged;
         private NativeBackground _sourceBackground;
         private readonly Component _owner;
-        private readonly int _ownerId, _cameraScene;
+        private readonly int _ownerId;
+        private readonly SceneKey _cameraScene;
         private int _sourceSearches;
         private int _nextSourceSearchFrame;
         private double _nowMs;
@@ -185,10 +186,10 @@ namespace InFalsusChartExt
         internal ScreenImageResources Images => _images ??= new ScreenImageResources();
         internal Camera Camera { get; }
         internal int CameraId { get; }
-        internal int SceneHandle { get; }
+        internal SceneKey SceneHandle { get; }
         internal bool Active => !_disposed && ChartExtState.ChartGeneration == _generation && Camera != null &&
-            Camera.GetInstanceID() == CameraId && Camera.gameObject.scene.handle == _cameraScene &&
-            _owner != null && _owner.GetInstanceID() == _ownerId && _owner.gameObject.scene.handle == SceneHandle;
+            Camera.GetInstanceID() == CameraId && Camera.gameObject.scene.IdentityKey() == _cameraScene &&
+            _owner != null && _owner.GetInstanceID() == _ownerId && _owner.gameObject.scene.IdentityKey() == SceneHandle;
 
         internal SpecialScreenResources(SpecialScreenTimeline timeline, List<ChartExtState.SceneControlEntry> events, Camera camera, Component owner)
         {
@@ -197,8 +198,8 @@ namespace InFalsusChartExt
             if (!string.Equals(BuildProfile.Current.GameAssemblyHash, SpecialScreenCatalog.GameAssemblySha256, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("本机游戏版本与专属screen资源契约不匹配");
             _generation = ChartExtState.ChartGeneration; _timeline = timeline;
-            Camera = camera; CameraId = camera.GetInstanceID(); _cameraScene = camera.gameObject.scene.handle;
-            _owner = owner; _ownerId = owner.GetInstanceID(); SceneHandle = owner.gameObject.scene.handle;
+            Camera = camera; CameraId = camera.GetInstanceID(); _cameraScene = camera.gameObject.scene.IdentityKey();
+            _owner = owner; _ownerId = owner.GetInstanceID(); SceneHandle = owner.gameObject.scene.IdentityKey();
             var requirements = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var entry in events)
             {
@@ -360,7 +361,7 @@ namespace InFalsusChartExt
             Texture current = BackgroundSkin.ScreenSourceTexture;
             if (current != null) return current;
             if (_sourceBackground != null && _sourceBackground.gameObject.activeInHierarchy &&
-                _sourceBackground.gameObject.scene.handle == SceneHandle && _sourceBackground.outputQuad != null)
+                _sourceBackground.gameObject.scene.IdentityKey() == SceneHandle && _sourceBackground.outputQuad != null)
                 return ReadTexture(_sourceBackground.outputQuad.IfceRef0038);
             _sourceBackground = null;
             if (_sourceSearches >= 6 || Time.frameCount < _nextSourceSearchFrame) return null;
@@ -373,7 +374,7 @@ namespace InFalsusChartExt
                 bool owned = false;
                 foreach (Family family in Families.Values)
                     if (family.Background != null && family.Background.Pointer == background.Pointer) { owned = true; break; }
-                if (owned || !background.gameObject.activeInHierarchy || background.gameObject.scene.handle != SceneHandle || background.outputQuad == null) continue;
+                if (owned || !background.gameObject.activeInHierarchy || background.gameObject.scene.IdentityKey() != SceneHandle || background.outputQuad == null) continue;
                 Material material = background.outputQuad.IfceRef0038;
                 if (ReadTexture(material) == null) continue;
                 if (candidate != null && candidate.Pointer != material.Pointer) return null;

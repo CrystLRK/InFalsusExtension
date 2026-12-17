@@ -51,7 +51,7 @@ namespace InFalsusChartExt
             internal long Id;
             internal IntPtr Source;
             internal int SourceInstanceId;
-            internal int SourceSceneHandle;
+            internal SceneKey SourceSceneHandle;
             internal string SourceSceneName;
             internal bool BlockSource = true;
             internal uint StoryId;
@@ -71,7 +71,7 @@ namespace InFalsusChartExt
             internal CoreScene Core;
             internal StorySongTransitionScene Target;
             internal IntPtr TargetPointer;
-            internal int TargetSceneHandle;
+            internal SceneKey TargetSceneHandle;
             internal string TargetSceneName;
             internal Il2CppSystem.Action<StorySongTransitionScene> Loaded;
             internal bool Unlinked;
@@ -81,7 +81,7 @@ namespace InFalsusChartExt
             internal Component Owner;
             internal IntPtr OwnerPointer;
             internal int OwnerInstanceId;
-            internal int OwnerSceneHandle;
+            internal SceneKey OwnerSceneHandle;
             internal string OwnerSceneName;
             internal StoryReplayReturnSource OwnerKind;
             internal bool OwnerPayloadVerified;
@@ -107,7 +107,7 @@ namespace InFalsusChartExt
                     (previous.BlockSource || !sourceScene.isLoaded) &&
                     previous.Source == instance &&
                     previous.SourceInstanceId == sourceId &&
-                    previous.SourceSceneHandle == sourceScene.handle)
+                    previous.SourceSceneHandle == sourceScene.IdentityKey())
                     return true;
                 if (!sourceScene.IsValid() || !sourceScene.isLoaded)
                     return false;
@@ -188,7 +188,7 @@ namespace InFalsusChartExt
                     Id = ++_nextRequest,
                     Source = instance,
                     SourceInstanceId = sourceId,
-                    SourceSceneHandle = sourceScene.handle,
+                    SourceSceneHandle = sourceScene.IdentityKey(),
                     SourceSceneName = sourceScene.name,
                     StoryId = story.underlyingValue,
                     SongId = song.Id.Value,
@@ -244,7 +244,7 @@ namespace InFalsusChartExt
             return request != null && request.CustomSongName != null && request.BlockSource &&
                 source != null && source.Pointer == request.Source &&
                 source.GetInstanceID() == request.SourceInstanceId &&
-                source.gameObject.scene.handle == request.SourceSceneHandle;
+                source.gameObject.scene.IdentityKey() == request.SourceSceneHandle;
         }
 
         internal static void StartCustomChallenge(SongSelectScene source, SongInfo song,
@@ -270,7 +270,7 @@ namespace InFalsusChartExt
                 Id = ++_nextRequest,
                 Source = source.Pointer,
                 SourceInstanceId = source.GetInstanceID(),
-                SourceSceneHandle = scene.handle,
+                SourceSceneHandle = scene.IdentityKey(),
                 SourceSceneName = scene.name,
                 SongId = song.Id.Value,
                 CustomSongName = song.BaseName,
@@ -375,7 +375,7 @@ namespace InFalsusChartExt
         {
             var source = request.CustomSource;
             if (source == null || source.IfceRef0056.Value != request.SongId || source.IfceRef0057 != request.Difficulty ||
-                !source.gameObject.scene.isLoaded || source.gameObject.scene.handle != request.SourceSceneHandle ||
+                !source.gameObject.scene.isLoaded || source.gameObject.scene.IdentityKey() != request.SourceSceneHandle ||
                 request.CustomGeneration != CustomSongRuntime.ValidatedGeneration)
             {
                 ClearRequest("custom replay preparation no longer owns the selection");
@@ -417,7 +417,7 @@ namespace InFalsusChartExt
             var targetScene = scene.gameObject.scene;
             request.Target = scene;
             request.TargetPointer = scene.Pointer;
-            request.TargetSceneHandle = targetScene.handle;
+            request.TargetSceneHandle = targetScene.IdentityKey();
             request.TargetSceneName = targetScene.name;
             SetOwner(request, scene, StoryReplayReturnSource.Challenge);
             if (request.TitleFonts != null && request.TitleOwner != scene) ReleaseTitle(request);
@@ -589,7 +589,7 @@ namespace InFalsusChartExt
             int incomingId = owner.GetInstanceID();
             if (request.Owner == owner && request.OwnerKind == kind &&
                 request.OwnerInstanceId == incomingId &&
-                request.OwnerSceneHandle == incomingScene.handle)
+                request.OwnerSceneHandle == incomingScene.IdentityKey())
                 return;
             bool verifiedGame = request.OwnerKind == StoryReplayReturnSource.Game &&
                 request.OwnerPayloadVerified;
@@ -610,7 +610,7 @@ namespace InFalsusChartExt
             request.OwnerKind = kind;
             request.OwnerInstanceId = owner.GetInstanceID();
             var scene = owner.gameObject.scene;
-            request.OwnerSceneHandle = scene.handle;
+            request.OwnerSceneHandle = scene.IdentityKey();
             request.OwnerSceneName = scene.name;
             SafeLog("[ChartExt] story replay owner " +
                 $"request={request.Id} kind={kind} scene={scene.name}");
@@ -623,7 +623,7 @@ namespace InFalsusChartExt
                 return false;
             var scene = owner.gameObject.scene;
             return scene.IsValid() && scene.isLoaded &&
-                scene.handle == request.OwnerSceneHandle;
+                scene.IdentityKey() == request.OwnerSceneHandle;
         }
 
         internal static void Tick()

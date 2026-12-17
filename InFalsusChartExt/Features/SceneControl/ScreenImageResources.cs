@@ -243,14 +243,31 @@ namespace InFalsusChartExt
 
     internal static class ScreenResourceNotice
     {
+#if LAYER_CANVAS
+        private static readonly PlaybackNotice View = new("IFCE.ScreenNotice", 140);
+#endif
         private static readonly Queue<string> Pending = new();
+#if !LAYER_CANVAS
         private static string _current;
         private static float _until;
+#endif
         internal static void Report(string message)
         {
             ChartExtMod.Log.Warning("[ChartExt] Screen effect disabled: " + message);
             if (Pending.Count < 8) Pending.Enqueue(message);
         }
+#if LAYER_CANVAS
+        internal static void Tick()
+        {
+            View.Tick();
+            if (!View.Active && Pending.Count != 0)
+            {
+                View.Report("screen effect disabled\n" + Pending.Dequeue(), 8);
+                View.Tick();
+            }
+        }
+        internal static void Clear() { Pending.Clear(); View.Clear(); }
+#else
         internal static void OnGUI()
         {
             if (_current != null && Time.realtimeSinceStartup >= _until) _current = null;
@@ -259,5 +276,6 @@ namespace InFalsusChartExt
             GUI.Box(new Rect(20, 20, Math.Min(Screen.width - 40, 1100), 68), "screen effect disabled\n" + _current);
         }
         internal static void Clear() { Pending.Clear(); _current = null; }
+#endif
     }
 }

@@ -1,8 +1,8 @@
 # OwnedCustomLibraryMenuFlow.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/OwnedCustomLibraryMenuFlow.cs`
-> SHA256：`7BDE9A8E9B0329D6C393DF03645780DB12D64D1FC920417137A43985F48AB5DC`
-> 代码行数：428
+> SHA256：`9071E899C7B0156A1E895D3437B133270D97A4A7449F10442016B950A4215528`
+> 代码行数：442
 
 ## 目标完整流程
 
@@ -47,3 +47,7 @@ BeginRecovery只允许一次；等待或拒绝未收束的原生加载，卸载�
 ## 2026-12-17 Steam 1.5 首轮
 
 新版入口和标题页已改变，旧菜单重载不再受理，重启时仍由自制曲库初始化接入。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。1.5 未启用的旧入口同时排除无消费方的标志或回调清空，不创建新界面或注册输入。旧模板保留原始字段和清理。

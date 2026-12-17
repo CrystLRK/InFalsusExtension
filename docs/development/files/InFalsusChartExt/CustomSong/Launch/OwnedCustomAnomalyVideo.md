@@ -1,7 +1,7 @@
 # OwnedCustomAnomalyVideo.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedCustomAnomalyVideo.cs`
-> SHA256：`B9581F215E7AA4B3AFF810297D3315CD1CB2048CC9C9E5E9DB67758130846F5B`
+> SHA256：`9AEBDCF54D6EBC663FA515D44DF955657AA23EDBAEBAE443CEBD534E93B01CD2`
 > 代码行数：285
 
 ## 1.0.0 自制谱异象片头
@@ -27,3 +27,7 @@
 本文件涉及的标识为 `IfceRef0002`, `IfceRef0003`, `IfceRef0027`, `IfceRef0079`, `IfceRef0089`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。

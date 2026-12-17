@@ -146,6 +146,10 @@ namespace InFalsusChartExt
 
         internal static void Tick()
         {
+#if LAYER_CANVAS
+            CustomSongLaunchNotice.Tick();
+            ScreenResourceNotice.Tick();
+#endif
             StaticPortraitRuntime.Tick();
             StartupLoadingScreen.Tick();
             ChartRuntimeLifecycle.Tick();
@@ -183,8 +187,10 @@ namespace InFalsusChartExt
         internal static void OnGUI()
         {
             ShowTextRuntime.OnGUI();
+#if !LAYER_CANVAS
             ScreenResourceNotice.OnGUI();
             CustomSongLaunchNotice.OnGUI();
+#endif
             CustomLibraryReloadCoordinator.OnGUI();
             SpecialLevelRuntime.OnGUI();
             AutoplayScoreGuard.OnGUI();
@@ -225,6 +231,9 @@ namespace InFalsusChartExt
             JudgmentDetailsHud.Dispose();
             StoryTransitionLaunchRuntime.OnSceneUnloaded(sceneName);
             StorySkipRuntime.SceneChanged();
+#if LAYER_CANVAS
+            CustomSongLaunchNotice.Clear();
+#endif
             ModPackCardCapacity.Prune();
             ChartRuntimeLifecycle.OnSceneUnloaded(
                 buildIndex, sceneName);

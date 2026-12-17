@@ -39,7 +39,8 @@ namespace InFalsusChartExt
     internal sealed class OwnedCustomLibraryMenuFlow : IDisposable
     {
         private readonly Component _source;
-        private readonly int _sourceHandle, _sourceInstance;
+        private readonly SceneKey _sourceHandle;
+        private readonly int _sourceInstance;
         private readonly string _sourceName, _sourceKey;
         private readonly CoreScene _core;
         private readonly UiSettingsLayer _settings;
@@ -52,7 +53,7 @@ namespace InFalsusChartExt
         private UnityAction<Scene> _unloaded;
         private IEnumerator _routine;
         private bool _sourceUnloaded, _locked, _disposed;
-        private int _watchedHandle;
+        private SceneKey _watchedHandle;
         private bool _watchedUnloaded;
         private Exception _operationError;
         private double _operationDeadline;
@@ -63,7 +64,9 @@ namespace InFalsusChartExt
         private bool _loaded;
         private OwnedCustomLibrarySceneUnload _unloadOperation;
         private OwnedCustomLibrarySceneLoad _loadOperation;
+#if !LAYER_CANVAS
         private bool _hasTargetScene;
+#endif
         private long _operationGeneration;
         internal string Stage { get; private set; } = "ClosingSettings";
         internal bool Completed { get; private set; }
@@ -87,7 +90,7 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("Custom menu data owners are unavailable");
             var scene = source.gameObject.scene;
             if (!scene.IsValid() || !scene.isLoaded) throw new InvalidOperationException("Custom reload source is not loaded");
-            _sourceHandle = scene.handle; _sourceName = scene.name; _sourceInstance = source.GetInstanceID();
+            _sourceHandle = scene.IdentityKey(); _sourceName = scene.name; _sourceInstance = source.GetInstanceID();
 #if LAYER_CANVAS
             _sourceKey = source is SongSelectScene ? "SongSelectScene" : source is HubScene ? "HubScene" : "TitleSceneV2";
             _core = CoreScene.IfceRef0403 ?? throw new InvalidOperationException("Core scene is unavailable");
@@ -167,7 +170,10 @@ namespace InFalsusChartExt
         private IEnumerator Load()
         {
             Stage = "LoadPreparation";
-            _loaded = false; _target = null; _operationError = null; _hasTargetScene = false;
+            _loaded = false; _target = null; _operationError = null;
+#if !LAYER_CANVAS
+            _hasTargetScene = false;
+#endif
             long operation = checked(++_operationGeneration);
             _operationDeadline = Time.realtimeSinceStartupAsDouble + 60;
             _loadOperation = new OwnedCustomLibrarySceneLoad("HubScene");
@@ -175,7 +181,12 @@ namespace InFalsusChartExt
             while (!_loadOperation.Advance())
             {
                 if (_loadOperation.Result != null)
-                { _targetScene = _loadOperation.Result; _hasTargetScene = true; }
+                {
+                    _targetScene = _loadOperation.Result;
+#if !LAYER_CANVAS
+                    _hasTargetScene = true;
+#endif
+                }
                 CheckOperation(); yield return null;
             }
             OnLoaded(_loadOperation.Result, operation);
@@ -244,7 +255,7 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("Scene operation is unresolved; restart required for safe recovery");
             if (_hasTargetScene && _targetScene.Scene.isLoaded)
             {
-                IEnumerator unload = Unload("HubScene", _targetScene.Scene.handle);
+                IEnumerator unload = Unload("HubScene", _targetScene.Scene.IdentityKey());
                 using IDisposable unloadCleanup = unload as IDisposable;
                 while (unload.MoveNext()) yield return null;
                 while (!_cleanupReady()) { CheckOperation(); yield return null; }
@@ -265,7 +276,7 @@ namespace InFalsusChartExt
         }
 #endif
 
-        private IEnumerator Unload(string key, int handle)
+        private IEnumerator Unload(string key, SceneKey handle)
         {
             Stage = "UnloadPreparation";
             // Construct and validate first. A recorded scene handle is not evidence
@@ -287,9 +298,12 @@ namespace InFalsusChartExt
             try
             {
                 Scene scene = instance.Scene;
-                if (!scene.IsValid() || !scene.isLoaded || scene.handle == _sourceHandle && !_sourceUnloaded)
+                if (!scene.IsValid() || !scene.isLoaded || scene.IdentityKey() == _sourceHandle && !_sourceUnloaded)
                     throw new InvalidOperationException("Loaded custom menu scene identity is invalid");
-                _targetScene = instance; _hasTargetScene = true;
+                _targetScene = instance;
+#if !LAYER_CANVAS
+                _hasTargetScene = true;
+#endif
                 var roots = new Il2CppSystem.Collections.Generic.List<GameObject>();
                 scene.GetRootGameObjects(roots);
                 HubScene found = null;
@@ -310,8 +324,8 @@ namespace InFalsusChartExt
         private void OnUnloaded(Scene scene)
         {
             if (_disposed) return;
-            if (scene.handle == _sourceHandle) _sourceUnloaded = true;
-            if (scene.handle == _watchedHandle) _watchedUnloaded = true;
+            if (scene.IdentityKey() == _sourceHandle) _sourceUnloaded = true;
+            if (scene.IdentityKey() == _watchedHandle) _watchedUnloaded = true;
         }
         private void CheckOperation()
         {
@@ -321,13 +335,13 @@ namespace InFalsusChartExt
         }
         private void CheckSource()
         {
-            if (_source == null || _source.GetInstanceID() != _sourceInstance || _source.gameObject.scene.handle != _sourceHandle ||
+            if (_source == null || _source.GetInstanceID() != _sourceInstance || _source.gameObject.scene.IdentityKey() != _sourceHandle ||
                 !string.Equals(_source.gameObject.scene.name, _sourceName, StringComparison.Ordinal) || !_source.gameObject.scene.isLoaded)
                 throw new InvalidOperationException("Custom reload source changed");
         }
         private void CheckTarget()
         {
-            if (_target == null || !_targetScene.Scene.isLoaded || _target.gameObject.scene.handle != _targetScene.Scene.handle)
+            if (_target == null || !_targetScene.Scene.isLoaded || _target.gameObject.scene.IdentityKey() != _targetScene.Scene.IdentityKey())
                 throw new InvalidOperationException("Custom reload target changed");
             CheckDataOwner(_target);
         }

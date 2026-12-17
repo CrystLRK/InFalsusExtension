@@ -16,7 +16,7 @@ namespace InFalsusChartExt
     {
         private readonly InputManager _input;
         private readonly InputReceiver _source;
-        private readonly int _scene;
+        private readonly SceneKey _scene;
         private GameObject _root;
         private UIModalStandalone _gate;
         private bool _claimed;
@@ -25,11 +25,11 @@ namespace InFalsusChartExt
         {
             _input = input;
             _source = source;
-            _scene = source.gameObject.scene.handle;
+            _scene = source.gameObject.scene.IdentityKey();
         }
 
         internal bool IsCurrent => _gate != null && _source != null &&
-            _source.gameObject.activeInHierarchy && _source.gameObject.scene.handle == _scene &&
+            _source.gameObject.activeInHierarchy && _source.gameObject.scene.IdentityKey() == _scene &&
             _source.gameObject.scene.isLoaded && _input != null &&
             InputManager.Instance?.Pointer == _input.Pointer &&
 #if LAYER_CANVAS

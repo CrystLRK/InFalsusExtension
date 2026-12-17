@@ -22,14 +22,18 @@ namespace InFalsusChartExt;
 internal sealed class StorySkipRuntime : IDisposable
 {
     private static StorySkipRuntime _current;
+#if !LAYER_CANVAS
     private static bool _checkScene;
+#endif
     private readonly StoryScene _scene;
     private readonly C2DVideoPlayer _movie, _intro;
     private StorySkipMenu _normal, _video;
     private C2DVideoPlayer _playing;
     private UiModal _prompt;
     private int _promptId;
+#if !LAYER_CANVAS
     private Il2CppSystem.Action<UiModal> _cancel, _confirm;
+#endif
     private bool _afterIntro, _videoFailed;
     private float _deadline;
 
@@ -55,7 +59,12 @@ internal sealed class StorySkipRuntime : IDisposable
         _normal = new StorySkipMenu(scene, false, () => Ask(null));
     }
 
-    internal static void SceneChanged() => _checkScene = true;
+    internal static void SceneChanged()
+    {
+#if !LAYER_CANVAS
+        _checkScene = true;
+#endif
+    }
 
     internal static void LateTick()
 #if LAYER_CANVAS
@@ -94,7 +103,9 @@ internal sealed class StorySkipRuntime : IDisposable
     {
         var previous = _current;
         _current = null;
+#if !LAYER_CANVAS
         _checkScene = false;
+#endif
         try { previous?.Dispose(); }
         catch (Exception e) { ChartExtMod.Log.Warning("[StorySkip] cleanup: " + e.Message); }
     }
@@ -216,7 +227,9 @@ internal sealed class StorySkipRuntime : IDisposable
     private void ClearPrompt()
     {
         _prompt = null;
+#if !LAYER_CANVAS
         _cancel = _confirm = null;
+#endif
     }
 
     private void Dismiss()

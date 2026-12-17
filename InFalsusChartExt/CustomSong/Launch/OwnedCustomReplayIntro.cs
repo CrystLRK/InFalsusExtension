@@ -146,7 +146,7 @@ namespace InFalsusChartExt
             }
             var loaded = native?.m_Inst;
             var current = manager.IfceRef0096;
-            return loaded != null && loaded.Scene.IsValid() && loaded.Scene.handle == scene.handle &&
+            return loaded != null && loaded.Scene.IsValid() && loaded.Scene.IdentityKey() == scene.IdentityKey() &&
                 current != null && current.IsValid() && current.Version == handle.Version &&
                 manager.IfceRef0094?.Pointer == request.Pointer && current.InternalOp?.Pointer == outer?.Pointer;
         }
@@ -163,19 +163,19 @@ namespace InFalsusChartExt
                 if (target != null) return null;
                 target = candidate;
             }
-            return target != null && target.gameObject.scene.handle == scene.handle ? target : null;
+            return target != null && target.gameObject.scene.IdentityKey() == scene.IdentityKey() ? target : null;
         }
 
         internal void Attach(Scene scene, StorySongTransitionScene target)
         {
             if (!Ready) return;
             if (target == null || !target.enabled || target.didStart ||
-                target.bossIntroBgaPlayer == null || target.gameObject.scene.handle != scene.handle) return;
+                target.bossIntroBgaPlayer == null || target.gameObject.scene.IdentityKey() != scene.IdentityKey()) return;
 
             var red = FindReveal(target.dataAccess?.VideoFiles, RedReveal);
             var normal = FindReveal(target.dataAccess?.VideoFiles, NormalReveal);
             var surface = target.bossIntroBgaPlayer.targetOutput;
-            if (red == null || normal == null || surface == null || surface.gameObject.scene.handle != scene.handle)
+            if (red == null || normal == null || surface == null || surface.gameObject.scene.IdentityKey() != scene.IdentityKey())
             {
                 Log("原版片头输出或揭示素材未就绪，交回原版普通过渡");
                 return;
@@ -210,7 +210,7 @@ namespace InFalsusChartExt
                     var reveal = target.IfceRef0099(StorySongTransitionScene.IfceRef0100.IfceRef0101, red, 0.5f);
                     var state = reveal?.TryCast<StorySongTransitionScene.IfceRef0102>()
                         ?? throw new InvalidOperationException("原版红色入场迭代器不匹配");
-                    Log($"接管本次重演控制器 scene={scene.handle} instance={target.GetInstanceID()}");
+                    Log($"接管本次重演控制器 scene={scene.IdentityKey()} instance={target.GetInstanceID()}");
                     StartRoutine(target, Run(reveal, state));
                 }
                 catch (Exception error)
@@ -360,7 +360,7 @@ namespace InFalsusChartExt
 
         private static void ApplyVariant(StorySongTransitionScene target, int index)
         {
-            var bounds = target.gameObject.scene.handle;
+            var bounds = target.gameObject.scene.IdentityKey();
             foreach (var mapping in target.textureMappings)
                 foreach (var node in mapping.Targets)
                     if (IsInScene(node, bounds)) node.IfceRef0039(mapping.Materials[index], false);
@@ -399,8 +399,8 @@ namespace InFalsusChartExt
                     target.giveUpButtonHoverBossMaterial, false);
         }
 
-        private static bool IsInScene(Constrained2D node, int handle) =>
-            node != null && node.gameObject.scene.handle == handle;
+        private static bool IsInScene(Constrained2D node, SceneKey handle) =>
+            node != null && node.gameObject.scene.IdentityKey() == handle;
 
         internal void ConfirmLoaded(StorySongTransitionScene target)
         {

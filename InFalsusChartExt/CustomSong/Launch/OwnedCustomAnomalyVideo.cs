@@ -227,7 +227,7 @@ namespace InFalsusChartExt
         {
             if (_source == null || _source.GetInstanceID() != Request.SourceInstanceId) return false;
             var scene = _source.gameObject.scene;
-            return scene.handle == Request.SourceSceneHandle && scene.name == Request.SourceSceneName &&
+            return scene.IdentityKey() == Request.SourceSceneHandle && scene.name == Request.SourceSceneName &&
                 scene.IsValid() && scene.isLoaded;
         }
 

@@ -19,7 +19,7 @@ namespace InFalsusChartExt
     {
         private readonly SongSelectScene _selection;
         private readonly InputManager _input;
-        private readonly int _sourceHandle;
+        private readonly SceneKey _sourceHandle;
         private GameObject _root;
         private UIModalStandalone _gate;
         private bool _claimed;
@@ -31,7 +31,7 @@ namespace InFalsusChartExt
         {
             _selection = selection;
             _input = input;
-            _sourceHandle = selection.gameObject.scene.handle;
+            _sourceHandle = selection.gameObject.scene.IdentityKey();
         }
 
         internal static SongSelectScene CurrentSelection()
@@ -89,7 +89,7 @@ namespace InFalsusChartExt
 #endif
 
         private bool SourceAlive => _selection != null && _selection.gameObject.activeInHierarchy &&
-            _selection.gameObject.scene.isLoaded && _selection.gameObject.scene.handle == _sourceHandle;
+            _selection.gameObject.scene.isLoaded && _selection.gameObject.scene.IdentityKey() == _sourceHandle;
 
         internal void MaintainPreviewPause()
         {

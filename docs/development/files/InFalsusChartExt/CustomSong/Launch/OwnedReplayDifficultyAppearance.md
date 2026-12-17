@@ -1,7 +1,7 @@
 # OwnedReplayDifficultyAppearance.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedReplayDifficultyAppearance.cs`
-> SHA256：`7E31D523BF6DDB2EE4B07E3CEF358A86A780B2CF7B55D980E2ECCEC98E8361D1`
+> SHA256：`83A8D6B89A2513446444BC7393FF433B2BD9C871C0CDBF23E2517AA763486E90`
 > 代码行数：305
 
 ## 本轮显示修订
@@ -19,3 +19,7 @@
 本文件涉及的标识为 `IfceRef0070`, `IfceRef0173`, `IfceRef0174`, `IfceRef0175`, `IfceRef0176`, `IfceRef0177`, `IfceRef0178`, `IfceRef0179`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。

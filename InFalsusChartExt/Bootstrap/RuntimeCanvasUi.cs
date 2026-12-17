@@ -16,6 +16,16 @@ namespace InFalsusChartExt
             int sortingOrder)
         {
             var root = new GameObject(name);
+            try { return InitializeCanvas(root, sortingOrder); }
+            catch
+            {
+                UnityEngine.Object.Destroy(root);
+                throw;
+            }
+        }
+
+        private static Canvas InitializeCanvas(GameObject root, int sortingOrder)
+        {
             UnityEngine.Object.DontDestroyOnLoad(root);
             var canvas = root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;

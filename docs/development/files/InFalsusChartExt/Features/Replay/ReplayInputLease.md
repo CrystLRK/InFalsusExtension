@@ -1,7 +1,7 @@
 # ReplayInputLease.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayInputLease.cs`
-> SHA256：`2C1F05847FA882810435D4A23F9AD3D663BC75DE7DC27D0F8DEA0E12BD94188F`
+> SHA256：`4C2D6638D2A506D95F68C7D0C8AD3750C1EE61E25F79233F9E5BB99B4722A877`
 > 代码行数：129
 
 ## 回放与设置输入（2026-12-10）
@@ -27,3 +27,7 @@
 ## 2026-12-17 Steam 1.5 首轮
 
 按新判定、输入栈或场景层接口编译，未核实的设置与回放入口保持关闭。不得以绑定检查替代练习和回放实机验收。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。

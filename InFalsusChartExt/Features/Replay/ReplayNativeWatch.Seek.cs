@@ -563,7 +563,7 @@ namespace InFalsusChartExt
             _ratedVideo?.ResetReplayRate();
             _ratedVideo = null;
             _oldReplayScene = _scene.gameObject.scene;
-            _seekUnload = new OwnedCustomLibrarySceneUnload("GameScene", _oldReplayScene.handle);
+            _seekUnload = new OwnedCustomLibrarySceneUnload("GameScene", _oldReplayScene.IdentityKey());
             if (_input?.IsCurrent != true)
                 throw new InvalidOperationException("The replay input receiver changed before seeking.");
             ReleaseInput();
@@ -578,7 +578,7 @@ namespace InFalsusChartExt
         {
             var scene = _seekLoad.Result.Scene;
             var active = GameScene.IfceRef0034;
-            if (active == null || active.gameObject.scene.handle != scene.handle ||
+            if (active == null || active.gameObject.scene.IdentityKey() != scene.IdentityKey() ||
                 GameScene.IfceRef0224 == null || (int)GameScene.IfceRef0275() != 1)
                 return;
             if (!MatchesPayload(GameScene.IfceRef0088) || active.track == null)
@@ -742,7 +742,7 @@ namespace InFalsusChartExt
                     var scene = _retiredLoad.Result.Scene;
                     _retiredLoad = null;
                     if (scene.isLoaded)
-                        _retiredUnload = new OwnedCustomLibrarySceneUnload("GameScene", scene.handle);
+                        _retiredUnload = new OwnedCustomLibrarySceneUnload("GameScene", scene.IdentityKey());
                 }
                 if (_retiredUnload?.Advance() == true)
                     _retiredUnload = null;

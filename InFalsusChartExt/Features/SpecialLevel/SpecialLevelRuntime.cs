@@ -110,9 +110,9 @@ namespace InFalsusChartExt
         private static void ResetForScene(bool preserveActiveSelection)
         {
             SongTitleFontFallback.ClearArtists(preserveActiveSelection);
-            int? selectionHandle = preserveActiveSelection && _selectionScene != null &&
+            SceneKey? selectionHandle = preserveActiveSelection && _selectionScene != null &&
                 _selectionScene.gameObject.activeInHierarchy && _selectionScene.gameObject.scene.isLoaded
-                ? _selectionScene.gameObject.scene.handle : null;
+                ? _selectionScene.gameObject.scene.IdentityKey() : null;
             if (!selectionHandle.HasValue)
                 _selectionScene = null;
             foreach (var entry in new List<KeyValuePair<IntPtr, FontState>>(Originals))
@@ -148,8 +148,8 @@ namespace InFalsusChartExt
             // scene transition; the next selection overwrites it.
         }
 
-        private static bool InSelectionScene(Component owner, int? selectionHandle) =>
-            selectionHandle.HasValue && owner != null && owner.gameObject.scene.handle == selectionHandle;
+        private static bool InSelectionScene(Component owner, SceneKey? selectionHandle) =>
+            selectionHandle.HasValue && owner != null && owner.gameObject.scene.IdentityKey() == selectionHandle;
 
         internal static void Tick()
         {

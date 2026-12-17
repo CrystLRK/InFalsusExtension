@@ -1,8 +1,8 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`E0586CE48AA9A891108C96782E41461822C5ED023D519382DDCDD5F08A3CA8AC`
-> 代码行数：456
+> SHA256：`B7884A9BEFD2C9C0C919B99AB8A94DD48602C25E0030948EA19D322F7470F2EA`
+> 代码行数：469
 
 ## 自制谱原生重演接入
 
@@ -69,3 +69,7 @@
 ## 2026-12-17 Steam 1.5 首轮
 
 自制选曲、重试和结算入口按新签名取值，进谱参数长 456 字节，歌曲和难度偏移分别为 360、440。复制包括 DiveRecord 字段，沿用所有权检查。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+新模板 Tick 渲染自制启动失败与 SCREEN 不可用提示。两条消息分别管理，后者最多排队八次，重试、卸载或原持有者释放时清理，旧版沿用原显示入口。测试无重复 GUI 异常、超时撤销及切场。

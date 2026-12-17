@@ -46,7 +46,8 @@ namespace InFalsusChartExt
         private readonly Func<bool> _owns;
         private readonly Action<Exception> _failure;
         private readonly IfceRef0012.IfceRef0043 _settings;
-        private readonly int _sourceId,_sceneHandle;
+        private readonly int _sourceId;
+        private readonly SceneKey _sceneHandle;
         private readonly string _sceneName;
         private readonly ChartDifficultyFlag _selectedDifficulty;
         private readonly ushort _songId;
@@ -77,7 +78,7 @@ namespace InFalsusChartExt
             _source=source; _payload=payload; _request=request; _owns=owns; _failure=failure;
             _settings=IfceRef0012.IfceRef0043.IfceRef0044;
             _sourceId=source.GetInstanceID(); var scene=source.gameObject.scene;
-            _sceneHandle=scene.handle; _sceneName=scene.name; _selectedDifficulty=source.IfceRef0057; _songId=source.IfceRef0056.Value;
+            _sceneHandle=scene.IdentityKey(); _sceneName=scene.name; _selectedDifficulty=source.IfceRef0057; _songId=source.IfceRef0056.Value;
             _playAudio=PlayAudio;
             _Co=Modal(Cancel); _Do=Modal(Store);
             if (request==null) return;
@@ -233,7 +234,7 @@ namespace InFalsusChartExt
             try
             {
                 var scene=_source.gameObject.scene;
-                return _owns() && _source.GetInstanceID()==_sourceId && scene.handle==_sceneHandle &&
+                return _owns() && _source.GetInstanceID()==_sourceId && scene.IdentityKey()==_sceneHandle &&
                     scene.name==_sceneName && scene.IsValid() && scene.isLoaded &&
                     _source.IfceRef0056.Value==_songId && _source.IfceRef0057==_selectedDifficulty;
             }

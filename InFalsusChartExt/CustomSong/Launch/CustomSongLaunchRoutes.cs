@@ -169,6 +169,9 @@ namespace InFalsusChartExt
             }
             _pending?.Dispose(); _pending=null; _songSelect=null; _preparedLoad=null;
             _storyScene=null; _storyLoaded=false; _gameSubmitted=false; _expectedSource=0;
+#if LAYER_CANVAS
+            CustomSongLaunchNotice.Clear();
+#endif
             _owner=++_nextOwner; _label="custom chart";
             return true;
         }
@@ -434,6 +437,9 @@ namespace InFalsusChartExt
             CancelAnomaly();
             OwnedLoadingChartCredit.Clear();
             OwnedLoadingDifficultyAppearance.Clear();
+#if LAYER_CANVAS
+            CustomSongLaunchNotice.Clear();
+#endif
             ++_owner;
             _pending?.Dispose(); _pending=null; _songSelect=null; _preparedLoad=null; _storyScene=null;
             try { _loadHook?.Detach(); } catch { } try { _restartHook?.Detach(); } catch { } try { _resultsHook?.Detach(); } catch { }
@@ -444,6 +450,12 @@ namespace InFalsusChartExt
     }
     internal static class CustomSongLaunchNotice
     {
+#if LAYER_CANVAS
+        private static readonly PlaybackNotice View = new("IFCE.LaunchNotice", 20);
+        internal static void Report(string message) => View.Report("自制谱无法开始\n" + message, 10);
+        internal static void Tick() => View.Tick();
+        internal static void Clear() => View.Clear();
+#else
         private static string _message; private static float _until;
         internal static void Report(string message) { _message="自制谱无法开始\n"+message; _until=Time.realtimeSinceStartup+10; }
         internal static void OnGUI()
@@ -452,5 +464,6 @@ namespace InFalsusChartExt
             if(Time.realtimeSinceStartup>=_until) { _message=null; return; }
             GUI.Box(new Rect(20,20,Math.Min(Screen.width-40,1100),90),_message);
         }
+#endif
     }
 }

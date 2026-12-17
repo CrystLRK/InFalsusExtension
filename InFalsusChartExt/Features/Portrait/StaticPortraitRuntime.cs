@@ -108,7 +108,7 @@ namespace InFalsusChartExt
                 return;
             try
             {
-                if (_active?.SceneHandle == scene.handle)
+                if (_active?.SceneHandle == scene.IdentityKey())
                     return;
                 var roots = new Il2CppSystem.Collections.Generic.List<GameObject>();
                 scene.GetRootGameObjects(roots);
@@ -128,7 +128,7 @@ namespace InFalsusChartExt
                 if (!IsLocalDirectory(_directory)) return;
 
                 Release();
-                var next = new ScenePortraits(scene.handle);
+                var next = new ScenePortraits(scene.IdentityKey());
                 try
                 {
                     next.Bind(hub);
@@ -168,7 +168,7 @@ namespace InFalsusChartExt
 
         private static void OnUnloaded(Scene scene)
         {
-            if (_active?.SceneHandle == scene.handle)
+            if (_active?.SceneHandle == scene.IdentityKey())
                 Release();
         }
 
@@ -189,7 +189,7 @@ namespace InFalsusChartExt
 
         private sealed class ScenePortraits : IDisposable
         {
-            internal int SceneHandle { get; }
+            internal SceneKey SceneHandle { get; }
             private readonly List<Binding> _bindings = new(20);
             private readonly HashSet<int> _nodes = new();
             private readonly Texture2D[] _textures = new Texture2D[Roles.Length];
@@ -198,7 +198,7 @@ namespace InFalsusChartExt
             private readonly bool[] _conflict = new bool[Roles.Length];
             private int _pixels;
 
-            internal ScenePortraits(int sceneHandle) => SceneHandle = sceneHandle;
+            internal ScenePortraits(SceneKey sceneHandle) => SceneHandle = sceneHandle;
 
             internal void Bind(HubScene hub)
             {
@@ -236,7 +236,7 @@ namespace InFalsusChartExt
             }
 
             private bool InScene(Component node) =>
-                node != null && node.gameObject.scene.handle == SceneHandle;
+                node != null && node.gameObject.scene.IdentityKey() == SceneHandle;
 
             private void BindContainer(SwappableStandingCharacterContainer owner)
             {

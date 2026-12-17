@@ -26,7 +26,8 @@ namespace InFalsusChartExt
     {
         private static long _nextRequest, _request;
         private static Component _source;
-        private static int _sourceHandle, _sourceInstance;
+        private static SceneKey _sourceHandle;
+        private static int _sourceInstance;
         private static UiSettingsLayer _settings;
         private static CustomLibraryGeneration _previous, _next;
         private static CustomLibraryPreparationJob _job;
@@ -97,7 +98,7 @@ namespace InFalsusChartExt
             {
                 _settings = CoreScene.IfceRef0084.uiSettingsLayer;
                 _source = FindSource(_settings);
-                _sourceHandle = _source.gameObject.scene.handle; _sourceInstance = _source.GetInstanceID();
+                _sourceHandle = _source.gameObject.scene.IdentityKey(); _sourceInstance = _source.GetInstanceID();
                 _request = checked(++_nextRequest); _previous = CustomSongRuntime.Generations.Active;
                 var policy = new CustomCompilePolicy(SkyBlockPolicy.OverlapHitPadding,
                     SkyBlockPolicy.MergeAcrossAuthoredGroups, SkyBlockPolicy.EnableSharedBranchJudgement);
@@ -208,7 +209,7 @@ namespace InFalsusChartExt
         }
         private static bool PreparationSourceIsCurrent() => _source != null &&
             _source.GetInstanceID() == _sourceInstance && _source.gameObject.scene.isLoaded &&
-            _source.gameObject.scene.handle == _sourceHandle && _settings != null &&
+            _source.gameObject.scene.IdentityKey() == _sourceHandle && _settings != null &&
             _settings.gameObject.activeInHierarchy &&
             LinkPlayReloadAdmission.Check(out _, out _) &&
             ReferenceEquals(CustomSongRuntime.Generations.Active, _previous);

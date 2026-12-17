@@ -13,7 +13,8 @@ namespace InFalsusChartExt
         private static SpecialScreenResources _resources;
         private static SpecialScreenRenderGraph _graph;
         private static Component _owner;
-        private static int _ownerId, _ownerScene, _generation = -1, _sourceCount = -1, _cursor;
+        private static SceneKey _ownerScene;
+        private static int _ownerId, _generation = -1, _sourceCount = -1, _cursor;
         private static double _lastNow = double.NaN;
         private static bool _failed, _hasSet;
         private static int _errors;
@@ -67,7 +68,8 @@ namespace InFalsusChartExt
         {
             Ensure();
             if (Events.Count == 0 || _failed || owner == null) return;
-            int id = owner.GetInstanceID(), scene = owner.gameObject.scene.handle;
+            int id = owner.GetInstanceID();
+            SceneKey scene = owner.gameObject.scene.IdentityKey();
             if (_owner != null && (_ownerId != id || _ownerScene != scene))
             {
                 DropOutputs(); _timeline.Clear(); _cursor = 0; _lastNow = double.NaN;
@@ -82,7 +84,7 @@ namespace InFalsusChartExt
             {
                 Ensure();
                 if (_failed || Events.Count == 0 || _owner == null || !_hasSet) return;
-                if (_owner.GetInstanceID() != _ownerId || _owner.gameObject.scene.handle != _ownerScene)
+                if (_owner.GetInstanceID() != _ownerId || _owner.gameObject.scene.IdentityKey() != _ownerScene)
                 {
                     DropOutputs(); return;
                 }

@@ -67,7 +67,7 @@ namespace InFalsusChartExt
         {
             internal readonly UiSettingsLayer Settings;
             internal readonly InputReceiver Source;
-            internal readonly int SceneHandle;
+            internal readonly SceneKey SceneHandle;
             internal readonly ReplayRecordedGame Game;
             internal readonly double Deadline;
 
@@ -75,17 +75,19 @@ namespace InFalsusChartExt
             {
                 Settings = settings;
                 Source = source;
-                SceneHandle = source.gameObject.scene.handle;
+                SceneHandle = source.gameObject.scene.IdentityKey();
                 Game = game;
                 Deadline = Time.realtimeSinceStartupAsDouble + 5.0;
             }
 
             internal bool SourceIsLoaded => Source != null && Source.gameObject.scene.isLoaded &&
-                Source.gameObject.scene.handle == SceneHandle;
+                Source.gameObject.scene.IdentityKey() == SceneHandle;
         }
 
         private static ReplayNativeWatch _current;
+#if !LAYER_CANVAS
         private static SettingsLaunch _settingsLaunch;
+#endif
         private static LastCompleted _lastCompleted;
         private static ResultsScene _retrySource;
         private static bool _shiftReleased;
@@ -183,7 +185,7 @@ namespace InFalsusChartExt
                 case SongInfoContainer hud:
                     var scene = watch._scene;
                     owned = scene != null && watch._hudOwner == hud.Pointer &&
-                        scene.gameObject.scene.handle == hud.gameObject.scene.handle;
+                        scene.gameObject.scene.IdentityKey() == hud.gameObject.scene.IdentityKey();
                     valid = owned;
                     break;
                 case ResultsJacketContainer jacket:
@@ -752,7 +754,7 @@ namespace InFalsusChartExt
                 {
                     UnlockCursor();
                     watch._cursorReady = true;
-                    ChartExtMod.Log.Msg($"[Replay] cursor prepared for scene {watch._scene.gameObject.scene.handle}.");
+                    ChartExtMod.Log.Msg($"[Replay] cursor prepared for scene {watch._scene.gameObject.scene.IdentityKey()}.");
                 }
                 bool editingControl = _view?.CapturesEscape == true;
                 var controls = _view?.ReadControls(ownsInput && watch._cursorReady) ?? default;
@@ -1012,7 +1014,9 @@ namespace InFalsusChartExt
 
         internal static void Close()
         {
+#if !LAYER_CANVAS
             _settingsLaunch = null;
+#endif
             _current?.RetireSeek();
             _current?.ReleaseInput();
             _current?.RetireResults();

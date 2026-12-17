@@ -1,7 +1,7 @@
 # StoryTransitionLaunchRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs`
-> SHA256：`7D8671B9B11B903A7C185EA3468AF923D35F94A4004BC19A3A335DCE829AC25D`
+> SHA256：`7F6406D9592FF6B42923DEB287E3F485C1E942F444F4E9A9BE9EDD5145FDA0D2`
 > 代码行数：1100
 
 ## 自制谱原生重演接入
@@ -40,3 +40,7 @@
 ## 2026-12-17 Steam 1.5 首轮
 
 按新版本场景与演出接口映射自制过渡调用，保持原有请求作用域。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。

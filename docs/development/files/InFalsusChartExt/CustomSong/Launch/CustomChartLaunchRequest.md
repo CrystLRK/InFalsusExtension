@@ -1,8 +1,8 @@
 # CustomChartLaunchRequest.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomChartLaunchRequest.cs`
-> SHA256：`54F55AE9A179A3017A65E442E13BE80546894C79B0C1BDD2928B9B45344A2517`
-> 代码行数：139
+> SHA256：`782649B7B0F417B16ABA8B318E070C251C186FC698092AEDEAE742744941F26C`
+> 代码行数：140
 
 ## 1.0.0 自制谱异象片头
 
@@ -61,3 +61,7 @@ F02：现有Install后登记本请求实际_R和native key，绑定来源持有�
 本文件涉及的标识为 `IfceRef0008`, `IfceRef0062`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。

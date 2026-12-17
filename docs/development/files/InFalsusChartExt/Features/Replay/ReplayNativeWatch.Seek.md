@@ -1,7 +1,7 @@
 # ReplayNativeWatch.Seek.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.Seek.cs`
-> SHA256：`EFBEA9F5C1FF727145EB1156F7A261C2DFBEE23D26177C6FFEDD3C7124766066`
+> SHA256：`46EEB5322D87A4B86BCDDCA2BC80BF59B49A281AB744C1151D65A51DC2A3D93D`
 > 代码行数：793
 
 
@@ -60,3 +60,7 @@
 ## 2026-12-17 Steam 1.5 首轮
 
 新版回放定位依赖新的命名空间别名，保留原有跳转流程和清理顺序。此处只验证编译与绑定。
+
+## 2026-12-17 曲目列表、场景身份与失败提示
+
+场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。

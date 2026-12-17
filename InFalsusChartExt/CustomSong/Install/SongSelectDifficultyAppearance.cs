@@ -40,7 +40,7 @@ namespace InFalsusChartExt.CustomSong.Install
         };
         private static readonly DifficultyFrameMaterials SmallMaterials = new();
         private static readonly Dictionary<int, SmallCardBinding> SmallCards = new();
-        private readonly record struct SmallCardBinding(int Handle, DifficultyFrameMaterials.Binding Layer,
+        private readonly record struct SmallCardBinding(SceneKey Handle, DifficultyFrameMaterials.Binding Layer,
             DifficultyFrameMaterials.ColorBinding Rating)
         {
             internal void Dispose()
@@ -89,7 +89,7 @@ namespace InFalsusChartExt.CustomSong.Install
                     Scene owner = scene.gameObject.scene;
                     if (!owner.IsValid()) return;
                     EnsureUnload();
-                    _active = new SceneBinding(scene, owner.handle, library, songId, language);
+                    _active = new SceneBinding(scene, owner.IdentityKey(), library, songId, language);
                 }
                 _active.Refresh(song);
             }
@@ -114,14 +114,14 @@ namespace InFalsusChartExt.CustomSong.Install
 
         private static void OnSceneUnloaded(Scene scene)
         {
-            if (_active?.SceneHandle == scene.handle)
+            if (_active?.SceneHandle == scene.IdentityKey())
             {
                 _active.Restore();
                 _active = null;
             }
             foreach (var pair in SmallCards)
             {
-                if (pair.Value.Handle != scene.handle) continue;
+                if (pair.Value.Handle != scene.IdentityKey()) continue;
                 pair.Value.Dispose();
                 SmallCards.Remove(pair.Key);
             }
@@ -196,7 +196,7 @@ namespace InFalsusChartExt.CustomSong.Install
                     EnsureUnload();
                     var binding = SmallMaterials.BindSmallCard(card.difficultyBacking,
                         card.gameResultAssets?.IfceRef0059(chart.Difficulty), chart.Slot, rgb);
-                    var boundCard = new SmallCardBinding(scene.handle, binding, default);
+                    var boundCard = new SmallCardBinding(scene.IdentityKey(), binding, default);
                     try
                     {
                         var rating = card.difficultyLevel;
@@ -254,9 +254,9 @@ namespace InFalsusChartExt.CustomSong.Install
             internal SongSelectScene Scene { get; }
             internal ushort SongId { get; }
             internal int Language { get; }
-            internal int SceneHandle { get; }
+            internal SceneKey SceneHandle { get; }
 
-            internal SceneBinding(SongSelectScene scene, int handle, InstalledCustomLibrary library, ushort song,
+            internal SceneBinding(SongSelectScene scene, SceneKey handle, InstalledCustomLibrary library, ushort song,
                 int language)
             {
                 Scene = scene;
