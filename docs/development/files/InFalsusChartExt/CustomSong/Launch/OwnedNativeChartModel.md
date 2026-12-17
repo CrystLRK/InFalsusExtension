@@ -1,7 +1,7 @@
 # OwnedNativeChartModel.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedNativeChartModel.cs`
-> SHA256：`5287C1D609AA0841CB5D6AEB0AA8B65026F22619B5E85D540828728C723A9DF8`
+> SHA256：`DACEEC5E10E4754046D0AFD9CAA9D320A1FA67427D0467BFCE6CAED28666BC38`
 > 代码行数：312
 
 ## 2026-12-13 启动立绘、时间组和连续渲染
@@ -23,3 +23,7 @@ Load 在自制 _qk 范围内绑定模型、谱键和 frame，BindGroupMirror 在
 ## 2026-12-17 自制曲库启动闪退
 
 布局核对后再验证所属类名和构造签名。只有成功找到真实构造方法才缓存并标记可用。避免令牌失配产生非空占位，保留构造后逐字段回读。
+
+## 2026-12-17 天空区、Line 和 SHOWTEXT
+
+Load 覆盖仅 Line 的谱面。两条游玩镜像分支共用 MirrorSkyAndLines，按本局标识只反射一次非排除组端点。验证关闭、开启、重复绑定、忽略组及重试，不改变原生镜像参数。

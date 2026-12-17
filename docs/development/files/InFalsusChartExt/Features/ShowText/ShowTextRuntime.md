@@ -1,8 +1,8 @@
 # ShowTextRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/ShowText/ShowTextRuntime.cs`
-> SHA256：`50842C0706914489E81E982434340D4BE03E1FFB440C219DE87E19DF4E5355FB`
-> 代码行数：1526
+> SHA256：`E858FEAAD0E9CC9D6193EAC7716DB6192A705AEE78520F1F836C460E1C2260A6`
+> 代码行数：1549
 
 ## 2026-12-12 练习与回放游标、预览表演
 
@@ -23,3 +23,7 @@ CreateFast 在指定家族后按完整原文选择，逐字显现不重选，旧
 ## 2026-12-17 Steam 1.5 首轮
 
 按新包装器映射判定时钟，读取秒值并保留调用方的毫秒换算，原有状态和退出清理不变。
+
+## 2026-12-17 天空区、Line 和 SHOWTEXT
+
+LayerCanvas 的 IMGUI 回退和错误详情只在 Repaint 走 GUIStyle.Draw，避开 DoLabel 空实现。保留 FastText 优先、旧版 GUI.Label、按钮输入和异常时矩阵与深度恢复。验证整行、逐字、阴影和切谱。

@@ -1,8 +1,8 @@
 # SkyBlockJudgeRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/SkyBlockJudgeRuntime.cs`
-> SHA256：`C11969C97104BB2373642FC673D8BB7E7D1E24C3D32BB064945A0860D62D4F4A`
-> 代码行数：1446
+> SHA256：`4A176E581D4D99246986851CDD4374BEDC13575858140855AF229088A07F40DE`
+> 代码行数：1440
 
 分组天空自动命中复用 Autoplay 的天空接管准入，在 ENGINE 接收器未取得归属时不主动命中。普通游玩、Ground Only 和旧 AUTO 语义保持。
 
@@ -21,3 +21,7 @@ CollectBombWindow 用按时间排列的本局成员滚动查询。ConsumeLayerRe
 本文件涉及的标识为 `IfceLookup0038`, `IfceRef0001`, `IfceRef0008`, `IfceRef0010`, `IfceRef0012`, `IfceRef0021`, `IfceRef0024`, `IfceRef0026`, `IfceRef0028`, `IfceRef0030`, `IfceRef0222`, `IfceRef0223`, `IfceRef0233`, `IfceRef0248`, `IfceRef0249`, `IfceRef0250`, `IfceRef0265`, `IfceRef0333`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 天空区、Line 和 SHOWTEXT
+
+受管 BombArea 显示取最近点，未判和避开为暗红，触碰为黑，下一点可恢复。RefreshBombColors 先清理退役再绑定，尾点结束。保持原判分和扫过检查。验证避开、触碰、乱序、尾点和复用。

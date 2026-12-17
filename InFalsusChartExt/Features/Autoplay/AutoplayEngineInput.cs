@@ -1379,27 +1379,13 @@ namespace InFalsusChartExt
                 !plan.MemberById.TryGetValue(
                     id, out SkyBlockMember member) || member.Mode == SkyBlockMode.BombArea)
                 return false;
-            if (!SkyBlockVisualRuntime.TryGetVisualTiming(
-                    member,
-                    nowMs,
-                    out double visualNow,
-                    out double visualStart,
-                    out double visualEnd))
+            // Input follows judgment time, even when the visual path folds back.
+            if (!double.IsFinite(nowMs) || nowMs > member.EndMs)
                 return false;
-            if (visualEnd <= visualStart ||
-                visualNow > visualEnd)
-                return false;
-            double progress = visualNow < visualStart
-                ? 0.0
-                : (visualNow - visualStart) /
-                  (visualEnd - visualStart);
-            double authoredMs =
-                member.StartMs +
-                progress * (member.EndMs - member.StartMs);
-            SkyBandRange range = member.RangeAt(authoredMs);
+            SkyBandRange range = member.RangeAt(Math.Max(nowMs, member.StartMs));
             center = (range.Lo + range.Hi) * 0.5;
             half = (range.Hi - range.Lo) * 0.5;
-            leadMs = visualStart - visualNow;
+            leadMs = member.StartMs - nowMs;
             return double.IsFinite(center) &&
                    double.IsFinite(half);
         }

@@ -1,8 +1,8 @@
 # CustomChartCompiler.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomChartCompiler.cs`
-> SHA256：`6248E76FEB3B507479781BCAF5E48754C17099CFF85708B3FC0867CC19B8CF05`
-> 代码行数：1064
+> SHA256：`47B1F8C8C0F1C83092D6CDD9A6AF08F516DB24323BB2ED4FDA8485E6438C1705`
+> 代码行数：1066
 
 ## 1.0.0 SCN mode 6
 
@@ -62,3 +62,7 @@ Validates SCN 5 against the restored ICP1 pairs and collects it in the custom sn
 ## 2026-12-14 本轮变更与验证
 
 Compile 复用 FreeGround.Prepare，交给原分流与 Bind。测试对比完全越界、普通键和纯视觉组的 NativeChart 数量。
+
+## 2026-12-17 天空区、Line 和 SHOWTEXT
+
+负流速 AddNegativeSkyVisuals 先从保留的音符生成独立描述符，随后分配原生运行组别名，保留作者色组。验证折返、全负速、重试及原生载体一致。

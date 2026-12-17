@@ -86,7 +86,7 @@ namespace InFalsusChartExt
                 if (pair.Value.IgnoreMirror) { selective = true; break; }
             var frame = ChartRuntimeContext.Current;
             if (!selective && (frame == null || (frame.SkyBlocks == null && frame.Skynotes == null &&
-                frame.VisualChart == null))) { load(); return; }
+                frame.VisualChart == null && ChartExtState.LineEntries.Count == 0))) { load(); return; }
             if (_loading != null || !IsComplete || !ChartRuntimeContext.IsActive)
                 throw new InvalidOperationException("Invalid custom mirror scope");
             _loadingFrame = frame;
@@ -119,7 +119,7 @@ namespace InFalsusChartExt
             // Keep the native compiler responsible for the unfiltered mirror branch.
             if (!owner._selective)
             {
-                MirrorSky(frame);
+                MirrorSkyAndLines(frame);
                 return;
             }
             owner._transformed = true;
@@ -176,7 +176,7 @@ namespace InFalsusChartExt
             ranges.Reverse();
         }
 
-        private static void MirrorSky(ChartRuntimeFrame frame)
+        private static void MirrorSkyAndLines(ChartRuntimeFrame frame)
         {
             if (frame.SkyMirrored) return;
             if (frame.SkyBlocks != null)
@@ -198,13 +198,16 @@ namespace InFalsusChartExt
                         d.StartCenter = 1 - d.StartCenter; d.EndCenter = 1 - d.EndCenter;
                         d.Flags = Edges(d.Flags);
                     }
+            foreach (var line in ChartExtState.LineEntries)
+                if (!ChartExtState.IgnoreMirror(line.TimingGroup))
+                { line.StartX = 1 - line.StartX; line.EndX = 1 - line.EndX; }
             frame.SkyGeometry = null;
             frame.SkyMirrored = true;
         }
 
         private static void MirrorVisuals(ChartRuntimeFrame frame)
         {
-            MirrorSky(frame);
+            MirrorSkyAndLines(frame);
             if (frame.SelectiveVisualsMirrored) return;
             frame.SelectiveVisualsMirrored = true;
             if (frame.Bombs != null)
@@ -215,9 +218,6 @@ namespace InFalsusChartExt
                         b.Side = Side(b.Side);
                         b.StartCenter = b.EndCenter = b.Lane / 4d;
                     }
-            foreach (var line in ChartExtState.LineEntries)
-                if (!ChartExtState.IgnoreMirror(line.TimingGroup))
-                { line.StartX = 1 - line.StartX; line.EndX = 1 - line.EndX; }
             foreach (var arc in ChartExtState.ArcEntries)
                 if (!ChartExtState.IgnoreMirror(arc.TimingGroup))
                 { arc.StartX = 1 - arc.StartX; arc.EndX = 1 - arc.EndX; }

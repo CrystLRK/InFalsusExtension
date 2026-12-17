@@ -393,6 +393,9 @@ namespace InFalsusChartExt
                     DrawFast(nowMs);
                     return;
                 }
+#if LAYER_CANVAS
+                if (Event.current == null || Event.current.type != EventType.Repaint) return;
+#endif
                 if (_font == null && !_fontFailed)
                 {
                     _font = RuntimeCanvasUi.SharedFont;
@@ -415,30 +418,43 @@ namespace InFalsusChartExt
                 }
 
                 int oldDepth = GUI.depth;
-                GUI.depth = -1000;
-                for (int i = 0; i < Sorted.Count; i++)
+                try
                 {
-                    (double time, int sourceOrder, long id) =
-                        Sorted[i];
-                    _ = sourceOrder;
-                    if (!EventStyles.TryGetValue(id, out Style st)) continue;
-                    double duration = st.Duration <= 0 ? 1e12 : st.Duration;
-                    double rel = nowMs - time;
-                    if (rel < 0 || rel > duration) continue;
-                    float alpha = 1f;
-                    if (st.FadeIn > 0 && rel < st.FadeIn) alpha = (float)(rel / st.FadeIn);
-                    if (st.FadeOut > 0 && duration - rel < st.FadeOut)
-                        alpha = Math.Min(alpha, (float)((duration - rel) / st.FadeOut));
-                    alpha = Math.Clamp(alpha, 0f, 1f);
-                    DrawImGuiLine(st, rel, duration, alpha, nowMs);
+                    GUI.depth = -1000;
+                    for (int i = 0; i < Sorted.Count; i++)
+                    {
+                        (double time, int sourceOrder, long id) =
+                            Sorted[i];
+                        _ = sourceOrder;
+                        if (!EventStyles.TryGetValue(id, out Style st)) continue;
+                        double duration = st.Duration <= 0 ? 1e12 : st.Duration;
+                        double rel = nowMs - time;
+                        if (rel < 0 || rel > duration) continue;
+                        float alpha = 1f;
+                        if (st.FadeIn > 0 && rel < st.FadeIn) alpha = (float)(rel / st.FadeIn);
+                        if (st.FadeOut > 0 && duration - rel < st.FadeOut)
+                            alpha = Math.Min(alpha, (float)((duration - rel) / st.FadeOut));
+                        alpha = Math.Clamp(alpha, 0f, 1f);
+                        DrawImGuiLine(st, rel, duration, alpha, nowMs);
+                    }
                 }
-                GUI.depth = oldDepth;
+                finally { GUI.depth = oldDepth; }
             }
             catch (Exception e)
             {
                 // 绘制异常只在最初几次记录，避免逐帧刷日志（历史实测每帧数百条）。
                 if (_drawErrors < 3) { _drawErrors++; ChartExtMod.Log.Error("[ChartExt] showtext draw failed: " + e); }
             }
+        }
+
+        private static void DrawTextLabel(Rect rect, string text, GUIStyle style)
+        {
+#if LAYER_CANVAS
+            // GUI.DoLabel is a throwing stub in the current IL2CPP wrapper.
+            style.Draw(rect, text, false, false, false, false);
+#else
+            GUI.Label(rect, text, style);
+#endif
         }
 
         private static void DrawImGuiLine(
@@ -461,7 +477,7 @@ namespace InFalsusChartExt
                 _style.fontSize = st.Size;
                 _style.normal.textColor = color;
                 float width = Screen.width * 0.9f;
-                GUI.Label(
+                DrawTextLabel(
                     new Rect(
                         st.X * Screen.width - width * 0.5f,
                         st.Y * Screen.height,
@@ -607,7 +623,7 @@ namespace InFalsusChartExt
                 if (shadow.a > 0.001f)
                 {
                     _style.normal.textColor = shadow;
-                    GUI.Label(
+                    DrawTextLabel(
                         new Rect(
                             rect.x,
                             rect.y - shadowOffsetY,
@@ -617,7 +633,7 @@ namespace InFalsusChartExt
                         _style);
                 }
                 _style.normal.textColor = color;
-                GUI.Label(rect, glyph, _style);
+                DrawTextLabel(rect, glyph, _style);
             }
             catch (Exception e)
             {
@@ -692,23 +708,30 @@ namespace InFalsusChartExt
         private static void DrawFatalError()
         {
             int oldDepth = GUI.depth;
-            GUI.depth = -2000;
-            var panel = new Rect(
-                Math.Max(30f, Screen.width * 0.16f),
-                Math.Max(30f, Screen.height * 0.18f),
-                Screen.width * 0.68f,
-                Screen.height * 0.64f);
-            GUI.Box(panel, _fatalTitle);
-            GUI.Label(
-                new Rect(panel.x + 32f, panel.y + 52f, panel.width - 64f, panel.height - 150f),
-                _fatalDetail);
-            if (GUI.Button(
-                    new Rect(panel.center.x - 120f, panel.yMax - 78f, 240f, 42f),
-                    "退出游戏"))
+            try
             {
-                Application.Quit();
+                GUI.depth = -2000;
+                var panel = new Rect(
+                    Math.Max(30f, Screen.width * 0.16f),
+                    Math.Max(30f, Screen.height * 0.18f),
+                    Screen.width * 0.68f,
+                    Screen.height * 0.64f);
+                GUI.Box(panel, _fatalTitle);
+                var detail = new Rect(panel.x + 32f, panel.y + 52f, panel.width - 64f, panel.height - 150f);
+#if LAYER_CANVAS
+                if (Event.current != null && Event.current.type == EventType.Repaint)
+                    DrawTextLabel(detail, _fatalDetail, GUI.skin.label);
+#else
+                GUI.Label(detail, _fatalDetail);
+#endif
+                if (GUI.Button(
+                        new Rect(panel.center.x - 120f, panel.yMax - 78f, 240f, 42f),
+                        "退出游戏"))
+                {
+                    Application.Quit();
+                }
             }
-            GUI.depth = oldDepth;
+            finally { GUI.depth = oldDepth; }
         }
 
         private static double NowMs()

@@ -1,8 +1,8 @@
 # AutoplayEngineInput.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplayEngineInput.cs`
-> SHA256：`BEB24837002ED2B925FDAF3C4751F9AF7B319BD6D356B7400ADFCAD0BF2F10E7`
-> 代码行数：1491
+> SHA256：`6C54962AD2E47229207BBC45DB95DBE69819436FB6F44A8AC153432089F98E8C`
+> 代码行数：1477
 
 以 Active 中 IsGround/Pressed 的成功写入判据报告占用，未写候选可无原生操作丢弃。Sky 跳过地面 drive/过期和 consume，保留同一原天空定位及 BombArea 避让。Sky 未有目标及 BombArea 时停止空闲归中以避免无对象的模拟使用。跨到 Ground 退役自己的天空手势。
 
@@ -43,3 +43,7 @@ UpdateCursor 在原 SkyWindow 内用 FlickChord 记录最早同刻同向 Flick �
 本文件涉及的标识为 `IfceRef0001`, `IfceRef0004`, `IfceRef0008`, `IfceRef0010`, `IfceRef0012`, `IfceRef0021`, `IfceRef0024`, `IfceRef0026`, `IfceRef0028`, `IfceRef0034`, `IfceRef0041`, `IfceRef0203`, `IfceRef0222`, `IfceRef0223`, `IfceRef0224`, `IfceRef0230`, `IfceRef0231`, `IfceRef0232`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 天空区、Line 和 SHOWTEXT
+
+UpdateCursor 对受管非雷区使用原时刻 RangeAt 与谱面提前量，折返和负速不会因视觉端点顺序丢失。普通 Auto 和 ENGINE 各自的策略与优先级保留。验证头前、折返、交集、尾后和雷区。

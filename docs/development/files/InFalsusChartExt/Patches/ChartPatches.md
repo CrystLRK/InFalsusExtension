@@ -1,8 +1,8 @@
 # ChartPatches.cs
 
 > 源码：`InFalsusChartExt/Patches/ChartPatches.cs`
-> SHA256：`0B252734FE102A66FC99E0DEAF05FDCE06AC944F60D71BABBABDE72836794982`
-> 代码行数：1583
+> SHA256：`16CBF5DF75D8ADEABA9306645C315A1EB372762226DE79303EA0D095A101E7A6`
+> 代码行数：1585
 
 ## 2026-12-01 当前三项统一修订
 
@@ -122,3 +122,7 @@ TGA 对应值进入本局组字典，先锁定练习镜像，在自制模型作�
 本文件涉及的标识为 `IfceLookup0150`, `IfceRef0008`, `IfceRef0012`, `IfceRef0021`, `IfceRef0022`, `IfceRef0023`, `IfceRef0024`, `IfceRef0030`, `IfceRef0222`, `IfceRef0223`, `IfceRef0226`, `IfceRef0248`, `IfceRef0249`, `IfceRef0250`, `IfceRef0265`, `IfceRef0267`, `IfceRef0366`, `IfceRef0375`, `IfceRef0376`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 天空区、Line 和 SHOWTEXT
+
+负流速 AddNegativeSkyVisuals 先从保留的音符生成独立描述符，随后分配原生运行组别名，保留作者色组。验证折返、全负速、重试及原生载体一致。

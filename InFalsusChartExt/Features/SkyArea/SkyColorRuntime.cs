@@ -793,7 +793,10 @@ namespace InFalsusChartExt
                     oldArea.Pointer == area.Pointer &&
                     BombAreaAppliedRgba.TryGetValue(
                         id, out uint oldRgba) &&
-                    oldRgba == rgba)
+                    oldRgba == rgba &&
+                    BombAreaClones.TryGetValue(id, out var applied) &&
+                    applied != null && applied.Pointer != IntPtr.Zero &&
+                    Marshal.ReadIntPtr(area.Pointer + ColorDetailsOffset) == applied.Pointer)
                     return;
 
                 if (!BombAreaOriginal.TryGetValue(
@@ -816,6 +819,14 @@ namespace InFalsusChartExt
                 }
                 ApplyOwnedColors(
                     original, clone, rgba, edgeGlow);
+                // The native strip blends its default and warning banks. Both belong
+                // to this private clone and must reflect the same latest bomb point.
+                for (int i = 0; i < 4; i++)
+                {
+                    int shift = i * DefaultColorStride;
+                    Marshal.Copy(clone.Pointer + FirstDefaultColorOffset + shift, OutputColor, 0, 4);
+                    Marshal.Copy(OutputColor, 0, clone.Pointer + NativeLayoutCatalog.SafeAreaColorDetails.MainRed + shift, 4);
+                }
                 Marshal.WriteIntPtr(
                     area.Pointer + ColorDetailsOffset,
                     clone.Pointer);
@@ -856,6 +867,7 @@ namespace InFalsusChartExt
             {
                 try
                 {
+                    ForgetOwned(clone.Pointer);
                     UnityEngine.Object.Destroy(clone);
                 }
                 catch { }

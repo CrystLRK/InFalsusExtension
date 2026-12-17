@@ -218,6 +218,17 @@ namespace InFalsusChartExt
         private static readonly List<long> RetiredBombs = new();
         private static void RefreshBombColors(SkyBlockPlan plan)
         {
+            // Return a recycled slot before another bomb snapshots its original color.
+            RetiredBombs.Clear();
+            foreach (long id in ColoredBombs)
+                if (!plan.MemberById.TryGetValue(id, out var m) || m.JudgementSettled ||
+                    !SkyColorRuntime.IsBombAreaVisible(id))
+                    RetiredBombs.Add(id);
+            foreach (long id in RetiredBombs)
+            {
+                SkyColorRuntime.ReleaseBombAreaColor(id);
+                ColoredBombs.Remove(id);
+            }
             var spawn = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001?.IfceRef0333;
             var sides = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028?.IfceRef0222?.IfceRef0248;
             var side = (IfceRef0008.IfceRef0030)4;
@@ -237,36 +248,19 @@ namespace InFalsusChartExt
                 if ((uint)slot >= (uint)limit) continue;
                 long id = notes[slot].IfceRef0265;
                 if (!plan.MemberById.TryGetValue(id, out var member) ||
-                    member.Mode != SkyBlockMode.BombArea || member.JudgementSettled || member.BombAreaFailed)
+                    member.Mode != SkyBlockMode.BombArea || member.JudgementSettled)
                     continue;
                 SkyColorRuntime.ApplyBombAreaColor(id, BombAreaRgba(member), true);
                 ColoredBombs.Add(id);
-            }
-            RetiredBombs.Clear();
-            foreach (long id in ColoredBombs)
-                if (!plan.MemberById.TryGetValue(id, out var m) || m.JudgementSettled ||
-                    m.BombAreaFailed || !SkyColorRuntime.IsBombAreaVisible(id))
-                    RetiredBombs.Add(id);
-            foreach (long id in RetiredBombs)
-            {
-                SkyColorRuntime.ReleaseBombAreaColor(id);
-                ColoredBombs.Remove(id);
             }
         }
 
         private static uint BombAreaRgba(
             SkyBlockMember member)
         {
-            double u = member.BombAreaDarkProgress;
-            double eased = u * u * (3.0 - 2.0 * u);
-            uint r = (uint)Math.Round(
-                0x6A * (1.0 - eased));
-            uint g = (uint)Math.Round(
-                0x10 * (1.0 - eased));
-            uint b = (uint)Math.Round(
-                0x10 * (1.0 - eased));
-            return (r << 24) | (g << 16) |
-                   (b << 8) | 0xFFu;
+            return member.BombAreaPassedRecords > 0 && member.LastJudgement == ChartExtState.JudgeMiss
+                ? 0x000000FFu
+                : 0x6A1010FFu;
         }
 
         internal static void ResetForChartSwitch()
