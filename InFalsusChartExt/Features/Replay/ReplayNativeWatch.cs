@@ -568,6 +568,10 @@ namespace InFalsusChartExt
             blueprint = null;
             official = null;
             sensitivity = default;
+            var profile = BuildProfile.Current;
+            if (game != null && ReplayVersions.KnownBuildMismatch(game.Target.Version.JudgmentSha256,
+                profile.GameAssemblyHash, profile.MetadataHash, out error))
+                return false;
             if (game?.Target.Source == ReplaySongSource.Official)
             {
                 error = "找不到录制时的官谱或难度。";
@@ -592,7 +596,6 @@ namespace InFalsusChartExt
                         chart = candidate;
                     }
             }
-            var profile = BuildProfile.Current;
             if (chart == null || !CustomSongRuntime.TryGetValidatedChart(chart, out blueprint) ||
                 blueprint.LibraryGeneration != generation.Number ||
                 !ReplayVersions.TryForCustom(generation, chart, profile.GameAssemblyHash, profile.MetadataHash,
@@ -617,7 +620,9 @@ namespace InFalsusChartExt
             var status = game.Compare(expected, parameters);
             if (status != ReplayReadStatus.Success)
             {
-                error = ReplayLibrary.Explain(status);
+                error = status == ReplayReadStatus.IncompatibleJudgment
+                    ? "判定版本不兼容，无法确认录制时的游戏版本。"
+                    : ReplayLibrary.Explain(status);
                 return false;
             }
             sensitivity = BinaryPrimitives.ReadDoubleLittleEndian(parameters[prefix.Length..]);

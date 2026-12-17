@@ -1,8 +1,8 @@
 # old-107b.json
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Profiles/profiles/old-107b.json`
-> SHA256：`CF8B252A230AD135DDFDA8AEAB34D964FD5236D0C2B317C9A7F370AFFA5AF50E`
-> 代码行数：5184
+> SHA256：`ED88D6609E17AD8D8A4EEEA7E40459D92FB5CFD06AE3CDA61D123CC724F15287`
+> 代码行数：5198
 
 ## 当前职责与入口
 
@@ -25,3 +25,7 @@
 ## 2026-12-17 自制曲库启动闪退
 
 ChartMethods 段记录该版本 Game 和 Game.Common 的构造与读谱方法编号、名称和返回枚举。仅与对应游戏及元数据双哈希配套使用。
+
+## 2026-12-17 轨道池、HUD 与回放版本提示
+
+Track 提供普通和左右 Hold、天空括号、预览两池的字段原名、位置和声明类型。必须匹配该游戏的字段大小写、偏移与闭合类，不允许用全局差值替换。测试确认字段类型、错位拒绝、练习进退和重新预览。

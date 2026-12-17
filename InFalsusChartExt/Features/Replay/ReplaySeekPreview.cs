@@ -67,6 +67,11 @@ namespace InFalsusChartExt
         internal void PresentMeasureLines()
         {
             long start = _dragging ? Stamp() : 0;
+            if (!Owns(_track))
+            {
+                _measureLines = null;
+                return;
+            }
             (_measureLines ??= new ReplayMeasureLines()).Present(_track, PresentationMs);
             if (_dragging) _measureTicks += Stamp() - start;
         }
@@ -523,6 +528,7 @@ namespace InFalsusChartExt
 
         public void Dispose()
         {
+            _measureLines = null;
             if (_incremental) Hide();
             foreach (var visual in _active.Values) visual.Dispose();
             foreach (var visual in _staging.Values) visual.Dispose();

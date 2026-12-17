@@ -20,7 +20,7 @@ namespace InFalsusChartExt
         private const int SkySide = 4;
         private const int SkyAreaType = 5;
         private const int HeadBracketFlag = 0x2000;
-        private const int TrackBracketPool = 0x2A0;
+        private static readonly NativeLayoutCatalog.TrackPool TrackBracketPool = new("SkyBracket");
         private const int ActiveBracketQueue = 0x20;
         private const int QueueItems = 0x10;
         private const int QueueHead = 0x18;
@@ -72,7 +72,8 @@ namespace InFalsusChartExt
 
         internal static void Capture(Track track)
         {
-            if (_bracketQueue == IntPtr.Zero || track == null || track.Pointer != _track)
+            if (_bracketQueue == IntPtr.Zero || track == null || track.Pointer != _track ||
+                _generation != ChartExtState.CompileGeneration)
                 return;
             try
             {
@@ -177,7 +178,7 @@ namespace InFalsusChartExt
 
         private static IntPtr ReadBracketQueue(IntPtr track)
         {
-            IntPtr pool = Marshal.ReadIntPtr(track + TrackBracketPool);
+            IntPtr pool = TrackBracketPool.Read(track);
             return pool == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(pool + ActiveBracketQueue);
         }
 

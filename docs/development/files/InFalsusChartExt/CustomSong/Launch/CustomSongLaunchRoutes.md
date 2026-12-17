@@ -1,8 +1,8 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`B7884A9BEFD2C9C0C919B99AB8A94DD48602C25E0030948EA19D322F7470F2EA`
-> 代码行数：469
+> SHA256：`6FDA3D088FD9FED3B84B64A074BC60D5CF78FBC8647C56DAECFFE8EE35D90CC5`
+> 代码行数：456
 
 ## 自制谱原生重演接入
 
@@ -73,3 +73,7 @@
 ## 2026-12-17 曲目列表、场景身份与失败提示
 
 新模板 Tick 渲染自制启动失败与 SCREEN 不可用提示。两条消息分别管理，后者最多排队八次，重试、卸载或原持有者释放时清理，旧版沿用原显示入口。测试无重复 GUI 异常、超时撤销及切场。
+
+## 2026-12-17 轨道池、HUD 与回放版本提示
+
+自制进谱与两项 HUD 统一引用 NativeLayoutCatalog 的模板尺寸。旧 440、新 456，原生校验与栈缓冲同长，HUD 复核静态字段类型，保留快照、场景和恢复逻辑。手动和普通 Auto 分别开关并检查终局。

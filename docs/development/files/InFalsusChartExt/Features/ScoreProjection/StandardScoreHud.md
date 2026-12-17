@@ -1,8 +1,8 @@
 # StandardScoreHud.cs
 
 > 源码：`InFalsusChartExt/Features/ScoreProjection/StandardScoreHud.cs`
-> SHA256：`5F8B7BCB524CE28741E0637A0B4DC15AB8AEB72B950B8A9E32C6C9DFC501CDD8`
-> 代码行数：278
+> SHA256：`4E6542936ADA8857285D698CEE655F1EC2A628FB4416772A6CC95F15C18A844D`
+> 代码行数：280
 
 ## 入口与所有权
 
@@ -43,3 +43,7 @@ TryReadJudgments 复用当前局实例与记分对象的布局检查，排除回
 ## 2026-12-17 Steam 1.5 首轮
 
 在标准模式检查中使用新类型映射，保持非目标模式排除和原有记录边界。
+
+## 2026-12-17 轨道池、HUD 与回放版本提示
+
+自制进谱与两项 HUD 统一引用 NativeLayoutCatalog 的模板尺寸。旧 440、新 456，原生校验与栈缓冲同长，HUD 复核静态字段类型，保留快照、场景和恢复逻辑。手动和普通 Auto 分别开关并检查终局。

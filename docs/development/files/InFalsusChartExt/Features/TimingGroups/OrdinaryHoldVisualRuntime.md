@@ -1,8 +1,8 @@
 # OrdinaryHoldVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.cs`
-> SHA256：`8D22E207EA1DBF5C683A63CFE9CC630974D93F1F05E0C1CF686E43EB46803B93`
-> 代码行数：697
+> SHA256：`E399D972805C6E4555CDB48E6E738FAE7ABE7F360DAB2524BA2B536359A25D1C`
+> 代码行数：699
 
 Steam 1.0.7 的 Track.Update 保留原判定、每轨按住反馈、原模板三片网格生成及回池行为。当前层只在现有 Track 后置读取由原 Track 已提交的三个地面 Hold 队列，每条与同轨实际出场列表中的 Hold 一一对应。入池机器码将该租约写入 FIFO 的尾部，列表分轨正序下发。借用前要求同一世代、队列确有更新、条数相等、每个租约组件唯一且对象和 Transform 身份一致。
 
@@ -27,3 +27,7 @@ Steam 1.0.7 的 Track.Update 保留原判定、每轨按住反馈、原模板三
 本文件涉及的标识为 `IfceRef0008`, `IfceRef0028`, `IfceRef0030`, `IfceRef0222`, `IfceRef0248`, `IfceRef0249`, `IfceRef0250`, `IfceRef0265`, `IfceRef0333`, `IfceRef0366`, `IfceRef0375`, `IfceRef0376`, `IfceRef0381`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 轨道池、HUD 与回放版本提示
+
+BeginFrame 和 PresentPool 按角色读取本代三池，ReadLeases 在包装前验证每个组件的具体原生类，继续整队列核对后才呈现。错配退回，Reset 保留原清理。覆盖 Tap 错池、三侧 Hold 和练习倍速切换。

@@ -26,7 +26,7 @@ namespace InFalsusChartExt
         // _Rb takes the live slice of _cd at _Dd, rather than the backing array length.
         private const int CompiledRecordMemoryOffset = 0xB0;
         private const int RecordMemoryLengthOffset = 0x0C;
-        private const int PayloadSize = 0x1B8;
+        private const int PayloadSize = NativeLayoutCatalog.LaunchPayloadSize;
         private const int StoryOffset = 0x00;
         private const int EncounterOffset = 0x20;
         private const int ModeOffset = 0x24;
@@ -141,7 +141,9 @@ namespace InFalsusChartExt
                 return false;
 
             _payloadField = IL2CPP.GetIl2CppField(Il2CppClassPointerStore<GameScene>.NativeClassPtr, "IfceLookup0075");
-            return _payloadField != IntPtr.Zero;
+            return _payloadField != IntPtr.Zero &&
+                (IL2CPP.il2cpp_field_get_flags(_payloadField) & 0x10) != 0 &&
+                IL2CPP.il2cpp_class_from_type(IL2CPP.il2cpp_field_get_type(_payloadField)) == payloadClass;
         }
 
         private static unsafe bool IsPlainFreeplay()

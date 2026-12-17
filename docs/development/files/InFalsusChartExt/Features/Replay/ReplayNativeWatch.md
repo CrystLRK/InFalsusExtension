@@ -1,8 +1,8 @@
 # ReplayNativeWatch.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.cs`
-> SHA256：`1D2E1246E7AF2FDE63081F72D1099EC1C8DE03CB2A139D412F61446DC352AFAD`
-> 代码行数：1129
+> SHA256：`1722F69F79A2D11A5EF7E9EC8973A4BB013BC97727BE631EDFBEC0D68F97C7AE`
+> 代码行数：1134
 
 设置导入和结算新按左 Shift 加重试共用冻结谱面匹配、原版场景加载和只读结算。关卡录制身份、实际曲档、判定版本和观看生命周期均按当前实例管理。
 
@@ -68,3 +68,7 @@
 ## 2026-12-17 1.5 进谱闪退修复
 
 1.5 StartOfficial 在原过场赋值后绑定本实例。提交异常、OnLoadFailed、45 秒原有超时、完成、退出及关闭按对象收束。自制回放由 PrepareLoad 管理。验证普通回放及退出，保留街机拒绝观看。
+
+## 2026-12-17 轨道池、HUD 与回放版本提示
+
+列表与导入播放均从 TryResolve 识别已知跨版，向原面板返回两版本和原因。未知交给原 Compare，拒绝时说明未知。保留权限、同版谱面与参数检查、街机和存档隔离。核返回与重新选择。

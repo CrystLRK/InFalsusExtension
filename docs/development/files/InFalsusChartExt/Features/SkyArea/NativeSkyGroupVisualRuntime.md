@@ -1,8 +1,8 @@
 # NativeSkyGroupVisualRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SkyArea/NativeSkyGroupVisualRuntime.cs`
-> SHA256：`D97525D0CFC0DE1E460EB3895F9FA5DF71B98F5F780507A0C7F7BF04A1192909`
-> 代码行数：513
+> SHA256：`151992131ED9728EBD50DADABF62C52A322A860C556A260D67582FA00B21D538`
+> 代码行数：514
 
 ## 入口与显示所有权
 
@@ -33,3 +33,7 @@ ABI 限 Steam GameAssembly 0314ADAE…AB98F。Track.Update 只在调用 _gBA 后
 本文件涉及的标识为 `IfceRef0008`, `IfceRef0028`, `IfceRef0030`, `IfceRef0222`, `IfceRef0248`, `IfceRef0249`, `IfceRef0250`, `IfceRef0265`, `IfceRef0333`, `IfceRef0346`, `IfceRef0347`, `IfceRef0349`, `IfceRef0366`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 轨道池、HUD 与回放版本提示
+
+ReadBracketQueue 只取 SkyBracket 对应的非泛型池，Capture 复核编译代次、版本和原三元组。只读本帧已有租用，离场重置。核分组角度、透明度与重进。

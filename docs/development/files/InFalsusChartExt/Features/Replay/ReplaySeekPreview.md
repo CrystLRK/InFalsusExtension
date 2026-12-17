@@ -1,8 +1,8 @@
 # ReplaySeekPreview.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplaySeekPreview.cs`
-> SHA256：`9F6526BACF7F303278B36A6090299DE12BDC294060C9C886472921951075C39C`
-> 代码行数：749
+> SHA256：`82E10D95CE9D9B1A6FAA308E5A745B66E8CE01E6718F0210396E102D328504AB`
+> 代码行数：755
 
 
 
@@ -37,3 +37,7 @@ BuildGeometry 只在原生和 SkyBlock 之间用原生 ID 排重，跳过显式�
 本文件涉及的标识为 `IfceRef0008`, `IfceRef0028`, `IfceRef0029`, `IfceRef0030`, `IfceRef0222`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 轨道池、HUD 与回放版本提示
+
+PresentMeasureLines 使用现有 Owns 核轨道、代次、当前谱面和编译对象，失效及 Dispose 时释放小节线缓存引用，不销毁游戏对象。核拖动、退场和切谱。

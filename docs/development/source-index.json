@@ -74,14 +74,14 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayVersions.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayVersions.md",
-    "sha256": "FC77C7C57607A3EC087259A7DC4521FBC891B26995271AD4649B2B4074C80055",
-    "lines": 117
+    "sha256": "621B4264D776F25DE9883C76E86E48B9EF52FC4186D0B2121D3932F28BCAF655",
+    "lines": 165
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNativeWatch.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayNativeWatch.md",
-    "sha256": "1D2E1246E7AF2FDE63081F72D1099EC1C8DE03CB2A139D412F61446DC352AFAD",
-    "lines": 1129
+    "sha256": "1722F69F79A2D11A5EF7E9EC8973A4BB013BC97727BE631EDFBEC0D68F97C7AE",
+    "lines": 1134
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNativeWatchDriver.cs",
@@ -104,8 +104,8 @@
   {
     "source": "InFalsusChartExt/Features/SkyArea/NativeSkyGroupVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/NativeSkyGroupVisualRuntime.md",
-    "sha256": "D97525D0CFC0DE1E460EB3895F9FA5DF71B98F5F780507A0C7F7BF04A1192909",
-    "lines": 513
+    "sha256": "151992131ED9728EBD50DADABF62C52A322A860C556A260D67582FA00B21D538",
+    "lines": 514
   },
   {
     "source": "assets/Mods/InFalsusChartExt/ifce-sky-opacity.bundle",
@@ -674,8 +674,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.md",
-    "sha256": "B7884A9BEFD2C9C0C919B99AB8A94DD48602C25E0030948EA19D322F7470F2EA",
-    "lines": 469
+    "sha256": "6FDA3D088FD9FED3B84B64A074BC60D5CF78FBC8647C56DAECFFE8EE35D90CC5",
+    "lines": 456
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs",
@@ -860,8 +860,8 @@
   {
     "source": "InFalsusChartExt/Profiles/profiles/old-107b.json",
     "document": "files/InFalsusChartExt/Profiles/profiles/old-107b.json.md",
-    "sha256": "CF8B252A230AD135DDFDA8AEAB34D964FD5236D0C2B317C9A7F370AFFA5AF50E",
-    "lines": 5184
+    "sha256": "ED88D6609E17AD8D8A4EEEA7E40459D92FB5CFD06AE3CDA61D123CC724F15287",
+    "lines": 5198
   },
   {
     "source": "InFalsusChartExt/Features/VisualNotes/ContinuousVisualPath.cs",
@@ -1046,8 +1046,8 @@
   {
     "source": "InFalsusChartExt/Features/ScoreProjection/StandardScoreHud.cs",
     "document": "files/InFalsusChartExt/Features/ScoreProjection/StandardScoreHud.md",
-    "sha256": "5F8B7BCB524CE28741E0637A0B4DC15AB8AEB72B950B8A9E32C6C9DFC501CDD8",
-    "lines": 278
+    "sha256": "4E6542936ADA8857285D698CEE655F1EC2A628FB4416772A6CC95F15C18A844D",
+    "lines": 280
   },
   {
     "source": "InFalsusChartExt/Bootstrap/OptionsOverlay.cs",
@@ -1184,8 +1184,8 @@
   {
     "source": "InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.cs",
     "document": "files/InFalsusChartExt/Features/TimingGroups/OrdinaryHoldVisualRuntime.md",
-    "sha256": "8D22E207EA1DBF5C683A63CFE9CC630974D93F1F05E0C1CF686E43EB46803B93",
-    "lines": 697
+    "sha256": "E399D972805C6E4555CDB48E6E738FAE7ABE7F360DAB2524BA2B536359A25D1C",
+    "lines": 699
   },
   {
     "source": "InFalsusChartExt/Features/TimingGroups/OwnedHoldIntervalFlight.cs",
@@ -1334,8 +1334,8 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplaySeekPreview.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplaySeekPreview.md",
-    "sha256": "9F6526BACF7F303278B36A6090299DE12BDC294060C9C886472921951075C39C",
-    "lines": 749
+    "sha256": "82E10D95CE9D9B1A6FAA308E5A745B66E8CE01E6718F0210396E102D328504AB",
+    "lines": 755
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplaySeekTimeline.cs",
@@ -1490,8 +1490,8 @@
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayMeasureLines.cs",
     "document": "files/InFalsusChartExt/Features/Replay/ReplayMeasureLines.md",
-    "sha256": "855B311E7E6CBBFE38FBF71771AD98E85D70D145AC360E8636BB50084F17851F",
-    "lines": 187
+    "sha256": "23E9AFAF6595500CAAB719B8A588FE0BA9786C5AC16FF6C6BF95E5A88ABD9D37",
+    "lines": 194
   },
   {
     "source": "InFalsusChartExt/Features/ShowText/ShowTextRuntime.cs",
@@ -1616,14 +1616,14 @@
   {
     "source": "InFalsusChartExt/Profiles/native-profiles.json",
     "document": "files/InFalsusChartExt/Profiles/native-profiles.json.md",
-    "sha256": "504203C8356AC62A7502E15304C0F4F71D8704FA55706CF209588EAAD03E4068",
-    "lines": 23
+    "sha256": "5CE3F8CA7473458683636D1801F91DB662E3430DC552585F4F8CFC0FB62BADF3",
+    "lines": 26
   },
   {
     "source": "InFalsusChartExt/Profiles/profiles/old-105.json",
     "document": "files/InFalsusChartExt/Profiles/profiles/old-105.json.md",
-    "sha256": "BBCD0BBFD37FF24D3C05678537708F1B649C192A57F81E42BB7596E3FEB39E6D",
-    "lines": 5183
+    "sha256": "25B296AD7ED3F89D239FAB4A802E2D182B9D965DF0934F5DE9AF5D680C46C008",
+    "lines": 5197
   },
   {
     "source": "InFalsusChartExt/Binding/CompilerNames.json",
@@ -1712,8 +1712,8 @@
   {
     "source": "InFalsusChartExt/Core/Native/NativeLayoutCatalog.cs",
     "document": "files/InFalsusChartExt/Core/Native/NativeLayoutCatalog.md",
-    "sha256": "384DC95BB12B164CF43EE82826C854F6E63D06475FBE759D63C5670563EA11E5",
-    "lines": 605
+    "sha256": "6DF3E4B2E378EB0A121BCF5E05E23D3D319E00B0692E74EA7BEC9D348F120C21",
+    "lines": 681
   },
   {
     "source": "InFalsusChartExt/Core/Native/NativeNoteSlotTable.cs",
@@ -1910,8 +1910,8 @@
   {
     "source": "InFalsusChartExt/Profiles/profiles/latest-150.json",
     "document": "files/InFalsusChartExt/Profiles/profiles/latest-150.json.md",
-    "sha256": "8FA742416CFDB70ACC1FA7DA93E72C3274BA2DE60CE0A50FA8BF071D73ACE08B",
-    "lines": 4309
+    "sha256": "7788A58ED9B6AB151544BA97CE3B99B44723BBBC322D437C952D4834CA00E9BF",
+    "lines": 4323
   },
   {
     "source": "InFalsusChartExt/Core/ChartFormat/NativeChartMethods.cs",

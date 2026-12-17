@@ -12,6 +12,14 @@ namespace InFalsusChartExt
     /// </summary>
     internal static class NativeLayoutCatalog
     {
+        // Size of the unboxed launch value copied by il2cpp_field_static_get_value.
+#if LAYER_CANVAS
+        internal const int LaunchPayloadSize = 456;
+        internal const int LaunchDifficultyOffset = 440;
+#else
+        internal const int LaunchPayloadSize = 440;
+        internal const int LaunchDifficultyOffset = 432;
+#endif
         internal static readonly int SideCount = Abi("NativeLayoutCatalog", "SideCount");
         internal static readonly int NoteStride = Abi("NativeLayoutCatalog", "NoteStride");
         internal static readonly int BoxedValueHeader = Abi("NativeLayoutCatalog", "BoxedValueHeader");
@@ -122,6 +130,74 @@ namespace InFalsusChartExt
             internal static readonly int ShBool = Abi("GameSceneAudio", "ShBool");
             internal static readonly int HoldBus = Abi("GameSceneAudio", "HoldBus");
             internal static readonly int HoldBusRunning = Abi("GameSceneAudio", "HoldBusRunning");
+        }
+
+        // Bind a named instance field once, before treating a native reference as a pool.
+        // Keep failures local: a bad optional preview field must not poison Track's initializer.
+        internal sealed class TrackPool
+        {
+            private readonly string _role;
+            private readonly bool _hold;
+            private bool _checked, _reported;
+            private int _offset;
+            private IntPtr _poolClass;
+
+            internal TrackPool(string role, bool hold = false)
+            {
+                _role = role;
+                _hold = hold;
+            }
+
+            private void Reject(string reason)
+            {
+                if (_reported) return;
+                _reported = true;
+                ChartExtMod.Log.Warning($"[Track pool] {_role}: {reason}");
+            }
+
+            private void Bind(IntPtr trackClass)
+            {
+                _checked = true;
+                try
+                {
+                    var profile = NativeAbiProfileStore.Selected;
+                    string name = profile.String("Track", _role + "PoolField");
+                    int offset = profile.Int("Track", _role + "PoolOffset");
+                    string expected = profile.String("Track", _hold ? "HoldPoolClass" : "PlainPoolClass");
+                    var field = IL2CPP.il2cpp_class_get_field_from_name(trackClass, name);
+                    if (field == IntPtr.Zero || (IL2CPP.il2cpp_field_get_flags(field) & 0x10) != 0 ||
+                        offset < 16 || offset % IntPtr.Size != 0 || IL2CPP.il2cpp_field_get_offset(field) != offset)
+                        throw new InvalidOperationException("Track field mismatch");
+                    var type = IL2CPP.il2cpp_field_get_type(field);
+                    var klass = type == IntPtr.Zero ? IntPtr.Zero : IL2CPP.il2cpp_class_from_type(type);
+                    // The wrapper exposes this exact native field as a property. Match its
+                    // closed type, not the runtime's formatted generic name.
+                    var wrapper = typeof(Il2Cppifapp.Game.Scenes.Game.Track).GetProperty(name,
+                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                        System.Reflection.BindingFlags.NonPublic)?.PropertyType;
+                    if (klass == IntPtr.Zero || wrapper == null || IL2CPP.il2cpp_class_is_valuetype(klass) ||
+                        IL2CPP.il2cpp_class_get_namespace_(klass) + "." + IL2CPP.il2cpp_class_get_name_(klass) != expected ||
+                        wrapper.IsGenericType != _hold ||
+                        (_hold && (wrapper.GetGenericArguments().Length != 1 ||
+                            wrapper.GetGenericArguments()[0] != typeof(Il2Cppifapp.Game.Scenes.Game.HoldNoteV2))) ||
+                        Il2CppClassPointerStore.GetNativeClassPointer(wrapper) != klass)
+                        throw new InvalidOperationException("Track pool type mismatch");
+                    _offset = offset;
+                    _poolClass = klass;
+                }
+                catch (Exception error) { Reject(error.Message); }
+            }
+
+            internal IntPtr Read(IntPtr track)
+            {
+                if (track == IntPtr.Zero) return IntPtr.Zero;
+                if (!_checked) Bind(IL2CPP.il2cpp_object_get_class(track));
+                if (_poolClass == IntPtr.Zero) return IntPtr.Zero;
+                var pool = System.Runtime.InteropServices.Marshal.ReadIntPtr(track, _offset);
+                if (pool == IntPtr.Zero || IL2CPP.il2cpp_object_get_class(pool) == _poolClass) return pool;
+                Reject("Unexpected pool instance");
+                return IntPtr.Zero;
+            }
         }
 
         internal static class Track
