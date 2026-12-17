@@ -18,13 +18,21 @@ using UnityEngine.SceneManagement;
 [assembly: MelonInfo(
     typeof(InFalsusChartExt.MelonChartExtMod),
     "InFalsus Chart Ext",
-    "1.0.0",
+    InFalsusChartExt.ChartExtVersion.Current,
     "IFCE")]
 [assembly: MelonGame("lowiro", "infalsus")]
 #endif
 
+[assembly: System.Reflection.AssemblyInformationalVersion(InFalsusChartExt.ChartExtVersion.Current)]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.0.3")]
+
 namespace InFalsusChartExt
 {
+    internal static class ChartExtVersion
+    {
+        internal const string Current = "1.0.0-preview3";
+    }
+
 #if MELONLOADER
     public sealed class MelonChartExtMod : MelonMod
     {
@@ -96,7 +104,7 @@ namespace InFalsusChartExt
     [BepInPlugin(
         "com.ifce.chartext",
         "InFalsus Chart Ext",
-        "1.0.0")]
+        ChartExtVersion.Current)]
     [BepInProcess("infalsus.exe")]
     public sealed class BepInExChartExtPlugin : BasePlugin
     {

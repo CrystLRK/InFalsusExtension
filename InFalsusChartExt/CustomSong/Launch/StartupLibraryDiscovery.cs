@@ -307,6 +307,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
                 config,
                 baseName,
                 song.Titles,
+                song.Copyright,
                 song.Composers,
                 song.Illustrators,
                 song.AudioPaths,

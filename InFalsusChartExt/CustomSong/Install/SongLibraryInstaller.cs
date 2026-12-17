@@ -451,7 +451,7 @@ namespace InFalsusChartExt.CustomSong.Install
                 ArtistReadingOverride = template.ArtistReadingOverride,
                 GameplayBackground = template.GameplayBackground,
                 RewardStyle = template.RewardStyle,
-                Copyright = template.Copyright,
+                Copyright = song.Copyright,
             };
 
             var charts =

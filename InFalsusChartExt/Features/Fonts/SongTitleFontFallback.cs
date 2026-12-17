@@ -776,6 +776,15 @@ namespace InFalsusChartExt
                 __state = default;
                 try
                 {
+                    string copyright = __0 != null && Enabled() &&
+                        CustomSongRuntime.TryGetSongByRuntimeId(__0.IfceRef0041.Value, out var song)
+                        ? song.Copyright : null;
+                    // The native card suppresses copyright strings of length 0 or 1.
+                    BindArtist(__instance?.copyrightText?.IfceRef0048, copyright?.Length > 1 ? copyright : null);
+                }
+                catch (Exception error) { Report(error); }
+                try
+                {
                     var texts = __instance?.artistNames;
                     if (texts != null)
                     {
