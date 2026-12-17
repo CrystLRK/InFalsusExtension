@@ -1,8 +1,8 @@
 # OwnedCustomLibraryMenuFlow.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/OwnedCustomLibraryMenuFlow.cs`
-> SHA256：`6544CF0EB58D1461F18E72959C86E3D83564CB85B17E600897D59AE26AF91A3C`
-> 代码行数：387
+> SHA256：`7BDE9A8E9B0329D6C393DF03645780DB12D64D1FC920417137A43985F48AB5DC`
+> 代码行数：428
 
 ## 目标完整流程
 
@@ -43,3 +43,7 @@ BeginRecovery只允许一次；等待或拒绝未收束的原生加载，卸载�
 本文件涉及的标识为 `IfceRef0001`, `IfceRef0002`, `IfceRef0004`, `IfceRef0012`, `IfceRef0014`, `IfceRef0015`, `IfceRef0033`, `IfceRef0035`, `IfceRef0041`, `IfceRef0042`, `IfceRef0043`, `IfceRef0044`, `IfceRef0060`, `IfceRef0063`, `IfceRef0076`, `IfceRef0077`, `IfceRef0080`, `IfceRef0081`, `IfceRef0082`, `IfceRef0084`, `IfceRef0090`, `IfceRef0091`, `IfceRef0092`, `IfceRef0093`, `IfceRef0129`, `IfceRef0156`, `IfceRef0184`, `IfceRef0187`, `IfceRef0188`, `IfceRef0189`, `IfceRef0190`, `IfceRef0191`, `IfceRef0192`, `IfceRef0193`, `IfceRef0194`, `IfceRef0195`, `IfceRef0196`, `IfceRef0197`, `IfceRef0198`, `IfceRef0199`, `IfceRef0200`, `IfceRef0201`, `IfceRef0202`, `IfceRef0203`, `IfceRef0204`, `IfceRef0205`, `IfceRef0206`, `IfceRef0207`, `IfceRef0208`, `IfceRef0209`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+新版入口和标题页已改变，旧菜单重载不再受理，重启时仍由自制曲库初始化接入。

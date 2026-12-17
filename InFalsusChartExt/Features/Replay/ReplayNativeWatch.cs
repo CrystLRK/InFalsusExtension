@@ -21,15 +21,24 @@ using SceneFlags = Il2Cpp.IfceRef0013;
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
 #elif BEPINEX
 using IfceRef0009;
+#if LAYER_CANVAS
+using IfceRef0401;
+#else
 using IfceRef0035;
+#endif
 using ifapp.Game;
 using ifapp.Game.Data;
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 using ifapp.Game.Scenes.Game.UI;
 using ifapp.Game.UI.Settings;
+#if LAYER_CANVAS
+using SceneFlags = GameCore::IfceRef0009.IfceRef0402;
+using TransitionLayer = global::ifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using SceneFlags = GameCore::IfceRef0013;
 using TransitionLayer = global::SongTransitionLayer;
+#endif
 #endif
 
 namespace InFalsusChartExt
@@ -247,7 +256,11 @@ namespace InFalsusChartExt
             {
                 var watch = _current;
                 // Consume repeated clicks while the original scene is still unloading.
+#if LAYER_CANVAS
+                if (ReferenceEquals(watch?._results, result) && !CoreScene.IfceRef0404 &&
+#else
                 if (ReferenceEquals(watch?._results, result) && !CoreScene.IfceRef0184 &&
+#endif
                     !TryStart(scene, watch._game, out string retryError, watch))
                     ShowNotice(retryError);
                 return true;
@@ -274,6 +287,9 @@ namespace InFalsusChartExt
         }
 
         internal static bool TryStartFromLibrary(ReplayRecordedGame game, out string error)
+#if LAYER_CANVAS
+        { error = "当前设置界面暂不支持从回放库启动。"; return false; }
+#else
         {
             error = "请从选曲页或结算页打开扩展设置并观看回放。";
             var core = CoreScene.IfceRef0084;
@@ -320,6 +336,7 @@ namespace InFalsusChartExt
                 return false;
             }
         }
+#endif
 
         private static InputReceiver FindSettingsSource(CoreScene core, UiSettingsLayer settings)
         {
@@ -340,6 +357,9 @@ namespace InFalsusChartExt
         }
 
         private static void StartAfterSettingsCloses()
+#if LAYER_CANVAS
+        { return; }
+#else
         {
             var pending = _settingsLaunch;
             if (pending == null)
@@ -368,13 +388,18 @@ namespace InFalsusChartExt
             if (!started)
                 ShowNotice(error);
         }
+#endif
 
         private static bool TryStart<TFromScene>(TFromScene source, ReplayRecordedGame game, out string error,
             ReplayNativeWatch previous = null)
             where TFromScene : MonoBehaviour
         {
             error = null;
+#if LAYER_CANVAS
+            if (!ReferenceEquals(_current, previous) || source == null || GameScene.IfceRef0034 != null || CoreScene.IfceRef0403 == null ||
+#else
             if (!ReferenceEquals(_current, previous) || source == null || GameScene.IfceRef0034 != null || CoreScene.IfceRef0084 == null ||
+#endif
                 !ReplayNativeGroundReceipt.SupportsCurrentProfile() || CustomSongLaunchRoutes.HasPendingChartLaunch ||
                 CustomLibraryReloadCoordinator.IsBusy)
             {
@@ -548,7 +573,11 @@ namespace InFalsusChartExt
         private void StartOfficial<TFromScene>(ReplayOfficialChart chart, IfceRef0064 payload)
             where TFromScene : MonoBehaviour
         {
+#if LAYER_CANVAS
+            var core = CoreScene.IfceRef0403;
+#else
             var core = CoreScene.IfceRef0084;
+#endif
             var settings = IfceRef0012.IfceRef0043.IfceRef0044;
             var transition = TransitionLayer.IfceRef0127;
             if (core == null || settings == null || transition == null || !chart.Matches(payload))
@@ -652,7 +681,11 @@ namespace InFalsusChartExt
                 ShowNotice("回放加载失败，详见扩展日志。");
                 var source = _retrySourceWatch;
                 _retrySourceWatch = null;
+#if LAYER_CANVAS
+                _current = !HasNativeLoad && !CoreScene.IfceRef0404 && source?._results?.LiveScene != null
+#else
                 _current = !HasNativeLoad && !CoreScene.IfceRef0184 && source?._results?.LiveScene != null
+#endif
                     ? source : null;
             }
         }
@@ -678,7 +711,11 @@ namespace InFalsusChartExt
                 return;
 
             if (watch._officialLoadPending && Time.realtimeSinceStartupAsDouble >= watch._transitionDeadline &&
+#if LAYER_CANVAS
+                !CoreScene.IfceRef0404)
+#else
                 !CoreScene.IfceRef0184)
+#endif
             {
                 watch._officialLoadPending = false;
                 watch.OnLoadFailed("wait for official playback scene", new TimeoutException("Official replay load did not complete."));
@@ -773,7 +810,11 @@ namespace InFalsusChartExt
             double now = Time.realtimeSinceStartupAsDouble;
             if (_returning)
             {
+#if LAYER_CANVAS
+                if (!CoreScene.IfceRef0404 && now >= _transitionDeadline)
+#else
                 if (!CoreScene.IfceRef0184 && now >= _transitionDeadline)
+#endif
                 {
                     ShowNotice("返回选曲超时，详见扩展日志。");
                     EndWatch();
@@ -795,11 +836,19 @@ namespace InFalsusChartExt
 
             if (_resultsFailed || results?.Failed == true || now >= _transitionDeadline)
             {
+#if LAYER_CANVAS
+                if (!CoreScene.IfceRef0404)
+                    RecoverFromResults();
+                return;
+            }
+            if (results != null || CoreScene.IfceRef0404)
+#else
                 if (!CoreScene.IfceRef0184)
                     RecoverFromResults();
                 return;
             }
             if (results != null || CoreScene.IfceRef0184)
+#endif
                 return;
             if (!OwnsActiveGame)
             {
@@ -824,7 +873,11 @@ namespace InFalsusChartExt
 
         private void RecoverFromResults()
         {
+#if LAYER_CANVAS
+            var core = CoreScene.IfceRef0403;
+#else
             var core = CoreScene.IfceRef0084;
+#endif
             var resultScene = _results?.LiveScene;
             if (core == null || (resultScene == null && !OwnsActiveGame))
             {

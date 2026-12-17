@@ -103,7 +103,11 @@ namespace InFalsusChartExt
         private static GameScene CurrentPausedGame()
         {
             var scene = GameScene.IfceRef0034;
+#if LAYER_CANVAS
+            return ReadyPause(scene) && InputManager.Instance?.GetCurrentInputReceiverHead(false)?.Pointer ==
+#else
             return ReadyPause(scene) && InputManager.Instance?.GetCurrentInputReceiverHead()?.Pointer ==
+#endif
                 scene.pauseLayer.Pointer ? scene : null;
         }
 
@@ -111,7 +115,11 @@ namespace InFalsusChartExt
         {
             if (scene == null || !scene.enabled || !scene.gameObject.scene.isLoaded ||
                 GameScene.IfceRef0034?.Pointer != scene.Pointer || (int)GameScene.IfceRef0275() != 3 ||
+#if LAYER_CANVAS
+                CoreScene.IfceRef0404 || StoryTransitionLaunchRuntime.StoryReplayMode ||
+#else
                 CoreScene.IfceRef0184 || StoryTransitionLaunchRuntime.StoryReplayMode ||
+#endif
                 !PracticeNativeTarget.IsFreePlay(GameScene.IfceRef0088))
                 return false;
             var pause = scene.pauseLayer;
@@ -167,7 +175,11 @@ namespace InFalsusChartExt
         private static bool TryOpenNative(SongSelectScene selection)
         {
             if (!NativeAvailable || _visit != null || _native != null || selection == null || !TutorialFinished(selection) ||
+#if LAYER_CANVAS
+                ReplayNativeWatch.BlocksHotReload || CustomSongLaunchRoutes.HasPendingChartLaunch || CoreScene.IfceRef0404 ||
+#else
                 ReplayNativeWatch.BlocksHotReload || CustomSongLaunchRoutes.HasPendingChartLaunch || CoreScene.IfceRef0184 ||
+#endif
                 !PracticeCustomSelection.TryReadSelectedSlot(selection, out _, out _, out _))
                 return false;
             var payload = OwnedCustomSongSelectFlow.PreparePayload(selection);
@@ -191,10 +203,22 @@ namespace InFalsusChartExt
         private static bool TutorialFinished(SongSelectScene selection)
         {
             if (selection == null || IfceRef0012.IfceRef0043.IfceRef0044 is not { } settings ||
+#if LAYER_CANVAS
+                !settings.IfceRef0150(TutorialFlagsV2.ShownQuickSettingsInGame))
+                return false;
+            return (byte)selection.IfceRef0057 switch
+            {
+                2 => settings.IfceRef0150(TutorialFlagsV2.EvoGameplayTutorialSeen),
+                4 => settings.IfceRef0150(TutorialFlagsV2.UltGameplayTutorialSeen),
+                8 => settings.IfceRef0150(TutorialFlagsV2.FbdGameplayTutorialSeen),
+                _ => true
+            };
+#else
                 !settings.IfceRef0150((TutorialFlags)256))
                 return false;
             int difficultyTutorial = (byte)selection.IfceRef0057 switch { 2 => 4, 4 => 32, 8 => 64, _ => 0 };
             return difficultyTutorial == 0 || settings.IfceRef0150((TutorialFlags)difficultyTutorial);
+#endif
         }
 
         private static void Offer(bool allowed)

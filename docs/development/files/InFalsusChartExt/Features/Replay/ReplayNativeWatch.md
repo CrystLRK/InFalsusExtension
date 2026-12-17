@@ -1,8 +1,8 @@
 # ReplayNativeWatch.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.cs`
-> SHA256：`18EABD1419779176CBA1073F17E5A8749B59B5C71D935D09453535711DC55E95`
-> 代码行数：984
+> SHA256：`8D9D193A59A07E1F7CE0B85D55C852D617FE3FDF323792A3AE55B38C3FD31B80`
+> 代码行数：1037
 
 设置导入和结算新按左 Shift 加重试共用冻结谱面匹配、原版场景加载和只读结算。关卡录制身份、实际曲档、判定版本和观看生命周期均按当前实例管理。
 
@@ -52,3 +52,7 @@
 本文件涉及的标识为 `IfceRef0008`, `IfceRef0009`, `IfceRef0010`, `IfceRef0012`, `IfceRef0013`, `IfceRef0026`, `IfceRef0034`, `IfceRef0035`, `IfceRef0043`, `IfceRef0044`, `IfceRef0047`, `IfceRef0063`, `IfceRef0064`, `IfceRef0065`, `IfceRef0070`, `IfceRef0071`, `IfceRef0084`, `IfceRef0086`, `IfceRef0088`, `IfceRef0117`, `IfceRef0127`, `IfceRef0128`, `IfceRef0129`, `IfceRef0130`, `IfceRef0131`, `IfceRef0134`, `IfceRef0135`, `IfceRef0147`, `IfceRef0148`, `IfceRef0167`, `IfceRef0184`, `IfceRef0190`, `IfceRef0191`, `IfceRef0275`, `IfceRef0318`, `IfceRef0332`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新判定、输入栈或场景层接口编译，未核实的设置与回放入口保持关闭。不得以绑定检查替代练习和回放实机验收。

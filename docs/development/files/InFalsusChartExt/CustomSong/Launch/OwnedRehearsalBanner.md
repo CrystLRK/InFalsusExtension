@@ -1,8 +1,8 @@
 # OwnedRehearsalBanner.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedRehearsalBanner.cs`
-> SHA256：`617341FDD3CADF5AC7726DB7CFB713C43D1B4EF8F330C938E6D9E37B427FDA7E`
-> 代码行数：366
+> SHA256：`382990C5C7EDA28109AB8540B9FE643A373B44BC7D1AE743C0ED9BC8A1C7638D`
+> 代码行数：370
 
 ## 8adddba 实机修订
 
@@ -23,3 +23,7 @@
 本文件涉及的标识为 `IfceRef0038`, `IfceRef0039`, `IfceRef0041`, `IfceRef0048`, `IfceRef0110`, `IfceRef0111`, `IfceRef0112`, `IfceRef0113`, `IfceRef0114`, `IfceRef0171`, `IfceRef0172`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新版本场景与演出接口映射自制过渡调用，保持原有请求作用域。

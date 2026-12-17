@@ -1,8 +1,8 @@
 # TimingGroupRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/TimingGroups/TimingGroupRuntime.cs`
-> SHA256：`A7E8AA003D2DF1D4C7534AC00148BCC0E8E399268A1E36174BA81A61A81753F2`
-> 代码行数：1711
+> SHA256：`84F18CD980EA917FEC670A33C94B5039CA9B9646A074A77C3BE3B9E2C4B73BCA`
+> 代码行数：1715
 
 ## 现行职责
 
@@ -55,3 +55,7 @@ SpeedCurve 可由独立练习的同程序集按实例复用，曲线积分和正
 本文件涉及的标识为 `IfceRef0001`, `IfceRef0008`, `IfceRef0010`, `IfceRef0024`, `IfceRef0026`, `IfceRef0028`, `IfceRef0034`, `IfceRef0084`, `IfceRef0222`, `IfceRef0224`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新包装器映射判定时钟，读取秒值并保留调用方的毫秒换算，原有状态和退出清理不变。

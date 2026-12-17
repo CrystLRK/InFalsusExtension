@@ -1,8 +1,8 @@
 # StartupLoadingScreen.cs
 
 > 源码：`InFalsusChartExt/Bootstrap/StartupLoadingScreen.cs`
-> SHA256：`D714AED9E314A934B1BB7FEFC4026ACFA2AC0CCD50CF7C820C1EFEC2CBD440F1`
-> 代码行数：469
+> SHA256：`F38D2DD6ABB7B2EE50D64EBAD5A0B95E115094BF5FC53622E3F0F08B502C3FA6`
+> 代码行数：494
 
 ## 2026-12-13 静态立绘导出与替换
 
@@ -15,3 +15,7 @@ Begin 启动配置迁移，曲库和曲绘异步更新 _status。Tick 按场景�
 ## 2026-12-14 字形及录制诊断
 
 启动退路的三个私有样式复用相同 Unity 字体。验证启动提示，保持全局皮肤和图层。
+
+## 2026-12-17 Steam 1.5 首轮
+
+启动页观察 StartUpSceneV2 活动状态，仍按原有加载完成、最短显示时间及退出路径收束。

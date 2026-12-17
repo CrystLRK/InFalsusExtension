@@ -80,7 +80,11 @@ namespace InFalsusChartExt
                     return;
                 if (!_finishTimeApplied)
                     _finishTimeApplied = ApplyNativeFinishTime(_audioEndMs);
+#if LAYER_CANVAS
+                double now = judge.IfceRef0405 * 1000.0;
+#else
                 double now = judge.IfceRef0084 * 1000.0;
+#endif
                 if (!double.IsFinite(now)) return;
                 if (now < _forceStartMs)
                     return;

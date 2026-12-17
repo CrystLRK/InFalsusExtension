@@ -25,7 +25,11 @@ namespace InFalsusChartExt
 
         public override void IfceRef0235(UIButton button)
         {
+#if LAYER_CANVAS
+            if (button != null && (int)button.IfceRef0410 == 5)
+#else
             if (button != null && (int)button.IfceRef0091 == 5)
+#endif
                 Surface?.Queue(Target);
         }
     }
@@ -63,7 +67,11 @@ namespace InFalsusChartExt
             _ui != null && UIManager.IfceRef0236?.Pointer == _ui.Pointer;
 
         private bool CanReceive => IsCurrent && Application.isFocused && !_owner.DisableInputEvents &&
+#if LAYER_CANVAS
+            _input.GetCurrentInputReceiverHead(false)?.Pointer == _owner.Pointer &&
+#else
             _input.GetCurrentInputReceiverHead()?.Pointer == _owner.Pointer &&
+#endif
             !ReplayLibraryOverlay.OwnsClick;
 
         private AutoplaySettingsPointer(UiSettingGameplayPanel owner, InputManager input, UIManager ui, Camera camera,
@@ -83,7 +91,11 @@ namespace InFalsusChartExt
             var ui = UIManager.IfceRef0236;
             var camera = input?.camera2d;
             if (!SupportsCurrentProfile || !Application.isFocused || owner == null || ui == null || camera == null ||
+#if LAYER_CANVAS
+                input.GetCurrentInputReceiverHead(false)?.Pointer != owner.Pointer)
+#else
                 input.GetCurrentInputReceiverHead()?.Pointer != owner.Pointer)
+#endif
                 return null;
             var sample = owner.resetDefaultsButton?.ButtonCollider;
             if (sample == null || (InputManager.LayerMask & (1 << sample.gameObject.layer)) == 0)

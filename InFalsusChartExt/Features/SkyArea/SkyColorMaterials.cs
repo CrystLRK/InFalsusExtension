@@ -89,7 +89,11 @@ namespace InFalsusChartExt
                 IntPtr handle = AssetBundle.LoadFromMemory_Internal_Injected(ref binary, 0);
                 stage = SignedStage.BundleUnmarshal;
                 if (handle == IntPtr.Zero) throw new InvalidDataException("Bundle ICall returned a zero handle");
+#if LAYER_CANVAS
+                var bundle = UnityEngine.Object.MarshalledUnityObject.Unmarshal<AssetBundle>(handle);
+#else
                 var bundle = Unmarshal.UnmarshalUnityObject<AssetBundle>(handle);
+#endif
                 if (bundle == null) throw new InvalidDataException("Bundle handle did not resolve to a live AssetBundle");
                 _bundle = bundle;
             }
@@ -119,7 +123,11 @@ namespace InFalsusChartExt
                 IntPtr handle = AssetBundle.LoadAsset_Internal_Injected(nativeBundle, ref name, shaderType);
                 stage = SignedStage.ShaderUnmarshal;
                 if (handle == IntPtr.Zero) throw new InvalidDataException("Shader ICall returned a zero handle");
+#if LAYER_CANVAS
+                asset = UnityEngine.Object.MarshalledUnityObject.Unmarshal<UnityEngine.Object>(handle);
+#else
                 asset = Unmarshal.UnmarshalUnityObject<UnityEngine.Object>(handle);
+#endif
                 if (asset == null) throw new InvalidDataException("Shader handle did not resolve to a live object");
             }
 

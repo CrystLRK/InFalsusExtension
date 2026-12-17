@@ -17,7 +17,11 @@ using ifapp.Game.UI.Common;
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
 using Str;
+#if LAYER_CANVAS
+using TransitionLayer = global::ifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using TransitionLayer = global::SongTransitionLayer;
+#endif
 using Text = FastText.FastText;
 #endif
 
@@ -88,6 +92,13 @@ namespace InFalsusChartExt
         }
 
         internal static void Begin(TransitionLayer layer, CustomChartLaunchRequest request)
+#if LAYER_CANVAS
+        { return; }
+
+        private static OwnedLoadingChartCredit Create(TransitionLayer layer, long requestId,
+            ushort songId, ChartDifficultyFlag difficulty, string baseName, string caption, string author)
+        { return null; }
+#else
         {
             Clear();
             try
@@ -221,6 +232,7 @@ namespace InFalsusChartExt
                 Object.Destroy(staging);
             }
         }
+#endif
 
         internal static Texture2D MirrorTexture(Texture2D source)
         {
@@ -316,7 +328,11 @@ namespace InFalsusChartExt
                 var chart = charts[i];
                 if (!chart.Available || chart.Difficulty != difficulty)
                     continue;
+#if LAYER_CANVAS
+                string author = chart.DisplayChartDesigners == null ? null : string.Join(" / ", (string[])chart.DisplayChartDesigners).Trim();
+#else
                 string author = chart.DisplayChartDesigner?.Trim();
+#endif
                 if (string.IsNullOrEmpty(author))
                     return null;
                 const string placeholder = "ChartDesigner";

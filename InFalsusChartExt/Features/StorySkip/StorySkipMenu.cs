@@ -45,7 +45,11 @@ internal sealed class StorySkipMenu : IDisposable
     private Constrained2D _tip;
 
     internal bool HasFocus => _receiver != null && _input != null &&
+#if LAYER_CANVAS
+        _input.GetCurrentInputReceiverHead(false)?.Pointer == _receiver.Pointer && !_receiver.DisableInputEvents;
+#else
         _input.GetCurrentInputReceiverHead()?.Pointer == _receiver.Pointer && !_receiver.DisableInputEvents;
+#endif
 
     internal StorySkipMenu(StoryScene scene, bool video, Action confirm)
     {

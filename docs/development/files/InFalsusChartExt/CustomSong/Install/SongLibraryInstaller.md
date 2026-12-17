@@ -1,8 +1,8 @@
 # SongLibraryInstaller.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Install/SongLibraryInstaller.cs`
-> SHA256：`89C1D31DB1CEF11814518289C290FC0662C491C3F1DD2CDA86437328FDB90C53`
-> 代码行数：723
+> SHA256：`EB2C45DD35E167A7E641F026D9243159AD5C9A860D7577D5A08CA08FEE796272`
+> 代码行数：733
 
 ## custom一次性原生安装与模板绑定
 
@@ -23,3 +23,7 @@ Tick等待迁移/单次启动验证、DataAccess三份资源和CustomSong能力�
 本文件涉及的标识为 `IfceRef0053`, `IfceRef0054`, `IfceRef0055`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+新谱师字段使用字符串数组，空槽建空数组，有署名时建立单元素数组，旧版沿用字符串。初始化和候选库一致。

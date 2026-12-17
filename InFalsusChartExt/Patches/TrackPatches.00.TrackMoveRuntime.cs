@@ -116,7 +116,11 @@ namespace InFalsusChartExt
 
                 IfceRef0010.IfceRef0026 judge = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
                 if (judge == null || judge.Pointer == IntPtr.Zero) return;
+#if LAYER_CANVAS
+                double nowMs = TimingGroupRuntime.RawPresentationTime(judge.IfceRef0405 * 1000.0);
+#else
                 double nowMs = TimingGroupRuntime.RawPresentationTime(judge.IfceRef0084 * 1000.0);
+#endif
 
                 if (!_captured || _chartPointer != chart.Pointer)
                 {

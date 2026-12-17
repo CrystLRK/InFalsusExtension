@@ -16,7 +16,11 @@ using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Scenes;
 #elif BEPINEX
 using IfceRef0009;
+#if LAYER_CANVAS
+using IfceRef0401;
+#else
 using IfceRef0035;
+#endif
 using ifapp.Game;
 using ifapp.Game.Scenes;
 #endif

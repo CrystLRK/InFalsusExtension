@@ -25,9 +25,13 @@ namespace InFalsusChartExt
                 VerifyFile(Path.Combine(aa, "catalog.bin"), SpecialScreenCatalog.AddressablesCatalogSha256, token);
                 var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var family in families)
+                {
+                    if (family.Bundles == null || family.Bundles.Length == 0)
+                        return "Missing verified SCREEN bundles for " + family.Name;
                     foreach (var bundle in family.Bundles)
                         if (visited.Add(bundle.File))
                             VerifyFile(Path.Combine(aa, "StandaloneWindows64", bundle.File), bundle.Hash, token);
+                }
                 return null;
             }
             catch (OperationCanceledException) { return "专属screen准备已取消"; }

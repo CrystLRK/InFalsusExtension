@@ -1,8 +1,8 @@
 # StoryTransitionLaunchRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/StoryTransitionLaunchRuntime.cs`
-> SHA256：`A2333D01581F073DE85171347A2997F0F491E5996EC8B0E617E6E8453BA1C095`
-> 代码行数：1082
+> SHA256：`7D8671B9B11B903A7C185EA3468AF923D35F94A4004BC19A3A335DCE829AC25D`
+> 代码行数：1100
 
 ## 自制谱原生重演接入
 
@@ -36,3 +36,7 @@
 本文件涉及的标识为 `IfceRef0002`, `IfceRef0008`, `IfceRef0009`, `IfceRef0012`, `IfceRef0033`, `IfceRef0035`, `IfceRef0043`, `IfceRef0044`, `IfceRef0056`, `IfceRef0057`, `IfceRef0063`, `IfceRef0064`, `IfceRef0065`, `IfceRef0066`, `IfceRef0067`, `IfceRef0068`, `IfceRef0069`, `IfceRef0070`, `IfceRef0071`, `IfceRef0072`, `IfceRef0073`, `IfceRef0075`, `IfceRef0076`, `IfceRef0077`, `IfceRef0078`, `IfceRef0079`, `IfceRef0080`, `IfceRef0081`, `IfceRef0082`, `IfceRef0083`, `IfceRef0084`, `IfceRef0085`, `IfceRef0086`, `IfceRef0087`, `IfceRef0088`, `IfceRef0097`, `IfceRef0109`, `IfceRef0116`, `IfceRef0117`, `IfceRef0126`, `IfceRef0134`, `IfceRef0135`, `IfceRef0146`, `IfceRef0147`, `IfceRef0157`, `IfceRef0173`, `IfceRef0174`, `IfceRef0176`, `IfceRef0357`, `IfceRef0358`, `IfceRef0359`, `IfceRef0360`, `IfceRef0361`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新版本场景与演出接口映射自制过渡调用，保持原有请求作用域。

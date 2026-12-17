@@ -1,8 +1,8 @@
 # CustomLibraryNativeCandidate.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryNativeCandidate.cs`
-> SHA256：`B1123408EC3AD6B7FD07C026650761E95F42109E26E580B10D698A2D69D47D52`
-> 代码行数：562
+> SHA256：`EEB84DF0B08489CB85E22223B002AA9856DEC08CD4AF161263C1B14DBF4F1F86`
+> 代码行数：447
 
 ## 完整私有原生候选构建
 
@@ -17,3 +17,7 @@
 Build是自有受控迭代器，保留完整模板/ID/四难度与别名语义，Advance有明确IsComplete/Dispose终态；取消或异常运行finally销毁私有scratch，正常完成保留至外层明确释放。8192字节/新歌、1024/难度与曲包、256/官方行的保守结构预留连同活动/候选冻结和256MiB临时预留一并检查；其它文字/成绩副本仍由外层另计，不把此估算冒称整个进程上界。
 
 AppendJackets用托管列表收集完整相同顺序的selector/chart别名，最后各分配一个原生数组，去掉逐别名Append导致的平方临时数组；四个官方模板条目先查一次缓存，ID冲突/重复Parser别名规则保持。FindChartJacket接只读列表，原字段构造和所有权索引对应最终数组位置。Copy-origin差异已更新，接入前需语义对照/隔离检查和实际双loader验证。
+
+## 2026-12-17 Steam 1.5 首轮
+
+新谱师字段使用字符串数组，空槽建空数组，有署名时建立单元素数组，旧版沿用字符串。初始化和候选库一致。

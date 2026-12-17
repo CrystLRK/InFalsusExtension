@@ -1071,7 +1071,11 @@ namespace InFalsusChartExt
         {
             IfceRef0010.IfceRef0026 judge = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
             if (judge == null || judge.Pointer == IntPtr.Zero) return double.NaN;
+#if LAYER_CANVAS
+            double raw = judge.IfceRef0405 * 1000.0;
+#else
             double raw = judge.IfceRef0084 * 1000.0;
+#endif
             bool gameplay = (byte)IfceRef0010.IfceRef0026.IfceRef0001 == 2;
             bool pauseLayerActive = IsPauseLayerActive();
             if (ShouldHoldVisualClock(

@@ -13,7 +13,11 @@ namespace InFalsusChartExt
     /// <summary>Rebind only the two navigation fields; never invoke the mutating navigation getter.</summary>
     internal sealed unsafe class CustomLibraryNavigation
     {
+#if LAYER_CANVAS
+        private readonly SingleFileSaveDataV4 _save;
+#else
         private readonly SingleFileSaveDataV2 _save;
+#endif
         private readonly IntPtr _generalField, _selectedField, _mapField, _packClass, _songClass;
         private readonly Il2CppSystem.Object _oldMap, _oldSelected, _nextMap, _nextSelected;
         private bool _published;
@@ -121,7 +125,11 @@ namespace InFalsusChartExt
             GC.KeepAlive(roundtrip); GC.KeepAlive(freshGeneral); GC.KeepAlive(map); GC.KeepAlive(selected); GC.KeepAlive(_save);
         }
 
+#if LAYER_CANVAS
+        private static SingleFileSaveDataV4 CurrentSave() => IfceRef0012.IfceRef0043.IfceRef0044?.IfceRef0180?.IfceRef0181
+#else
         private static SingleFileSaveDataV2 CurrentSave() => IfceRef0012.IfceRef0043.IfceRef0044?.IfceRef0180?.IfceRef0181
+#endif
             ?? throw new InvalidOperationException("Current save owner is unavailable for custom reload");
         private static IntPtr Field(IntPtr type, string name)
         {

@@ -15,7 +15,7 @@ if (args[0] == "expand")
     foreach (var path in File.ReadLines(args[3]))
     {
         string output = Path.Combine(destination,files.Count+".cs");
-        File.WriteAllText(output, identifiers.Replace(File.ReadAllText(path),m=>names[m.Value]));
+        File.WriteAllText(output, identifiers.Replace(File.ReadAllText(path),m=>names.TryGetValue(m.Value, out var name) ? name : m.Value));
         files.Add(output);
     }
     File.WriteAllLines(Path.Combine(destination,"sources.txt"),files);

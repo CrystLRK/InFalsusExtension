@@ -1,8 +1,8 @@
 # TrackFadeShaderPolicy.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/TrackFadeShaderPolicy.cs`
-> SHA256：`7C4A7F5408C2EE16444692BBF4F632EE11560CB2D4FEE987C8764BD2E0A46CCF`
-> 代码行数：160
+> SHA256：`A2DC9BB9AECB39F59B679AF1CE633630D06A42E3D1BD6D3893A86F1C5FDC3C56`
+> 代码行数：169
 
 ## 2026-12-01 当前三项统一修订
 
@@ -50,3 +50,7 @@ F03：显式提供pending状态，拒绝缓存不把正在校验当永久不支�
 原后台验证改读 TrackAssets 两个文件名及独立摘要。只允许文件名，保持公共资源与图形后端检查。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+新轨道包按两份 bundle 与全局资源哈希验证，Lit 和 matid_edgeglow 仅允许实包中存在的空关键字组合。校验结果沿用异步缓存。

@@ -1,8 +1,8 @@
 # PracticeNativeLoad.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeNativeLoad.cs`
-> SHA256：`10805BACBBF831AFBCEE854728A6D0C34124CD29BDBF6E53F76D012350B05F16`
-> 代码行数：210
+> SHA256：`E00F0C1705EA8141C6683AC0F783196CEF0EF623813D63A0BC31C36F1BA11A81`
+> 代码行数：234
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
 
@@ -25,3 +25,7 @@
 本文件涉及的标识为 `IfceRef0002`, `IfceRef0008`, `IfceRef0009`, `IfceRef0012`, `IfceRef0013`, `IfceRef0028`, `IfceRef0033`, `IfceRef0034`, `IfceRef0035`, `IfceRef0043`, `IfceRef0044`, `IfceRef0056`, `IfceRef0057`, `IfceRef0063`, `IfceRef0064`, `IfceRef0070`, `IfceRef0071`, `IfceRef0076`, `IfceRef0077`, `IfceRef0080`, `IfceRef0081`, `IfceRef0082`, `IfceRef0084`, `IfceRef0086`, `IfceRef0088`, `IfceRef0127`, `IfceRef0130`, `IfceRef0131`, `IfceRef0134`, `IfceRef0136`, `IfceRef0137`, `IfceRef0138`, `IfceRef0139`, `IfceRef0146`, `IfceRef0184`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新判定、输入栈或场景层接口编译，未核实的设置与回放入口保持关闭。不得以绑定检查替代练习和回放实机验收。

@@ -1,8 +1,8 @@
 # SongTitleFontFallback.cs
 
 > 源码：InFalsusChartExt/Features/Fonts/SongTitleFontFallback.cs
-> SHA256：`291213F705D3DCB8A73348A70374641021364B1E1C9EC2647F65D87BAC5E3E08`
-> 代码行数：862
+> SHA256：`7036BAE0C48076D00F8BC6F2EE343A39426C0A3C1B7C9732F3754F777FEF20C5`
+> 代码行数：891
 
 Steam 1.0.7 的选曲大卡 _OS 及小卡 _tS 在原生布局前，为已发布自制曲解析当前语言的 SongTitle。沿 CustomSong 的整标题覆盖判定，有一个或多个需要字形的字符在原活动 face 缺失，且外置字库覆盖全部需要字形的字符时，仅在当前标题绑定使用外置备用字体。FastText 以该字体整形整标题，已有字符的字形和宽度也可能随之变化。原方法继续发布文本、测量、颜色、裁切和滚动。Finalizer 退役临时卡片字段，原卡在正常重绑时重新给标题写家族。
 
@@ -57,3 +57,7 @@ SelectForLevel 按指定来源和角标样式复用原有覆盖检查。来源�
 本文件涉及的标识为 `IfceLookup0073`, `IfceLookup0121`, `IfceLookup0122`, `IfceLookup0123`, `IfceLookup0124`, `IfceRef0012`, `IfceRef0013`, `IfceRef0041`, `IfceRef0048`, `IfceRef0070`, `IfceRef0071`, `IfceRef0072`, `IfceRef0088`, `IfceRef0127`, `IfceRef0259`, `IfceRef0260`, `IfceRef0261`, `IfceRef0262`, `IfceRef0263`, `IfceRef0264`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+新加载层替换了旧过渡对象。隔离依赖旧层字段或回调的装饰，保留可用场景与原生显示。

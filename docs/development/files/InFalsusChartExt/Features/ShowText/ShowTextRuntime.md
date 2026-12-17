@@ -1,8 +1,8 @@
 # ShowTextRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/ShowText/ShowTextRuntime.cs`
-> SHA256：`474C0ADECDDCBFEE621D246DBBB090905931F401A23865115B22CFAD909A6307`
-> 代码行数：1522
+> SHA256：`50842C0706914489E81E982434340D4BE03E1FFB440C219DE87E19DF4E5355FB`
+> 代码行数：1526
 
 ## 2026-12-12 练习与回放游标、预览表演
 
@@ -19,3 +19,7 @@ CreateFast 在指定家族后按完整原文选择，逐字显现不重选，旧
 本文件涉及的标识为 `IfceRef0084`, `IfceRef0224`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新包装器映射判定时钟，读取秒值并保留调用方的毫秒换算，原有状态和退出清理不变。

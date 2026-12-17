@@ -715,7 +715,11 @@ namespace InFalsusChartExt
         {
             var judge = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
             if (judge == null || judge.Pointer == IntPtr.Zero) return double.NaN;
+#if LAYER_CANVAS
+            return PracticeRuntime.DisplayedPreviewTime() ?? ReplayNativeWatch.DisplayedPreviewTime() ?? judge.IfceRef0405 * 1000.0;
+#else
             return PracticeRuntime.DisplayedPreviewTime() ?? ReplayNativeWatch.DisplayedPreviewTime() ?? judge.IfceRef0084 * 1000.0;
+#endif
         }
 
         private static bool EnsureFastRenderer()

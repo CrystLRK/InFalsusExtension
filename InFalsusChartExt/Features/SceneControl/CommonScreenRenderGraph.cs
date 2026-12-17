@@ -1,3 +1,4 @@
+#if !LAYER_CANVAS
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -390,3 +391,4 @@ namespace InFalsusChartExt
         }
     }
 }
+#endif

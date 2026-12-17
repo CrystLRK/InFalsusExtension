@@ -17,8 +17,14 @@ using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 using ifapp.Game.UI.Settings;
 using IfceRef0091;
+#if LAYER_CANVAS
+using IfceRef0401;
+#else
 using IfceRef0035;
+#endif
+#if !LAYER_CANVAS
 using SceneNotice = IfceRef0189.IfceRef0188;
+#endif
 using Triangle = global::GenericTriangleTransition;
 #endif
 using UnityEngine;
@@ -69,7 +75,11 @@ namespace InFalsusChartExt
         internal OwnedCustomLibraryMenuFlow(Component source, UiSettingsLayer settings,
             Func<IEnumerator> afterUnload, Func<bool> cleanupReady, Action commit, Func<bool> admission)
         {
+#if LAYER_CANVAS
+            if (source is not SongSelectScene && source is not HubScene && source is not TitleSceneV2)
+#else
             if (source is not SongSelectScene && source is not HubScene && source is not TitleScene)
+#endif
                 throw new InvalidOperationException("Unsupported custom reload settings source");
             _source = source; _settings = settings;
             _data = CustomLibraryReloadCoordinator.SourceData(source);
@@ -78,8 +88,13 @@ namespace InFalsusChartExt
             var scene = source.gameObject.scene;
             if (!scene.IsValid() || !scene.isLoaded) throw new InvalidOperationException("Custom reload source is not loaded");
             _sourceHandle = scene.handle; _sourceName = scene.name; _sourceInstance = source.GetInstanceID();
+#if LAYER_CANVAS
+            _sourceKey = source is SongSelectScene ? "SongSelectScene" : source is HubScene ? "HubScene" : "TitleSceneV2";
+            _core = CoreScene.IfceRef0403 ?? throw new InvalidOperationException("Core scene is unavailable");
+#else
             _sourceKey = source is SongSelectScene ? "SongSelectScene" : source is HubScene ? "HubScene" : "TitleScene";
             _core = CoreScene.IfceRef0084 ?? throw new InvalidOperationException("Core scene is unavailable");
+#endif
             _afterUnload = afterUnload; _cleanupReady = cleanupReady; _commit = commit; _admission = admission;
             _unloaded = DelegateSupport.ConvertDelegate<UnityAction<Scene>>(new Action<Scene>(OnUnloaded));
             SceneManager.add_sceneUnloaded(_unloaded);
@@ -95,6 +110,9 @@ namespace InFalsusChartExt
         }
 
         private IEnumerator Run()
+#if LAYER_CANVAS
+        { throw new NotSupportedException("Library reload requires the legacy settings layer"); }
+#else
         {
             CheckSource();
             if (_settings == null || !_settings.gameObject.activeInHierarchy)
@@ -144,6 +162,7 @@ namespace InFalsusChartExt
             _commit();
             Stage = "Completed";
         }
+#endif
 
         private IEnumerator Load()
         {
@@ -169,6 +188,9 @@ namespace InFalsusChartExt
         }
 
         private IEnumerator Reveal()
+#if LAYER_CANVAS
+        { throw new NotSupportedException("Library reload requires the legacy settings layer"); }
+#else
         {
             Stage = "RevealTarget";
             // Retain the native transition's streaming/renderer cleanup phase.
@@ -198,6 +220,7 @@ namespace InFalsusChartExt
             if (!HubOwnsInput(false) || _target.DisableInputEvents || CoreScene.IfceRef0184)
                 throw new InvalidOperationException("Custom reload Hub did not regain input ownership");
         }
+#endif
 
         internal void BeginRecovery(Action restore)
         {
@@ -209,6 +232,9 @@ namespace InFalsusChartExt
         }
 
         private IEnumerator Recover(Action restore)
+#if LAYER_CANVAS
+        { throw new NotSupportedException("Library reload requires the legacy settings layer"); }
+#else
         {
             Lock();
             Stage = "RecoveryAdmission";
@@ -237,6 +263,7 @@ namespace InFalsusChartExt
             using IDisposable revealCleanup = reveal as IDisposable;
             while (reveal.MoveNext()) yield return null;
         }
+#endif
 
         private IEnumerator Unload(string key, int handle)
         {
@@ -321,6 +348,15 @@ namespace InFalsusChartExt
             _target.musicPlayButton != null && _target.musicPlayButton.gameObject.activeInHierarchy &&
             _target.characterContainer != null && _target.characterContainer.gameObject.activeInHierarchy;
         private bool HubOwnsInput(bool skipOwnedCore)
+#if LAYER_CANVAS
+        { return false; }
+        private void Lock()
+        {
+            if (_locked) return;
+            if (_core == null || CoreScene.IfceRef0403?.Pointer != _core.Pointer)
+                throw new InvalidOperationException("Custom reload Core owner changed");
+            CoreScene.IfceRef0404 = true; InputManager.Instance.TakeInputControl(_core);
+#else
         {
             if (!HubPrepared()) return false;
             var input = InputManager.Instance;
@@ -344,6 +380,7 @@ namespace InFalsusChartExt
             if (_core == null || CoreScene.IfceRef0084?.Pointer != _core.Pointer)
                 throw new InvalidOperationException("Custom reload Core owner changed");
             CoreScene.IfceRef0184 = true; InputManager.Instance.TakeInputControl(_core);
+#endif
             _core.DisableInputEvents = true;
             InputManager.CursorLockMode = (InputManager.CursorMode)0; _locked = true;
         }
@@ -351,7 +388,11 @@ namespace InFalsusChartExt
         {
             if (!_locked) return;
             InputManager.Instance.ReleaseInputControl(_core);
+#if LAYER_CANVAS
+            _core.DisableInputEvents = false; CoreScene.IfceRef0404 = false; _locked = false;
+#else
             _core.DisableInputEvents = false; CoreScene.IfceRef0184 = false; _locked = false;
+#endif
         }
         private void RestoreUploadSlice()
         { if (_uploadChanged) { QualitySettings.asyncUploadTimeSlice = _uploadSlice; _uploadChanged = false; } }

@@ -70,7 +70,11 @@ namespace InFalsusChartExt
                     out capture, out var sink))
                     return default;
 
+#if LAYER_CANVAS
+                double chartTimeMs = judge.IfceRef0405 * 1000.0;
+#else
                 double chartTimeMs = judge.IfceRef0084 * 1000.0;
+#endif
                 double groundClockSeconds = IfceRef0004.IfceRef0203.IfceRef0041;
                 if (!double.IsFinite(evaluationTimeSeconds) || !double.IsFinite(chartTimeMs) ||
                     !double.IsFinite(groundClockSeconds) ||

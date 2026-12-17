@@ -1,8 +1,8 @@
 # OwnedLoadingChartCredit.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.cs`
-> SHA256：`C1A1A6A05AB1AC12CB4F49388FB9A280D7E3764BF45ECCA1FEC7557C1AD7E825`
-> 代码行数：531
+> SHA256：`EC0A9788BE8FDC4A4FFA61039A39C29A04D90D98CC1FB95568F391F3723B44BC`
+> 代码行数：547
 
 ## 1.0.0 自制加载谱师
 
@@ -39,3 +39,7 @@
 本文件涉及的标识为 `IfceRef0001`, `IfceRef0011`, `IfceRef0035`, `IfceRef0038`, `IfceRef0041`, `IfceRef0048`, `IfceRef0051`, `IfceRef0070`, `IfceRef0071`, `IfceRef0088`, `IfceRef0108`, `IfceRef0127`, `IfceRef0168`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+新加载层替换了旧过渡对象。隔离依赖旧层字段或回调的装饰，保留可用场景与原生显示。

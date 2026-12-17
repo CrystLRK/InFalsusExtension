@@ -82,7 +82,11 @@ namespace InFalsusChartExt
                     if (player == null) return;
                     run._end = player.IfceRef0225;
                 }
+#if LAYER_CANVAS
+                double time = judge.IfceRef0405 * 1000.0;
+#else
                 double time = judge.IfceRef0084 * 1000.0;
+#endif
                 if (time >= run._end && judge.Pointer == GameScene.IfceRef0224?.Pointer)
                     ReplayNaturalGroundEnd.TryArm(run._scene, judge, time, out run._candidate);
             }

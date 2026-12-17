@@ -1,8 +1,8 @@
 # SpecialLevelRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`BC0C4DC79B376F0BC6F57B56690737E76E4057C7D34C733A4E07BEF94C8B1276`
-> 代码行数：1366
+> SHA256：`71804BD3914A4565E0953DC3BFA86C10644F64DCB9110014974A86D0F2821B3F`
+> 代码行数：1384
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -67,3 +67,7 @@ OnWillRenderCanvases 撤掉临时采样。TickHud 在确认归属后由 CanSkipO
 本文件涉及的标识为 `IfceLookup0071`, `IfceLookup0073`, `IfceLookup0124`, `IfceLookup0142`, `IfceLookup0143`, `IfceLookup0144`, `IfceLookup0145`, `IfceLookup0146`, `IfceLookup0147`, `IfceLookup0148`, `IfceLookup0149`, `IfceLookup0157`, `IfceRef0001`, `IfceRef0012`, `IfceRef0040`, `IfceRef0041`, `IfceRef0042`, `IfceRef0048`, `IfceRef0057`, `IfceRef0058`, `IfceRef0175`, `IfceRef0259`, `IfceRef0373`, `IfceRef0374`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+新加载层替换了旧过渡对象。隔离依赖旧层字段或回调的装饰，保留可用场景与原生显示。

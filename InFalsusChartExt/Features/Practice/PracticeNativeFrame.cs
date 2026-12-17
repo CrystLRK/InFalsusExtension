@@ -45,14 +45,22 @@ namespace InFalsusChartExt
 
         internal static bool SupportsJudge(IfceRef0010.IfceRef0026 judge) =>
             judge?.IfceRef0271 is { } mode && judge.IfceRef0270() is { } score &&
+#if LAYER_CANVAS
+            IL2CPP.il2cpp_object_get_class(mode.Pointer) == Il2CppClassPointerStore<IfceRef0010.IfceRef0408>.NativeClassPtr &&
+#else
             IL2CPP.il2cpp_object_get_class(mode.Pointer) == Il2CppClassPointerStore<IfceRef0010.IfceRef0226>.NativeClassPtr &&
+#endif
             !score.IfceRef0276 && (byte)score.IfceRef0277 == 3;
 
         internal bool Ended => _ended;
         internal bool SegmentTallyIncomplete { get; private set; }
         internal bool MaySubmit => _ended && !_ineligible && _completion.HasFeedback;
 
+#if LAYER_CANVAS
+        internal double PositionMs => _judge.IfceRef0405 * 1000d;
+#else
         internal double PositionMs => _judge.IfceRef0084 * 1000d;
+#endif
 
         internal void MarkAdjusted()
         {
@@ -204,7 +212,11 @@ namespace InFalsusChartExt
             metrics?.Feedback.Add(tick);
             if (chartTimeMs >= endMs)
             {
+#if LAYER_CANVAS
+                _judge.IfceRef0405 = endMs / 1000d;
+#else
                 _judge.IfceRef0084 = endMs / 1000d;
+#endif
                 var snapshot = CompletionSample(chartTimeMs, endMs).Score;
                 bool timeout = chartTimeMs >= endMs + 2000d;
                 if (snapshot.AllLiveRecordsProcessed && _scene.IfceRef0285.Count == 0 &&
@@ -278,7 +290,11 @@ namespace InFalsusChartExt
 
         private void SetAdjustedClock(double chartTimeMs)
         {
+#if LAYER_CANVAS
+            _judge.IfceRef0405 = chartTimeMs / 1000d;
+#else
             _judge.IfceRef0084 = chartTimeMs / 1000d;
+#endif
             _judge.IfceRef0304 = new IfceRef0002.IfceRef0305 { IfceRef0306 = NativeStopwatch.GetTimestamp() };
         }
 
@@ -326,12 +342,21 @@ namespace InFalsusChartExt
             if (recordHistory)
             {
                 _scene.IfceRef0272.IfceRef0310(_judge);
+#if LAYER_CANVAS
+                if (_judge.IfceRef0405 > _scene.IfceRef0136.IfceRef0311())
+                    _scene.IfceRef0136.IfceRef0312(0f);
+            }
+            double duration = (_player.IfceRef0313() + 1d) / 1000d;
+            if (duration > 0d)
+                _scene.songInfoContainer.IfceRef0314((float)Math.Clamp(_judge.IfceRef0405 / duration, 0d, 1d));
+#else
                 if (_judge.IfceRef0084 > _scene.IfceRef0136.IfceRef0311())
                     _scene.IfceRef0136.IfceRef0312(0f);
             }
             double duration = (_player.IfceRef0313() + 1d) / 1000d;
             if (duration > 0d)
                 _scene.songInfoContainer.IfceRef0314((float)Math.Clamp(_judge.IfceRef0084 / duration, 0d, 1d));
+#endif
             var score = _judge.IfceRef0270();
             int pace = score.IfceRef0315();
             _scene.clearStateContainer.IfceRef0316(ClearStateContainer.IfceRef0317(ref score, pace), pace);

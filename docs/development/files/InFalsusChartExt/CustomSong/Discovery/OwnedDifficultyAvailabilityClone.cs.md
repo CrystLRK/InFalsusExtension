@@ -1,8 +1,8 @@
 # OwnedDifficultyAvailabilityClone.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Discovery/OwnedDifficultyAvailabilityClone.cs`
-> SHA256：`C07158A4CE3099263737E7A96A61D1ED03C3785F57B1BD10627D330EBC92E57D`
-> 代码行数：127
+> SHA256：`BDDEC49792AAAB1700E72FA1B7E844F1CD1F465D4AB7801BE91AD781E9076DCB`
+> 代码行数：138
 
 ## 当前职责与入口
 
@@ -17,3 +17,7 @@
 只读当前 Availability 中的完整方法摘要，保持原函数长度、分支与重定位检查。只处理原有独立副本。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新 Profile 核对自制难度独立副本的函数大小、摘要和分支位置。身份和谱面存在性检查保留，原函数不改。

@@ -1,8 +1,8 @@
 # PracticeRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeRuntime.cs`
-> SHA256：`B3990C40A7501807AA33F8A422816064799A5659AADF519EF4B613F2D4E76A60`
-> 代码行数：370
+> SHA256：`ED8CB1F51E5B0439FCF8B6C5AA96E81129D4449CB90E9C0E7F8837514EFBEBF8`
+> 代码行数：394
 
 实际选曲 Practice 按钮按现有节流提供自制或原曲访问。共用独立访问发布负责准备曲谱和音频、取得原选曲输入租约、调用访视工厂及失败清理。自制回放继续使用原 TryOpenSelectedChart 签名。原曲是按钮专用的新捕获类型；正式起曲与正式成绩保持其原有所有权。
 
@@ -35,3 +35,7 @@ ScrollFor 仅返回当前练习所属轨道的纹理状态。PresentScroll 由�
 TryOpenPaused 成功接管后取消原手打局，未进入练习时保留。
 
 静态核对范围为四槽元数据、默认关闭与新手打收录的相关调用。无每帧整库排序，无原生历史回填。未运行游戏或打包器。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新判定、输入栈或场景层接口编译，未核实的设置与回放入口保持关闭。不得以绑定检查替代练习和回放实机验收。

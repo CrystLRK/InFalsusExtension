@@ -19,7 +19,11 @@ using ifapp.Game.Scenes;
 using ifapp.Game.Scenes.Game.UI;
 using ifapp.Game.Scenes.SongSelect;
 using C2D = ifapp.Game.UI.Common.Constrained2D;
+#if LAYER_CANVAS
+using TransitionLayer = global::ifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using TransitionLayer = global::SongTransitionLayer;
+#endif
 using PackSongCardMember = ifapp.Game.PackSongCardMember;
 #endif
 
@@ -276,6 +280,9 @@ namespace InFalsusChartExt
         }
 
         private static void TickTransition(bool discover)
+#if LAYER_CANVAS
+        { return; }
+#else
         {
             try
             {
@@ -314,6 +321,7 @@ namespace InFalsusChartExt
                 Guard("transition tick", e);
             }
         }
+#endif
 
         private static void TickResults(bool discover)
         {
@@ -784,6 +792,9 @@ namespace InFalsusChartExt
 
         private static Il2CppFastText.FastText DonorFromTransition(
             TransitionLayer layer)
+#if LAYER_CANVAS
+        { return null; }
+#else
         {
             if (layer == null) return null;
             try
@@ -806,6 +817,7 @@ namespace InFalsusChartExt
             catch { }
             return null;
         }
+#endif
 
         private static Il2CppFastText.FastText DonorFromSmall(
             SmallSongCard card)
@@ -1116,6 +1128,11 @@ namespace InFalsusChartExt
             }
         }
 
+#if LAYER_CANVAS
+
+
+
+#else
         [HarmonyPatch(typeof(TransitionLayer), "IfceLookup0157")]
         private static class TransitionPatch
         {
@@ -1162,6 +1179,7 @@ namespace InFalsusChartExt
                 }
             }
         }
+#endif
 
         [HarmonyPatch(typeof(ResultsJacketContainer), "IfceLookup0144")]
         private static class ResultsPatch

@@ -1,8 +1,8 @@
 # CustomLibraryNavigation.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryNavigation.cs`
-> SHA256：`35C590DB93D5C440B1D1F7FFD265B7FCADDEB70EA3BCE1E570E27D292FB5FEFD`
-> 代码行数：161
+> SHA256：`09F4F72075CC6FDE0FE59D087F6B0833ECD2E9ACFB62B2E1757D08E0E3CEB090`
+> 代码行数：169
 
 仅为手动重载重新绑定GeneralSaveState的LastSelectedPackId和PackIdToSelectedSongId；读取真实metadata和已有封闭原生值字典，不调用缺键会写入的导航getter。构造复制非旧custom项，custom包/歌按已安装逻辑ID映射新runtime ID，删除项采用原版Invalid。保存旧两字段强根，不冻结其它一般存档。Publish验证save owner/两字段未变，以新读取GeneralSaveState盒写两项后写回，保留官方最新无关字段；Restore重新读取当前值再只还原两项，故不回滚教程、DLC、角色或设置。
 
@@ -23,3 +23,7 @@
 本文件涉及的标识为 `IfceRef0012`, `IfceRef0043`, `IfceRef0044`, `IfceRef0180`, `IfceRef0181`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+读取新版 SingleFileSaveDataV4 导航上下文，保留原有选中状态处理范围。

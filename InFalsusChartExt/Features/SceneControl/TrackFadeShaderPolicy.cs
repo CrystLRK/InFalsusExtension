@@ -23,6 +23,10 @@ namespace InFalsusChartExt
         {
             try
             {
+#if LAYER_CANVAS
+                if (!BuildProfile.Current.SupportsFeature(VerifiedFeature.TrackFadeShaderPolicy))
+                    return "Track fade resources are unverified on this build";
+#endif
                 var profile = NativeAbiProfileStore.Selected;
                 foreach (string slot in new[] { "primary", "secondary" })
                 {
@@ -122,7 +126,12 @@ namespace InFalsusChartExt
             {
                 case "Universal Render Pipeline/Lit":
                 case "Shader Graphs/matid_edgeglow":
+#if LAYER_CANVAS
+                    // Both forward programs in this catalog only ship the empty variant.
+                    return empty;
+#else
                     return empty || one && keywords[0] == "_LIGHT_COOKIES";
+#endif
                 case "Universal Render Pipeline/Unlit":
                 case "Shader Graphs/GameplayBottomLane":
                 case "Shader Graphs/TrackControllableHighlight":

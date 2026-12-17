@@ -1,8 +1,8 @@
 # ReplayNativeGroundReceipt.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeGroundReceipt.cs`
-> SHA256：`2F3E3AABD5D517379F298E3980844675E36FCA062B341A7509CA58FEA99C7733`
-> 代码行数：188
+> SHA256：`2240FA395D27248F0B5CFEAA3982C84EF5F871B9DA530ABF2C32ECA4E0092593`
+> 代码行数：192
 
 沿现有 AutoplayOutcomePatch 的 _Oz 前后观察当前手动玩家已绑定判定者。每个返回的调用交付同一原生输入所有者的前后值，包括六槽的按压、按住、已消费位和原事件时，以及裁切后天空横坐标与两边滚动方向量。按压的新消费通过前后位变化判断。保持调用次序及原调用时间，不从状态变化猜键释放事件、指针来源、触控或周期标签；方向量不是可重建的样本队列。无活动源时无原生读取。
 
@@ -37,3 +37,7 @@ BeforeJudge 与 AfterJudge 撤掉临时采样。保留原业务顺序及首错�
 本文件涉及的标识为 `IfceRef0004`, `IfceRef0010`, `IfceRef0026`, `IfceRef0041`, `IfceRef0084`, `IfceRef0203`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新包装器映射判定时钟，读取秒值并保留调用方的毫秒换算，原有状态和退出清理不变。

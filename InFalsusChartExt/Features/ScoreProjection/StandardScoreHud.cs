@@ -174,7 +174,11 @@ namespace InFalsusChartExt
             var judge = GameScene.IfceRef0224;
             var mode = judge?.IfceRef0271;
             if (mode == null ||
+#if LAYER_CANVAS
+                IL2CPP.il2cpp_object_get_class(mode.Pointer) != Il2CppClassPointerStore<IfceRef0010.IfceRef0408>.NativeClassPtr)
+#else
                 IL2CPP.il2cpp_object_get_class(mode.Pointer) != Il2CppClassPointerStore<IfceRef0010.IfceRef0226>.NativeClassPtr)
+#endif
                 return false;
 
             hud = scene.scoreContainer;

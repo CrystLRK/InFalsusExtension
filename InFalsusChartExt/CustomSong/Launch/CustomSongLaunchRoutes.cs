@@ -18,12 +18,21 @@ using Il2CppStr;
 using SceneFlags=Il2Cpp.IfceRef0013;
 #elif BEPINEX
 using IfceRef0009;
+#if LAYER_CANVAS
+using IfceRef0401;
+using ifapp.Game.Data;
+using ifapp.Game.Input;
+using ifapp.Game.Scenes;
+using Str;
+using SceneFlags=GameCore::IfceRef0009.IfceRef0402;
+#else
 using IfceRef0035;
 using ifapp.Game.Data;
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 using Str;
 using SceneFlags=GameCore::IfceRef0013;
+#endif
 #endif
 
 namespace InFalsusChartExt
@@ -226,7 +235,11 @@ namespace InFalsusChartExt
             if(story)
             {
                 StorySongTransitionScene.IfceRef0083(ref payload,0);
+#if LAYER_CANVAS
+                CoreScene.IfceRef0403.IfceRef0085<StorySongTransitionScene>((IfceRef0086)2,null,loaded,null,null);
+#else
                 CoreScene.IfceRef0084.IfceRef0085<StorySongTransitionScene>((IfceRef0086)2,null,loaded,null,null);
+#endif
             }
             else IfceRef0065.IfceRef0087<ResultsScene>(source.dataAccess,IfceRef0012.IfceRef0043.IfceRef0044,ref payload,(SceneFlags)0);
         }
@@ -292,9 +305,15 @@ namespace InFalsusChartExt
         private static void CheckPayloadLayout()
         {
             IntPtr klass=Il2CppClassPointerStore<IfceRef0064>.NativeClassPtr; uint alignment=0;
+#if LAYER_CANVAS
+            if(klass==IntPtr.Zero || IL2CPP.il2cpp_class_value_size(klass,ref alignment)!=456 ||
+                InteropUtil.FieldOffset(klass,"IfceLookup0079")-NativeLayoutCatalog.BoxedValueHeader!=360 ||
+                InteropUtil.FieldOffset(klass,"IfceLookup0080")-NativeLayoutCatalog.BoxedValueHeader!=440)
+#else
             if(klass==IntPtr.Zero || IL2CPP.il2cpp_class_value_size(klass,ref alignment)!=440 ||
                 InteropUtil.FieldOffset(klass,"IfceLookup0079")-NativeLayoutCatalog.BoxedValueHeader!=360 ||
                 InteropUtil.FieldOffset(klass,"IfceLookup0080")-NativeLayoutCatalog.BoxedValueHeader!=432)
+#endif
                 throw new InvalidOperationException("custom final target layout mismatch");
             IntPtr song=Il2CppClassPointerStore<SongInfo>.NativeClassPtr;
             if(InteropUtil.FieldOffset(song,"Id")-NativeLayoutCatalog.BoxedValueHeader!=0)
@@ -302,9 +321,15 @@ namespace InFalsusChartExt
         }
         private static bool OwnsStaticPayload(IntPtr field)
         {
+#if LAYER_CANVAS
+            // Read the verified 456-byte native value into a short-lived stack
+            // buffer just to inspect its primitive id. No boxed graph/GC handle.
+            byte* value=stackalloc byte[456];
+#else
             // Read the verified 440-byte native value into a short-lived stack
             // buffer just to inspect its primitive id. No boxed graph/GC handle.
             byte* value=stackalloc byte[440];
+#endif
             IL2CPP.il2cpp_field_static_get_value(field,value);
             return CustomSongRuntime.TryGetSongByRuntimeId(*(ushort*)(value+360),out _);
         }

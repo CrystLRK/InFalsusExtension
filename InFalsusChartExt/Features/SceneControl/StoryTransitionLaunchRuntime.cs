@@ -16,7 +16,11 @@ using Il2Cppifapp.Game.UI.Common;
 using TextKey = Il2CppStr.Strings.Key;
 #elif BEPINEX
 using IfceRef0009;
+#if LAYER_CANVAS
+using IfceRef0401;
+#else
 using IfceRef0035;
+#endif
 using ifapp.Game;
 using ifapp.Game.Data;
 using ifapp.Game.Data.Story;
@@ -135,7 +139,11 @@ namespace InFalsusChartExt
                 SongInfo song = row.IfceRef0068;
                 ChartDifficultyFlag difficulty = scene.IfceRef0057;
                 DataAccess access = scene.dataAccess;
+#if LAYER_CANVAS
+                CoreScene core = CoreScene.IfceRef0403;
+#else
                 CoreScene core = CoreScene.IfceRef0084;
+#endif
                 if (access is null || access.StoryDetails is null ||
                     core is null || song.Id.Value == 0 ||
                     song.Id.Value != scene.IfceRef0056.Value ||
@@ -242,7 +250,11 @@ namespace InFalsusChartExt
         internal static void StartCustomChallenge(SongSelectScene source, SongInfo song,
             ChartDifficultyFlag difficulty, long generation)
         {
+#if LAYER_CANVAS
+            var core = CoreScene.IfceRef0403;
+#else
             var core = CoreScene.IfceRef0084;
+#endif
             var scene = source.gameObject.scene;
             if (_current != null || !StoryReplayNativeRoutePatch.IsReady || core == null ||
                 !scene.IsValid() || !scene.isLoaded || song.Id.Value != source.IfceRef0056.Value ||
@@ -744,9 +756,15 @@ namespace InFalsusChartExt
                 // The original _rP shows these tutorial/availability dialogs.
                 // Let that complete native branch run instead of bypassing it.
                 if ((difficulty == (ChartDifficultyFlag)4 &&
+#if LAYER_CANVAS
+                        state.IfceRef0157(TutorialFlagsV2.UltGameplayTutorialSeen)) ||
+                    (difficulty == (ChartDifficultyFlag)8 &&
+                        state.IfceRef0157(TutorialFlagsV2.FbdGameplayTutorialSeen)))
+#else
                         state.IfceRef0157(TutorialFlags.UltGameplayTutorialSeen)) ||
                     (difficulty == (ChartDifficultyFlag)8 &&
                         state.IfceRef0157(TutorialFlags.FbdGameplayTutorialSeen)))
+#endif
                     return false;
                 if (difficulty == 0)
                     return false;

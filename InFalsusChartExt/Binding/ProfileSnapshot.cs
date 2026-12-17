@@ -44,6 +44,16 @@ internal sealed class ProfileSnapshot
             foreach (var item in node.EnumerateArray()) CheckKeys(item);
     }
 
+    internal static string Template(JsonElement config)
+    {
+        if (!config.TryGetProperty("template", out var value)) return "IFCE.Runtime";
+        return value.GetString() switch
+        {
+            "layerCanvas" => "IFCE.LayerCanvas",
+            _ => throw new InvalidDataException("Unknown template")
+        };
+    }
+
     internal static ProfileSnapshot Select(string root)
     {
         string game = Hash(Path.Combine(root, "GameAssembly.dll"));

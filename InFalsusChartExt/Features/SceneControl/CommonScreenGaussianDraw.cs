@@ -1,3 +1,4 @@
+#if !LAYER_CANVAS
 using System;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -137,3 +138,4 @@ namespace InFalsusChartExt
         }
     }
 }
+#endif

@@ -60,6 +60,12 @@ namespace InFalsusChartExt
         }
 
         private static bool CheckStart(out string reason)
+#if LAYER_CANVAS
+        { reason = "当前设置界面暂不支持重载，请重启游戏。"; return false; }
+
+        internal static void Start()
+        { CanStart(out string reason); Status = reason; }
+#else
         {
             if (IsBusy) { reason = "正在重载或等待恢复，请勿重复操作"; return false; }
             if (_cancelingJob?.IsDisposalComplete == false)
@@ -102,6 +108,7 @@ namespace InFalsusChartExt
             }
             catch (Exception error) { FailBeforeLeaving(error); }
         }
+#endif
 
         internal static void Tick()
         {
@@ -129,7 +136,11 @@ namespace InFalsusChartExt
                         break;
                     case CustomLibraryReloadPhase.PublishCandidate:
                         if (!_publication.Advance()) return;
+#if LAYER_CANVAS
+                        if (!PreparationSourceIsCurrent() || !NoGameplay() || CoreScene.IfceRef0404)
+#else
                         if (!PreparationSourceIsCurrent() || !NoGameplay() || CoreScene.IfceRef0184)
+#endif
                             throw new InvalidOperationException("Reload source changed before leaving the old menu");
                         long request = _request;
                         _menu = new OwnedCustomLibraryMenuFlow(_source, _settings,
@@ -215,22 +226,35 @@ namespace InFalsusChartExt
             for (int i = head; i >= 0; i--)
             {
                 InputReceiver owner = input.inputOwnershipStack[i]?.Owner;
+#if LAYER_CANVAS
+                if (owner == null || owner.Pointer == CoreScene.IfceRef0403.Pointer || owner.Pointer == settings.Pointer ||
+#else
                 if (owner == null || owner.Pointer == CoreScene.IfceRef0084.Pointer || owner.Pointer == settings.Pointer ||
+#endif
                     owner.transform.IsChildOf(settings.transform)) continue;
                 Component source = owner.TryCast<SongSelectScene>() ?? (Component)owner.TryCast<HubScene>();
                 source ??= owner.GetComponentInParent(Il2CppType.Of<SongSelectScene>())?.TryCast<SongSelectScene>();
                 source ??= owner.GetComponentInParent(Il2CppType.Of<HubScene>())?.TryCast<HubScene>();
                 if (source == null && LinkPlayReloadAdmission.Check(out bool waitingRoom, out _) && waitingRoom)
                 {
+#if LAYER_CANVAS
+                    source = owner.TryCast<TitleSceneV2>();
+                    source ??= owner.GetComponentInParent(Il2CppType.Of<TitleSceneV2>())?.TryCast<TitleSceneV2>();
+#else
                     source = owner.TryCast<TitleScene>();
                     source ??= owner.GetComponentInParent(Il2CppType.Of<TitleScene>())?.TryCast<TitleScene>();
+#endif
                 }
                 return source != null && source.gameObject.scene.isLoaded ? source : null;
             }
             return null;
         }
         internal static Il2Cppifapp.Game.Data.DataAccess SourceData(Component source) =>
+#if LAYER_CANVAS
+            (source as SongSelectScene)?.dataAccess ?? (source as HubScene)?.dataAccess ?? (source as TitleSceneV2)?.dataAccess;
+#else
             (source as SongSelectScene)?.dataAccess ?? (source as HubScene)?.dataAccess ?? (source as TitleScene)?.dataAccess;
+#endif
         private static void FailBeforeLeaving(Exception error)
         {
             ChartExtMod.Log.Error("[CustomReload] request=" + _request + " preparation failed; old library retained: " + error);

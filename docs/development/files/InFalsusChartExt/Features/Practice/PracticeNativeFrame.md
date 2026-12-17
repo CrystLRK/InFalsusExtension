@@ -1,8 +1,8 @@
 # PracticeNativeFrame.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeNativeFrame.cs`
-> SHA256：`F38D6F61F5B9297ABD9EED02AA19523C81060137CE23D5DA51C621C02CE5EC2F`
-> 代码行数：340
+> SHA256：`19066B9B67E4610671CFF0D1CE44D90A2E94BE9B222F2A3DC72659E869F9FBCB`
+> 代码行数：365
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
 
@@ -29,3 +29,7 @@
 本文件涉及的标识为 `IfceRef0002`, `IfceRef0004`, `IfceRef0008`, `IfceRef0010`, `IfceRef0026`, `IfceRef0028`, `IfceRef0041`, `IfceRef0084`, `IfceRef0136`, `IfceRef0145`, `IfceRef0169`, `IfceRef0172`, `IfceRef0203`, `IfceRef0222`, `IfceRef0224`, `IfceRef0225`, `IfceRef0226`, `IfceRef0229`, `IfceRef0230`, `IfceRef0231`, `IfceRef0232`, `IfceRef0244`, `IfceRef0245`, `IfceRef0266`, `IfceRef0267`, `IfceRef0268`, `IfceRef0270`, `IfceRef0271`, `IfceRef0272`, `IfceRef0274`, `IfceRef0275`, `IfceRef0276`, `IfceRef0277`, `IfceRef0278`, `IfceRef0279`, `IfceRef0280`, `IfceRef0281`, `IfceRef0282`, `IfceRef0283`, `IfceRef0284`, `IfceRef0285`, `IfceRef0286`, `IfceRef0287`, `IfceRef0288`, `IfceRef0289`, `IfceRef0290`, `IfceRef0291`, `IfceRef0292`, `IfceRef0293`, `IfceRef0294`, `IfceRef0295`, `IfceRef0296`, `IfceRef0297`, `IfceRef0298`, `IfceRef0299`, `IfceRef0300`, `IfceRef0301`, `IfceRef0302`, `IfceRef0303`, `IfceRef0304`, `IfceRef0305`, `IfceRef0306`, `IfceRef0307`, `IfceRef0308`, `IfceRef0309`, `IfceRef0310`, `IfceRef0311`, `IfceRef0312`, `IfceRef0313`, `IfceRef0314`, `IfceRef0315`, `IfceRef0316`, `IfceRef0317`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新判定、输入栈或场景层接口编译，未核实的设置与回放入口保持关闭。不得以绑定检查替代练习和回放实机验收。

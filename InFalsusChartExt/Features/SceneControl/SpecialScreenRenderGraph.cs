@@ -10,8 +10,13 @@ using NativePassData = IfceRef0010.IfceRef0352.IfceRef0353;
 using NativeDrawTarget = IfceRef0010.IfceRef0352.IfceRef0252;
 #else
 using HubFeature = CommandBufferHubFeature;
+#if LAYER_CANVAS
+using NativePassData = IfceRef0413.IfceRef0352.IfceRef0353;
+using NativeDrawTarget = IfceRef0413.IfceRef0352.IfceRef0252;
+#else
 using NativePassData = IfceRef0011.IfceRef0352.IfceRef0353;
 using NativeDrawTarget = IfceRef0011.IfceRef0352.IfceRef0252;
+#endif
 #endif
 
 namespace InFalsusChartExt
@@ -26,7 +31,9 @@ namespace InFalsusChartExt
         private readonly HubFeature.Hub.Handle _handle;
         private bool _disposed;
         private int _errors;
+#if !LAYER_CANVAS
         private readonly CommonScreenRenderGraph _common;
+#endif
         private readonly SpecialScreenTimeline _timeline;
         internal bool Failed { get; private set; }
 
@@ -34,7 +41,9 @@ namespace InFalsusChartExt
         {
             _resources = resources;
             _timeline = timeline;
+#if !LAYER_CANVAS
             if (timeline != null) _common = new CommonScreenRenderGraph(resources, timeline);
+#endif
             // These complete native callbacks read only our DTO and native context.
             // RasterGraphContext must never cross an Il2Cpp-to-managed delegate thunk.
             _drawTarget = new NativeDrawTarget();
@@ -100,10 +109,12 @@ namespace InFalsusChartExt
 
         private void RecordCommon(RenderGraph graph, ContextContainer context, UniversalCameraData camera, TextureHandle color)
         {
+#if !LAYER_CANVAS
             if (_common != null && _common.TryRecord(graph, context, camera, color, out var output))
             {
                 AddPass(graph, color, output, _common.Material, _copyDraw, "Ifce.Common.Copy", true);
             }
+#endif
         }
 
         private static void AddPass(RenderGraph graph, TextureHandle source, TextureHandle temporary, Material material,
@@ -136,8 +147,12 @@ namespace InFalsusChartExt
         {
             if (_disposed) return;
             _disposed = true;
+#if LAYER_CANVAS
+            HubFeature.Hub.Remove(_handle);
+#else
             try { HubFeature.Hub.Remove(_handle); }
             finally { _common?.Dispose(); }
+#endif
         }
     }
 }

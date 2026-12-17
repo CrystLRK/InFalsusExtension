@@ -92,7 +92,7 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
 ## 使用要求
 
-- 截止目前模组正式版本 **1.0.0**，模组支持 Steam 正式版 **1.0.5**，**1.0.7b**，**1.5**。
+- 截止目前模组正式版本 **1.0.0**，模组支持 Steam 正式版 **1.0.5**，**1.0.7b**。**1.5** 适配验证中。
 - 游戏本体需要已安装 MelonLoader 0.7.x **或** BepInEx 6 IL2CPP 模组加载器。
 - 需在 Release 内获取**符合当前加载器**的模组文件。
 
@@ -117,6 +117,20 @@ In Falsus/
 4. 启动游戏。
 
 ### BepInEx
+
+#### Steam 1.5 加载器更新（测试中）
+
+游戏 1.5 使用 Unity 6000.6 和元数据 108。原版 BepInEx 6 IL2CPP x64 be.793 自带的生成器最高支持 106。只换模组 DLL 或 Profile 无法解决启动错误。
+
+1. 完全退出游戏。已有 be.793 的用户先备份游戏目录里的 `BepInEx/core`，新安装请先准备 be.793 IL2CPP x64。
+2. 把配套更新包 `BepInEx-IF150` 内的 `BepInEx` 文件夹解压到游戏根目录，确认合并并覆盖。请保留整套组件，不要混入旧版 DLL。更新包不含玩家配置、曲库或插件。
+3. 按下文安装对应的模组和 Profile。首次启动请等待自动生成完成。检查 `BepInEx/LogOutput.log` 中的插件加载记录和 Profile 命中信息。回退时退出游戏，将整个 core 换回备份，旧组件仍无法读取 1.5。
+
+此更新包由项目本地构建，基于 [be.793 源码](https://github.com/BepInEx/BepInEx/tree/dbc82f05b8ea34833de5b6a723eb60dd8398e0b1)，只将宿主传入运行库的版本参数改为 UnityInfo.Version 原值。配套 [Il2CppInterop 1.6.0-ci.1191](https://github.com/BepInEx/Il2CppInterop/tree/0d422e3339dc68af78ed8c34361f551bf91717b7)、Cpp2IL 2022.1.0-development.1772 及依赖。该组合未经 BepInEx 官方发布。使用旧版游戏或 MelonLoader 时跳过本节。
+
+本轮验证范围为 BepInEx 下的曲库、进谱、游玩和重试。日志应出现 `latest-150`。同一份 BepInEx 模组 DLL 会按游戏和元数据的哈希选取对应模板，1.0.5 和 1.0.7b 继续使用各自的旧版 Profile。1.5 暂未开放新版设置和加载页的扩展控件、剧情跳过及未验证的练习和回放入口。依赖旧渲染管线或旧素材包的 `screen` 效果会跳过并提示，原谱和音符保留。MelonLoader 的 1.5 验证将在 BepInEx 通过后进行。
+
+#### 安装模组
 
 1. 完全退出游戏；
 

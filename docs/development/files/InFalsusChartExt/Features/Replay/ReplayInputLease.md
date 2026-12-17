@@ -1,8 +1,8 @@
 # ReplayInputLease.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayInputLease.cs`
-> SHA256：`18DB264974CDEC705C7E93C0724413625C375B84376E49C9616B8E6FDB345B2F`
-> 代码行数：110
+> SHA256：`2C1F05847FA882810435D4A23F9AD3D663BC75DE7DC27D0F8DEA0E12BD94188F`
+> 代码行数：129
 
 ## 回放与设置输入（2026-12-10）
 
@@ -23,3 +23,7 @@
 本文件涉及的标识为 `IfceRef0034`, `IfceRef0084`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新判定、输入栈或场景层接口编译，未核实的设置与回放入口保持关闭。不得以绑定检查替代练习和回放实机验收。

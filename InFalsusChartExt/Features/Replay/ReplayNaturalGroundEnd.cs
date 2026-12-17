@@ -119,7 +119,11 @@ namespace InFalsusChartExt
                 return false;
             var mode = judge.IfceRef0271;
             if (mode == null || IL2CPP.il2cpp_object_get_class(mode.Pointer) !=
+#if LAYER_CANVAS
+                    Il2CppClassPointerStore<IfceRef0010.IfceRef0408>.NativeClassPtr || mode.IfceRef0001)
+#else
                     Il2CppClassPointerStore<IfceRef0010.IfceRef0226>.NativeClassPtr || mode.IfceRef0001)
+#endif
                 return false;
 
             var score = judge.IfceRef0270();

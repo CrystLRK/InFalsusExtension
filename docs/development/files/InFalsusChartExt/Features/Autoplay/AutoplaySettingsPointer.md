@@ -1,8 +1,8 @@
 # AutoplaySettingsPointer.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplaySettingsPointer.cs`
-> SHA256：`FB8402B3F3D2F272CF552F23688ED84AAAB54034792408347D0F65D9E3D8BCC8`
-> 代码行数：247
+> SHA256：`293EE9D536DFEAF139B2EA40CF6ADD09EDF721797493B21D977E17ECD9AE2A78`
+> 代码行数：259
 
 ## 回放与设置输入（2026-12-10）
 
@@ -23,3 +23,7 @@ Melon 的 TryCreate 仅首次局部注册 UIButtonSideCar。保留原投影、13
 本文件涉及的标识为 `IfceLookup0110`, `IfceRef0091`, `IfceRef0140`, `IfceRef0144`, `IfceRef0234`, `IfceRef0235`, `IfceRef0236`, `IfceRef0237`, `IfceRef0238`, `IfceRef0239`, `IfceRef0240`, `IfceRef0241`, `IfceRef0242`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 Steam 1.5 首轮
+
+新设置层已变更，不启用旧设置指针挂接。普通游玩输入沿用现有路径。

@@ -32,7 +32,11 @@ namespace InFalsusChartExt
             _source.gameObject.activeInHierarchy && _source.gameObject.scene.handle == _scene &&
             _source.gameObject.scene.isLoaded && _input != null &&
             InputManager.Instance?.Pointer == _input.Pointer &&
+#if LAYER_CANVAS
+            _input.GetCurrentInputReceiverHead(false)?.Pointer == _gate.Pointer;
+#else
             _input.GetCurrentInputReceiverHead()?.Pointer == _gate.Pointer;
+#endif
 
         internal static ReplayInputLease TakeForLibrary(InputReceiver settings)
             => Take(settings, settings);
@@ -48,16 +52,27 @@ namespace InFalsusChartExt
             // The game core or the input manager's base entry can remain.
             // An existing menu must keep its own input.
             var input = InputManager.Instance;
+#if LAYER_CANVAS
+            var owner = input?.GetCurrentInputReceiverHead(false);
+            return owner != null && (owner.Pointer == input.Pointer || owner.Pointer == CoreScene.IfceRef0403?.Pointer)
+#else
             var owner = input?.GetCurrentInputReceiverHead();
             return owner != null && (owner.Pointer == input.Pointer || owner.Pointer == CoreScene.IfceRef0084?.Pointer)
+#endif
                 ? Take(scene, owner) : null;
         }
 
         internal static ReplayInputLease TakeForSceneTransfer()
         {
+#if LAYER_CANVAS
+            var core = CoreScene.IfceRef0403;
+            var input = InputManager.Instance;
+            var owner = input?.GetCurrentInputReceiverHead(false);
+#else
             var core = CoreScene.IfceRef0084;
             var input = InputManager.Instance;
             var owner = input?.GetCurrentInputReceiverHead();
+#endif
             return core != null && owner != null && (owner.Pointer == input.Pointer || owner.Pointer == core.Pointer)
                 ? Take(core, owner) : null;
         }
@@ -66,7 +81,11 @@ namespace InFalsusChartExt
         {
             var input = InputManager.Instance;
             if (source == null || !source.gameObject.activeInHierarchy || input == null || currentOwner == null ||
+#if LAYER_CANVAS
+                currentOwner.DisableInputEvents || input.GetCurrentInputReceiverHead(false)?.Pointer != currentOwner.Pointer)
+#else
                 currentOwner.DisableInputEvents || input.GetCurrentInputReceiverHead()?.Pointer != currentOwner.Pointer)
+#endif
                 return null;
 
             var lease = new ReplayInputLease(input, source);

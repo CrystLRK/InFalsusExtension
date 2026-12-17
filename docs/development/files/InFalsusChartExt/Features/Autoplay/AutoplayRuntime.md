@@ -1,8 +1,8 @@
 # AutoplayRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplayRuntime.cs`
-> SHA256：`21B320453C0DDDCE51CCBFC4FFFE32EC7031265ACC7996EF889A2ED625366397`
-> 代码行数：582
+> SHA256：`B033C65D8CE9D2C7460DC30445179DC6AF9E94476851B95BE96E87CB7A0B1120`
+> 代码行数：586
 
 会话 All/Ground/Sky 互斥范围叠在 Off/Auto/Engine 上。Sky 进入或退出仅在 RD、Engine 自有地面槽均无成功写入待收尾时处理；忙时不改范围。Sky 不调用旧整表释放，Auto outcome 在读取原生槽前只允许 Type 4/5，managed 独占天空仍由原所有者。
 
@@ -35,3 +35,7 @@ ENGINE 全量和 SKY ONLY 先取得当前 GameScene 的键盘接收器租约，�
 Enabled 或 Mode 开启 Auto / ENGINE 即取消当前评级资格，关闭不恢复旧资格，不影响原计分选项。
 
 静态核对范围为四槽元数据、默认关闭与新手打收录的相关调用。无每帧整库排序，无原生历史回填。未运行游戏或打包器。
+
+## 2026-12-17 Steam 1.5 首轮
+
+按新包装器映射判定时钟，读取秒值并保留调用方的毫秒换算，原有状态和退出清理不变。

@@ -36,7 +36,8 @@ internal static class ChartExtMod
         var snapshot = ProfileSnapshot.Select(root);
         var table = snapshot.Config.GetProperty("bindings").GetProperty(loader)
             .Deserialize<Dictionary<string,string>>();
-        using var source = host.Assembly.GetManifestResourceStream("IFCE.Runtime")
+        string resource = ProfileSnapshot.Template(snapshot.Config);
+        using var source = host.Assembly.GetManifestResourceStream(resource)
             ?? throw new InvalidDataException("Runtime template missing");
         using var image = new MemoryStream(Projection.Apply(source,table,false,wrappers));
         var runtime = AssemblyLoadContext.GetLoadContext(host.Assembly).LoadFromStream(image);

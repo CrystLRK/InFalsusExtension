@@ -58,6 +58,9 @@ internal sealed class StorySkipRuntime : IDisposable
     internal static void SceneChanged() => _checkScene = true;
 
     internal static void LateTick()
+#if LAYER_CANVAS
+    { return; }
+#else
     {
         if (!_checkScene && _current == null) return;
         try
@@ -85,6 +88,7 @@ internal sealed class StorySkipRuntime : IDisposable
             ChartExtMod.Log.Warning("[StorySkip] unavailable: " + e);
         }
     }
+#endif
 
     internal static void Shutdown()
     {
@@ -113,7 +117,11 @@ internal sealed class StorySkipRuntime : IDisposable
         }
         if (_playing != null)
         {
+#if LAYER_CANVAS
+            if (_video == null && !_videoFailed && InputManager.Instance?.GetCurrentInputReceiverHead(false)?.Pointer == _scene.Pointer)
+#else
             if (_video == null && !_videoFailed && InputManager.Instance?.GetCurrentInputReceiverHead()?.Pointer == _scene.Pointer)
+#endif
             {
                 try { _video = new StorySkipMenu(_scene, true, () => Ask(_playing)); }
                 catch (Exception e)
@@ -139,6 +147,9 @@ internal sealed class StorySkipRuntime : IDisposable
     }
 
     private void Ask(C2DVideoPlayer movie)
+#if LAYER_CANVAS
+    { return; }
+#else
     {
         if (_prompt != null || _afterIntro || _scene.IfceRef0392 || _scene.IfceRef0391 ||
             _scene.IfceRef0387?.HasChoiceLayerOpen == true || _scene.IfceRef0390 > 0) return;
@@ -156,6 +167,7 @@ internal sealed class StorySkipRuntime : IDisposable
             TextParameters.CreateDirectString(Message(language)), (ModalIcon)1, (ModalIcon)6,
             Strings.Key.Cancel, Strings.Key.Modal_ButtonTextOk, _cancel, _confirm, false);
     }
+#endif
 
     private Il2CppSystem.Action<UiModal> Callback(int id, Action<UiModal> action) =>
         DelegateSupport.ConvertDelegate<Il2CppSystem.Action<UiModal>>(new Action<UiModal>(m =>
@@ -168,7 +180,11 @@ internal sealed class StorySkipRuntime : IDisposable
     private void Finish(UiModal modal, bool accepted)
     {
         ClearPrompt();
+#if LAYER_CANVAS
+        modal.IfceRef0414();
+#else
         modal.IfceRef0156();
+#endif
         if (!accepted || _scene.IfceRef0387?.HasChoiceLayerOpen == true ||
             _scene.IfceRef0392 || _scene.IfceRef0391 || _scene.IfceRef0390 > 0) return;
         if (_playing != null)
@@ -208,8 +224,13 @@ internal sealed class StorySkipRuntime : IDisposable
         var modal = _prompt;
         ClearPrompt();
         if (modal != null && modal.IfceRef0041 &&
+#if LAYER_CANVAS
+            InputManager.Instance?.GetCurrentInputReceiverHead(false)?.Pointer == modal.Pointer)
+            modal.IfceRef0414();
+#else
             InputManager.Instance?.GetCurrentInputReceiverHead()?.Pointer == modal.Pointer)
             modal.IfceRef0156();
+#endif
     }
 
     public void Dispose()

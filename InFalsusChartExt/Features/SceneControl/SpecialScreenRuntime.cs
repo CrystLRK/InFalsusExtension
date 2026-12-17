@@ -27,6 +27,9 @@ namespace InFalsusChartExt
             _sourceCount = ChartExtState.SceneControls.Count;
             // Shared chart entries also protect gameplay's authored tail. Only gate our renderer input.
             if (CustomPreparedBindingScope.SuppressOwnedScreen) return;
+#if LAYER_CANVAS
+            bool notified = false;
+#endif
             foreach (var entry in ChartExtState.SceneControls)
             {
                 if (entry.Mode != ChartExtState.SceneScreen) continue;
@@ -35,6 +38,15 @@ namespace InFalsusChartExt
                     Fail(new InvalidOperationException("旧screen已暂时弃用，请迁移源谱后重新导入；旧编号不会解释为新效果"));
                     return;
                 }
+#if LAYER_CANVAS
+                if (entry.ScreenEffect >= 1000)
+                {
+                    if (!notified)
+                        ScreenResourceNotice.Report("SCREEN unavailable for this renderer and asset catalog. Chart playback continues.");
+                    notified = true;
+                    continue;
+                }
+#endif
                 Events.Add(entry);
                 if (entry.ScreenEffect >= 1000 && entry.ScreenOperation == 0) _hasSet = true;
             }

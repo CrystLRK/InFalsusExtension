@@ -60,7 +60,7 @@ internal static class Candidate
                 .AppendLine();
             var rows = new List<object>();
             using var host = ModuleDefinition.ReadModule(args[4]);
-            byte[] template = ((EmbeddedResource)host.Resources.Single(r=>r.Name=="IFCE.Runtime")).GetResourceData();
+            byte[] template = ((EmbeddedResource)host.Resources.Single(r=>r.Name==ProfileSnapshot.Template(reference))).GetResourceData();
             var neutralBytes = new MemoryStream(template);
             using var neutral = ModuleDefinition.ReadModule(neutralBytes);
             var bound = Projection.Apply(new MemoryStream(template),table,false,wrappers,inspectOnly:true);

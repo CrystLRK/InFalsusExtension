@@ -37,14 +37,22 @@ namespace InFalsusChartExt
         internal static SongSelectScene CurrentSelection()
         {
             var input = InputManager.Instance;
+#if LAYER_CANVAS
+            return input == null ? null : input.GetCurrentInputReceiverHead(false)?.TryCast<SongSelectScene>();
+#else
             return input == null ? null : input.GetCurrentInputReceiverHead()?.TryCast<SongSelectScene>();
+#endif
         }
 
         internal static PracticeSelectionLease Take(SongSelectScene selection)
         {
             var input = InputManager.Instance;
             if (input == null || selection == null || selection.DisableInputEvents ||
+#if LAYER_CANVAS
+                input.GetCurrentInputReceiverHead(false)?.Pointer != selection.Pointer)
+#else
                 input.GetCurrentInputReceiverHead()?.Pointer != selection.Pointer)
+#endif
                 return null;
 
             var lease = new PracticeSelectionLease(selection, input);
@@ -74,7 +82,11 @@ namespace InFalsusChartExt
 
         internal bool IsCurrent => _gate != null && SourceAlive && _input != null &&
             InputManager.Instance?.Pointer == _input.Pointer &&
+#if LAYER_CANVAS
+            _input.GetCurrentInputReceiverHead(false)?.Pointer == _gate.Pointer;
+#else
             _input.GetCurrentInputReceiverHead()?.Pointer == _gate.Pointer;
+#endif
 
         private bool SourceAlive => _selection != null && _selection.gameObject.activeInHierarchy &&
             _selection.gameObject.scene.isLoaded && _selection.gameObject.scene.handle == _sourceHandle;

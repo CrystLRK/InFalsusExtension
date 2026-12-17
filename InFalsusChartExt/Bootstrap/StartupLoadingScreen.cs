@@ -108,7 +108,11 @@ namespace InFalsusChartExt
                 _mainMenuSeen = true;
             if (!string.Equals(
                     sceneName,
+#if LAYER_CANVAS
+                    "StartUpSceneV2",
+#else
                     "StartUpScene",
+#endif
                     StringComparison.OrdinalIgnoreCase))
                 _nonStartupSceneSeen = true;
         }
@@ -156,7 +160,11 @@ namespace InFalsusChartExt
                 _migrationDone &&
                 _libraryReady &&
                 _jacketsReady &&
+#if LAYER_CANVAS
+                !IsStartUpSceneV2Active() &&
+#else
                 !IsStartUpSceneActive() &&
+#endif
                 elapsed >= MinimumSeconds)
             {
                 _hidden = true;
@@ -165,7 +173,11 @@ namespace InFalsusChartExt
                      _migrationDone &&
                      _libraryReady &&
                      _jacketsReady &&
+#if LAYER_CANVAS
+                     !IsStartUpSceneV2Active() &&
+#else
                      !IsStartUpSceneActive() &&
+#endif
                      elapsed >= MinimumSeconds)
             {
                 _hidden = true;
@@ -391,18 +403,31 @@ namespace InFalsusChartExt
                        StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+#if LAYER_CANVAS
+        private static bool IsStartUpSceneV2Active()
+#else
         private static bool IsStartUpSceneActive()
+#endif
         {
             try
             {
                 var scenes =
                     UnityEngine.Resources
+#if LAYER_CANVAS
+                        .FindObjectsOfTypeAll<StartUpSceneV2>();
+                if (scenes is null)
+                    return false;
+                for (int i = 0; i < scenes.Length; i++)
+                {
+                    StartUpSceneV2 scene = scenes[i];
+#else
                         .FindObjectsOfTypeAll<StartUpScene>();
                 if (scenes is null)
                     return false;
                 for (int i = 0; i < scenes.Length; i++)
                 {
                     StartUpScene scene = scenes[i];
+#endif
                     if (scene is null)
                         continue;
                     GameObject target = scene.gameObject;
