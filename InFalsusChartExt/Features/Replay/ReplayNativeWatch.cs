@@ -31,7 +31,11 @@ using ifapp.Game.Data;
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 using ifapp.Game.Scenes.Game.UI;
+#if LAYER_CANVAS
+using UiSettingsLayer = ifapp.Game.UI.LayerCanvas.LayerCanvasSettingsLayer;
+#else
 using ifapp.Game.UI.Settings;
+#endif
 #if LAYER_CANVAS
 using SceneFlags = GameCore::IfceRef0009.IfceRef0402;
 using TransitionLayer = global::ifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
@@ -65,6 +69,9 @@ namespace InFalsusChartExt
 
         private sealed class SettingsLaunch
         {
+#if LAYER_CANVAS
+            internal readonly IntPtr Save = WatchSave;
+#endif
             internal readonly UiSettingsLayer Settings;
             internal readonly InputReceiver Source;
             internal readonly SceneKey SceneHandle;
@@ -85,9 +92,7 @@ namespace InFalsusChartExt
         }
 
         private static ReplayNativeWatch _current;
-#if !LAYER_CANVAS
         private static SettingsLaunch _settingsLaunch;
-#endif
         private static LastCompleted _lastCompleted;
         private static ResultsScene _retrySource;
         private static bool _shiftReleased;
@@ -288,15 +293,55 @@ namespace InFalsusChartExt
             return true;
         }
 
-        internal static bool TryStartFromLibrary(ReplayRecordedGame game, out string error)
 #if LAYER_CANVAS
-        { error = "当前设置界面暂不支持从回放库启动。"; return false; }
-#else
+        private readonly IntPtr _watchSave = WatchSave;
+        internal static IntPtr WatchSave
+        {
+            get
+            {
+                try { return IfceRef0012.IfceRef0043.IfceRef0044?.Pointer ?? IntPtr.Zero; }
+                catch { return IntPtr.Zero; }
+            }
+        }
+
+        internal static bool CanWatch(out string reason)
+        {
+            reason = "无法确认当前存档模式，已取消观看。";
+            try
+            {
+                var save = IfceRef0012.IfceRef0043.IfceRef0044;
+                if (save == null) return false;
+                if (save.IfceRef0418()) { reason = "街机模式暂不支持观看回放。"; return false; }
+                if (_current != null && _current._watchSave != save.Pointer)
+                { reason = "存档已切换，已取消观看。"; return false; }
+                if (!BuildProfile.Current.SupportsFeature(VerifiedFeature.ReplayResultWrites) ||
+                    !ReplayNativeGroundReceipt.SupportsCurrentProfile())
+                { reason = "当前版本的回放结算保护不可用。"; return false; }
+                ReplayResultWrites.EnsureInstalled();
+                reason = null;
+                return true;
+            }
+            catch (Exception error)
+            {
+                reason = "无法确认回放安全条件，已取消观看。";
+                LogStartFailure("check replay mode", error);
+                return false;
+            }
+        }
+#endif
+        internal static bool TryStartFromLibrary(ReplayRecordedGame game, out string error)
         {
             error = "请从选曲页或结算页打开扩展设置并观看回放。";
+#if LAYER_CANVAS
+            if (!CanWatch(out var detail)) { error = detail; return false; }
+            var core = CoreScene.IfceRef0403;
+            var settings = core?.layerCanvasSettingsLayer;
+            if (_settingsLaunch != null || _current != null || core == null || CoreScene.IfceRef0404 ||
+#else
             var core = CoreScene.IfceRef0084;
             var settings = core?.uiSettingsLayer;
             if (_settingsLaunch != null || _current != null || core == null || CoreScene.IfceRef0184 ||
+#endif
                 settings == null || !settings.gameObject.activeInHierarchy || CustomSongLaunchRoutes.HasReloadBlocker)
                 return false;
             var source = FindSettingsSource(core, settings);
@@ -323,11 +368,15 @@ namespace InFalsusChartExt
                     return false;
                 }
                 _settingsLaunch = pending;
+#if LAYER_CANVAS
+                settings.IfceRef0415();
+#else
                 // This is the complete native _hG close sequence. The closing
                 // tween releases the menu input before the replay starts.
                 settings.IfceRef0190();
                 settings.IfceRef0191?.Invoke();
                 settings.IfceRef0191 = null;
+#endif
                 return true;
             }
             catch (Exception exception)
@@ -338,7 +387,6 @@ namespace InFalsusChartExt
                 return false;
             }
         }
-#endif
 
         private static InputReceiver FindSettingsSource(CoreScene core, UiSettingsLayer settings)
         {
@@ -350,6 +398,9 @@ namespace InFalsusChartExt
             for (int i = head; i >= 0; i--)
             {
                 var owner = stack[i]?.Owner;
+#if LAYER_CANVAS
+                if (LayerSettingsInput.Shared(owner)) continue;
+#endif
                 if (owner == null || owner.Pointer == core.Pointer || owner.Pointer == settings.Pointer ||
                     owner.transform.IsChildOf(settings.transform))
                     continue;
@@ -359,15 +410,17 @@ namespace InFalsusChartExt
         }
 
         private static void StartAfterSettingsCloses()
-#if LAYER_CANVAS
-        { return; }
-#else
         {
             var pending = _settingsLaunch;
             if (pending == null)
                 return;
+#if LAYER_CANVAS
+            var core = CoreScene.IfceRef0403;
+            if (pending.Save == IntPtr.Zero || pending.Save != WatchSave || !pending.SourceIsLoaded || pending.Settings == null || core == null || core.layerCanvasSettingsLayer?.Pointer != pending.Settings.Pointer ||
+#else
             var core = CoreScene.IfceRef0084;
             if (!pending.SourceIsLoaded || core == null || core.uiSettingsLayer?.Pointer != pending.Settings.Pointer ||
+#endif
                 Time.realtimeSinceStartupAsDouble >= pending.Deadline)
             {
                 _settingsLaunch = null;
@@ -375,8 +428,13 @@ namespace InFalsusChartExt
                 return;
             }
             var input = InputManager.Instance;
+#if LAYER_CANVAS
+            if (!Application.isFocused || pending.Settings.self.isActiveAndEnabled || CoreScene.IfceRef0404 ||
+                RuntimeCanvasUi.PrimaryClickInFlight() || input?.GetCurrentInputReceiverHead(true)?.Pointer != pending.Source.Pointer)
+#else
             if (pending.Settings.gameObject.activeInHierarchy || CoreScene.IfceRef0184 ||
                 input?.GetCurrentInputReceiverHead()?.Pointer != pending.Source.Pointer)
+#endif
                 return;
 
             _settingsLaunch = null;
@@ -390,7 +448,6 @@ namespace InFalsusChartExt
             if (!started)
                 ShowNotice(error);
         }
-#endif
 
         private static bool TryStart<TFromScene>(TFromScene source, ReplayRecordedGame game, out string error,
             ReplayNativeWatch previous = null)
@@ -398,6 +455,7 @@ namespace InFalsusChartExt
         {
             error = null;
 #if LAYER_CANVAS
+            if (!CanWatch(out error)) return false;
             if (!ReferenceEquals(_current, previous) || source == null || GameScene.IfceRef0034 != null || CoreScene.IfceRef0403 == null ||
 #else
             if (!ReferenceEquals(_current, previous) || source == null || GameScene.IfceRef0034 != null || CoreScene.IfceRef0084 == null ||
@@ -862,6 +920,9 @@ namespace InFalsusChartExt
 
             try
             {
+#if LAYER_CANVAS
+                if (!CanWatch(out var reason)) throw new InvalidOperationException(reason);
+#endif
                 _results = ReplayNativeResults.Begin(_scene, _song, _difficulty, _game.Result);
                 _transitionDeadline = now + 45;
                 _results.Submit(_earlyExit);
@@ -1014,9 +1075,7 @@ namespace InFalsusChartExt
 
         internal static void Close()
         {
-#if !LAYER_CANVAS
             _settingsLaunch = null;
-#endif
             _current?.RetireSeek();
             _current?.ReleaseInput();
             _current?.RetireResults();

@@ -1,8 +1,8 @@
 # ArcVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/ArcVisualRuntime.cs`
-> SHA256：`1D88372EDA0E8729C9C22716D1D73CDFCC275EEEB899EAE2A594E1F932E4FE52`
-> 代码行数：1010
+> SHA256：`22878CF691777B026C6F7B8819544635CDBD62BCD3E94508C79DB70B33AE7A34`
+> 代码行数：1045
 
 现有内部 arc 的本体/投影与裁切生命周期由本模块拥有。对原渲染持有的网格应用现有逻辑组 flight，保持原有截面、时钟和渲染分支。原生谱面判定保持由既有载体所有者管理。
 

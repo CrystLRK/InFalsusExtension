@@ -1,3 +1,4 @@
+#if !LAYER_CANVAS
 using System.Reflection;
 using HarmonyLib;
 
@@ -126,3 +127,5 @@ namespace InFalsusChartExt
         }
     }
 }
+
+#endif

@@ -15,17 +15,23 @@ using Triangle = Il2Cpp.GenericTriangleTransition;
 #elif BEPINEX
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
+#if LAYER_CANVAS
+using UiSettingsLayer = ifapp.Game.UI.LayerCanvas.LayerCanvasSettingsLayer;
+#else
 using ifapp.Game.UI.Settings;
+#endif
 using IfceRef0091;
 #if LAYER_CANVAS
 using IfceRef0401;
 #else
 using IfceRef0035;
 #endif
-#if !LAYER_CANVAS
 using SceneNotice = IfceRef0189.IfceRef0188;
-#endif
+#if LAYER_CANVAS
+using Triangle = global::GenericLayerCanvasTriangleTransition;
+#else
 using Triangle = global::GenericTriangleTransition;
+#endif
 #endif
 using UnityEngine;
 using UnityEngine.Events;
@@ -64,9 +70,7 @@ namespace InFalsusChartExt
         private bool _loaded;
         private OwnedCustomLibrarySceneUnload _unloadOperation;
         private OwnedCustomLibrarySceneLoad _loadOperation;
-#if !LAYER_CANVAS
         private bool _hasTargetScene;
-#endif
         private long _operationGeneration;
         internal string Stage { get; private set; } = "ClosingSettings";
         internal bool Completed { get; private set; }
@@ -112,14 +116,30 @@ namespace InFalsusChartExt
             catch (Exception error) { Error = error; (_routine as IDisposable)?.Dispose(); }
         }
 
-        private IEnumerator Run()
 #if LAYER_CANVAS
-        { throw new NotSupportedException("Library reload requires the legacy settings layer"); }
+        private bool OwnsSourceInput()
+        {
+            var owner = InputManager.Instance?.GetCurrentInputReceiverHead(true);
+            return owner != null && !owner.DisableInputEvents &&
+                (owner.Pointer == _source.Pointer || owner.transform.IsChildOf(_source.transform));
+        }
+#endif
+#if LAYER_CANVAS
+        private Triangle Transition => _core.GenericLayerCanvasTriangleTransition;
 #else
+        private Triangle Transition => _core.genericTriangleTransition;
+#endif
+        private IEnumerator Run()
         {
             CheckSource();
             if (_settings == null || !_settings.gameObject.activeInHierarchy)
                 throw new InvalidOperationException("Custom reload settings owner is no longer active");
+#if LAYER_CANVAS
+            _settings.IfceRef0415();
+            while (_settings.self.isActiveAndEnabled || RuntimeCanvasUi.PrimaryClickInFlight() ||
+                !Application.isFocused || !OwnsSourceInput())
+            { CheckSource(); CheckAdmission(); CheckOperation(); yield return null; }
+#else
             // Complete _hG close wrapper: start its native close tween, invoke
             // and consume the exact saved close callback; then wait for OnDisable.
             _settings.IfceRef0190();
@@ -127,20 +147,33 @@ namespace InFalsusChartExt
             _settings.IfceRef0191 = null;
             while (_settings.gameObject.activeInHierarchy || InputContains(_settings) || InputContains(_settings.gameplayPanel))
             { CheckSource(); CheckAdmission(); yield return null; }
+#endif
             CheckAdmission();
             Lock();
+#if LAYER_CANVAS
+            _core.LayerCanvasTextToolTip.IfceRef0416();
+#else
             _core.UiTextToolTip.IfceRef0192();
+#endif
             var audio = IfceRef0092.IfceRef0093.IfceRef0001;
             if (audio != null) IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0193(audio, 0, 0.5);
-            _core.genericTriangleTransition.TimeMultiplier = 0.85f;
-            while ((int)_core.genericTriangleTransition.IfceRef0042() != 0) { CheckAdmission(); yield return null; }
-            _core.genericTriangleTransition.IfceRef0060((Triangle.IfceRef0184)0);
+            Transition.TimeMultiplier = 0.85f;
+            while ((int)Transition.IfceRef0042() != 0) { CheckAdmission(); yield return null; }
+#if LAYER_CANVAS
+            Transition.IfceRef0410((Triangle.IfceRef0009)0);
+#else
+            Transition.IfceRef0060((Triangle.IfceRef0184)0);
+#endif
             IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0080((IfceRef0002.IfceRef0081)50, (IfceRef0002.IfceRef0033.IfceRef0082)8, 1);
-            while ((int)_core.genericTriangleTransition.IfceRef0042() != 2) { CheckAdmission(); yield return null; }
+            while ((int)Transition.IfceRef0042() != 2) { CheckAdmission(); yield return null; }
             CheckAdmission();
             audio = IfceRef0092.IfceRef0093.IfceRef0001;
             if (audio != null) { IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0194(ref audio); IfceRef0092.IfceRef0093.IfceRef0001 = null; }
+#if LAYER_CANVAS
+            _core.LayerCanvasModal.IfceRef0156();
+#else
             _core.UiModal.IfceRef0156();
+#endif
             var saved = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<IfceRef0012.IfceRef0195>>(
                 new Action<IfceRef0012.IfceRef0195>(_ => { }));
             _callbacks.Add(saved); IfceRef0012.IfceRef0043.IfceRef0044.IfceRef0196(saved);
@@ -165,15 +198,12 @@ namespace InFalsusChartExt
             _commit();
             Stage = "Completed";
         }
-#endif
 
         private IEnumerator Load()
         {
             Stage = "LoadPreparation";
             _loaded = false; _target = null; _operationError = null;
-#if !LAYER_CANVAS
             _hasTargetScene = false;
-#endif
             long operation = checked(++_operationGeneration);
             _operationDeadline = Time.realtimeSinceStartupAsDouble + 60;
             _loadOperation = new OwnedCustomLibrarySceneLoad("HubScene");
@@ -183,9 +213,7 @@ namespace InFalsusChartExt
                 if (_loadOperation.Result != null)
                 {
                     _targetScene = _loadOperation.Result;
-#if !LAYER_CANVAS
                     _hasTargetScene = true;
-#endif
                 }
                 CheckOperation(); yield return null;
             }
@@ -199,9 +227,6 @@ namespace InFalsusChartExt
         }
 
         private IEnumerator Reveal()
-#if LAYER_CANVAS
-        { throw new NotSupportedException("Library reload requires the legacy settings layer"); }
-#else
         {
             Stage = "RevealTarget";
             // Retain the native transition's streaming/renderer cleanup phase.
@@ -216,10 +241,14 @@ namespace InFalsusChartExt
             {
                 double start = Time.realtimeSinceStartupAsDouble;
                 while (Time.realtimeSinceStartupAsDouble - start < 0.1000000014901161 || sound.keepWaiting) yield return null;
-                _core.genericTriangleTransition.IfceRef0091((Triangle.IfceRef0184)0);
+#if LAYER_CANVAS
+                Transition.IfceRef0417((Triangle.IfceRef0009)0);
+#else
+                Transition.IfceRef0091((Triangle.IfceRef0184)0);
+#endif
                 IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0202(sound.IfceRef0001, IfceRef0004.IfceRef0203.IfceRef0041, (IfceRef0002.IfceRef0204)0);
-                while (_core.genericTriangleTransition.progress <= 1.5f) yield return null;
-                _core.genericTriangleTransition.IfceRef0205();
+                while (Transition.progress <= 1.5f) yield return null;
+                Transition.IfceRef0205();
             }
             finally { sound?.Dispose(); }
             CheckTarget();
@@ -228,10 +257,13 @@ namespace InFalsusChartExt
             IfceRef0012.IfceRef0206.IfceRef0207(IfceRef0012.IfceRef0043.IfceRef0044.IfceRef0208, IfceRef0012.IfceRef0043.IfceRef0044);
             SceneNotice.IfceRef0209("HubScene");
             Unlock();
+#if LAYER_CANVAS
+            if (!HubOwnsInput(false) || _target.DisableInputEvents || CoreScene.IfceRef0404)
+#else
             if (!HubOwnsInput(false) || _target.DisableInputEvents || CoreScene.IfceRef0184)
+#endif
                 throw new InvalidOperationException("Custom reload Hub did not regain input ownership");
         }
-#endif
 
         internal void BeginRecovery(Action restore)
         {
@@ -243,9 +275,6 @@ namespace InFalsusChartExt
         }
 
         private IEnumerator Recover(Action restore)
-#if LAYER_CANVAS
-        { throw new NotSupportedException("Library reload requires the legacy settings layer"); }
-#else
         {
             Lock();
             Stage = "RecoveryAdmission";
@@ -263,7 +292,7 @@ namespace InFalsusChartExt
             if (!_sourceUnloaded)
             {
                 CheckSource(); restore(); RestoreUploadSlice();
-                _core.genericTriangleTransition.IfceRef0205(); Unlock(); yield break;
+                Transition.IfceRef0205(); Unlock(); yield break;
             }
             restore();
             IfceRef0197.IfceRef0198();
@@ -274,7 +303,6 @@ namespace InFalsusChartExt
             using IDisposable revealCleanup = reveal as IDisposable;
             while (reveal.MoveNext()) yield return null;
         }
-#endif
 
         private IEnumerator Unload(string key, SceneKey handle)
         {
@@ -301,9 +329,7 @@ namespace InFalsusChartExt
                 if (!scene.IsValid() || !scene.isLoaded || scene.IdentityKey() == _sourceHandle && !_sourceUnloaded)
                     throw new InvalidOperationException("Loaded custom menu scene identity is invalid");
                 _targetScene = instance;
-#if !LAYER_CANVAS
                 _hasTargetScene = true;
-#endif
                 var roots = new Il2CppSystem.Collections.Generic.List<GameObject>();
                 scene.GetRootGameObjects(roots);
                 HubScene found = null;
@@ -363,7 +389,24 @@ namespace InFalsusChartExt
             _target.characterContainer != null && _target.characterContainer.gameObject.activeInHierarchy;
         private bool HubOwnsInput(bool skipOwnedCore)
 #if LAYER_CANVAS
-        { return false; }
+        {
+            if (!HubPrepared()) return false;
+            var input = InputManager.Instance;
+            var owner = input?.GetCurrentInputReceiverHead(true);
+            if (owner == null) return false;
+            if (skipOwnedCore && _locked && owner.Pointer == _core.Pointer)
+            {
+                var stack = input.inputOwnershipStack;
+                if (stack == null || input.inputOwnershipStackHead >= stack.Length) return false;
+                for (int i = input.inputOwnershipStackHead; i >= 0; i--)
+                {
+                    owner = stack[i]?.Owner;
+                    if (owner != null && owner.Pointer != _core.Pointer && !LayerSettingsInput.Shared(owner)) break;
+                }
+            }
+            return owner != null && !owner.DisableInputEvents &&
+                (owner.Pointer == _target.Pointer || owner.transform.IsChildOf(_target.transform));
+        }
         private void Lock()
         {
             if (_locked) return;

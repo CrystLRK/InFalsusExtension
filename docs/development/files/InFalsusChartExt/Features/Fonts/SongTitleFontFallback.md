@@ -1,7 +1,7 @@
 # SongTitleFontFallback.cs
 
 > 源码：InFalsusChartExt/Features/Fonts/SongTitleFontFallback.cs
-> SHA256：`7036BAE0C48076D00F8BC6F2EE343A39426C0A3C1B7C9732F3754F777FEF20C5`
+> SHA256：`7C5132D9EB1F1DD20695B22E80D17EB5FD9DC73BC7E9018EC5339A549D9CAE3A`
 > 代码行数：891
 
 Steam 1.0.7 的选曲大卡 _OS 及小卡 _tS 在原生布局前，为已发布自制曲解析当前语言的 SongTitle。沿 CustomSong 的整标题覆盖判定，有一个或多个需要字形的字符在原活动 face 缺失，且外置字库覆盖全部需要字形的字符时，仅在当前标题绑定使用外置备用字体。FastText 以该字体整形整标题，已有字符的字形和宽度也可能随之变化。原方法继续发布文本、测量、颜色、裁切和滚动。Finalizer 退役临时卡片字段，原卡在正常重绑时重新给标题写家族。
@@ -61,3 +61,7 @@ SelectForLevel 按指定来源和角标样式复用原有覆盖检查。来源�
 ## 2026-12-17 Steam 1.5 首轮
 
 新加载层替换了旧过渡对象。隔离依赖旧层字段或回调的装饰，保留可用场景与原生显示。
+
+## 2026-12-17 1.5 包内列表、界面与加载页
+
+整串按实用字面索引检查。缺字才从 font.otf 和已准备的本机字体挑完整字面，核字体表并构造独立 LayerFontAsset。按字面缓存，失败保留原字，退出销毁。旧 FastText 路径保留首字面。

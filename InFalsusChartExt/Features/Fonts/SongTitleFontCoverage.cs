@@ -13,7 +13,7 @@ namespace InFalsusChartExt
 
         // Unity loads this native shaper from its player data directory. Bind the same
         // DLL explicitly so the managed plugin directory does not affect resolution.
-        internal static HashSet<uint> Read(byte[] data)
+        internal static HashSet<uint> Read(byte[] data, uint index = 0)
         {
             if (data == null || data.Length == 0) return null;
             string libraryPath = Path.Combine(Application.dataPath, "Plugins", "x86_64", "libHarfBuzzSharp.dll");
@@ -38,7 +38,7 @@ namespace InFalsusChartExt
                     try
                     {
                         blob = createBlob(bytes, (uint)data.Length, ReadOnlyMemory, IntPtr.Zero, IntPtr.Zero);
-                        face = createFace(blob, 0);
+                        face = createFace(blob, index);
                         if (glyphCount(face) == 0) return null;
 
                         codes = createSet();

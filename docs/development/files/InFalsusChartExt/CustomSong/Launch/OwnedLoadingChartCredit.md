@@ -1,8 +1,8 @@
 # OwnedLoadingChartCredit.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedLoadingChartCredit.cs`
-> SHA256：`EC0A9788BE8FDC4A4FFA61039A39C29A04D90D98CC1FB95568F391F3723B44BC`
-> 代码行数：547
+> SHA256：`63975E9C42CAE5DFECE6997D8B7A5430E1813CDAB80B3FE3EC8F0C83164FEA6A`
+> 代码行数：563
 
 ## 1.0.0 自制加载谱师
 
@@ -43,3 +43,7 @@
 ## 2026-12-17 Steam 1.5 首轮
 
 新加载层替换了旧过渡对象。隔离依赖旧层字段或回调的装饰，保留可用场景与原生显示。
+
+## 2026-12-17 1.5 包内列表、界面与加载页
+
+1.5 在普通加载赋值入口接一次，遭遇复用。核当前歌曲和真实档，复制画师容器同高对称放谱师。特殊等级与难度颜色只用于自制目标。区分初始空闲与退场，取消、复用和销毁仅还原本次发布值。

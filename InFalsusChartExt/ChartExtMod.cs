@@ -149,6 +149,8 @@ namespace InFalsusChartExt
 #if LAYER_CANVAS
             CustomSongLaunchNotice.Tick();
             ScreenResourceNotice.Tick();
+            CustomLibraryReloadCoordinator.TickNotice();
+            AutoplayScoreGuard.TickMarker();
 #endif
             StaticPortraitRuntime.Tick();
             StartupLoadingScreen.Tick();
@@ -191,9 +193,11 @@ namespace InFalsusChartExt
             ScreenResourceNotice.OnGUI();
             CustomSongLaunchNotice.OnGUI();
 #endif
+#if !LAYER_CANVAS
             CustomLibraryReloadCoordinator.OnGUI();
-            SpecialLevelRuntime.OnGUI();
             AutoplayScoreGuard.OnGUI();
+#endif
+            SpecialLevelRuntime.OnGUI();
             DisplayModeRuntime.DrawWarning();
             StartupLoadingScreen.OnGUI();
             AutoplaySettingsOverlay.OnGUI();
@@ -260,11 +264,20 @@ namespace InFalsusChartExt
             DifficultyPageAppearance.Dispose();
             StaticPortraitRuntime.Dispose();
             OwnedLoadingChartCredit.Clear();
+#if LAYER_CANVAS
+            AutoplayScoreGuard.ClearView();
+            SongTitleFontFallback.ReleaseLayerFamilies();
+#endif
             CustomSongAudioController.PrepareForShutdown();
         }
 
         internal static void Dispose()
         {
+#if LAYER_CANVAS
+            AutoplayScoreGuard.ClearView();
+            LayerLoadingView.Clear();
+            SongTitleFontFallback.ReleaseLayerFamilies();
+#endif
             StorySkipRuntime.Shutdown();
             PracticeRuntime.Close();
             ReplayLibraryOverlay.Shutdown();

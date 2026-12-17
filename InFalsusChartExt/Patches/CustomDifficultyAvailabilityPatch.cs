@@ -20,20 +20,33 @@ namespace InFalsusChartExt
         private delegate void ListDelegate(IntPtr instance, IntPtr destination, IntPtr method);
         private static NativeDetourHook<ListDelegate> _listHook;
         private static ListDelegate _listOriginal, _listEntry, _listReplacement;
+        private static NativeDetourHook<ListDelegate> _packHook;
+        private static ListDelegate _packOriginal, _packEntry, _packReplacement;
         private static int _accessOffset;
         [ThreadStatic] private static IntPtr _listAccess;
 
         private static void BuildVisibleList(IntPtr instance, IntPtr destination, IntPtr method)
+            => BuildList(false, instance, destination, method);
+
+        private static void BuildPackList(IntPtr instance, IntPtr destination, IntPtr method)
+            => BuildList(true, instance, destination, method);
+
+        private static void BuildList(bool pack, IntPtr instance, IntPtr destination, IntPtr method)
         {
             lock (Gate)
             {
-                if (_listHook == null) { _listEntry(instance, destination, method); return; }
+                var original = pack ? _packOriginal : _listOriginal;
+                if ((pack ? _packHook : _listHook) == null)
+                {
+                    (pack ? _packEntry : _listEntry)(instance, destination, method);
+                    return;
+                }
                 IntPtr previous = _listAccess;
                 try
                 {
                     _listAccess = instance == IntPtr.Zero || destination == IntPtr.Zero
                         ? IntPtr.Zero : Marshal.ReadIntPtr(instance, _accessOffset);
-                    _listOriginal(instance, destination, method);
+                    original(instance, destination, method);
                 }
                 finally { _listAccess = previous; }
             }
@@ -53,6 +66,27 @@ namespace InFalsusChartExt
             if (!_listHook.IsHooked || _listOriginal == null)
                 throw new InvalidOperationException("Visible song list dispatch failed");
             ChartExtMod.Log.Msg("[CustomSong] verified chart list scope installed");
+            try
+            {
+                var pack = NativePatchTargetResolver.ResolveNative("packSongList");
+                if (pack == IntPtr.Zero || pack == entry)
+                    throw new InvalidOperationException("Pack song list contract unavailable");
+                _packEntry = Marshal.GetDelegateForFunctionPointer<ListDelegate>(pack);
+                _packReplacement = BuildPackList;
+                _packHook = new NativeDetourHook<ListDelegate> { Target = pack, DetourDelegate = _packReplacement };
+                _packHook.Attach();
+                _packOriginal = _packHook.Trampoline;
+                if (!_packHook.IsHooked || _packOriginal == null)
+                    throw new InvalidOperationException("Pack song list dispatch failed");
+                ChartExtMod.Log.Msg("[CustomSong] verified pack song list scope installed");
+            }
+            catch (Exception error)
+            {
+                _packHook?.Detach();
+                _packHook = null;
+                _packOriginal = null;
+                ChartExtMod.Log.Error("[CustomSong] pack song list unavailable: " + error);
+            }
         }
 #endif
 
@@ -125,6 +159,8 @@ namespace InFalsusChartExt
             lock (Gate)
             {
 #if LAYER_CANVAS
+                _packHook?.Detach(); _packHook = null;
+                _packOriginal = null;
                 _listHook?.Detach(); _listHook = null;
                 _listOriginal = null;
 #endif

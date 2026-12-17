@@ -1,8 +1,8 @@
 # ReplayNativeResults.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeResults.cs`
-> SHA256：`BF3CA9E7361215BDA6EE916AEEFB7AEAE8C9C591FD0D5B95B66A820F0ABEAD73`
-> 代码行数：275
+> SHA256：`7AB04C70F2BB6206A1C80EEF2CA1F7E27F92FB57D638205A3CC90F0FD1E226A8`
+> 代码行数：278
 
 ## 2026-12-10 回放修订
 
@@ -19,3 +19,7 @@
 ## 2026-12-17 曲目列表、场景身份与失败提示
 
 场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。
+
+## 2026-12-17 1.5 包内列表、界面与加载页
+
+提交、进入原生结算时复核存档和非街机。观看前校验保护安装。仅目标结果 Start 期间核实例与三个保存回调指针，异常走原恢复。普通成绩不改。

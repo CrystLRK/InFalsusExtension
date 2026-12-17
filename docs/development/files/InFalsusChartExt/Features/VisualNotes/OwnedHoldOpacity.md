@@ -11,3 +11,5 @@
 ## 2026-12-14 版本校验
 
 版本准入改读已选 Profile 的 `OwnedHoldOpacity`。自有 Hold 透明度保留 D3D11 和着色器检查。
+
+- `assets/Mods/InFalsusChartExt/ifce-hold-opacity.bundle`，SHA256 `05D6A26CEF5ACC77D2BB31694C13FE6E84E97F06D02ADBD0446164F24D37F869`，0 行。

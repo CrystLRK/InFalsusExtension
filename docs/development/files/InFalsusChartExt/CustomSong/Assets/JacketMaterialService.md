@@ -1,8 +1,8 @@
 # JacketMaterialService.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Assets/JacketMaterialService.cs`
-> SHA256：`80D5D0306122D7F8289D8834E4C101BF0AC2134797C2A6C1523CAF0D80CA3D83`
-> 代码行数：588
+> SHA256：`087A57F097A0B5A146898790FA269E199EEFD159782900FDE02434B04EC82D63`
+> 代码行数：628
 
 ## 自制封面资源与别名所有者
 
@@ -17,3 +17,7 @@ RegisterLibrary建立当前计划的DeferredSong队列，模板AssetReference只
 ## 2026-11-30 库级别名所有者
 
 LibraryOwnership从RegisterLibrary参数保存当前整库封面行清单，供事务检测未知别名；RetireGeneration完成后撤销该根。不能用该属性替代每行TryChart/TrySong检查。
+
+## 2026-12-17 1.5 包内列表、界面与加载页
+
+安装时按当前歌曲、蓝图和别名发布 JacketLargeTexture。同图多档复用，原有材质分开。发布失败按本次值逆序撤销。空库也轮转检查退役图，每帧上限四张。检查切歌、重载和晚归还。

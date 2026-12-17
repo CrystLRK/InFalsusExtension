@@ -1,8 +1,8 @@
 # AutoplayScoreGuard.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplayScoreGuard.cs`
-> SHA256：`7784F8720C81D8E4030DABCB5D8833DA93A8A9E4D528F1014A3A9C02F6F91404`
-> 代码行数：258
+> SHA256：`1B2EAB51EC9CB6F5D0595B135F1B1BF787F9E6F7AC7AD1ECB3A189EA736FA452`
+> 代码行数：305
 
 既有 MarkUsed 首次实际使用锁存保留，结果标签按当时 scope 增加 SKY ONLY。没有新存档、计分或结果写入口，Off 及生命周期仍沿旧 guard。
 
@@ -23,3 +23,7 @@
 本文件涉及的标识为 `IfceRef0010`, `IfceRef0026`, `IfceRef0224`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 1.5 包内列表、界面与加载页
+
+1.5 主线程更新扩展重载提示、自动计分警告和非交互结算角标。仅显示时建 Canvas，恢复或退出释放。关停时先撤加载视图再释放字族。检查重复进出与正常结算。

@@ -12,6 +12,9 @@ using ModalIcon = IfceRef0140.IfceRef0141;
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 using ifapp.Game.UI;
+#if LAYER_CANVAS
+using UiModal = ifapp.Game.UI.LayerCanvas.LayerCanvasModal;
+#endif
 using ifapp.Game.UI.Common;
 using Str;
 using ModalIcon = IfceRef0144.IfceRef0141;
@@ -22,17 +25,17 @@ namespace InFalsusChartExt;
 internal sealed class StorySkipRuntime : IDisposable
 {
     private static StorySkipRuntime _current;
-#if !LAYER_CANVAS
     private static bool _checkScene;
-#endif
     private readonly StoryScene _scene;
     private readonly C2DVideoPlayer _movie, _intro;
     private StorySkipMenu _normal, _video;
     private C2DVideoPlayer _playing;
     private UiModal _prompt;
     private int _promptId;
-#if !LAYER_CANVAS
     private Il2CppSystem.Action<UiModal> _cancel, _confirm;
+#if LAYER_CANVAS
+    private bool _waitingFocus;
+    private IntPtr _expectedSource;
 #endif
     private bool _afterIntro, _videoFailed;
     private float _deadline;
@@ -61,15 +64,10 @@ internal sealed class StorySkipRuntime : IDisposable
 
     internal static void SceneChanged()
     {
-#if !LAYER_CANVAS
         _checkScene = true;
-#endif
     }
 
     internal static void LateTick()
-#if LAYER_CANVAS
-    { return; }
-#else
     {
         if (!_checkScene && _current == null) return;
         try
@@ -97,15 +95,12 @@ internal sealed class StorySkipRuntime : IDisposable
             ChartExtMod.Log.Warning("[StorySkip] unavailable: " + e);
         }
     }
-#endif
 
     internal static void Shutdown()
     {
         var previous = _current;
         _current = null;
-#if !LAYER_CANVAS
         _checkScene = false;
-#endif
         try { previous?.Dispose(); }
         catch (Exception e) { ChartExtMod.Log.Warning("[StorySkip] cleanup: " + e.Message); }
     }
@@ -117,7 +112,26 @@ internal sealed class StorySkipRuntime : IDisposable
         // Do not detect videos by scanning the scene: songs and background
         // entities can own other, unrelated players.
         var playing = Playing(_intro) ? _intro : Playing(_movie) ? _movie : null;
+#if LAYER_CANVAS
         if (_prompt != null && !_prompt.IfceRef0041) ClearPrompt();
+        if (_waitingFocus)
+        {
+            if (_playing != playing || Time.realtimeSinceStartup > _deadline ||
+                (_scene.IfceRef0387?.Pointer ?? IntPtr.Zero) != _expectedSource ||
+                _scene.IfceRef0387?.HasChoiceLayerOpen == true || _scene.IfceRef0391 || _scene.IfceRef0392)
+                _waitingFocus = false;
+            else if (Application.isFocused && CoreScene.IfceRef0403?.LayerCanvasModal?.IfceRef0041 != true &&
+                (_playing != null ? _video?.HasFocus == true : _normal.HasFocus))
+            {
+                _waitingFocus = false;
+                Advance(true);
+                return;
+            }
+            else return;
+        }
+#else
+        if (_prompt != null && !_prompt.IfceRef0041) ClearPrompt();
+#endif
         if (_playing != playing)
         {
             if (_prompt != null) Dismiss();
@@ -129,7 +143,7 @@ internal sealed class StorySkipRuntime : IDisposable
         if (_playing != null)
         {
 #if LAYER_CANVAS
-            if (_video == null && !_videoFailed && InputManager.Instance?.GetCurrentInputReceiverHead(false)?.Pointer == _scene.Pointer)
+            if (_video == null && !_videoFailed && InputManager.Instance?.GetCurrentInputReceiverHead(true)?.Pointer == _scene.Pointer)
 #else
             if (_video == null && !_videoFailed && InputManager.Instance?.GetCurrentInputReceiverHead()?.Pointer == _scene.Pointer)
 #endif
@@ -158,15 +172,17 @@ internal sealed class StorySkipRuntime : IDisposable
     }
 
     private void Ask(C2DVideoPlayer movie)
-#if LAYER_CANVAS
-    { return; }
-#else
     {
         if (_prompt != null || _afterIntro || _scene.IfceRef0392 || _scene.IfceRef0391 ||
             _scene.IfceRef0387?.HasChoiceLayerOpen == true || _scene.IfceRef0390 > 0) return;
         if (movie == null && _scene.IfceRef0387 == null) return;
+#if LAYER_CANVAS
+        var modal = CoreScene.IfceRef0403?.LayerCanvasModal;
+        if (modal == null || modal.IfceRef0041 || _waitingFocus) return;
+#else
         var modal = CoreScene.IfceRef0084?.UiModal;
         if (modal == null || modal.IfceRef0041) return;
+#endif
         var source = _scene.IfceRef0387;
         int language = ExtensionLocalization.CurrentLanguage;
         int id = ++_promptId;
@@ -174,11 +190,15 @@ internal sealed class StorySkipRuntime : IDisposable
         _confirm = Callback(id, m => Finish(m, _playing == movie &&
             _scene.IfceRef0387?.Pointer == source?.Pointer));
         _prompt = modal;
+#if LAYER_CANVAS
+        modal.IfceRef0419(Title(language), Message(language), (ModalIcon)1, (ModalIcon)6,
+            Strings.Key.Cancel, Strings.Key.Modal_ButtonTextOk, _cancel, _confirm, false, null);
+#else
         modal.IfceRef0393(TextParameters.CreateDirectString(Title(language)),
             TextParameters.CreateDirectString(Message(language)), (ModalIcon)1, (ModalIcon)6,
             Strings.Key.Cancel, Strings.Key.Modal_ButtonTextOk, _cancel, _confirm, false);
-    }
 #endif
+    }
 
     private Il2CppSystem.Action<UiModal> Callback(int id, Action<UiModal> action) =>
         DelegateSupport.ConvertDelegate<Il2CppSystem.Action<UiModal>>(new Action<UiModal>(m =>
@@ -192,7 +212,15 @@ internal sealed class StorySkipRuntime : IDisposable
     {
         ClearPrompt();
 #if LAYER_CANVAS
-        modal.IfceRef0414();
+        modal.IfceRef0156();
+        if (!accepted) return;
+        _waitingFocus = true;
+        _expectedSource = _scene.IfceRef0387?.Pointer ?? IntPtr.Zero;
+        _deadline = Time.realtimeSinceStartup + 5;
+    }
+
+    private void Advance(bool accepted)
+    {
 #else
         modal.IfceRef0156();
 #endif
@@ -227,20 +255,20 @@ internal sealed class StorySkipRuntime : IDisposable
     private void ClearPrompt()
     {
         _prompt = null;
-#if !LAYER_CANVAS
         _cancel = _confirm = null;
-#endif
     }
 
     private void Dismiss()
     {
         var modal = _prompt;
-        ClearPrompt();
-        if (modal != null && modal.IfceRef0041 &&
 #if LAYER_CANVAS
-            InputManager.Instance?.GetCurrentInputReceiverHead(false)?.Pointer == modal.Pointer)
-            modal.IfceRef0414();
+        bool owned = _confirm != null && modal != null && modal.IfceRef0420?.Pointer == _confirm.Pointer;
+#endif
+        ClearPrompt();
+#if LAYER_CANVAS
+        if (owned && modal.IfceRef0041) modal.IfceRef0156();
 #else
+        if (modal != null && modal.IfceRef0041 &&
             InputManager.Instance?.GetCurrentInputReceiverHead()?.Pointer == modal.Pointer)
             modal.IfceRef0156();
 #endif

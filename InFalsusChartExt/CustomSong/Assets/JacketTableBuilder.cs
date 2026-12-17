@@ -115,6 +115,9 @@ namespace InFalsusChartExt
                             new SongDataChartJacketEntry
                             {
                                 ChartId = chartId,
+#if LAYER_CANVAS
+                                JacketLargeTexture = songData.FallbackJacketLargeTexture,
+#endif
                                 JacketLargeMaterial =
                                     template.JacketLargeMaterial,
                                 JacketSmallMaterial =

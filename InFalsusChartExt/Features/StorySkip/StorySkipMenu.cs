@@ -46,7 +46,7 @@ internal sealed class StorySkipMenu : IDisposable
 
     internal bool HasFocus => _receiver != null && _input != null &&
 #if LAYER_CANVAS
-        _input.GetCurrentInputReceiverHead(false)?.Pointer == _receiver.Pointer && !_receiver.DisableInputEvents;
+        _input.GetCurrentInputReceiverHead(true)?.Pointer == _receiver.Pointer && !_receiver.DisableInputEvents;
 #else
         _input.GetCurrentInputReceiverHead()?.Pointer == _receiver.Pointer && !_receiver.DisableInputEvents;
 #endif

@@ -1,8 +1,8 @@
 # IfConfigReader.00.IfSongDocument.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Config/IfConfigReader.00.IfSongDocument.cs`
-> SHA256：`9B9533213CB8E247ACE1143CF4F1968F8DED6B8CE78ADC9E53936C02D1E1AB46`
-> 代码行数：55
+> SHA256：`7AA5B7431F1386857FE574E8082AAA1A631C645C3EC74F738CD900486BD2399B`
+> 代码行数：62
 
 ## 1.0.0 四槽作者外观和三页显示
 

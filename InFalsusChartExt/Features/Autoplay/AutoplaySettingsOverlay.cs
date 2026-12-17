@@ -31,7 +31,11 @@ namespace InFalsusChartExt
         private static PluginConfigCategory _storyReplayCategory;
         private static bool _failed;
         private static bool _visible;
+#if LAYER_CANVAS
+        private static LayerSettingsInput _surface;
+#else
         private static AutoplaySettingsPointer _nativePointer;
+#endif
         private static bool _nativePointerFailed;
         private static RuntimeCanvasUi.CanvasButton[] _pointerButtons;
         private static int _clickFrame = -1;
@@ -49,7 +53,11 @@ namespace InFalsusChartExt
 
         internal static bool Visible => _visible;
         internal static Il2Cppifapp.Game.Input.InputReceiver ReplayLibraryInputSource =>
+#if LAYER_CANVAS
+            _visible ? LayerSettingsInput.CurrentReceiver : null;
+#else
             _visible && PageAlive() ? _panel : null;
+#endif
 
         internal static void Attach(
             Il2Cppifapp.Game.UI.Settings
@@ -103,6 +111,29 @@ namespace InFalsusChartExt
         {
             if (_failed)
                 return;
+#if LAYER_CANVAS
+            try
+            {
+                var settings = LayerSettingsInput.Current;
+                bool visible = AutoplaySettingsPointer.SupportsCurrentProfile && LayerSettingsInput.Visible(settings);
+                if (visible != _visible) SetVisible(visible);
+                if (!_visible || _nativePointerFailed) return;
+                if (_surface != null && !_surface.IsCurrent) ReleaseNativePointer();
+                if (!ReplayLibraryOverlay.OwnsClick)
+                {
+                    _surface ??= LayerSettingsInput.Create(_pointerButtons);
+                    _surface?.Dispatch();
+                }
+                else ReleaseNativePointer();
+            }
+            catch (Exception error)
+            {
+                ReleaseNativePointer();
+                if (!_nativePointerFailed) TryLogError("[ChartExt] LayerCanvas settings: " + error);
+                _nativePointerFailed = true;
+                return;
+            }
+#else
             if (_visible && !PageAlive())
             {
                 SetVisible(false);
@@ -114,9 +145,13 @@ namespace InFalsusChartExt
                 HandleNativeClicks();
             else
                 HandleClicks();
+#endif
             RefreshReload();
             RefreshOptions();
             Refresh();
+#if LAYER_CANVAS
+            _surface?.RefreshHover();
+#endif
         }
 
         internal static void OnGUI()
@@ -146,6 +181,15 @@ namespace InFalsusChartExt
                 ReleaseNativePointer();
         }
 
+#if LAYER_CANVAS
+        private static void ReleaseNativePointer()
+        {
+            var previous = _surface;
+            _surface = null;
+            try { previous?.Dispose(); }
+            catch (Exception e) { TryLogError("[Settings] release: " + e.Message); }
+        }
+#else
         private static void HandleNativeClicks()
         {
             if (_nativePointerFailed)
@@ -174,6 +218,7 @@ namespace InFalsusChartExt
             catch (Exception exception) { TryLogError("[ChartExt] Autoplay settings input release failed: " + exception); }
         }
 
+#endif
         private static void SetVisible(bool visible)
         {
             if (visible)

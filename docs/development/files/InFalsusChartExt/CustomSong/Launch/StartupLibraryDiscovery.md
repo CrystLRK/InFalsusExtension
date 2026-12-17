@@ -1,8 +1,8 @@
 # StartupLibraryDiscovery.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/StartupLibraryDiscovery.cs`
-> SHA256：`FBCD81709ABE74D3428F45A0C5DC91B99FAE01FEDE0A6858705153CDF749C353`
-> 代码行数：421
+> SHA256：`6FC285822086C57FC652C41666006D3616C10D51A07C97372F71B7827271DAEA`
+> 代码行数：422
 
 ## 1.0.0 四槽作者外观和三页显示
 

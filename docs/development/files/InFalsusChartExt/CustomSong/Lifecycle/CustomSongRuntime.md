@@ -1,8 +1,8 @@
 # CustomSongRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Lifecycle/CustomSongRuntime.cs`
-> SHA256：`D44553D2408A9AEF001DE534FF5C56E1DB6D49C1CCAA54AB51E30563A1378DF8`
-> 代码行数：419
+> SHA256：`36FDB2B99DAA08997E50539DE04841A65740CAA43486ED58B1F20C80972BC1A2`
+> 代码行数：422
 
 ## 类型与职责
 
@@ -37,3 +37,7 @@ Tick 在既有库事务后调度难度外观的活动语言读取；由外观消
 ## 4fc930a 实机反馈修订
 
 在现有主线程 Tick 提交已等到原版实际材质的局部覆盖，以及重试还未解绑的扩展纹理。无待办时不搜索场景。
+
+## 2026-12-17 1.5 包内列表、界面与加载页
+
+安装时按当前歌曲、蓝图和别名发布 JacketLargeTexture。同图多档复用，原有材质分开。发布失败按本次值逆序撤销。空库也轮转检查退役图，每帧上限四张。检查切歌、重载和晚归还。

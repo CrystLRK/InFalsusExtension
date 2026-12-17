@@ -1,8 +1,8 @@
 # CustomLibraryDiscovery.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Discovery/CustomLibraryDiscovery.cs`
-> SHA256：`6391D7CA4E18B10823FDB6EA14E62C525A5B062ADFBC566F6FE94E76C6696E81`
-> 代码行数：414
+> SHA256：`480FCAC4E66DD7420DA6A657BF482B7A5A4965980B5980E75E914C6907D51184`
+> 代码行数：415
 
 ## 1.0.0 四槽作者外观和三页显示
 

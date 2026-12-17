@@ -1,8 +1,8 @@
 # ReplayResultWrites.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayResultWrites.cs`
-> SHA256：`0C0C215924E218A1B43781D794485757C7043C98E192F5016985FDAE8B7BDD36`
-> 代码行数：200
+> SHA256：`FD69FDD01D953F7FDDD1ACC90BB8DA3A620C0FFBDCCECD9F9FE3B75AC266E7F4`
+> 代码行数：203
 
 ## 2026-12-10 回放修订
 
@@ -19,3 +19,7 @@
 本文件涉及的标识为 `IfceLookup0125`, `IfceLookup0126`, `IfceLookup0156`, `IfceRef0012`, `IfceRef0043`, `IfceRef0044`, `IfceRef0130`, `IfceRef0336`, `IfceRef0337`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-17 1.5 包内列表、界面与加载页
+
+提交、进入原生结算时复核存档和非街机。观看前校验保护安装。仅目标结果 Start 期间核实例与三个保存回调指针，异常走原恢复。普通成绩不改。

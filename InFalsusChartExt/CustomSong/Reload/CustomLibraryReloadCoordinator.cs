@@ -13,7 +13,11 @@ using Il2Cppifapp.Game.UI.Settings;
 #elif BEPINEX
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
+#if LAYER_CANVAS
+using UiSettingsLayer = ifapp.Game.UI.LayerCanvas.LayerCanvasSettingsLayer;
+#else
 using ifapp.Game.UI.Settings;
+#endif
 #endif
 using UnityEngine;
 
@@ -61,12 +65,6 @@ namespace InFalsusChartExt
         }
 
         private static bool CheckStart(out string reason)
-#if LAYER_CANVAS
-        { reason = "当前设置界面暂不支持重载，请重启游戏。"; return false; }
-
-        internal static void Start()
-        { CanStart(out string reason); Status = reason; }
-#else
         {
             if (IsBusy) { reason = "正在重载或等待恢复，请勿重复操作"; return false; }
             if (_cancelingJob?.IsDisposalComplete == false)
@@ -83,9 +81,18 @@ namespace InFalsusChartExt
             }
             if (!NoGameplay()) { reason = "请先退出游玩、剧情或其它切换流程"; return false; }
             if (!LinkPlayReloadAdmission.Check(out _, out reason)) return false;
+#if LAYER_CANVAS
+            if (CoreScene.IfceRef0403 == null || CoreScene.IfceRef0404)
+#else
             if (CoreScene.IfceRef0084 == null || CoreScene.IfceRef0184)
+#endif
             { reason = "其它界面正在切换"; return false; }
+#if LAYER_CANVAS
+            var settings = LayerSettingsInput.Current;
+            if (!LayerSettingsInput.Visible(settings)) { reason = "请在游玩设置中重载"; return false; }
+#else
             UiSettingsLayer settings = CoreScene.IfceRef0084.uiSettingsLayer;
+#endif
             if (settings == null || !settings.gameObject.activeInHierarchy || FindSource(settings) == null)
             { reason = "请从角色主页、曲包／选曲页或 LinkPlay 等待房间进入设置"; return false; }
             reason = ""; return true;
@@ -96,7 +103,11 @@ namespace InFalsusChartExt
             if (!CanStart(out string reason)) { Status = reason; return; }
             try
             {
+#if LAYER_CANVAS
+                _settings = LayerSettingsInput.Current;
+#else
                 _settings = CoreScene.IfceRef0084.uiSettingsLayer;
+#endif
                 _source = FindSource(_settings);
                 _sourceHandle = _source.gameObject.scene.IdentityKey(); _sourceInstance = _source.GetInstanceID();
                 _request = checked(++_nextRequest); _previous = CustomSongRuntime.Generations.Active;
@@ -109,7 +120,7 @@ namespace InFalsusChartExt
             }
             catch (Exception error) { FailBeforeLeaving(error); }
         }
-#endif
+
 
         internal static void Tick()
         {
@@ -211,6 +222,9 @@ namespace InFalsusChartExt
             _source.GetInstanceID() == _sourceInstance && _source.gameObject.scene.isLoaded &&
             _source.gameObject.scene.IdentityKey() == _sourceHandle && _settings != null &&
             _settings.gameObject.activeInHierarchy &&
+#if LAYER_CANVAS
+            LayerSettingsInput.Current?.Pointer == _settings.Pointer && LayerSettingsInput.Visible(_settings) &&
+#endif
             LinkPlayReloadAdmission.Check(out _, out _) &&
             ReferenceEquals(CustomSongRuntime.Generations.Active, _previous);
         private static bool NoGameplay() => !CustomSongLaunchRoutes.HasReloadBlocker &&
@@ -228,7 +242,7 @@ namespace InFalsusChartExt
             {
                 InputReceiver owner = input.inputOwnershipStack[i]?.Owner;
 #if LAYER_CANVAS
-                if (owner == null || owner.Pointer == CoreScene.IfceRef0403.Pointer || owner.Pointer == settings.Pointer ||
+                if (owner == null || LayerSettingsInput.Shared(owner) || owner.Pointer == CoreScene.IfceRef0403.Pointer || owner.Pointer == settings.Pointer ||
 #else
                 if (owner == null || owner.Pointer == CoreScene.IfceRef0084.Pointer || owner.Pointer == settings.Pointer ||
 #endif
@@ -277,12 +291,26 @@ namespace InFalsusChartExt
                 "; recovery failure: " + error);
         }
         private static void Report(string message)
-        { Status = message; _message = message; _showUntil = Time.realtimeSinceStartupAsDouble + 12; }
+        {
+            Status = message; _message = message; _showUntil = Time.realtimeSinceStartupAsDouble + 12;
+#if LAYER_CANVAS
+            Notice.Report(message, Phase == CustomLibraryReloadPhase.RestartRequired ? float.PositiveInfinity : 12f);
+#endif
+        }
+#if LAYER_CANVAS
+        private static readonly PlaybackNotice Notice = new("IFCE.Reload", 120);
+        internal static void TickNotice()
+        {
+            if (_message == null) Notice.Clear();
+            Notice.Tick();
+        }
+#else
         internal static void OnGUI()
         {
             if (Phase == CustomLibraryReloadPhase.RestartRequired || _message != null && Time.realtimeSinceStartupAsDouble < _showUntil)
                 GUI.Box(new Rect(20, 120, Math.Min(Screen.width - 40, 1100), 75), _message ?? Status);
         }
+#endif
         private static void ReleaseCandidate(bool releaseNext)
         {
             if (_job != null)
@@ -302,6 +330,9 @@ namespace InFalsusChartExt
             ReleaseCandidate(!ReferenceEquals(_next, CustomSongRuntime.Generations.Active));
             Phase = CustomLibraryReloadPhase.Idle; _message = null; Status = "";
             _admissionFailureLogged = false;
+#if LAYER_CANVAS
+            Notice.Clear();
+#endif
         }
     }
 }

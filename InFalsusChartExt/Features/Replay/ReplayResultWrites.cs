@@ -62,6 +62,9 @@ namespace InFalsusChartExt
         internal void Enter()
         {
             var save = IfceRef0012.IfceRef0043.IfceRef0044;
+#if LAYER_CANVAS
+            if (!ReplayNativeWatch.CanWatch(out var reason)) throw new InvalidOperationException(reason);
+#endif
             if (_scope != null || save?.Pointer != _save || save.IfceRef0130()?.Pointer != _results ||
                 save.IfceRef0336()?.Pointer != _inventory || save.IfceRef0337()?.Pointer != _drops)
                 throw new InvalidOperationException("Replay result save owners changed before Start.");
@@ -111,7 +114,7 @@ namespace InFalsusChartExt
                 _loot.Trampoline(loot, table, state, method);
         }
 
-        private static void EnsureInstalled()
+        internal static void EnsureInstalled()
         {
             if (_sort?.IsHooked == true && _loot?.IsHooked == true)
                 return;

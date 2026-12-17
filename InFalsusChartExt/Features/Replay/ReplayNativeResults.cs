@@ -84,6 +84,9 @@ namespace InFalsusChartExt
         {
             if (!ReferenceEquals(_active, this) || _submitted || !MatchesSource() || (int)GameScene.IfceRef0275() != 3)
                 throw new InvalidOperationException("Replay GameScene is not ready for native completion.");
+#if LAYER_CANVAS
+            if (!ReplayNativeWatch.CanWatch(out var reason)) throw new InvalidOperationException(reason);
+#endif
             _submitted = true;
             _source.IfceRef0331(early);
             if ((int)GameScene.IfceRef0275() == 3)

@@ -1,8 +1,8 @@
 # CustomLibraryReloadCoordinator.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs`
-> SHA256：`75F1D0432CF12EB77C9D94092BF19B1476812E773DA74EA45FD9E11392FA0167`
-> 代码行数：307
+> SHA256：`C3F0E73B70CC06D1B0AE72AE0862E2BE8E3AAA0797F3D3DD9E4941AA8938A817`
+> 代码行数：338
 
 ## 单请求事务
 
@@ -57,3 +57,7 @@ T01–T16及U组合要求真实输入/handle、坏难度/空库、同路径资�
 ## 2026-12-17 曲目列表、场景身份与失败提示
 
 场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。
+
+## 2026-12-17 1.5 包内列表、界面与加载页
+
+按设置页面、来源场景全宽键及原代次接收重载。准备可取消，关页等待有效输入后才转场。按 1.5 的提示、模态与三角过渡交接，失败保留旧库或走既有恢复。检查 LinkPlay、重试与失败提示。

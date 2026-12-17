@@ -53,7 +53,7 @@ using ifapp.Game.Scenes.SongSelect;
 
 namespace InFalsusChartExt
 {
-    internal static class SongTitleFontFallback
+    internal static partial class SongTitleFontFallback
     {
         private const string FallbackFile = "font.otf";
         private const int FaceCount = 6;

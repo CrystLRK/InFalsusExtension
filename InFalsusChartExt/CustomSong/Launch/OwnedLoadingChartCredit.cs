@@ -93,7 +93,7 @@ namespace InFalsusChartExt
 
         internal static void Begin(TransitionLayer layer, CustomChartLaunchRequest request)
 #if LAYER_CANVAS
-        { return; }
+        { LayerLoadingView.Associate(layer, request); }
 
         private static OwnedLoadingChartCredit Create(TransitionLayer layer, long requestId,
             ushort songId, ChartDifficultyFlag difficulty, string baseName, string caption, string author)
@@ -346,6 +346,9 @@ namespace InFalsusChartExt
         }
 
         internal static void Tick()
+#if LAYER_CANVAS
+        { LayerLoadingView.Tick(); }
+#else
         {
             if (!IsSupportedBuild())
                 return;
@@ -385,6 +388,7 @@ namespace InFalsusChartExt
                 Report(error);
             }
         }
+#endif
 
         private bool Update()
         {
@@ -501,18 +505,29 @@ namespace InFalsusChartExt
 
         // CoreScene can call its completion while the exit animation is still running.
         internal static void Complete(long requestId)
+#if LAYER_CANVAS
+        { LayerLoadingView.Finish(requestId, false); }
+#else
         {
             if (_current?._requestId == requestId)
                 _current._completed = true;
         }
+#endif
 
         internal static void Abort(long requestId)
+#if LAYER_CANVAS
+        { LayerLoadingView.Finish(requestId, true); }
+#else
         {
             if (_current?._requestId == requestId)
                 Clear();
         }
+#endif
 
         internal static void Clear()
+#if LAYER_CANVAS
+        { LayerLoadingView.Clear(); }
+#else
         {
             var previous = _current;
             _current = null;
@@ -534,6 +549,7 @@ namespace InFalsusChartExt
                 if (previous?._backingTexture != null) Object.Destroy(previous._backingTexture);
             }
         }
+#endif
 
         private static void Report(Exception error)
         {

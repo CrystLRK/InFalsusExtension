@@ -28,18 +28,34 @@ namespace InFalsusChartExt
             _scene = source.gameObject.scene.IdentityKey();
         }
 
-        internal bool IsCurrent => _gate != null && _source != null &&
+#if LAYER_CANVAS
+        private LayerSettingsInput _library;
+#endif
+        internal bool IsCurrent =>
+#if LAYER_CANVAS
+            _library != null ? _library.IsCurrent :
+#endif
+            _gate != null && _source != null &&
             _source.gameObject.activeInHierarchy && _source.gameObject.scene.IdentityKey() == _scene &&
             _source.gameObject.scene.isLoaded && _input != null &&
             InputManager.Instance?.Pointer == _input.Pointer &&
 #if LAYER_CANVAS
-            _input.GetCurrentInputReceiverHead(false)?.Pointer == _gate.Pointer;
+            _input.GetCurrentInputReceiverHead(true)?.Pointer == _gate.Pointer;
 #else
             _input.GetCurrentInputReceiverHead()?.Pointer == _gate.Pointer;
 #endif
 
         internal static ReplayInputLease TakeForLibrary(InputReceiver settings)
+#if LAYER_CANVAS
+        {
+            if (!LayerSettingsInput.Shared(settings)) return null;
+            var lease = new ReplayInputLease(InputManager.Instance, settings);
+            lease._library = LayerSettingsInput.Create(null);
+            return lease._library != null ? lease : null;
+        }
+#else
             => Take(settings, settings);
+#endif
 
         internal static ReplayInputLease TakeForPracticePause(GameScene scene)
             => Take(scene, scene.pauseLayer);
@@ -53,7 +69,7 @@ namespace InFalsusChartExt
             // An existing menu must keep its own input.
             var input = InputManager.Instance;
 #if LAYER_CANVAS
-            var owner = input?.GetCurrentInputReceiverHead(false);
+            var owner = input?.GetCurrentInputReceiverHead(true);
             return owner != null && (owner.Pointer == input.Pointer || owner.Pointer == CoreScene.IfceRef0403?.Pointer)
 #else
             var owner = input?.GetCurrentInputReceiverHead();
@@ -67,7 +83,7 @@ namespace InFalsusChartExt
 #if LAYER_CANVAS
             var core = CoreScene.IfceRef0403;
             var input = InputManager.Instance;
-            var owner = input?.GetCurrentInputReceiverHead(false);
+            var owner = input?.GetCurrentInputReceiverHead(true);
 #else
             var core = CoreScene.IfceRef0084;
             var input = InputManager.Instance;
@@ -82,7 +98,7 @@ namespace InFalsusChartExt
             var input = InputManager.Instance;
             if (source == null || !source.gameObject.activeInHierarchy || input == null || currentOwner == null ||
 #if LAYER_CANVAS
-                currentOwner.DisableInputEvents || input.GetCurrentInputReceiverHead(false)?.Pointer != currentOwner.Pointer)
+                currentOwner.DisableInputEvents || input.GetCurrentInputReceiverHead(true)?.Pointer != currentOwner.Pointer)
 #else
                 currentOwner.DisableInputEvents || input.GetCurrentInputReceiverHead()?.Pointer != currentOwner.Pointer)
 #endif
@@ -113,6 +129,10 @@ namespace InFalsusChartExt
         {
             try
             {
+#if LAYER_CANVAS
+                _library?.Dispose();
+                _library = null;
+#endif
                 if (_claimed && _gate != null && _input != null && InputManager.Instance?.Pointer == _input.Pointer)
                     _input.ReleaseInputControl(_gate);
             }

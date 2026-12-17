@@ -1,8 +1,8 @@
 # SpecialLevelRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`1F92ABFBC128B77F8E918BBCBA0BE3F1399335F55F9AD24053091757B5D97617`
-> 代码行数：1384
+> SHA256：`AD732881DDCBB5A3E0F445AFD83564DF9A3A9A6E7E762C214C0F819D00849EE5`
+> 代码行数：1403
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -75,3 +75,7 @@ OnWillRenderCanvases 撤掉临时采样。TickHud 在确认归属后由 CanSkipO
 ## 2026-12-17 曲目列表、场景身份与失败提示
 
 场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。
+
+## 2026-12-17 1.5 包内列表、界面与加载页
+
+1.5 在普通加载赋值入口接一次，遭遇复用。核当前歌曲和真实档，复制画师容器同高对称放谱师。特殊等级与难度颜色只用于自制目标。区分初始空闲与退场，取消、复用和销毁仅还原本次发布值。

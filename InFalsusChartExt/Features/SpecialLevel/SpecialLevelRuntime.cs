@@ -1129,9 +1129,28 @@ namespace InFalsusChartExt
         }
 
 #if LAYER_CANVAS
+        [HarmonyPatch(typeof(TransitionLayer), "IfceLookup0157")]
+        private static class TransitionPatch
+        {
+            [HarmonyPrefix] private static void Before() => LayerLoadingView.Clear();
+            [HarmonyPostfix] private static void Bind(TransitionLayer __instance, ref SongInfo __0, ChartDifficultyFlag __1)
+            {
+                try { LayerLoadingView.Bind(__instance, __0, __1, SpecialOf(__0, SlotOf(__1))); }
+                catch (Exception e) { LayerLoadingView.Clear(); Guard("transition", e); }
+            }
+        }
 
+        [HarmonyPatch(typeof(TransitionLayer), "OnDisable")]
+        private static class LayerDisabled
+        {
+            [HarmonyPrefix] private static void Release(TransitionLayer __instance) => LayerLoadingView.Release(__instance);
+        }
 
-
+        [HarmonyPatch(typeof(TransitionLayer), "OnDestroy")]
+        private static class LayerDestroyed
+        {
+            [HarmonyPrefix] private static void Release(TransitionLayer __instance) => LayerLoadingView.Release(__instance);
+        }
 #else
         [HarmonyPatch(typeof(TransitionLayer), "IfceLookup0157")]
         private static class TransitionPatch

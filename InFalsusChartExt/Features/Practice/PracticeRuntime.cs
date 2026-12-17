@@ -104,7 +104,7 @@ namespace InFalsusChartExt
         {
             var scene = GameScene.IfceRef0034;
 #if LAYER_CANVAS
-            return ReadyPause(scene) && InputManager.Instance?.GetCurrentInputReceiverHead(false)?.Pointer ==
+            return ReadyPause(scene) && InputManager.Instance?.GetCurrentInputReceiverHead(true)?.Pointer ==
 #else
             return ReadyPause(scene) && InputManager.Instance?.GetCurrentInputReceiverHead()?.Pointer ==
 #endif

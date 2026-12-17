@@ -59,6 +59,9 @@ namespace InFalsusChartExt
 
         private sealed class WatchRequest(IReplayWatchLauncher launcher, ReplayWatchTarget target)
         {
+#if LAYER_CANVAS
+            internal readonly IntPtr Save = ReplayNativeWatch.WatchSave;
+#endif
             internal readonly IReplayWatchLauncher Launcher = launcher;
             internal readonly ReplayWatchTarget Target = target;
         }
@@ -268,6 +271,20 @@ namespace InFalsusChartExt
                     _page = Math.Min(_page, LastPage);
                 }
                 _message = result.Message;
+#if LAYER_CANVAS
+                if (watch != null && IsOpen && (result.Recorded != null || playback != null) &&
+                    (watch.Save == IntPtr.Zero || watch.Save != ReplayNativeWatch.WatchSave))
+                {
+                    _message = "存档已切换，已取消观看。";
+                    return;
+                }
+                if (watch != null && IsOpen && (result.Recorded != null || playback != null) &&
+                    !ReplayNativeWatch.CanWatch(out var reason))
+                {
+                    _message = result.Entries == null ? reason : _message + " " + reason;
+                    return;
+                }
+#endif
                 if (result.Recorded != null && IsOpen && watch != null && ReferenceEquals(watch.Launcher, _launcher))
                 {
                     ReleaseInput();
@@ -347,6 +364,9 @@ namespace InFalsusChartExt
 
         private static void Watch(string path)
         {
+#if LAYER_CANVAS
+            if (!ReplayNativeWatch.CanWatch(out var reason)) { _message = reason; return; }
+#endif
             var launcher = _launcher;
             if (launcher == null)
             {

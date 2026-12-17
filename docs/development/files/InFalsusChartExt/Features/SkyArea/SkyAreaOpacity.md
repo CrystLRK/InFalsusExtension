@@ -13,3 +13,5 @@
 ## 2026-12-14 版本校验
 
 版本准入改读已选 Profile 的 `SkyAreaOpacity`。天空透明度保留 D3D11 和输出材质检查。
+
+- `assets/Mods/InFalsusChartExt/ifce-sky-opacity.bundle`，SHA256 `0B3214461B79BA590C3F23587CFFBC6F44DBEB8D858D523192AC567A72A2FAB1`，0 行。

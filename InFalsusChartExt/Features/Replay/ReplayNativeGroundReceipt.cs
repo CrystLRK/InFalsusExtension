@@ -43,10 +43,15 @@ namespace InFalsusChartExt
     {
         private const int GroundLanes = 6;
 
+#if LAYER_CANVAS
+        private const int PositiveDirectionOffset = 0x90;
+        private const int NegativeDirectionOffset = 0x88;
+#else
         // Same-generation dump and _Mz/_Oz: _sEA receives positive motion,
         // _SEA receives negative motion, each _TD caps its accumulated window.
         private const int PositiveDirectionOffset = 0x88;
         private const int NegativeDirectionOffset = 0x90;
+#endif
         private const int DirectionSumOffset = 0x18;
 
         internal readonly record struct Probe(ReplayPlayerCapture Owner, IntPtr InputArray,
