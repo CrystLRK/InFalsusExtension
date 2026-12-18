@@ -1,7 +1,7 @@
 # Host.cs
 
 > 源码：`InFalsusChartExt/Binding/Host.cs`
-> SHA256：`4DC9AC4FD2094EE4962BF562EE283C17BA0B5ABC9CA9276F22197241708C6691`
+> SHA256：`E0D3B24927396B2EAD5FC5547A4C9A30502648567A71E16D41233A604DE615C6`
 > 代码行数：212
 
 ## 2026-12-14 启动映射
@@ -17,3 +17,7 @@ MelonInfo、BepInPlugin 和程序集信息版本共用 1.0.0-rc1。文件版本�
 ## 2026-12-18 rc2 独立天空区显示
 
 四版共用标识1.0.0-rc2，文件版本1.0.0.5。两加载器读取同一版本号，模板选择、Profile和加载时序不变。验证构建版本与模板绑定。
+
+## 2026-12-18 正式版 1.0.0
+
+MelonInfo、BepInPlugin 和程序集信息版本共用 ChartExtVersion.Current 的 1.0.0，Windows 文件版本递增为 1.0.0.6。构建时写入元数据，加载器入口、模板选择和卸载流程不变。核对两份 DLL 的版本字段，验证两套模板与各自支持的游戏版本绑定。
