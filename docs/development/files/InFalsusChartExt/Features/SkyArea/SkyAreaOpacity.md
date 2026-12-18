@@ -1,8 +1,8 @@
 # SkyAreaOpacity.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/SkyAreaOpacity.cs`
-> SHA256：`6C46910733454DC6DF45E14E64E2ACDB257517C956558C7F529477C5C17E627C`
-> 代码行数：224
+> SHA256：`B032865A584B6AE4AF3F49DAA6E5DBEF4A535B90688B8DF83CA2C1C472E5DF47`
+> 代码行数：230
 
 地影和方括号各自记录创建时的基础透明度。SkyBlock 在绘制时传入目标组的当前透明度，附层只把自己的透明度乘上该数值。每个实例只写自己持有的材质，绑定改变时停止写入。回到全不透明时恢复自身基准。SkyArea 本体由自己的网格在最终画面输出处调透明度。该文件没有颜色事件、组成员选择、速度、角度或判定逻辑。
 
@@ -15,3 +15,7 @@
 版本准入改读已选 Profile 的 `SkyAreaOpacity`。天空透明度保留 D3D11 和输出材质检查。
 
 - `assets/Mods/InFalsusChartExt/ifce-sky-opacity.bundle`，SHA256 `0B3214461B79BA590C3F23587CFFBC6F44DBEB8D858D523192AC567A72A2FAB1`，0 行。
+
+## 2026-12-18 天空区光纹总开关
+
+原生组透明副本遇到本模组的纯色正文时复用该材质，仅向属性块提交本组透明度，避免二次包装。其他正文、阴影及括号的处理不变。

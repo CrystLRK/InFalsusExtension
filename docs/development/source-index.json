@@ -140,8 +140,8 @@
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyAreaOpacity.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/SkyAreaOpacity.md",
-    "sha256": "6C46910733454DC6DF45E14E64E2ACDB257517C956558C7F529477C5C17E627C",
-    "lines": 224
+    "sha256": "B032865A584B6AE4AF3F49DAA6E5DBEF4A535B90688B8DF83CA2C1C472E5DF47",
+    "lines": 230
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayOrdinaryGroundRecording.cs",
@@ -872,8 +872,8 @@
   {
     "source": "InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "D0A7626D3A0D6F91691858BBDAA2F106596223F410A49E4DD35D52A396F62980",
-    "lines": 478
+    "sha256": "CE0E61B386205FF3BECCD87E61440E20AE2B3E70F723DC9774E41829533DCDE4",
+    "lines": 523
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs",
@@ -926,20 +926,20 @@
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyColorRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/SkyColorRuntime.md",
-    "sha256": "7E44C004988E52084B4C7A815B90183C15133F0D411CBB94BCB3752844A48586",
-    "lines": 956
+    "sha256": "450C853AB521C37B9113748D00A02F0734292BC4B2CED147FD589C695D6D99D1",
+    "lines": 968
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/SkyColorMaterials.md",
-    "sha256": "4DEA1E5D97B5F1D639D9450512CDE7B2C6019B715AF09E89790483FA593363E5",
-    "lines": 415
+    "sha256": "FDB0ED45B3E41567047C1D755C4CC085BACC9F3FF60B6D53E36BF0243ACE1D2B",
+    "lines": 512
   },
   {
     "source": "assets/Mods/InFalsusChartExt/SkyAreaColor.shader",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "DFE9583B8EA689A59C7CB2FDDCCF9E3D30BB9093FE947FF202DBFBA6B1A4619A",
-    "lines": 323
+    "sha256": "48F75370BB80CA583155BA0D4B9B5756CFF25DBF001020C4E6E332ACFB606878",
+    "lines": 364
   },
   {
     "source": "assets/Mods/InFalsusChartExt/SkyAreaSigned.shader",
@@ -950,13 +950,13 @@
   {
     "source": "assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle",
     "document": "files/InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.md",
-    "sha256": "B74688D838BE9CB3FFF6A91D6C301C82AF8BAC271E5320FA6D6F2624723C246A",
+    "sha256": "A52A170DDDB4743EE102F5A21CD5DB53E8416C5419E74FA48A2BB646E015B33E",
     "lines": 0
   },
   {
     "source": "InFalsusChartExt/CustomSong/Launch/PreparedCustomChartState.cs",
     "document": "files/InFalsusChartExt/CustomSong/Launch/PreparedCustomChartState.md",
-    "sha256": "73034A42BC0B5B27AAFD41775FDE2E95597D716341C39E3BACF0156B74D976FC",
+    "sha256": "364071D1534B56C640CEFAAAF736A95A80E6DFB91C12D8A241F503ACD4DA4FE4",
     "lines": 126
   },
   {

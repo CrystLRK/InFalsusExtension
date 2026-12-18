@@ -1,8 +1,8 @@
 # OwnedSkyContinuousMesh.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/SkyColorRuntime.cs`
-> SHA256：`D0A7626D3A0D6F91691858BBDAA2F106596223F410A49E4DD35D52A396F62980`
-> 代码行数：478
+> SHA256：`CE0E61B386205FF3BECCD87E61440E20AE2B3E70F723DC9774E41829533DCDE4`
+> 代码行数：523
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -86,3 +86,12 @@ Track 的自有 SkyBlock 在同一作者时刻求值时间组透明度。本体�
 ## 2026-12-14 性能优化收尾
 
 UpdateMaterial 仅在普通独占材质上按最终数值精确去重，进度总是更新。材质着色器、路径、复用和透明度绑定变动或未完成写入会刷新，显式样式及折返着色器保留完整写入。Fill 只在重建、裁切边界或当前段绕序变化时提交索引，顶点、UV 和边界包围盒不变。移除旧网格计时。验证重进、反向裁切、红光和样式还原。
+
+## 2026-12-18 天空区光纹总开关
+
+正速正文仅在取得关闭 glow 的克隆样式时使用 SkyAreaColor。含逆向区间的路径仍使用独立端点时间窗和 Signed。换样式、组透明度和路径时恢复原材质，失败沿用解绑及重试，Dispose 收束。稳定帧复用绑定，保留警告混色及最终组透明度。
+
+普通顶点布局保留 UV0–2，Forward 在纯色分支保留几何裁剪，输出乘一次组透明度。两种材质均包含 DepthNormalsOnly。正速与折返通过组件切换用例，实机以 PRISM 第一档 16、20、24 秒为准。
+
+- 资源 assets/Mods/InFalsusChartExt/SkyAreaColor.shader · 364 行 · SHA256 48F75370BB80CA583155BA0D4B9B5756CFF25DBF001020C4E6E332ACFB606878
+- 资源 assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle · 0 行 · SHA256 A52A170DDDB4743EE102F5A21CD5DB53E8416C5419E74FA48A2BB646E015B33E

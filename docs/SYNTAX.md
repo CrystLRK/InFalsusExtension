@@ -453,9 +453,9 @@ setcolor(time_ms, group, #RRGGBB[AA], line)
 - 原版离区变红和判定警告继续使用红色插值；
 - 共享判定线光带纹理不随该语句改色。
 
-- `edgeGlow=0` 仅隐藏天空区边缘光。`glow=0` 保留现有关闭表面光纹的效果。两项均为可选，默认开启，可以同时写。
+- `glow` 是天空区的光纹总开关。`glow=0` 同时关闭表面光纹和边光，即使写了 `edgeGlow=1` 也只显示色块，保留原有几何边界和裁剪。
+- `glow=1` 时，`edgeGlow=0` 只关闭边光，保留表面光纹。两项默认均为 `1`。
 - 第四位裸写 `0` 或 `1` 时表示 `edgeGlow`。开关值也接受 `true/false`、`yes/no`、`on/off`。
-- 明文源重新打包后可表达这两项独立设置，也保留六位继承和八位显式的差别。
 
 示例：
 
@@ -464,6 +464,7 @@ setcolor(-1, 10, #5FD4FF)
 setcolor(2000, 10, #FF3050)
 setcolor(4000, 10, #3080FF, 0)
 setcolor(6000, 10, #3080FF80, edgeGlow=0, glow=1, skyarea)
+setcolor(8000, 10, #8BF349, glow=0, skyarea)
 setcolor(0, 20, #FF3050, line)
 ```
 

@@ -8,6 +8,8 @@ Shader "IFCE/SkyAreaColor"
         _DotTexture ("Dot Texture", 2D) = "white" {}
 
         _Color ("Color", Color) = (0.6883454, 0.6279370, 0.9716981, 1)
+        [HideInInspector] _IFGroupAlpha ("Group alpha", Range(0,1)) = 1
+        [HideInInspector] _IFSrcBlendAlpha ("Source alpha blend", Float) = 1
         [HideInInspector] _IFSetColor ("Authored color override", Float) = 0
         [HideInInspector] _IFFlatColor ("Flat color without glow", Float) = 0
         _VisualStart ("Visual Start", Float) = 0
@@ -43,33 +45,15 @@ Shader "IFCE/SkyAreaColor"
             "UniversalMaterialType" = "Unlit"
         }
 
-        Pass
-        {
-            Name "Universal Forward"
-            Tags { "LightMode" = "UniversalForward" }
-
-            Cull Back
-            ZTest LEqual
-            ZWrite Off
-            Blend SrcAlpha OneMinusSrcAlpha
-
-            HLSLPROGRAM
-            #pragma target 4.5
-            #pragma vertex IF_SkyAreaVertex
-            #pragma fragment IF_SkyAreaFragment
-
+        HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
-            TEXTURE2D(_ArchTexture);
-            SAMPLER(sampler_ArchTexture);
-            TEXTURE2D(_DotTexture);
-            SAMPLER(sampler_DotTexture);
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _ArchTexture_ST;
                 float4 _DotTexture_ST;
                 float4 _Color;
                 float _IFSetColor;
+                float _IFGroupAlpha;
                 float _IFFlatColor;
                 float _VisualStart;
                 float _VisualLength;
@@ -85,6 +69,27 @@ Shader "IFCE/SkyAreaColor"
                 float4 _OutlineColor;
                 float4 _GlowColor;
             CBUFFER_END
+        ENDHLSL
+
+        Pass
+        {
+            Name "Universal Forward"
+            Tags { "LightMode" = "UniversalForward" }
+
+            Cull Back
+            ZTest LEqual
+            ZWrite Off
+            Blend SrcAlpha OneMinusSrcAlpha, [_IFSrcBlendAlpha] OneMinusSrcAlpha
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex IF_SkyAreaVertex
+            #pragma fragment IF_SkyAreaFragment
+
+            TEXTURE2D(_ArchTexture);
+            SAMPLER(sampler_ArchTexture);
+            TEXTURE2D(_DotTexture);
+            SAMPLER(sampler_DotTexture);
 
             struct Attributes
             {
@@ -281,7 +286,7 @@ Shader "IFCE/SkyAreaColor"
 
                 // Keep original geometric seam/cut masks, not decorative textures.
                 if (_IFFlatColor > 0.5)
-                    return float4(_Color.rgb, edgeAlpha * saturate(_Color.a));
+                    return float4(_Color.rgb, edgeAlpha * saturate(_Color.a) * _IFGroupAlpha);
 
                 float depthNoise = IF_SkyAreaGradientNoise(
                     float2(worldZ, worldZ));
@@ -313,7 +318,43 @@ Shader "IFCE/SkyAreaColor"
 
                 return float4(
                     baseColor,
-                    edgeAlpha * (_IFSetColor > 0.5 ? saturate(_Color.a) : saturate(compositeAlpha)));
+                    edgeAlpha * _IFGroupAlpha * (_IFSetColor > 0.5 ? saturate(_Color.a) : saturate(compositeAlpha)));
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthNormalsOnly"
+            Tags { "LightMode" = "DepthNormalsOnly" }
+
+            Cull Back
+            ZTest LEqual
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex ColorDepthVertex
+            #pragma fragment ColorDepthFragment
+
+            struct DepthVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 normalWS : TEXCOORD0;
+            };
+
+            DepthVaryings ColorDepthVertex(float3 positionOS : POSITION, float3 normalOS : NORMAL)
+            {
+                VertexPositionInputs position = GetVertexPositionInputs(positionOS);
+                DepthVaryings output;
+                output.positionCS = position.positionCS;
+                output.normalWS = normalize(mul(normalOS, (float3x3)GetWorldToObjectMatrix()));
+                return output;
+            }
+
+            float4 ColorDepthFragment(DepthVaryings input) : SV_Target
+            {
+                if (_IFGroupAlpha <= 0.0) discard;
+                return float4(normalize(input.normalWS), 0.0);
             }
             ENDHLSL
         }

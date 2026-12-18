@@ -192,6 +192,8 @@ namespace InFalsusChartExt
         {
             if (!BuildProfile.Supports(NativeCapability.SkyColor))
                 return;
+            if (ChartExtState.SkyColorEvents.Count == 0 && !SkyColorMaterials.HasNative) return;
+            SkyColorMaterials.BeginFrame();
             try
             {
                 if (ChartExtState.SkyColorEvents.Count == 0 ||
@@ -205,7 +207,6 @@ namespace InFalsusChartExt
                 double nowMs = TimingGroupRuntime.CurrentMs();
                 if (double.IsNaN(nowMs)) return;
                 ActiveZones.Clear();
-                SkyColorMaterials.BeginFrame();
 
                 foreach (KeyValuePair<long, List<long>> group in CandidateIdsByGroup)
                 {
@@ -230,11 +231,13 @@ namespace InFalsusChartExt
                     {
                         long id = ids[i];
                         Il2Cppifapp.Game.Scenes.Game.SkySafeArea area =
-                            FindSafeArea(track, id);
+                            FindSafeArea(track, id, out bool activeBody);
                         if (area == null || area.Pointer == IntPtr.Zero) continue;
                         if (!SceneControlRuntime.IsNoteHidden(id))
                             AddActiveZone(id, group.Key, style.Rgba, area);
-                        SkyColorMaterials.ApplyNative(id, area, style.Rgba, style.Glow, style.HasAlpha);
+                        if (activeBody && !style.Glow &&
+                            Marshal.ReadInt64(area.Pointer + NativeLayoutCatalog.SkySafeArea.NativeNoteId) == id)
+                            SkyColorMaterials.ApplyNative(id, GetZoneRenderer(id, area), style);
                         if (AppliedStyles.TryGetValue(id, out var oldStyle) &&
                             oldStyle == style &&
                             Applied.TryGetValue(id, out var oldArea) &&
@@ -263,7 +266,7 @@ namespace InFalsusChartExt
                         }
                     }
                 }
-                SkyColorMaterials.EndFrame();
+
                 ApplyBracketAndCursorTints(track);
             }
             catch (Exception e)
@@ -271,6 +274,7 @@ namespace InFalsusChartExt
                 if (_errors++ < 20)
                     ChartExtMod.Log.Error("[ChartExt] setcolor tick failed: " + e);
             }
+            finally { SkyColorMaterials.EndFrame(); }
         }
 
         private static void AddActiveZone(
@@ -631,7 +635,7 @@ namespace InFalsusChartExt
             if (!ColorEventsByGroup.TryGetValue(group, out var events) ||
                 SelectStyle(events, time, line: false) is not { } entry)
                 return false;
-            style = new Style(entry.Rgba, entry.EdgeGlow, entry.Glow, entry.HasAlpha);
+            style = new Style(entry.Rgba, entry.Glow && entry.EdgeGlow, entry.Glow, entry.HasAlpha);
             return true;
         }
 
@@ -887,14 +891,22 @@ namespace InFalsusChartExt
         }
 
         private static Il2Cppifapp.Game.Scenes.Game.SkySafeArea FindSafeArea(
-            Il2Cppifapp.Game.Scenes.Game.Track track, long id)
+            Il2Cppifapp.Game.Scenes.Game.Track track, long id) => FindSafeArea(track, id, out _);
+
+        private static Il2Cppifapp.Game.Scenes.Game.SkySafeArea FindSafeArea(
+            Il2Cppifapp.Game.Scenes.Game.Track track, long id, out bool activeBody)
         {
+            activeBody = false;
             try
             {
                 var pool = track.IfceRef0346;
                 if (pool != null && pool.Pointer != IntPtr.Zero)
                 {
-                    if (pool.IfceRef0349.ContainsKey(id)) return pool.IfceRef0349[id].Item4;
+                    if (pool.IfceRef0349.ContainsKey(id))
+                    {
+                        activeBody = true;
+                        return pool.IfceRef0349[id].Item4;
+                    }
                     if (pool.IfceRef0350.ContainsKey(id)) return pool.IfceRef0350[id].Item4;
                 }
                 var shadow = track.IfceRef0347;
