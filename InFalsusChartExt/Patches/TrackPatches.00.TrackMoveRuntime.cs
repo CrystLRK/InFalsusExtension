@@ -221,18 +221,27 @@ namespace InFalsusChartExt
             if (scene == null || scene.track == null || scene.track.Pointer != track.Pointer) return view + " no-owner";
             var root = scene.c2dSceneContainer;
             if (root == null) return view + " no-root";
-            int count = root.childCount, found = 0;
-            // Pool instances are appended under Scene. Never walk the whole scene tree.
-            for (int i = count - 1; i >= Math.Max(0, count - 48) && found < 3; --i)
+            string Channel(Il2Cppifapp.Game.UI.Common.Constrained2D asset)
+            {
+                if (asset == null) return "none";
+                Transform node = asset.transform;
+                if (node == null) return "none";
+                Vector3 scale = node.lossyScale;
+                return $"{Describe(node)} active={asset.isActiveAndEnabled} scale=({scale.x:F4},{scale.y:F4})";
+            }
+
+            // Reused ExactPlus instances can precede all three other pools.
+            int count = root.childCount, scanned = Math.Min(count, 128), found = 0;
+            for (int i = 0; i < scanned; ++i)
             {
                 var child = root.GetChild(i);
-                if (child == null || !child.gameObject.activeInHierarchy ||
-                    child.GetComponent<Il2Cppifapp.Game.Scenes.JudgementText>() == null) continue;
-                var scale = child.lossyScale;
-                view += $" text={Describe(child)} scale=({scale.x:F4},{scale.y:F4})";
-                ++found;
+                if (child == null || !child.gameObject.activeInHierarchy) continue;
+                var text = child.GetComponent<Il2Cppifapp.Game.Scenes.JudgementText>();
+                if (text == null || !text.isActiveAndEnabled) continue;
+                if (++found > 3) continue;
+                view += $" text[{i}]={Describe(child)} body={Channel(text.asset)} burst={Channel(text.burstAsset)}";
             }
-            return view + $" activeSample={found} scannedMax={Math.Min(count,48)}/{count}";
+            return view + $" activeSample={found} scanned={scanned}/{count} truncated={scanned < count}";
         }
 
         private static void FinishSample(bool late)

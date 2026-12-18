@@ -1,8 +1,8 @@
 # ShowTextRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/ShowText/ShowTextRuntime.cs`
-> SHA256：`E858FEAAD0E9CC9D6193EAC7716DB6192A705AEE78520F1F836C460E1C2260A6`
-> 代码行数：1549
+> SHA256：`8E375E112A6493485129605B3A61C254C10695A68E1B58FA26963DD77BC98D91`
+> 代码行数：1936
 
 ## 2026-12-12 练习与回放游标、预览表演
 
@@ -27,3 +27,9 @@ CreateFast 在指定家族后按完整原文选择，逐字显现不重选，旧
 ## 2026-12-17 天空区、Line 和 SHOWTEXT
 
 LayerCanvas 的 IMGUI 回退和错误详情只在 Repaint 走 GUIStyle.Draw，避开 DoLabel 空实现。保留 FastText 优先、旧版 GUI.Label、按钮输入和异常时矩阵与深度恢复。验证整行、逐字、阴影和切谱。
+
+## 2026-12-18 LayerCanvas 字形阴影与判定文字取证
+
+1.5 的 OnGUI 按事件键驱动 DrawLayerFast。CreateFast 只为启用的阴影创建同一字体的同级文字副本，按正文排序层后置。DrawLayerPart 共享可见子串、旋转和字距，以可见边界中心同步投影，按 shadowScaleX/Y 与屏幕向下偏移定位。ShadowTint 将颜色 Alpha、强度和渐隐相乘。备用 DrawLayerLabel 与 DrawGlyphBatch 先绘阴影再绘正文，按相同矩形布局，恢复 GUI 状态。
+
+CheckBounds 在非空可见时分事件分通道按帧统计。超过 12 帧无有效边界，或所需副本创建、投影、写入失败，清掉本局 FastText 对象并按原时钟和样式整体转 IMGUI。回跳重置活动事件与计数，切谱或卸载释放对象并允许下局重试。仅复用事件内对象和逐字缓冲，未开启不创建阴影对象。验证整行、逐字、透明与空白、叠加、回跳、无残影、旧模板及回退。
