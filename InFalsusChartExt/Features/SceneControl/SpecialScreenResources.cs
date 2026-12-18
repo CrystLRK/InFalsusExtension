@@ -345,7 +345,21 @@ namespace InFalsusChartExt
             }
             Texture source = null;
             foreach (var state in _timeline.States.Values)
-                if (state.Active && state.Effect.UsesBackground && Families.TryGetValue(state.Effect.Family, out var ready) && ready.Ready) { source = CurrentBackground(); break; }
+                if (state.Active && state.Effect.UsesBackground && Families.TryGetValue(state.Effect.Family, out var ready) && ready.Ready)
+                {
+#if LAYER_CANVAS
+                    try { source = CurrentBackground(); }
+                    catch (Exception error)
+                    {
+                        if (!_missingBackgroundLogged)
+                            ChartExtMod.Log.Warning("[ChartExt] SCREEN background read failed: " + error.Message);
+                        _missingBackgroundLogged = true;
+                    }
+#else
+                    source = CurrentBackground();
+#endif
+                    break;
+                }
             foreach (var state in _timeline.States.Values)
             {
                 if (!state.Active || !Families.TryGetValue(state.Effect.Family, out var family) || !family.Ready) continue;
@@ -366,6 +380,9 @@ namespace InFalsusChartExt
                 Material target = state.Effect.Channel == "background" ? family.BackgroundMaterial : family.PostMaterial;
                 if (state.Effect.Keyword != null) target.EnableKeyword(state.Effect.Keyword);
                 ApplyParameters(target, state);
+#if LAYER_CANVAS
+                SpecialScreenRuntime.TraceMaterial(state, target);
+#endif
                 if (state.Effect.Name == "latentduality.blur") target.SetTexture(Id("_SpecialMap"), source);
                 else if (state.Effect.Name == "latentduality.hacker_transition" && Images.TryGet(state.Effect.Name, out var targetImage))
                     target.SetTexture(Id("_SpecialMap"), targetImage);
@@ -449,6 +466,25 @@ namespace InFalsusChartExt
         {
             Texture current = BackgroundSkin.ScreenSourceTexture;
             if (current != null) return current;
+#if LAYER_CANVAS
+            // Standard gameplay assigns its background directly to the scene's
+            // Constrained2D. Read the published material, never the pending tuple.
+            var scene = ifapp.Game.Scenes.GameScene.IfceRef0034;
+            if (scene == null || scene.gameObject.scene.IdentityKey() != SceneHandle) return null;
+            var track = scene.track;
+            if (track == null || track.Pointer != _owner.Pointer) return null;
+            var quad = scene.backgroundObject;
+            if (quad != null && quad.gameObject.activeInHierarchy &&
+                quad.gameObject.scene.IdentityKey() == SceneHandle)
+            {
+                var material = quad.IfceRef0038;
+                if (material != null && material.HasProperty(Id("_MainTex")))
+                {
+                    current = material.GetTexture(Id("_MainTex"));
+                    if (current != null) return current;
+                }
+            }
+#endif
             if (_sourceBackground != null && _sourceBackground.gameObject.activeInHierarchy &&
                 _sourceBackground.gameObject.scene.IdentityKey() == SceneHandle && _sourceBackground.outputQuad != null)
                 return ReadTexture(_sourceBackground.outputQuad.IfceRef0038);

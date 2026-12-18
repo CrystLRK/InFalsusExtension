@@ -1,8 +1,8 @@
 # SpecialScreenRenderGraph.cs
 
 > 源码：`InFalsusChartExt/Features/SceneControl/SpecialScreenRenderGraph.cs`
-> SHA256：`0EC4055A762BFB5B2B48132ED1E5DEA2D9DC419C6817D1B063635EDC474704A2`
-> 代码行数：157
+> SHA256：`A357535E1142CE9A141559705D3F8C0C5C047409B91B08B4ECCDA086CF24CFE3`
+> 代码行数：160
 
 ## 2026-12-14 启动映射
 
@@ -21,3 +21,7 @@
 自有主相机图在 1.5 也按原序插入公共块，沿用专属双阶段回写和相机身份检查，注销时释放公共块。 复测 PRISM 四档、倒退、切谱和关闭。
 
 1.5 在图注册成功后才按需建立公共块，避免注册失败遗留校验任务。
+
+## 2026-12-18 Steam 1.5.0b 与 SCREEN 复测
+
+两次 AddPass 返回后通知当前来源已提交。只表示当前相机效果与回写已登记，实际像素需用户核对。

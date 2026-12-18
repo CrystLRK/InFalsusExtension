@@ -322,10 +322,28 @@ namespace InFalsusChartExt
             { if (!_resources.Images.TryGet("common.filmgrain", out texture)) return false; }
             else
             {
+#if LAYER_CANVAS
+                // Unity 6.6 supplies the presets to the camera's Uber pass, independently
+                // of the legacy PostProcessData texture list. Never retain the renderer.
+                try
+                {
+                    var post = camera.renderer?.TryCast<UniversalRenderer>()?.m_PostProcess;
+                    var textures = post?.m_UberPass?.m_FilmGrainTextures;
+                    if (textures != null && (uint)preset < (uint)textures.Length) texture = textures[preset];
+                }
+                catch (Exception error)
+                {
+                    FailUnit("FilmGrain纹理读取失败：" + error.Message);
+                    return false;
+                }
+                if (texture == null)
+                { FailUnit("FilmGrain纹理预设缺失：" + preset); return false; }
+#else
                 var textures = _data.textures?.filmGrainTex;
                 if (textures == null || preset < 0 || preset >= textures.Length || textures[preset] == null)
                 { FailUnit("FilmGrain纹理预设缺失：" + preset); return false; }
                 texture = textures[preset];
+#endif
             }
             float x, y;
             var saved = UnityEngine.Random.state;

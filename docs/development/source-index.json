@@ -992,8 +992,8 @@
   {
     "source": "InFalsusChartExt/Features/SceneControl/SpecialScreenRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SceneControl/SpecialScreenRuntime.md",
-    "sha256": "EBC843CA788B725A14F11BAC892E928A39402D813841A97F1500C4E47E02A374",
-    "lines": 174
+    "sha256": "E20ABE2266DB244D8E91D08DEFFEA63A5290C49C5205F526D65AAF86CF3330A1",
+    "lines": 265
   },
   {
     "source": "InFalsusChartExt/Core/ChartState/ChartExtState.cs",
@@ -1598,8 +1598,8 @@
   {
     "source": "InFalsusChartExt/Features/SceneControl/CommonScreenRenderGraph.cs",
     "document": "files/InFalsusChartExt/Features/SceneControl/CommonScreenRenderGraph.md",
-    "sha256": "C36CBD957C115C4BE5D7DC8345235B746F5E5B566AB0F8B9BCEC1083A629BAB5",
-    "lines": 491
+    "sha256": "91456D6F7B71BBE6E8AE8802F57AFF4ECC3B523E42FCE68A4BA08EC79C111FA3",
+    "lines": 509
   },
   {
     "source": "InFalsusChartExt/Compatibility/BuildProfile.cs",
@@ -1616,8 +1616,8 @@
   {
     "source": "InFalsusChartExt/Profiles/native-profiles.json",
     "document": "files/InFalsusChartExt/Profiles/native-profiles.json.md",
-    "sha256": "5CE3F8CA7473458683636D1801F91DB662E3430DC552585F4F8CFC0FB62BADF3",
-    "lines": 26
+    "sha256": "B71CC7B8612109F947416633614F11CA7CCE17BAAB17F5382C20A12499694069",
+    "lines": 33
   },
   {
     "source": "InFalsusChartExt/Profiles/profiles/old-105.json",
@@ -1790,14 +1790,14 @@
   {
     "source": "InFalsusChartExt/Features/SceneControl/SpecialScreenRenderGraph.cs",
     "document": "files/InFalsusChartExt/Features/SceneControl/SpecialScreenRenderGraph.md",
-    "sha256": "0EC4055A762BFB5B2B48132ED1E5DEA2D9DC419C6817D1B063635EDC474704A2",
-    "lines": 157
+    "sha256": "A357535E1142CE9A141559705D3F8C0C5C047409B91B08B4ECCDA086CF24CFE3",
+    "lines": 160
   },
   {
     "source": "InFalsusChartExt/Features/SceneControl/SpecialScreenResources.cs",
     "document": "files/InFalsusChartExt/Features/SceneControl/SpecialScreenResources.md",
-    "sha256": "51F8B79DEDC4357BEF9FDA8F02BCAA20949F0FD14264CCE22A011D1322ED24C1",
-    "lines": 489
+    "sha256": "D61CA469A03DF2DC3277148F2C222FA37B667C6193AE35C52939189FDE96EB66",
+    "lines": 525
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/NormalSkyInternalEdgeRuntime.cs",
@@ -2290,5 +2290,11 @@
     "document": "files/InFalsusChartExt/Features/SceneControl/TrackMoveFeedbackRuntime.md",
     "sha256": "B6DF0DE6CB01479986804600AC50F23F65EE3E351091EFCA42E2E3FDDE26E4C3",
     "lines": 518
+  },
+  {
+    "source": "InFalsusChartExt/Profiles/profiles/latest-150b.json",
+    "document": "files/InFalsusChartExt/Profiles/profiles/latest-150b.json.md",
+    "sha256": "99E0E987DA40EE4E723FB06A8B35CB933ED95E395EBDCB7190B3AB4FD6D5A94E",
+    "lines": 4720
   }
 ]

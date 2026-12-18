@@ -1,0 +1,4720 @@
+{
+  "schemaVersion": 2,
+  "id": "latest-150b",
+  "kind": "new",
+  "gameAssemblySha256": "972E0BB6A121B1719F759BBC19741EFE84026E81EEB108EFC13C09B67E347B7A",
+  "metadataSha256": "1084CD8E7E19F28C287039D7109FDA7F0C4683AB22D9CE275DBFF3CCB8AE8FE6",
+  "verifiedFeatures": [
+    "AutoplaySettingsPointer",
+    "CommonScreenRenderGraph",
+    "OwnedLoadingChartCredit",
+    "PracticeOfficialSelection",
+    "ReplayNativeGroundReceipt",
+    "ReplayResultWrites",
+    "StaticPortraitRuntime",
+    "DifficultyPageAppearance",
+    "EngineMouseInputLease",
+    "GameplayStateGuard",
+    "NativeSkyGroupVisualRuntime",
+    "OrdinaryHoldVisualRuntime",
+    "OwnedHoldOpacity",
+    "OwnedTapAlpha",
+    "SkyAreaOpacity",
+    "SkyColorMaterials",
+    "SongSelectDifficultyAppearance",
+    "SongTitleFontFallback",
+    "StandardScoreHud",
+    "TrackFadeShaderPolicy"
+  ],
+  "capabilities": [
+    "CapacityPatch",
+    "ChartIngress",
+    "TimingGroup",
+    "SkyBlock",
+    "BombVisual",
+    "BombJudge",
+    "Autoplay",
+    "SkyColor",
+    "SceneControl",
+    "CustomSong",
+    "Background",
+    "TrackMove",
+    "HideGroup",
+    "NormalSkyEdge",
+    "VisualNotes",
+    "AudioOffset",
+    "NativeRead",
+    "SkyFeedback",
+    "CustomScores",
+    "AutoplayScoreGuard",
+    "CustomDifficultyUnlock"
+  ],
+  "classes": {
+    "capacitySideNote": [
+      "Game.dll",
+      "_b",
+      "_eA"
+    ],
+    "capacityChart": [
+      "Game.dll",
+      "_b",
+      "_R"
+    ],
+    "capacityJudge": [
+      "Game.dll",
+      "_d",
+      "_lD"
+    ],
+    "note": [
+      "Game.dll",
+      "_b",
+      "_cA"
+    ],
+    "compiled": [
+      "Game.dll",
+      "_b",
+      "_R"
+    ]
+  },
+  "NativeLayoutCatalog": {
+    "SideCount": 5,
+    "NoteStride": 128,
+    "BoxedValueHeader": 16,
+    "ArrayLengthOffset": 24,
+    "ArrayDataOffset": 32
+  },
+  "Runtime": {
+    "CachedPointer": 16,
+    "ListItems": 16,
+    "ListCount": 24,
+    "MemoryObject": 0,
+    "MemoryIndex": 8,
+    "MemoryLength": 16,
+    "OperationInternalHandle": 0,
+    "OperationVersion": 8,
+    "OperationPadding": 12,
+    "OperationLocationName": 16
+  },
+  "CompiledSide": {
+    "PositionArray": 16,
+    "MemoryObject": 24,
+    "MemoryIndex": 32,
+    "MemoryCount": 40
+  },
+  "Note": {
+    "Id": 0,
+    "Group": 8,
+    "Side": 16,
+    "Type": 20,
+    "StartMs": 24,
+    "EndMs": 28,
+    "PackedStart": 32,
+    "PackedEnd": 44,
+    "PackedStartWidth": 56,
+    "PackedEndWidth": 68,
+    "Lane": 32,
+    "StartCenter": 40,
+    "EndCenter": 52,
+    "StartWidth": 64,
+    "EndWidth": 76,
+    "RuntimeLead": 80,
+    "Consumed": 112,
+    "Flags": 116,
+    "LaneFirst": 120,
+    "LaneLast": 124
+  },
+  "Compiled": {
+    "RecordDictionary": 56,
+    "WarpMemoryObject": 96,
+    "WarpMemoryIndex": 104,
+    "WarpMemoryLength": 108,
+    "WarpEntryStride": 16,
+    "WarpEntryEnd": 8
+  },
+  "Record": {
+    "Stride": 40,
+    "GlobalIndex": 0,
+    "RelativeTime": 8,
+    "Judgment": 32,
+    "Final": 33,
+    "ConversionMarker": 34
+  },
+  "SkyJudge": {
+    "InputStates": 88,
+    "RecordStates": 104,
+    "InputStateStride": 24,
+    "InputHeld": 1,
+    "InputPressed": 0,
+    "InputConsumed": 2,
+    "InputPressedAt": 8,
+    "InputLastInput": 16,
+    "RecordStateContinuation": 1,
+    "CursorX": 152,
+    "CursorRaw": 16,
+    "ChartTime": 208,
+    "WarningTime": 24,
+    "PenaltyTime": 32,
+    "InWindow": 80,
+    "SpaceCovered": 81,
+    "StartOk": 82,
+    "PendingPresentation": 96
+  },
+  "GameSceneAudio": {
+    "ShStride": 48,
+    "ShType": 0,
+    "ShBool": 4,
+    "HoldBus": 384,
+    "HoldBusRunning": 20
+  },
+  "Track": {
+    "HoldPoolClass": "_K._lh`1",
+    "PlainPoolClass": "_K._mh",
+    "HoldCenterPoolField": "_TmA",
+    "HoldCenterPoolOffset": 664,
+    "HoldLeftPoolField": "_umA",
+    "HoldLeftPoolOffset": 672,
+    "HoldRightPoolField": "_UmA",
+    "HoldRightPoolOffset": 680,
+    "SkyBracketPoolField": "_WmA",
+    "SkyBracketPoolOffset": 712,
+    "MeasureFloorPoolField": "_xmA",
+    "MeasureFloorPoolOffset": 720,
+    "MeasureSidePoolField": "_XmA",
+    "MeasureSidePoolOffset": 728,
+    "RightLaneElements": 32,
+    "RightLaneAnchor": 40,
+    "RightLaneRenderer": 48,
+    "LeftLaneRenderer": 56,
+    "LeftLaneJudgementLine": 64,
+    "MasterScene": 256,
+    "SkyCursor": 408,
+    "SkyCursorRenderer": 416,
+    "SkyGhostCursor": 456,
+    "CursorExtrasContainer": 464,
+    "SkyJudgementLineGlowRenderer": 472,
+    "NotesContainer": 536,
+    "LeftWallRenderer": 576,
+    "RightWallRenderer": 584,
+    "RuntimeRenderers": 624,
+    "HomePosition": 832,
+    "CenterRotation": 844,
+    "HoldRotation": 860,
+    "RestPosition": 948,
+    "RestRotation": 960,
+    "SideLeftPosition": 992,
+    "SideLeftRotation": 1004,
+    "SideRightPosition": 1020,
+    "SideRightRotation": 1032,
+    "CenterScaleX": 1080,
+    "CenterScaleY": 1084,
+    "CenterScaleZ": 1088,
+    "SideScaleVector": 1092,
+    "SideScaleY": 1096,
+    "SideScaleZ": 1100,
+    "LaneCenters": 1176,
+    "TrackWidth": 1184,
+    "NoteWidthScale": 1188,
+    "BaseSpeed": 1232,
+    "DepthFactor": 1256,
+    "LaneRenderers": 2128
+  },
+  "SkySafeArea": {
+    "MeshRenderer": 48,
+    "ColorDetails": 56,
+    "NativeNoteId": 80
+  },
+  "SafeAreaColorDetails": {
+    "MainDefault": 24,
+    "EdgeCenterDefault": 40,
+    "EdgeGlowDefault": 56,
+    "FrontBackDefault": 72,
+    "MainRed": 88,
+    "EdgeCenterRed": 104,
+    "EdgeGlowRed": 120,
+    "FrontBackRed": 136,
+    "ColorStride": 16
+  },
+  "Background": {
+    "OutputQuad": 32,
+    "ConstrainedMaterial": 336
+  },
+  "FlickNote": {
+    "BackingMeshRenderer": 40
+  },
+  "TapNote": {
+    "MeshRenderer": 32,
+    "LeftGuideObjects": 40,
+    "RightGuideObjects": 48,
+    "RuntimeMaterial": 88
+  },
+  "Audio": {
+    "Channel": 16
+  },
+  "CustomSong": {
+    "SongArray": 32,
+    "SongIdJacketArray": 72,
+    "ChartIdJacketArray": 80,
+    "SongIdJacketCache": 88,
+    "ChartIdJacketCache": 96,
+    "AudioChannel": 16,
+    "AudioSound": 32,
+    "AudioPreviewStart": 48,
+    "AudioPreviewEnd": 56,
+    "AudioSelectorCallback": 64,
+    "AudioPaused": 76,
+    "AudioSkipPreviewSeek": 84,
+    "AudioConfigured": 88
+  },
+  "Result": {
+    "Pace": 8,
+    "TapCounts": 10,
+    "HoldCounts": 26,
+    "SkyAreaCounts": 42,
+    "FlickCounts": 58,
+    "PlayerScore": 80
+  },
+  "Capacity": {
+    "OriginalSideNote": 4096,
+    "OriginalAuxTable": 8096,
+    "OriginalRecord": 32384,
+    "OriginalJudgeState": 8096
+  },
+  "Presentation": {
+    "Stride": 40,
+    "NoteId": 0,
+    "RecordStart": 8,
+    "RecordCount": 12,
+    "RecordIndex": 16,
+    "PositionX": 24,
+    "PositionY": 28,
+    "PositionZ": 32,
+    "EnqueueMethodName": "Enqueue",
+    "EnqueueParameterSize": 40
+  },
+  "CapacityScanner": {
+    "MovEdxOpcode": 186,
+    "CallOpcode": 232,
+    "MaxScanBytes": 4096,
+    "MaxPatternGap": 128,
+    "SideNoteSiteCount": 1,
+    "ChartSiteCount": 7,
+    "JudgeStateSiteCount": 2,
+    "ChartSiteNames": [
+      "chartData+96(id table)",
+      "chartData+112(id table)",
+      "chartData+128(aux)",
+      "chartData+144(aux)",
+      "chartData+160(aux)",
+      "chartData+176(records)",
+      "chartData+192(records)"
+    ]
+  },
+  "PatchTargets": {
+    "resultsStart": {
+      "managedType": "Il2Cppifapp.Game.Scenes.ResultsScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "ResultsScene",
+      "method": "Start",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomScores"
+      ],
+      "rva": "0x6adfb0",
+      "prologue": "40 55 41 54 41 57 48 8D AC 24 80 FD FF FF 48 81"
+    },
+    "songSelectStoryPlay": {
+      "managedType": "Il2Cppifapp.Game.Scenes.SongSelectScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "SongSelectScene",
+      "method": "_zm",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "SceneControl",
+        "CustomSong"
+      ],
+      "rva": "0x6ce8c0",
+      "prologue": "48 89 7C 24 20 55 48 8D AC 24 40 FD FF FF 48 81 EC C0"
+    },
+    "gameResultsTryUpdate": {
+      "assembly": "Game.Data.dll",
+      "namespace": "ifapp.Game.Data",
+      "class": "GameResultsV4",
+      "method": "TryUpdate",
+      "parameterTypes": [
+        "Il2Cppifapp.Game.Data.SongInfo&",
+        "Il2Cppifapp.Game.Data.GameResultV4&",
+        "System.Int64&"
+      ],
+      "returnType": "Il2Cppifapp.Game.Data.GameResultsV4+UpdateResult",
+      "genericArity": 0,
+      "capabilities": [
+        "AutoplayScoreGuard"
+      ],
+      "managedType": "Il2Cppifapp.Game.Data.GameResultsV4",
+      "rva": "0x3c6c90",
+      "prologue": "48 89 5C 24 10 48 89 74 24 18 55 57 41 57 48 8D"
+    },
+    "saveRequest": {
+      "assembly": "Game.Data.dll",
+      "namespace": "_l",
+      "class": "_qI",
+      "method": "_ubb",
+      "parameterTypes": [
+        "Il2CppSystem.Action<Il2Cpp_l._TI>"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "AutoplayScoreGuard"
+      ],
+      "managedType": "Il2Cpp_l._qI",
+      "rva": "0x3f1fc0",
+      "prologue": "48 89 5C 24 08 57 48 83 EC 20 80 3D 88 6C 69 02"
+    },
+    "visibleSongList": {
+      "assembly": "Game.Data.dll",
+      "namespace": "_l",
+      "class": "_qI",
+      "method": "_Vbb",
+      "parameterTypes": [
+        "Il2CppSystem.Collections.Generic.ICollection<Il2Cppifapp.Game.Data.SongId>"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomDifficultyUnlock"
+      ],
+      "managedType": "Il2Cpp_l._qI",
+      "rva": "0x3edf00",
+      "prologue": "40 55 41 56 48 81 EC C8 00 00 00 80 3D 48 AD 69"
+    },
+    "packSongList": {
+      "assembly": "Game.Data.dll",
+      "namespace": "_l",
+      "class": "_qI",
+      "method": "_ABb",
+      "parameterTypes": [
+        "Il2CppSystem.Collections.Generic.List<Il2Cppifapp.Game.Data.SongInfo>"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomDifficultyUnlock"
+      ],
+      "managedType": "Il2Cpp_l._qI",
+      "rva": "0x3ea960",
+      "prologue": "40 55 41 54 41 56 41 57 48 8D 6C 24 C1 48 81 EC"
+    },
+    "difficultyAvailability": {
+      "assembly": "Game.Data.dll",
+      "namespace": "_l",
+      "class": "_qI",
+      "method": "_Wbb",
+      "parameterTypes": [
+        "Il2Cppifapp.Game.Data.DataAccess",
+        "Il2Cppifapp.Game.Data.SongInfo&",
+        "Il2Cppifapp.Game.Data.ChartDifficultyFlag",
+        "Il2Cpp_l._PI"
+      ],
+      "returnType": "Il2Cpp_l._ei",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomDifficultyUnlock"
+      ],
+      "managedType": "Il2Cpp_l._qI",
+      "rva": "0x3ee3d0",
+      "prologue": "40 55 56 57 41 55 41 57 48 81 EC 90 00 00 00 80"
+    },
+    "difficultyStatus": {
+      "assembly": "Game.Data.dll",
+      "namespace": "_l",
+      "class": "_qI",
+      "method": "_wbb",
+      "parameterTypes": [
+        "Il2Cppifapp.Game.Data.DataAccess",
+        "Il2Cppifapp.Game.Data.SongInfo&",
+        "Il2Cppifapp.Game.Data.ChartDifficultyFlag",
+        "Il2Cpp_l._PI"
+      ],
+      "returnType": "Il2Cpp_l._fi",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomDifficultyUnlock"
+      ],
+      "managedType": "Il2Cpp_l._qI",
+      "rva": "0x3f2380",
+      "prologue": "48 89 5C 24 20 55 56 41 54 41 55 41 56 48 8D 6C"
+    },
+    "chartParse": {
+      "managedType": "Il2Cpp_b._x",
+      "assembly": "Game.dll",
+      "namespace": "_b",
+      "class": "_x",
+      "method": "_xA",
+      "parameterTypes": [
+        "Il2CppSystem.ReadOnlySpan<System.Byte>",
+        "System.String"
+      ],
+      "returnType": "Il2CppSystem.ValueTuple<Il2Cpp_b._r,Il2CppSystem.Collections.Generic.List<Il2Cpp_b._cA>,Il2CppSystem.Collections.Generic.List<Il2Cpp_b._bA>>",
+      "genericArity": 0,
+      "capabilities": [
+        "ChartIngress",
+        "CustomSong"
+      ],
+      "rva": "0x3a5cf0",
+      "prologue": "4C 89 44 24 18 48 89 4C 24 08 55 53 56 48 8D 6C"
+    },
+    "chartPath": {
+      "managedType": "Il2Cpp_K._FH",
+      "assembly": "Game.Common.dll",
+      "namespace": "_K",
+      "class": "_FH",
+      "method": "_IwA",
+      "parameterTypes": [
+        "System.String",
+        "System.Int32&"
+      ],
+      "returnType": "System.Boolean",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x37e6e0",
+      "prologue": "48 89 5C 24 10 4C 89 44 24 18 48 89 4C 24 08 57"
+    },
+    "audioFactory": {
+      "managedType": "Il2Cpp_k._Zg",
+      "assembly": "Game.Audio.dll",
+      "namespace": "_k",
+      "class": "_Zg",
+      "method": "_IsA",
+      "parameterTypes": [
+        "System.String",
+        "Il2Cpp_k._jG+_JG",
+        "Il2CppSystem.Action<Il2Cpp_k._dh>",
+        "System.Boolean",
+        "System.Double",
+        "System.Double",
+        "System.Boolean",
+        "Il2Cpp_k._zG"
+      ],
+      "returnType": "Il2Cpp_k._dh",
+      "genericArity": 0,
+      "capabilities": [
+        "AudioOffset",
+        "CustomSong"
+      ],
+      "rva": "0x365e10",
+      "prologue": "40 53 55 56 57 48 81 EC 98 00 00 00 80 3D 24 29"
+    },
+    "songCache": {
+      "managedType": "Il2Cppifapp.Game.Data.SongData",
+      "assembly": "Game.Data.dll",
+      "namespace": "ifapp.Game.Data",
+      "class": "SongData",
+      "method": "_ccb",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x3f7b00",
+      "prologue": "48 89 5C 24 10 48 89 74 24 18 57 41 56 41 57 48"
+    },
+    "packSceneAwake": {
+      "managedType": "Il2Cppifapp.Game.PackSelectScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game",
+      "class": "PackSelectScene",
+      "method": "Awake",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x459170",
+      "prologue": "40 53 56 41 54 48 81 EC C0 00 00 00 80 3D BC FD"
+    },
+    "dynamicStringsAfter": {
+      "managedType": "Il2Cppifapp.Game.Data.DynamicStringMapping",
+      "assembly": "Game.Data.dll",
+      "namespace": "ifapp.Game.Data",
+      "class": "DynamicStringMapping",
+      "method": "OnAfterDeserialize",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x3b30b0",
+      "prologue": "33 D2 E9 A9 00 00 00 CC CC CC CC CC CC CC CC CC"
+    },
+    "addressablesMaterialByKey": {
+      "managedType": "UnityEngine.AddressableAssets.AddressablesImpl",
+      "assembly": "Unity.Addressables.dll",
+      "namespace": "UnityEngine.AddressableAssets",
+      "class": "AddressablesImpl",
+      "method": "LoadAssetAsync",
+      "parameterTypes": [
+        "Il2CppSystem.Object"
+      ],
+      "returnType": "UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle<!0>",
+      "genericArity": 1,
+      "genericArguments": [
+        "UnityEngine.Material"
+      ],
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x6e8000",
+      "fallbackRva": "0x6e8730",
+      "prologue": "4C 89 4C 24 20 48 89 54 24 10 48 89 4C 24 08 55",
+      "fallbackPrologue": "48 8B C4 4C 89 48 20 48 89 50 10 48 89 48 08 53"
+    },
+    "addressablesHandleAcquire": {
+      "managedType": "UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle",
+      "assembly": "Unity.ResourceManager.dll",
+      "namespace": "UnityEngine.ResourceManagement.AsyncOperations",
+      "class": "AsyncOperationHandle",
+      "method": "Acquire",
+      "parameterTypes": [],
+      "returnType": "UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x1dc1c00",
+      "prologue": "48 89 5C 24 08 57 48 83 EC 20 80 3D FE 00 CD 00"
+    },
+    "trackUpdate": {
+      "managedType": "Il2Cppifapp.Game.Scenes.Game.Track",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes.Game",
+      "class": "Track",
+      "method": "Update",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "BombVisual",
+        "SkyBlock",
+        "SkyColor",
+        "SceneControl",
+        "TrackMove",
+        "HideGroup",
+        "NormalSkyEdge",
+        "VisualNotes",
+        "TimingGroup",
+        "AudioOffset",
+        "Background"
+      ],
+      "rva": "0x590b40",
+      "prologue": "48 8B C4 48 89 48 08 53 56 57 41 54 41 55 41 56"
+    },
+    "trackSkyGhost": {
+      "managedType": "Il2Cppifapp.Game.Scenes.Game.Track",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes.Game",
+      "class": "Track",
+      "method": "_PAA",
+      "parameterTypes": [
+        "System.Single"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "NativeRead"
+      ],
+      "rva": "0x594a10",
+      "prologue": "40 53 48 83 EC 70 0F 29 74 24 60 48 8B D9 F3 0F"
+    },
+    "logicalNotePlayerHb": {
+      "managedType": "Il2Cppifapp.Game.LogicalNotePlayer",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game",
+      "class": "LogicalNotePlayer",
+      "method": "_qb",
+      "parameterTypes": [
+        "System.Double",
+        "System.Double",
+        "System.Double",
+        "Il2CppSystem.Collections.Generic.Dictionary<Il2Cpp_b._Z,Il2Cppifapp.Game.Common.UnorderedListVal<System.Int32>>",
+        "System.Double"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "ChartIngress",
+        "TimingGroup",
+        "SceneControl",
+        "BombVisual",
+        "SkyBlock",
+        "VisualNotes",
+        "HideGroup"
+      ],
+      "rva": "0x454870",
+      "prologue": "48 8B C4 48 89 58 08 48 89 70 18 57 41 54 41 55"
+    },
+    "logicalNotePlayerKb": {
+      "managedType": "Il2Cppifapp.Game.LogicalNotePlayer",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game",
+      "class": "LogicalNotePlayer",
+      "method": "_Tb",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "ChartIngress"
+      ],
+      "rva": "0x452e00",
+      "prologue": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56"
+    },
+    "logicalNotePlayerIb": {
+      "managedType": "Il2Cppifapp.Game.LogicalNotePlayer",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game",
+      "class": "LogicalNotePlayer",
+      "method": "_Rb",
+      "parameterTypes": [
+        "System.String",
+        "System.Int64",
+        "Il2CppSystem.ValueTuple<Il2Cpp_b._r,Il2CppSystem.Collections.Generic.List<Il2Cpp_b._cA>,Il2CppSystem.Collections.Generic.List<Il2Cpp_b._bA>>",
+        "System.String",
+        "System.Boolean"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "ChartIngress"
+      ],
+      "rva": "0x451f60",
+      "prologue": "48 8B C4 4C 89 48 20 4C 89 40 18 48 89 50 10 48"
+    },
+    "judgeOz": {
+      "managedType": "Il2Cpp_d._lD",
+      "assembly": "Game.dll",
+      "namespace": "_d",
+      "class": "_lD",
+      "method": "_BY",
+      "parameterTypes": [
+        "System.Double",
+        "Il2CppSystem.Collections.Generic.Queue<Il2Cpp_l._ri>"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "BombJudge",
+        "SkyBlock",
+        "Autoplay"
+      ],
+      "rva": "0x517fe0",
+      "prologue": "48 8B C4 48 89 58 08 48 89 70 20 4C 89 40 18 F2"
+    },
+    "gameSceneEventDispatch": {
+      "managedType": "Il2Cppifapp.Game.Scenes.GameScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "GameScene",
+      "method": "_pi",
+      "parameterTypes": [
+        "Il2Cpp_l._aI",
+        "Il2Cpp_l._ri"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "SkyFeedback"
+      ],
+      "rva": "0x680920",
+      "prologue": "48 89 54 24 10 55 53 57 48 8D 6C 24 B9 48 81 EC"
+    },
+    "tapNoteVisual": {
+      "managedType": "Il2Cppifapp.Game.Scenes.Game.TapNote",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes.Game",
+      "class": "TapNote",
+      "method": "_mAA",
+      "parameterTypes": [
+        "System.Single"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "TimingGroup"
+      ],
+      "rva": "0x58d9f0",
+      "prologue": "40 53 48 83 EC 50 48 8B 51 58 48 8B D9 0F 29 74"
+    },
+    "backgroundApply": {
+      "managedType": "Il2Cpp.GenericGameplayBackground",
+      "assembly": "Game.dll",
+      "namespace": "",
+      "class": "GenericGameplayBackground",
+      "method": "_S",
+      "parameterTypes": [
+        "UnityEngine.Material"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "Background"
+      ],
+      "rva": "0x3996f0",
+      "prologue": "48 83 EC 28 48 8B 49 20 48 85 C9 74 0F 45 33 C9"
+    },
+    "backgroundUma": {
+      "managedType": "Il2Cppifapp.Game.Data.GameplayBackgrounds",
+      "assembly": "Game.Data.dll",
+      "namespace": "ifapp.Game.Data",
+      "class": "GameplayBackgrounds",
+      "method": "_xzA",
+      "parameterTypes": [
+        "Il2Cppifapp.Game.Data.GameplayBackground"
+      ],
+      "returnType": "UnityEngine.AddressableAssets.AssetReferenceT<UnityEngine.Material>",
+      "genericArity": 0,
+      "capabilities": [
+        "Background"
+      ],
+      "rva": "0x39f590",
+      "prologue": "48 83 EC 28 4C 8B 41 18 4D 85 C0 74 13 41 3B 50"
+    },
+    "backgroundLia": {
+      "managedType": "Il2Cppifapp.Game.Common.AddressableHandleAutoReleaser",
+      "assembly": "Game.Common.dll",
+      "namespace": "ifapp.Game.Common",
+      "class": "AddressableHandleAutoReleaser",
+      "method": "_EvA",
+      "parameterTypes": [
+        "UnityEngine.GameObject",
+        "UnityEngine.AddressableAssets.AssetReferenceT<!0>"
+      ],
+      "returnType": "!0",
+      "genericArity": 1,
+      "genericArguments": [
+        "UnityEngine.Material"
+      ],
+      "capabilities": [
+        "Background"
+      ],
+      "rva": "0x6e7420",
+      "prologue": "48 89 5C 24 10 48 89 74 24 18 57 48 83 EC 50 49"
+    },
+    "capacityChartConstructor": {
+      "managedType": "Il2Cpp_b._R",
+      "assembly": "Game.dll",
+      "namespace": "_b",
+      "class": "_R",
+      "method": ".ctor",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CapacityPatch"
+      ],
+      "rva": "0x3a1f20",
+      "prologue": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 80"
+    },
+    "capacitySideNoteConstructor": {
+      "managedType": "Il2Cpp_b._eA",
+      "assembly": "Game.dll",
+      "namespace": "_b",
+      "class": "_eA",
+      "method": ".ctor",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CapacityPatch"
+      ],
+      "rva": "0x4603a0",
+      "prologue": "40 53 48 83 EC 30 80 3D 53 8B 62 02 00 48 8B D9"
+    },
+    "capacityJudgeConstructor": {
+      "managedType": "Il2Cpp_d._lD",
+      "assembly": "Game.dll",
+      "namespace": "_d",
+      "class": "_lD",
+      "method": ".ctor",
+      "parameterTypes": [
+        "Il2Cppifapp.Game.Data.DataAccess",
+        "Il2Cpp_d._HD"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CapacityPatch"
+      ],
+      "rva": "0x51bff0",
+      "prologue": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 56 48 83"
+    },
+    "storyReplayChallengePlay": {
+      "managedType": "Il2Cppifapp.Game.Scenes.StorySongTransitionScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "StorySongTransitionScene",
+      "method": "_IO",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "SceneControl"
+      ],
+      "rva": "0x47a0b0",
+      "prologue": "40 55 41 55 41 56 48 8D 6C 24 E0 48 81 EC 20 01 00 00 80 3D F5"
+    },
+    "storyReplayAssistRead": {
+      "managedType": "Il2Cpp_l._qI",
+      "assembly": "Game.Data.dll",
+      "namespace": "_l",
+      "class": "_qI",
+      "method": "_yAb",
+      "parameterTypes": [],
+      "returnType": "System.Boolean",
+      "genericArity": 0,
+      "capabilities": [
+        "SceneControl"
+      ],
+      "rva": "0x3f2c50",
+      "prologue": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 80 3D E2 5F 69 02 00"
+    },
+    "storyReplayChallengeKey": {
+      "managedType": "Il2Cppifapp.Game.Scenes.StorySongTransitionScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "StorySongTransitionScene",
+      "method": "_GIb",
+      "parameterTypes": [
+        "UnityEngine.InputSystem.Key",
+        "System.Double",
+        "Il2Cppifapp.Game.Input.CurrentKeyboardModifiersState&"
+      ],
+      "returnType": "System.Boolean",
+      "genericArity": 0,
+      "capabilities": [
+        "SceneControl"
+      ],
+      "rva": "0x479c50",
+      "prologue": "40 53 48 83 EC 20 48 8B D9 83 FA 3C 74 4D 83 FA 01 74 0D 83 FA 02 74 08"
+    },
+    "storyReplayResultsLeave": {
+      "managedType": "Il2Cppifapp.Game.Scenes.ResultsScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "ResultsScene",
+      "method": "_LK",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "SceneControl"
+      ],
+      "rva": "0x6b4880",
+      "prologue": "48 89 4C 24 08 53 56 57 41 54 41 55 41 56 41 57 48 81 EC D0 02 00 00 4C 8B"
+    },
+    "packScrollInitialize": {
+      "managedType": "Il2Cppifapp.Game.Scenes.PackSelectScrollContainer",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "PackSelectScrollContainer",
+      "method": "_Em",
+      "parameterTypes": [
+        "Il2CppSystem.Collections.Generic.List<Il2Cpp_l._KI>",
+        "System.Int32"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [],
+      "rva": "0x6bf8e0",
+      "prologue": "40 55 41 55 41 56 48 83 EC 70 80 3D 27 A2 3C 02"
+    },
+    "customResultsReplay": {
+      "managedType": "Il2Cppifapp.Game.Scenes.ResultsScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "ResultsScene",
+      "method": "_iK",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x6b6e90",
+      "prologue": "48 89 5C 24 20 55 48 83 EC 40 80 3D 1E 2C 3D 02 00 48"
+    },
+    "customGameRestart": {
+      "managedType": "Il2Cppifapp.Game.Scenes.GameScene",
+      "assembly": "Game.dll",
+      "namespace": "ifapp.Game.Scenes",
+      "class": "GameScene",
+      "method": "_xi",
+      "parameterTypes": [],
+      "returnType": "System.Void",
+      "genericArity": 0,
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x683180",
+      "prologue": "48 89 5C 24 20 57 48 81 EC A0 00 00 00 80 3D 72 68 40"
+    },
+    "customSharedLoad": {
+      "managedType": "Il2Cpp_b._q",
+      "assembly": "Game.dll",
+      "namespace": "_b",
+      "class": "_q",
+      "method": "_uA",
+      "parameterTypes": [
+        "Il2Cppifapp.Game.Data.DataAccess",
+        "Il2Cpp_l._qI",
+        "Il2Cpp_b._oH&",
+        "Il2Cpp_b._yA"
+      ],
+      "returnType": "System.Void",
+      "genericArity": 1,
+      "capabilities": [
+        "CustomSong"
+      ],
+      "rva": "0x95f280",
+      "prologue": "48 89 5C 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41",
+      "genericArguments": [
+        "Il2Cppifapp.Game.Scenes.SongSelectScene"
+      ]
+    }
+  },
+  "storyReplayRoutes": {
+    "rva": "0x7e1aa0",
+    "prologue": "40 53 55 56 57 41 56 41 57 48 83 EC 58 48 8B BC 24 C0 00 00 00 4D 8B F9"
+  },
+  "Appearance": {
+    "packHidden": "_hf",
+    "colors": "difficultyToColor",
+    "difficultyBind": "_Hm",
+    "difficultyParameters": [
+      "System.Boolean",
+      "System.Boolean",
+      "System.Int32",
+      "_l._si",
+      "ifapp.Game.Data.GameResultClear"
+    ],
+    "owners": {
+      "packHidden": "ifapp.Game.PackSongCardMember",
+      "colors": "ifapp.Game.Scenes.SongTransitionDifficultyButton",
+      "difficultyBind": "ifapp.Game.Scenes.SongSelectDifficultyButton"
+    }
+  },
+  "Replay": {
+    "measure": 4540032,
+    "integrate": 3810256,
+    "begin": 3687056,
+    "take": 3687248,
+    "end": 3688128,
+    "sort": 4031744,
+    "loot": 4042304,
+    "sortPrefix": "80792800740733D2E943120000C3",
+    "lootPrefix": "48895C24084889742410574883EC2080",
+    "save": 3375104
+  },
+  "Availability": {
+    "bodySize": 1124,
+    "gateOffset": 982,
+    "listAccessOffset": 32,
+    "bodyHash": "F9C31BCED2C67D70802761C3BABF0CDC5EB99362D9EF09A7B0895D2AA32B8793"
+  },
+  "SpecialScreen": {
+    "schema": "ifce.special-screen.1",
+    "gameAssemblySha256": "972E0BB6A121B1719F759BBC19741EFE84026E81EEB108EFC13C09B67E347B7A",
+    "legacyRejected": [
+      "blur",
+      "crt",
+      "chromatic",
+      "glass",
+      "analogglitch",
+      "vignette",
+      "filmgrain",
+      "coloradjust",
+      "bloom"
+    ],
+    "families": [
+      {
+        "id": 3988,
+        "prefix": "chronophobia",
+        "assetKey": "Assets/SpecialSceneAssets/Chronophobia/ChronophobiaSpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "ChronophobiaBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/Chronophobia/ChronophobiaBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap",
+              "_CellMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_CELL",
+              "USE_RUSH"
+            ]
+          },
+          "post": {
+            "name": "ChronophobiaPPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/Chronophobia/ChronophobiaPPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_CRASH"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "2ec3165793f5f2b999cf21c5ed101314.bundle",
+            "bundleSha256": "DD571CCD0D438385A89267CBCD2F71A17B655946BAC66ED922CDA7C0D08DEBD1"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          },
+          {
+            "bundle": "b9b62db06bbd5e379859c6a14ec08ece.bundle",
+            "bundleSha256": "E55797D4B78F020154C0225E7DD8E63479A6B1250FEEE0EFF6ED3C35F64B31FB"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/Chronophobia/ChronophobiaBackgroundPrefab.prefab"
+      },
+      {
+        "id": 3994,
+        "prefix": "codeleviathan",
+        "assetKey": "Assets/SpecialSceneAssets/CodeLeviathan/CodeLeviathanSpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "CodeLeviathanBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/CodeLeviathan/CodeLeviathanBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_AURA",
+              "USE_HMOVE"
+            ]
+          },
+          "post": {
+            "name": "CodeLeviathanPPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/CodeLeviathan/CodeLeviathanPPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_BLOCK_GLITCH",
+              "USE_CRASH"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          },
+          {
+            "bundle": "c23a1e937efa9f80479b5fef4a9c4eba.bundle",
+            "bundleSha256": "1DB9BEE47DE01B682A904BC0597E9CB53FB7C0B4C634134E7034EAA7F9DC68F3"
+          },
+          {
+            "bundle": "cfcae38134743dcabec4204108869f46.bundle",
+            "bundleSha256": "237DF5AC4167CF0734A39EF63D1DF4207981816238BBFE601E0DBDE7CFFE9B84"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/CodeLeviathan/CodeLeviathanBackgroundPrefab.prefab"
+      },
+      {
+        "id": 3998,
+        "prefix": "coldsea",
+        "assetKey": "Assets/SpecialSceneAssets/ColdSea/ColdSeaSpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "ColdSeaBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/ColdSea/ColdSeaBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_EPHEMERAL",
+              "USE_FIRST_TRANSITION",
+              "USE_HNOISE",
+              "USE_IMPACT",
+              "USE_RED",
+              "USE_TRI_DISPLACE"
+            ]
+          },
+          "post": {
+            "name": "ColdSeaPPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/ColdSea/ColdSeaPPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_CHROMA_ZOOM",
+              "USE_CRASH",
+              "USE_DROP_KICK",
+              "USE_GLITCH",
+              "USE_WARP"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "84e413059feb5e2fa8bb2b0fa8040d9e.bundle",
+            "bundleSha256": "0D4A0C9C8B5DD1EBFAA349E50DA23574FC6DCACACEAAD6042B13AD8DA26B5605"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "92f44dd80357e92161c189b35680337e.bundle",
+            "bundleSha256": "60037A7D21CA3E1AAEABA6309AF91DF452F1FB449B9EBBAA1650DB57887D0CB0"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/ColdSea/ColdSeaBackgroundPrefab.prefab"
+      },
+      {
+        "id": 4007,
+        "prefix": "enigma",
+        "assetKey": "Assets/SpecialSceneAssets/Enigma/EnigmaSpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "EnigmaBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/Enigma/EnigmaBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_HNOISE",
+              "USE_IMPACT",
+              "USE_RIPPLE",
+              "USE_RUSH",
+              "USE_TRI_DISPLACE"
+            ]
+          },
+          "post": {
+            "name": "EnigmaPPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/Enigma/EnigmaPPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_BLOCK_GLITCH",
+              "USE_CHROMA_ZOOM",
+              "USE_CRASH"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "4db18c76fdf0b669d84a982ed4d991f9.bundle",
+            "bundleSha256": "1BE4F62E181CF77F2D419BCD4D6AE2E27D9EDB28CE17BB178E26B9E7D7A5BD28"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          },
+          {
+            "bundle": "b09c43fe6c06d70b838919bf384b723b.bundle",
+            "bundleSha256": "158BEAD083AD2D8366AD4FBF7634919918E8B1798CC79C8DA38218ABEAA17EE3"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/Enigma/EnigmaBackgroundPrefab.prefab"
+      },
+      {
+        "id": 4017,
+        "prefix": "kiretsu",
+        "assetKey": "Assets/SpecialSceneAssets/Kiretsu/KiretsuSpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "KiretsuBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/Kiretsu/KiretsuBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_ASANOHA_DISPLACE",
+              "USE_EGASUMI_DISPLACE",
+              "USE_EPHEMERAL",
+              "USE_IMPACT",
+              "USE_KIKKOU_DISPLACE",
+              "USE_SEIGAIHA_DISPLACE",
+              "USE_SHIPPOU_DISPLACE",
+              "USE_UROKO_DISPLACE",
+              "USE_YAGASURI_DISPLACE"
+            ]
+          },
+          "post": {
+            "name": "KiretsuPPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/Kiretsu/KiretsuPPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_CRASH",
+              "USE_MALFUNCTION"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "2f9743c45327c132dd74d84ac42db745.bundle",
+            "bundleSha256": "2BEC63FD0BBBF51E578B9C5C2EFDA3E93C5B8D0E81567F04EDE30A84B130EA37"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "96b7dbcc6eca232810c00b9e35845fb4.bundle",
+            "bundleSha256": "E9404B4EC4042284F90AE0D4A4AC6988485ED6F96C1C7AAF7BC6AB479F81F83F"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/Kiretsu/KiretsuBackgroundPrefab.prefab"
+      },
+      {
+        "id": 4021,
+        "prefix": "kuukaku",
+        "assetKey": "Assets/SpecialSceneAssets/Kuukaku/KuukakuSpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "KuukakuBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/Kuukaku/KuukakuBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap",
+              "_VerticalFBMMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_EPHEMERAL",
+              "USE_IMPACT",
+              "USE_MUTE",
+              "USE_VERTICAL_CORRUPTION"
+            ]
+          },
+          "post": {
+            "name": "KuukakuPPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/Kuukaku/KuukakuPPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_CRASH",
+              "USE_GLITCH"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "838db32162a3fb90e532bfa9160c7d56.bundle",
+            "bundleSha256": "6F9F7A8FC10DAA1F8FFACE10CF626E90F50EE329896DE4A3D3A54F8557C29325"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          },
+          {
+            "bundle": "ff4eac6e7864623097b6310cfb48c262.bundle",
+            "bundleSha256": "EEB8364776C76DDA5C5CFC8452DF9D7BC00B4EB41CCE40EEDD97D72B8D36CD4B"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/Kuukaku/KuukakuBackgroundPrefab.prefab"
+      },
+      {
+        "id": 4025,
+        "prefix": "latentduality",
+        "assetKey": "Assets/SpecialSceneAssets/LatentDuality/LatentDualitySpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "LatentDualityBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/LatentDuality/LatentDualityBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap",
+              "_CellMap",
+              "_NetworkMap",
+              "_SpecialMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_BLUR",
+              "USE_HACKER_TRANSITION",
+              "USE_NETWORK"
+            ]
+          },
+          "post": {
+            "name": "LatentDualityPPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/LatentDuality/LatentDualityPPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_CRASH",
+              "USE_GLITCH",
+              "USE_SCANLINE"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "2fe6d153e95ed81b27373a61a5cfa3de.bundle",
+            "bundleSha256": "8FA0EB93D09FD6C25B4BC38DE76EE38DB49E329705EA8305B0EBCAF5199116AB"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "9e315f7ece706e71257661ab2d63ff1d.bundle",
+            "bundleSha256": "F5B5022F2AB0C1A03EE132D93D3F402D35179C630488991250B521C639FEF5EB"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/LatentDuality/LatentDualityBackgroundPrefab.prefab"
+      },
+      {
+        "id": 4029,
+        "prefix": "memoire",
+        "assetKey": "Assets/SpecialSceneAssets/Memoire/MemoireSpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "MemoireBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/Memoire/MemoireBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap",
+              "_BrightMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_EPHEMERAL",
+              "USE_RIPPLE"
+            ]
+          },
+          "post": {
+            "name": "MemoirePPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/Memoire/MemoirePPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_CRASH"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "309492466986be15b2c17e070d721cef.bundle",
+            "bundleSha256": "83977D092DA11376D120260B026EA629A7160F14696367138975250C0F60EAE7"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          },
+          {
+            "bundle": "fa707d3a06d618a792388a6ae05b8797.bundle",
+            "bundleSha256": "CAA8D63D55082D96F49FFDBD8F631B133904E774A42A6F792279F145AA517AE4"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/Memoire/MemoireBackgroundPrefab.prefab"
+      },
+      {
+        "id": 4038,
+        "prefix": "phylaxron",
+        "assetKey": "Assets/SpecialSceneAssets/Phylaxron/PhylaxronSpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "PhylaxronBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/Phylaxron/PhylaxronBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap",
+              "_StaticNoiseMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_CHROMA_ZOOM",
+              "USE_EPHEMERAL",
+              "USE_FEEDBACK",
+              "USE_SLASH_DISPLACE",
+              "USE_STATIC_NOISE"
+            ]
+          },
+          "post": {
+            "name": "PhylaxronPPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/Phylaxron/PhylaxronPPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_CRASH",
+              "USE_GLITCH"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          },
+          {
+            "bundle": "bed5841d1f7b71475a9a2de35c8a2594.bundle",
+            "bundleSha256": "EA469AC035679159BCAB4E32C27EFA821941099D2F9961563C3B3F65FCA795E8"
+          },
+          {
+            "bundle": "d6fa98182e060ad797e0d13388ae8fa4.bundle",
+            "bundleSha256": "BA2FA086BAD8E03925C009E4BE9688604E0D2A77304BF6B0AB459AC7261B6E53"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/Phylaxron/PhylaxronBackgroundPrefab.prefab"
+      },
+      {
+        "id": 4043,
+        "prefix": "tactom",
+        "assetKey": "Assets/SpecialSceneAssets/Tactom/TactomSpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "TactomBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/Tactom/TactomBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap",
+              "_DisplaceCellMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_ALT_COLOR",
+              "USE_CHUG",
+              "USE_HNOISE",
+              "USE_RUSH"
+            ]
+          },
+          "post": {
+            "name": "TactomPPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/Tactom/TactomPPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_BLOCK_GLITCH",
+              "USE_CRASH"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "aaa51cfa1cb9e99a10bdd8ace8c13528.bundle",
+            "bundleSha256": "98BEDB2309D3F7BFFB710B862EDB329720D119F47B548358D2D0C9C2B17101D1"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          },
+          {
+            "bundle": "b560326bb227429110329fd35b5bfd98.bundle",
+            "bundleSha256": "3F53329517DCA3BC732CF6C84324E5D2F2208665C3AB99516E1DF3E5FCD12F59"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/Tactom/TactomBackgroundPrefab.prefab"
+      },
+      {
+        "id": 4047,
+        "prefix": "tokonagi",
+        "assetKey": "Assets/SpecialSceneAssets/Tokonagi/TokonagiSpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "TokonagiBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/Tokonagi/TokonagiBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_ENTER_EFFECT",
+              "USE_EPHEMERAL",
+              "USE_NEURO",
+              "USE_TRI_DISPLACE"
+            ]
+          },
+          "post": {
+            "name": "TokonagiPPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/Tokonagi/TokonagiPPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_CHAOS",
+              "USE_CRASH",
+              "USE_EPHEMERAL",
+              "USE_GLITCH",
+              "USE_HNOISE",
+              "USE_WARP_ZOOM"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "1246a71686cef152f9ca29b23501d67c.bundle",
+            "bundleSha256": "A4C784D400C95036D82CAEC25080ED9A6A5537AC3CB08E58A1B617E438CBAF3B"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          },
+          {
+            "bundle": "cc47909a3ce292fa12d3be793ec15605.bundle",
+            "bundleSha256": "0EB8D3181CB31CE24F7F03D46948FFFDAF8B9A186BCA0A2D56EA2064DB596A6C"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/Tokonagi/TokonagiBackgroundPrefab.prefab"
+      },
+      {
+        "id": 4051,
+        "prefix": "zetta",
+        "assetKey": "Assets/SpecialSceneAssets/Zetta/ZettaSpecialSceneAssets.asset",
+        "materials": {
+          "background": {
+            "name": "ZettaBGMaterial",
+            "member": "BGMaterial",
+            "shader": "Custom/Zetta/ZettaBGShader",
+            "textureProperties": [
+              "_BaseMap",
+              "_BlueNoiseMap",
+              "_CellMap"
+            ],
+            "baseMapPolicy": "current-chart",
+            "keywords": [
+              "USE_CELL",
+              "USE_RUSH"
+            ]
+          },
+          "post": {
+            "name": "ZettaPPMaterial",
+            "member": "PPMaterial",
+            "shader": "CustomEffects/Zetta/ZettaPPShader",
+            "textureProperties": [
+              "_BlueNoiseMap"
+            ],
+            "baseMapPolicy": "current-frame",
+            "keywords": [
+              "USE_CHROMA_ZOOM",
+              "USE_CRASH"
+            ]
+          }
+        },
+        "bundles": [
+          {
+            "bundle": "0454fbec09e341dbf2e3e905b8608180.bundle",
+            "bundleSha256": "B70CF8596092449474D1E77F6249C95DB66081B2473BA2254E1E4DFDBAE6382E"
+          },
+          {
+            "bundle": "385c57ac67e091bed911dc3080d65c73.bundle",
+            "bundleSha256": "27091E9137DF2192BCBFECF307AD3757FFE7849F009DCBAE2DEFE3B0DC1F19CD"
+          },
+          {
+            "bundle": "798f48fe631a603fdd421d63136f7380.bundle",
+            "bundleSha256": "B0204E24E159330A3184695A7433EB0F6E76D2897F7EC8F436F5B1C9EFC5DD87"
+          },
+          {
+            "bundle": "7ea0b25c1989d1377c6eb375cacff47f.bundle",
+            "bundleSha256": "640FB3105B9C8A3F92DCB478C4594B135C1AD17975EA6BE97865610166B07640"
+          },
+          {
+            "bundle": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+            "bundleSha256": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168"
+          },
+          {
+            "bundle": "8dcc417de8e28382701b8f4797696e5e.bundle",
+            "bundleSha256": "CF44255681B11A2CC19490D755C340B6F70134CAA630D52C072711EDA853080A"
+          },
+          {
+            "bundle": "abd59a3fecedc70f0406187e74074232.bundle",
+            "bundleSha256": "AE77113A8581DD5668AEB46AFE3E85B7A9C333ECD23BF1AE15F43A826158CD0E"
+          },
+          {
+            "bundle": "e80f0bbfd37e1c9e89fc14b7a771df9d.bundle",
+            "bundleSha256": "D8D0CF2CAA9731358F1186187C00F4E3284D9BBAF45CDC7C42F75B08608C4D6B"
+          }
+        ],
+        "backgroundPrefab": "Assets/SpecialSceneAssets/Zetta/ZettaBackgroundPrefab.prefab"
+      }
+    ],
+    "effects": [
+      {
+        "name": "chronophobia.cell",
+        "id": 1000,
+        "family": "chronophobia",
+        "familyId": 3988,
+        "channel": "background",
+        "keyword": "USE_CELL",
+        "parameters": [
+          {
+            "name": "CellAmount",
+            "property": "_CellAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Cell Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "chronophobia.rush",
+        "id": 1001,
+        "family": "chronophobia",
+        "familyId": 3988,
+        "channel": "background",
+        "keyword": "USE_RUSH",
+        "parameters": [
+          {
+            "name": "RushAmount",
+            "property": "_RushAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Rush Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "chronophobia.crash",
+        "id": 1002,
+        "family": "chronophobia",
+        "familyId": 3988,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "codeleviathan.aura",
+        "id": 1003,
+        "family": "codeleviathan",
+        "familyId": 3994,
+        "channel": "background",
+        "keyword": "USE_AURA",
+        "parameters": [
+          {
+            "name": "AuraAmount",
+            "property": "_AuraAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Aura Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "codeleviathan.hmove",
+        "id": 1004,
+        "family": "codeleviathan",
+        "familyId": 3994,
+        "channel": "background",
+        "keyword": "USE_HMOVE",
+        "parameters": [
+          {
+            "name": "HMoveAmount",
+            "property": "_HMoveAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "HMove Amount"
+          },
+          {
+            "name": "HMoveSeed",
+            "property": "_HMoveSeed",
+            "component": null,
+            "kind": "float",
+            "meaning": "HMove Seed"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "codeleviathan.block_glitch",
+        "id": 1005,
+        "family": "codeleviathan",
+        "familyId": 3994,
+        "channel": "post",
+        "keyword": "USE_BLOCK_GLITCH",
+        "parameters": [
+          {
+            "name": "BlockGlitchAmount",
+            "property": "_BlockGlitchAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Block Glitch Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "codeleviathan.crash",
+        "id": 1006,
+        "family": "codeleviathan",
+        "familyId": 3994,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [
+          "_CrashAmount"
+        ],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "coldsea.ephemeral",
+        "id": 1007,
+        "family": "coldsea",
+        "familyId": 3998,
+        "channel": "background",
+        "keyword": "USE_EPHEMERAL",
+        "parameters": [
+          {
+            "name": "EphemeralAmount",
+            "property": "_EphemeralAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Ephemeral Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "coldsea.first_transition",
+        "id": 1008,
+        "family": "coldsea",
+        "familyId": 3998,
+        "channel": "background",
+        "keyword": "USE_FIRST_TRANSITION",
+        "parameters": [
+          {
+            "name": "FirstTransitionPhase",
+            "property": "_FirstTransitionPhase",
+            "component": null,
+            "kind": "float",
+            "meaning": "First Transition Phase"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_RED",
+          "USE_TRI_DISPLACE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "coldsea.hnoise",
+        "id": 1009,
+        "family": "coldsea",
+        "familyId": 3998,
+        "channel": "background",
+        "keyword": "USE_HNOISE",
+        "parameters": [
+          {
+            "name": "Hnoise",
+            "property": "_Hnoise",
+            "component": null,
+            "kind": "float",
+            "meaning": "Hnoise"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "coldsea.impact",
+        "id": 1010,
+        "family": "coldsea",
+        "familyId": 3998,
+        "channel": "background",
+        "keyword": "USE_IMPACT",
+        "parameters": [
+          {
+            "name": "ImpactAmount",
+            "property": "_ImpactAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Impact Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "coldsea.red",
+        "id": 1011,
+        "family": "coldsea",
+        "familyId": 3998,
+        "channel": "background",
+        "keyword": "USE_RED",
+        "parameters": [
+          {
+            "name": "RedAmount",
+            "property": "_RedAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Red Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_FIRST_TRANSITION",
+          "USE_TRI_DISPLACE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "coldsea.tri_displace",
+        "id": 1012,
+        "family": "coldsea",
+        "familyId": 3998,
+        "channel": "background",
+        "keyword": "USE_TRI_DISPLACE",
+        "parameters": [
+          {
+            "name": "TriDisplaceAmount",
+            "property": "_TriDisplaceAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Tri Displace Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_FIRST_TRANSITION",
+          "USE_RED"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "coldsea.chroma_zoom",
+        "id": 1013,
+        "family": "coldsea",
+        "familyId": 3998,
+        "channel": "post",
+        "keyword": "USE_CHROMA_ZOOM",
+        "parameters": [
+          {
+            "name": "ChromaZoomAmount",
+            "property": "_ChromaZoomAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Chroma Zoom Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "coldsea.crash",
+        "id": 1014,
+        "family": "coldsea",
+        "familyId": 3998,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "coldsea.drop_kick",
+        "id": 1015,
+        "family": "coldsea",
+        "familyId": 3998,
+        "channel": "post",
+        "keyword": "USE_DROP_KICK",
+        "parameters": [
+          {
+            "name": "DropKickAmount",
+            "property": "_DropKickAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Drop Kick Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_GLITCH"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "coldsea.glitch",
+        "id": 1016,
+        "family": "coldsea",
+        "familyId": 3998,
+        "channel": "post",
+        "keyword": "USE_GLITCH",
+        "parameters": [
+          {
+            "name": "GlitchAmount",
+            "property": "_GlitchAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Glitch Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_DROP_KICK"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "coldsea.warp",
+        "id": 1017,
+        "family": "coldsea",
+        "familyId": 3998,
+        "channel": "post",
+        "keyword": "USE_WARP",
+        "parameters": [
+          {
+            "name": "WarpAmount",
+            "property": "_WarpAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Warp Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "enigma.hnoise",
+        "id": 1018,
+        "family": "enigma",
+        "familyId": 4007,
+        "channel": "background",
+        "keyword": "USE_HNOISE",
+        "parameters": [
+          {
+            "name": "Hnoise",
+            "property": "_Hnoise",
+            "component": null,
+            "kind": "float",
+            "meaning": "Hnoise"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "enigma.impact",
+        "id": 1019,
+        "family": "enigma",
+        "familyId": 4007,
+        "channel": "background",
+        "keyword": "USE_IMPACT",
+        "parameters": [
+          {
+            "name": "ImpactAmount",
+            "property": "_ImpactAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Impact Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "enigma.ripple",
+        "id": 1020,
+        "family": "enigma",
+        "familyId": 4007,
+        "channel": "background",
+        "keyword": "USE_RIPPLE",
+        "parameters": [
+          {
+            "name": "RippleAmount",
+            "property": "_RippleAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Ripple Amount"
+          },
+          {
+            "name": "RippleBeat",
+            "property": "_RippleBeat",
+            "component": null,
+            "kind": "float",
+            "meaning": "Ripple Beat"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_TRI_DISPLACE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "enigma.rush",
+        "id": 1021,
+        "family": "enigma",
+        "familyId": 4007,
+        "channel": "background",
+        "keyword": "USE_RUSH",
+        "parameters": [
+          {
+            "name": "RushAmount",
+            "property": "_RushAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Rush Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "enigma.tri_displace",
+        "id": 1022,
+        "family": "enigma",
+        "familyId": 4007,
+        "channel": "background",
+        "keyword": "USE_TRI_DISPLACE",
+        "parameters": [
+          {
+            "name": "TriDisplaceAmount",
+            "property": "_TriDisplaceAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Tri Displace Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_RIPPLE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "enigma.block_glitch",
+        "id": 1023,
+        "family": "enigma",
+        "familyId": 4007,
+        "channel": "post",
+        "keyword": "USE_BLOCK_GLITCH",
+        "parameters": [
+          {
+            "name": "BlockGlitchAmount",
+            "property": "_BlockGlitchAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Block Glitch Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "enigma.chroma_zoom",
+        "id": 1024,
+        "family": "enigma",
+        "familyId": 4007,
+        "channel": "post",
+        "keyword": "USE_CHROMA_ZOOM",
+        "parameters": [
+          {
+            "name": "ChromaZoomAmount",
+            "property": "_ChromaZoomAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Chroma Zoom Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "enigma.crash",
+        "id": 1025,
+        "family": "enigma",
+        "familyId": 4007,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kiretsu.asanoha_displace",
+        "id": 1026,
+        "family": "kiretsu",
+        "familyId": 4017,
+        "channel": "background",
+        "keyword": "USE_ASANOHA_DISPLACE",
+        "parameters": [
+          {
+            "name": "AsanohaDisplaceAmount",
+            "property": "_AsanohaDisplaceAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Asanoha Displace Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kiretsu.egasumi_displace",
+        "id": 1027,
+        "family": "kiretsu",
+        "familyId": 4017,
+        "channel": "background",
+        "keyword": "USE_EGASUMI_DISPLACE",
+        "parameters": [
+          {
+            "name": "EgasumiDisplaceAmount",
+            "property": "_EgasumiDisplaceAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Egasumi Displace Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_KIKKOU_DISPLACE",
+          "USE_SEIGAIHA_DISPLACE",
+          "USE_SHIPPOU_DISPLACE",
+          "USE_UROKO_DISPLACE",
+          "USE_YAGASURI_DISPLACE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kiretsu.ephemeral",
+        "id": 1028,
+        "family": "kiretsu",
+        "familyId": 4017,
+        "channel": "background",
+        "keyword": "USE_EPHEMERAL",
+        "parameters": [
+          {
+            "name": "EphemeralAmount",
+            "property": "_EphemeralAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Ephemeral Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kiretsu.impact",
+        "id": 1029,
+        "family": "kiretsu",
+        "familyId": 4017,
+        "channel": "background",
+        "keyword": "USE_IMPACT",
+        "parameters": [
+          {
+            "name": "ImpactAmount",
+            "property": "_ImpactAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Impact Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kiretsu.kikkou_displace",
+        "id": 1030,
+        "family": "kiretsu",
+        "familyId": 4017,
+        "channel": "background",
+        "keyword": "USE_KIKKOU_DISPLACE",
+        "parameters": [
+          {
+            "name": "KikkouDisplaceAmount",
+            "property": "_KikkouDisplaceAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Kikkou Displace Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_EGASUMI_DISPLACE",
+          "USE_SEIGAIHA_DISPLACE",
+          "USE_SHIPPOU_DISPLACE",
+          "USE_UROKO_DISPLACE",
+          "USE_YAGASURI_DISPLACE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kiretsu.seigaiha_displace",
+        "id": 1031,
+        "family": "kiretsu",
+        "familyId": 4017,
+        "channel": "background",
+        "keyword": "USE_SEIGAIHA_DISPLACE",
+        "parameters": [
+          {
+            "name": "SeigaihaDisplaceAmount",
+            "property": "_SeigaihaDisplaceAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Seigaiha Displace Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_EGASUMI_DISPLACE",
+          "USE_KIKKOU_DISPLACE",
+          "USE_SHIPPOU_DISPLACE",
+          "USE_UROKO_DISPLACE",
+          "USE_YAGASURI_DISPLACE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kiretsu.shippou_displace",
+        "id": 1032,
+        "family": "kiretsu",
+        "familyId": 4017,
+        "channel": "background",
+        "keyword": "USE_SHIPPOU_DISPLACE",
+        "parameters": [
+          {
+            "name": "ShippouDisplaceAmount",
+            "property": "_ShippouDisplaceAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Shippou Displace Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_EGASUMI_DISPLACE",
+          "USE_KIKKOU_DISPLACE",
+          "USE_SEIGAIHA_DISPLACE",
+          "USE_UROKO_DISPLACE",
+          "USE_YAGASURI_DISPLACE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kiretsu.uroko_displace",
+        "id": 1033,
+        "family": "kiretsu",
+        "familyId": 4017,
+        "channel": "background",
+        "keyword": "USE_UROKO_DISPLACE",
+        "parameters": [
+          {
+            "name": "UrokoDisplaceAmount",
+            "property": "_UrokoDisplaceAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Uroko Displace Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_EGASUMI_DISPLACE",
+          "USE_KIKKOU_DISPLACE",
+          "USE_SEIGAIHA_DISPLACE",
+          "USE_SHIPPOU_DISPLACE",
+          "USE_YAGASURI_DISPLACE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kiretsu.yagasuri_displace",
+        "id": 1034,
+        "family": "kiretsu",
+        "familyId": 4017,
+        "channel": "background",
+        "keyword": "USE_YAGASURI_DISPLACE",
+        "parameters": [
+          {
+            "name": "YagasuriDisplaceAmount",
+            "property": "_YagasuriDisplaceAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Yagasuri Displace Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_EGASUMI_DISPLACE",
+          "USE_KIKKOU_DISPLACE",
+          "USE_SEIGAIHA_DISPLACE",
+          "USE_SHIPPOU_DISPLACE",
+          "USE_UROKO_DISPLACE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kiretsu.crash",
+        "id": 1035,
+        "family": "kiretsu",
+        "familyId": 4017,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kiretsu.malfunction",
+        "id": 1036,
+        "family": "kiretsu",
+        "familyId": 4017,
+        "channel": "post",
+        "keyword": "USE_MALFUNCTION",
+        "parameters": [
+          {
+            "name": "MalfunctionAmount",
+            "property": "_MalfunctionAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Malfunction Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kuukaku.ephemeral",
+        "id": 1037,
+        "family": "kuukaku",
+        "familyId": 4021,
+        "channel": "background",
+        "keyword": "USE_EPHEMERAL",
+        "parameters": [
+          {
+            "name": "EphemeralAmount",
+            "property": "_EphemeralAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Ephemeral Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kuukaku.impact",
+        "id": 1038,
+        "family": "kuukaku",
+        "familyId": 4021,
+        "channel": "background",
+        "keyword": "USE_IMPACT",
+        "parameters": [
+          {
+            "name": "ImpactAmount",
+            "property": "_ImpactAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Impact Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kuukaku.vertical_corruption",
+        "id": 1039,
+        "family": "kuukaku",
+        "familyId": 4021,
+        "channel": "background",
+        "keyword": "USE_VERTICAL_CORRUPTION",
+        "parameters": [
+          {
+            "name": "VerticalCorruptionAmount",
+            "property": "_VerticalCorruptionAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Vertical Corruption Amount"
+          },
+          {
+            "name": "x",
+            "property": "_VerticalCorruptionPosition",
+            "component": 0,
+            "kind": "vector2",
+            "meaning": "Corruption position x"
+          },
+          {
+            "name": "y",
+            "property": "_VerticalCorruptionPosition",
+            "component": 1,
+            "kind": "vector2",
+            "meaning": "Corruption position y"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kuukaku.red",
+        "id": 1040,
+        "family": "kuukaku",
+        "familyId": 4021,
+        "channel": "background",
+        "keyword": null,
+        "parameters": [
+          {
+            "name": "RedAmount",
+            "property": "_RedAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Red Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kuukaku.crash",
+        "id": 1041,
+        "family": "kuukaku",
+        "familyId": 4021,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "kuukaku.glitch",
+        "id": 1042,
+        "family": "kuukaku",
+        "familyId": 4021,
+        "channel": "post",
+        "keyword": "USE_GLITCH",
+        "parameters": [
+          {
+            "name": "GlitchAmount",
+            "property": "_GlitchAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Glitch Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "latentduality.blur",
+        "id": 1043,
+        "family": "latentduality",
+        "familyId": 4025,
+        "channel": "background",
+        "keyword": "USE_BLUR",
+        "parameters": [
+          {
+            "name": "BlurCell",
+            "property": "_BlurCell",
+            "component": null,
+            "kind": "float",
+            "meaning": "Blur Cell"
+          },
+          {
+            "name": "BlurDistort",
+            "property": "_BlurDistort",
+            "component": null,
+            "kind": "float",
+            "meaning": "Blur Distort"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_HACKER_TRANSITION",
+          "USE_NETWORK"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "latentduality.hacker_transition",
+        "id": 1044,
+        "family": "latentduality",
+        "familyId": 4025,
+        "channel": "background",
+        "keyword": "USE_HACKER_TRANSITION",
+        "parameters": [
+          {
+            "name": "HackerTransitionAmount",
+            "property": "_HackerTransitionAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Hacker Transition Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_BLUR",
+          "USE_NETWORK"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "latentduality.network",
+        "id": 1045,
+        "family": "latentduality",
+        "familyId": 4025,
+        "channel": "background",
+        "keyword": "USE_NETWORK",
+        "parameters": [
+          {
+            "name": "NetworkPhase",
+            "property": "_NetworkPhase",
+            "component": null,
+            "kind": "float",
+            "meaning": "Network Phase"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_BLUR",
+          "USE_HACKER_TRANSITION"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "latentduality.crash",
+        "id": 1046,
+        "family": "latentduality",
+        "familyId": 4025,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "latentduality.glitch",
+        "id": 1047,
+        "family": "latentduality",
+        "familyId": 4025,
+        "channel": "post",
+        "keyword": "USE_GLITCH",
+        "parameters": [
+          {
+            "name": "BlurGlitch",
+            "property": "_BlurGlitch",
+            "component": null,
+            "kind": "float",
+            "meaning": "Blur Glitch"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_SCANLINE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "latentduality.scanline",
+        "id": 1048,
+        "family": "latentduality",
+        "familyId": 4025,
+        "channel": "post",
+        "keyword": "USE_SCANLINE",
+        "parameters": [
+          {
+            "name": "ScanlineAmount",
+            "property": "_ScanlineAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Scanline Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_GLITCH"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "memoire.ephemeral",
+        "id": 1049,
+        "family": "memoire",
+        "familyId": 4029,
+        "channel": "background",
+        "keyword": "USE_EPHEMERAL",
+        "parameters": [
+          {
+            "name": "EphemeralAmount",
+            "property": "_EphemeralAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Ephemeral Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "memoire.ripple",
+        "id": 1050,
+        "family": "memoire",
+        "familyId": 4029,
+        "channel": "background",
+        "keyword": "USE_RIPPLE",
+        "parameters": [
+          {
+            "name": "RipplePhase",
+            "property": "_RipplePhase",
+            "component": null,
+            "kind": "float",
+            "meaning": "Ripple Phase"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "memoire.bright",
+        "id": 1051,
+        "family": "memoire",
+        "familyId": 4029,
+        "channel": "background",
+        "keyword": null,
+        "parameters": [
+          {
+            "name": "BrightAmount",
+            "property": "_BrightAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Bright Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "memoire.crash",
+        "id": 1052,
+        "family": "memoire",
+        "familyId": 4029,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "phylaxron.chroma_zoom",
+        "id": 1053,
+        "family": "phylaxron",
+        "familyId": 4038,
+        "channel": "background",
+        "keyword": "USE_CHROMA_ZOOM",
+        "parameters": [
+          {
+            "name": "ChromaZoomAmount",
+            "property": "_ChromaZoomAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Chroma Zoom Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_FEEDBACK",
+          "USE_SLASH_DISPLACE",
+          "USE_STATIC_NOISE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "phylaxron.ephemeral",
+        "id": 1054,
+        "family": "phylaxron",
+        "familyId": 4038,
+        "channel": "background",
+        "keyword": "USE_EPHEMERAL",
+        "parameters": [
+          {
+            "name": "EphemeralAmount",
+            "property": "_EphemeralAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Ephemeral Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "phylaxron.feedback",
+        "id": 1055,
+        "family": "phylaxron",
+        "familyId": 4038,
+        "channel": "background",
+        "keyword": "USE_FEEDBACK",
+        "parameters": [
+          {
+            "name": "FeedbackAmount",
+            "property": "_FeedbackAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Feedback Amount"
+          },
+          {
+            "name": "FeedbackRotation",
+            "property": "_FeedbackRotation",
+            "component": null,
+            "kind": "float",
+            "meaning": "Feedback Rotation"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_CHROMA_ZOOM",
+          "USE_SLASH_DISPLACE",
+          "USE_STATIC_NOISE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "phylaxron.slash_displace",
+        "id": 1056,
+        "family": "phylaxron",
+        "familyId": 4038,
+        "channel": "background",
+        "keyword": "USE_SLASH_DISPLACE",
+        "parameters": [
+          {
+            "name": "SlashDisplaceAmount",
+            "property": "_SlashDisplaceAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Slash Displace Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_CHROMA_ZOOM",
+          "USE_FEEDBACK",
+          "USE_STATIC_NOISE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "phylaxron.static_noise",
+        "id": 1057,
+        "family": "phylaxron",
+        "familyId": 4038,
+        "channel": "background",
+        "keyword": "USE_STATIC_NOISE",
+        "parameters": [
+          {
+            "name": "StaticNoiseAmount",
+            "property": "_StaticNoiseAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Static Noise Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_CHROMA_ZOOM",
+          "USE_FEEDBACK",
+          "USE_SLASH_DISPLACE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "phylaxron.crash",
+        "id": 1058,
+        "family": "phylaxron",
+        "familyId": 4038,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "phylaxron.glitch",
+        "id": 1059,
+        "family": "phylaxron",
+        "familyId": 4038,
+        "channel": "post",
+        "keyword": "USE_GLITCH",
+        "parameters": [
+          {
+            "name": "GlitchAmount",
+            "property": "_GlitchAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Glitch Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tactom.alt_color",
+        "id": 1060,
+        "family": "tactom",
+        "familyId": 4043,
+        "channel": "background",
+        "keyword": "USE_ALT_COLOR",
+        "parameters": [
+          {
+            "name": "AltColorAmount",
+            "property": "_AltColorAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Alt Color Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tactom.chug",
+        "id": 1061,
+        "family": "tactom",
+        "familyId": 4043,
+        "channel": "background",
+        "keyword": "USE_CHUG",
+        "parameters": [
+          {
+            "name": "x",
+            "property": "_ChugAmount",
+            "component": 0,
+            "kind": "vector4",
+            "meaning": "Chug x component"
+          },
+          {
+            "name": "y",
+            "property": "_ChugAmount",
+            "component": 1,
+            "kind": "vector4",
+            "meaning": "Chug y component"
+          },
+          {
+            "name": "z",
+            "property": "_ChugAmount",
+            "component": 2,
+            "kind": "vector4",
+            "meaning": "Chug z component"
+          },
+          {
+            "name": "w",
+            "property": "_ChugAmount",
+            "component": 3,
+            "kind": "vector4",
+            "meaning": "Chug w component"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tactom.hnoise",
+        "id": 1062,
+        "family": "tactom",
+        "familyId": 4043,
+        "channel": "background",
+        "keyword": "USE_HNOISE",
+        "parameters": [
+          {
+            "name": "Hnoise",
+            "property": "_Hnoise",
+            "component": null,
+            "kind": "float",
+            "meaning": "Hnoise"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tactom.rush",
+        "id": 1063,
+        "family": "tactom",
+        "familyId": 4043,
+        "channel": "background",
+        "keyword": "USE_RUSH",
+        "parameters": [
+          {
+            "name": "RushAmount",
+            "property": "_RushAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Rush Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tactom.block_glitch",
+        "id": 1064,
+        "family": "tactom",
+        "familyId": 4043,
+        "channel": "post",
+        "keyword": "USE_BLOCK_GLITCH",
+        "parameters": [
+          {
+            "name": "BlockGlitchAmount",
+            "property": "_BlockGlitchAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Block Glitch Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tactom.crash",
+        "id": 1065,
+        "family": "tactom",
+        "familyId": 4043,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tokonagi.enter_effect",
+        "id": 1066,
+        "family": "tokonagi",
+        "familyId": 4047,
+        "channel": "background",
+        "keyword": "USE_ENTER_EFFECT",
+        "parameters": [
+          {
+            "name": "EnterEffectZOffset",
+            "property": "_EnterEffectZOffset",
+            "component": null,
+            "kind": "float",
+            "meaning": "Enter Effect Z Offset"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_NEURO"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tokonagi.bg_ephemeral",
+        "id": 1067,
+        "family": "tokonagi",
+        "familyId": 4047,
+        "channel": "background",
+        "keyword": "USE_EPHEMERAL",
+        "parameters": [
+          {
+            "name": "EphemeralAmount",
+            "property": "_EphemeralAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Ephemeral Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tokonagi.neuro",
+        "id": 1068,
+        "family": "tokonagi",
+        "familyId": 4047,
+        "channel": "background",
+        "keyword": "USE_NEURO",
+        "parameters": [
+          {
+            "name": "NeuroAmount",
+            "property": "_NeuroAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Neuro Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_ENTER_EFFECT"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tokonagi.tri_displace",
+        "id": 1069,
+        "family": "tokonagi",
+        "familyId": 4047,
+        "channel": "background",
+        "keyword": "USE_TRI_DISPLACE",
+        "parameters": [
+          {
+            "name": "TriDisplaceAmount",
+            "property": "_TriDisplaceAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Tri Displace Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tokonagi.monochrome",
+        "id": 1070,
+        "family": "tokonagi",
+        "familyId": 4047,
+        "channel": "background",
+        "keyword": null,
+        "parameters": [
+          {
+            "name": "Monochrome",
+            "property": "_Monochrome",
+            "component": null,
+            "kind": "float",
+            "meaning": "Monochrome"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tokonagi.chaos",
+        "id": 1071,
+        "family": "tokonagi",
+        "familyId": 4047,
+        "channel": "post",
+        "keyword": "USE_CHAOS",
+        "parameters": [
+          {
+            "name": "ChaosAmount",
+            "property": "_ChaosAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Chaos Amount"
+          },
+          {
+            "name": "ChaosPhase",
+            "property": "_ChaosPhase",
+            "component": null,
+            "kind": "float",
+            "meaning": "Chaos Phase"
+          },
+          {
+            "name": "ChaosKick",
+            "property": "_ChaosKick",
+            "component": null,
+            "kind": "float",
+            "meaning": "Chaos Kick"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tokonagi.crash",
+        "id": 1072,
+        "family": "tokonagi",
+        "familyId": 4047,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tokonagi.pp_ephemeral",
+        "id": 1073,
+        "family": "tokonagi",
+        "familyId": 4047,
+        "channel": "post",
+        "keyword": "USE_EPHEMERAL",
+        "parameters": [
+          {
+            "name": "EphemeralAmount",
+            "property": "_EphemeralAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Ephemeral Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tokonagi.glitch",
+        "id": 1074,
+        "family": "tokonagi",
+        "familyId": 4047,
+        "channel": "post",
+        "keyword": "USE_GLITCH",
+        "parameters": [
+          {
+            "name": "GlitchAmount",
+            "property": "_GlitchAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Glitch Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_HNOISE"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tokonagi.hnoise",
+        "id": 1075,
+        "family": "tokonagi",
+        "familyId": 4047,
+        "channel": "post",
+        "keyword": "USE_HNOISE",
+        "parameters": [
+          {
+            "name": "HnoiseAmount",
+            "property": "_HnoiseAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Hnoise Amount"
+          }
+        ],
+        "exclusiveWith": [
+          "USE_GLITCH"
+        ],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "tokonagi.warp_zoom",
+        "id": 1076,
+        "family": "tokonagi",
+        "familyId": 4047,
+        "channel": "post",
+        "keyword": "USE_WARP_ZOOM",
+        "parameters": [
+          {
+            "name": "WarpZoomAmount",
+            "property": "_WarpZoomAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Warp Zoom Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "zetta.cell",
+        "id": 1077,
+        "family": "zetta",
+        "familyId": 4051,
+        "channel": "background",
+        "keyword": "USE_CELL",
+        "parameters": [
+          {
+            "name": "CellAmount",
+            "property": "_CellAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Cell Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "zetta.rush",
+        "id": 1078,
+        "family": "zetta",
+        "familyId": 4051,
+        "channel": "background",
+        "keyword": "USE_RUSH",
+        "parameters": [
+          {
+            "name": "RushAmount",
+            "property": "_RushAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Rush Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "zetta.chroma_zoom",
+        "id": 1079,
+        "family": "zetta",
+        "familyId": 4051,
+        "channel": "post",
+        "keyword": "USE_CHROMA_ZOOM",
+        "parameters": [
+          {
+            "name": "ChromaZoomAmount",
+            "property": "_ChromaZoomAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Chroma Zoom Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "name": "zetta.crash",
+        "id": 1080,
+        "family": "zetta",
+        "familyId": 4051,
+        "channel": "post",
+        "keyword": "USE_CRASH",
+        "parameters": [
+          {
+            "name": "CrashAmount",
+            "property": "_CrashAmount",
+            "component": null,
+            "kind": "float",
+            "meaning": "Crash Amount"
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": [
+          "_CrashAmount"
+        ],
+        "status": "static-contract-runtime-pending"
+      },
+      {
+        "id": 2000,
+        "name": "common.vignette",
+        "family": "common",
+        "channel": "common",
+        "keyword": null,
+        "parameters": [
+          {
+            "property": "intensity",
+            "kind": "float",
+            "component": null,
+            "default": 0,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "property": "smoothness",
+            "kind": "float",
+            "component": null,
+            "default": 0.2,
+            "min": 0.01,
+            "max": 1
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": []
+      },
+      {
+        "id": 2001,
+        "name": "common.vignette_color",
+        "family": "common",
+        "channel": "common",
+        "keyword": null,
+        "parameters": [
+          {
+            "property": "r",
+            "kind": "float",
+            "component": null,
+            "default": 0,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "property": "g",
+            "kind": "float",
+            "component": null,
+            "default": 0,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "property": "b",
+            "kind": "float",
+            "component": null,
+            "default": 0,
+            "min": 0,
+            "max": 1
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": []
+      },
+      {
+        "id": 2002,
+        "name": "common.vignette_center",
+        "family": "common",
+        "channel": "common",
+        "keyword": null,
+        "parameters": [
+          {
+            "property": "x",
+            "kind": "float",
+            "component": null,
+            "default": 0.5,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "property": "y",
+            "kind": "float",
+            "component": null,
+            "default": 0.5,
+            "min": 0,
+            "max": 1
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": []
+      },
+      {
+        "id": 2003,
+        "name": "common.vignette_shape",
+        "family": "common",
+        "channel": "common",
+        "keyword": null,
+        "parameters": [
+          {
+            "property": "rounded",
+            "kind": "float",
+            "component": null,
+            "default": 0,
+            "min": 0,
+            "max": 1,
+            "discrete": true
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": []
+      },
+      {
+        "id": 2004,
+        "name": "common.filmgrain",
+        "family": "common",
+        "channel": "common",
+        "keyword": null,
+        "parameters": [
+          {
+            "property": "intensity",
+            "kind": "float",
+            "component": null,
+            "default": 0,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "property": "response",
+            "kind": "float",
+            "component": null,
+            "default": 0.8,
+            "min": 0,
+            "max": 1
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": []
+      },
+      {
+        "id": 2005,
+        "name": "common.filmgrain_type",
+        "family": "common",
+        "channel": "common",
+        "keyword": null,
+        "parameters": [
+          {
+            "property": "preset",
+            "kind": "float",
+            "component": null,
+            "default": 0,
+            "min": 0,
+            "max": 10,
+            "discrete": true
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": []
+      },
+      {
+        "id": 2006,
+        "name": "common.coloradjust",
+        "family": "common",
+        "channel": "common",
+        "keyword": null,
+        "parameters": [
+          {
+            "property": "postExposure",
+            "kind": "float",
+            "component": null,
+            "default": 0
+          },
+          {
+            "property": "contrast",
+            "kind": "float",
+            "component": null,
+            "default": 0,
+            "min": -100,
+            "max": 100
+          },
+          {
+            "property": "hueShift",
+            "kind": "float",
+            "component": null,
+            "default": 0,
+            "min": -180,
+            "max": 180
+          },
+          {
+            "property": "saturation",
+            "kind": "float",
+            "component": null,
+            "default": 0,
+            "min": -100,
+            "max": 100
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": []
+      },
+      {
+        "id": 2007,
+        "name": "common.coloradjust_filter",
+        "family": "common",
+        "channel": "common",
+        "keyword": null,
+        "parameters": [
+          {
+            "property": "r",
+            "kind": "float",
+            "component": null,
+            "default": 1,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "property": "g",
+            "kind": "float",
+            "component": null,
+            "default": 1,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "property": "b",
+            "kind": "float",
+            "component": null,
+            "default": 1,
+            "min": 0,
+            "max": 1
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": []
+      },
+      {
+        "id": 2008,
+        "name": "common.bloom",
+        "family": "common",
+        "channel": "common",
+        "keyword": null,
+        "parameters": [
+          {
+            "property": "intensity",
+            "kind": "float",
+            "component": null,
+            "default": 0,
+            "min": 0
+          },
+          {
+            "property": "threshold",
+            "kind": "float",
+            "component": null,
+            "default": 0.9,
+            "min": 0
+          },
+          {
+            "property": "scatter",
+            "kind": "float",
+            "component": null,
+            "default": 0.7,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "property": "clamp",
+            "kind": "float",
+            "component": null,
+            "default": 65472,
+            "min": 0
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": []
+      },
+      {
+        "id": 2009,
+        "name": "common.bloom_tint",
+        "family": "common",
+        "channel": "common",
+        "keyword": null,
+        "parameters": [
+          {
+            "property": "r",
+            "kind": "float",
+            "component": null,
+            "default": 1,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "property": "g",
+            "kind": "float",
+            "component": null,
+            "default": 1,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "property": "b",
+            "kind": "float",
+            "component": null,
+            "default": 1,
+            "min": 0,
+            "max": 1
+          }
+        ],
+        "exclusiveWith": [],
+        "alsoBackgroundProperties": []
+      }
+    ],
+    "unsupported": [
+      {
+        "name": "kuukaku.mute",
+        "reason": "Original activation chain unresolved; shader resource only."
+      }
+    ],
+    "officialExamples": [
+      {
+        "name": "tokonagi.monochrome",
+        "parameters": [
+          0.8
+        ],
+        "evidence": "IDA 0x18065F950 VE+72; 0x18065F936 range 0..float32(0x3F4CCCCD); JYA 0x18065E69A",
+        "timeBasis": "author",
+        "sourceTimeMs": null
+      }
+    ],
+    "addressablesCatalogSha256": "8124166E441F97070083A599DCBB399BB8B666B1D634B778CF60A851D232A5E4"
+  },
+  "TrackAssets": {
+    "primary": "80a1a86afbe18bc4e0bd80598c1511a4.bundle",
+    "primaryHash": "29008A7B83004862737FF0A117F14C8D6233578A556E650CCDD29289244E9168",
+    "secondary": "1ba9952f566075b08932ef52e25181fe.bundle",
+    "secondaryHash": "3CCA913018FA151D290065CF8127BEC915351C18099797D6144E5F86E555CE5D",
+    "globalAssets": "88F22A87912A3FC54E2D0126EC9A5B12DD9E2E070BBB1A9F5CA7BA2422D5ED8D"
+  },
+  "ChartMethods": {
+    "modelToken": 100663471,
+    "modelName": ".ctor",
+    "readToken": 100663418,
+    "readName": "_cwA",
+    "readResult": "_iH"
+  },
+  "bindingStatus": "verified",
+  "bindings": {
+    "BepInEx": {
+      "IfceLookup0001": "_eA",
+      "IfceLookup0002": "_Ke",
+      "IfceLookup0003": "_R",
+      "IfceLookup0004": "_lD",
+      "IfceLookup0005": "_Wnb",
+      "IfceLookup0006": "_xnb",
+      "IfceLookup0007": "_Unb",
+      "IfceLookup0008": "_vnb",
+      "IfceLookup0009": "_Vnb",
+      "IfceLookup0010": "_wnb",
+      "IfceLookup0011": "_mD",
+      "IfceLookup0012": "_cA",
+      "IfceLookup0013": "_MD",
+      "IfceLookup0014": "_nD",
+      "IfceLookup0015": "_ND",
+      "IfceLookup0016": "_oD",
+      "IfceLookup0017": "_OD",
+      "IfceLookup0018": "_pD",
+      "IfceLookup0019": "_PD",
+      "IfceLookup0020": "_qD",
+      "IfceLookup0021": "_QD",
+      "IfceLookup0022": "_rD",
+      "IfceLookup0023": "_tD",
+      "IfceLookup0024": "_TD",
+      "IfceLookup0025": "_uD",
+      "IfceLookup0026": "_UD",
+      "IfceLookup0027": "_le",
+      "IfceLookup0028": "_Le",
+      "IfceLookup0029": "_SC",
+      "IfceLookup0030": "_UC",
+      "IfceLookup0031": "_pe",
+      "IfceLookup0032": "_FA",
+      "IfceLookup0033": "_Pe",
+      "IfceLookup0034": "_unb",
+      "IfceLookup0035": "_EI",
+      "IfceLookup0036": "_WeA",
+      "IfceLookup0037": "_AEA",
+      "IfceLookup0038": "_teA",
+      "IfceLookup0039": "_SeA",
+      "IfceLookup0040": "_TeA",
+      "IfceLookup0041": "_rmA",
+      "IfceLookup0042": "_eMA",
+      "IfceLookup0043": "_EMA",
+      "IfceLookup0044": "_fMA",
+      "IfceLookup0045": "_IMA",
+      "IfceLookup0046": "_jMA",
+      "IfceLookup0047": "_kMA",
+      "IfceLookup0048": "_KMA",
+      "IfceLookup0049": "_lMA",
+      "IfceLookup0050": "_LMA",
+      "IfceLookup0051": "_nMA",
+      "IfceLookup0052": "_NMA",
+      "IfceLookup0053": "_rMA",
+      "IfceLookup0054": "_RMA",
+      "IfceLookup0055": "_sMA",
+      "IfceLookup0056": "_UMA",
+      "IfceLookup0057": "_wMA",
+      "IfceLookup0058": "_AnA",
+      "IfceLookup0059": "_efA",
+      "IfceLookup0060": "_FmA",
+      "IfceLookup0061": "_Yeb",
+      "IfceLookup0062": "_dh",
+      "IfceLookup0063": "_Hpb",
+      "IfceLookup0064": "_ipb",
+      "IfceLookup0065": "_Zeb",
+      "IfceLookup0066": "_bEb",
+      "IfceLookup0074": "_lO",
+      "IfceLookup0075": "_WL",
+      "IfceLookup0076": "NativeMethodInfoPtr__WxA_Public_Void_0",
+      "IfceLookup0077": "_oH",
+      "IfceLookup0078": "_WxA",
+      "IfceLookup0079": "_Xib",
+      "IfceLookup0080": "_yib",
+      "IfceLookup0081": "MethodInfoStoreGeneric__uA_",
+      "IfceLookup0082": "_uA",
+      "IfceLookup0083": "_RD",
+      "IfceLookup0084": "_sD",
+      "IfceLookup0085": "_SD",
+      "IfceLookup0086": "_gD",
+      "IfceLookup0087": "_GD",
+      "IfceLookup0088": "_hD",
+      "IfceLookup0089": "_HD",
+      "IfceLookup0158": "_iD",
+      "IfceLookup0090": "_ID",
+      "IfceLookup0091": "_jD",
+      "IfceLookup0092": "_JD",
+      "IfceLookup0093": "_pC",
+      "IfceLookup0094": "_PC",
+      "IfceLookup0095": "_mC",
+      "IfceLookup0096": "_MC",
+      "IfceLookup0097": "_P",
+      "IfceLookup0098": "_Ipb",
+      "IfceLookup0099": "_jpb",
+      "IfceLookup0100": "_Jpb",
+      "IfceLookup0101": "_rib",
+      "IfceLookup0102": "_sib",
+      "IfceLookup0103": "_NKb",
+      "IfceLookup0104": "_npA",
+      "IfceLookup0105": "_MpA",
+      "IfceLookup0106": "_Je",
+      "IfceLookup0107": "_ke",
+      "IfceLookup0108": "_QeA",
+      "IfceLookup0109": "_reA",
+      "IfceLookup0110": "_Anb",
+      "IfceLookup0111": "_BJb",
+      "IfceLookup0112": "_GIb",
+      "IfceLookup0113": "_cJb",
+      "IfceLookup0114": "_CJb",
+      "IfceLookup0115": "_xjb",
+      "IfceLookup0116": "_hlb",
+      "IfceLookup0117": "_hIb",
+      "IfceLookup0118": "_wib",
+      "IfceLookup0119": "_xzA",
+      "IfceLookup0120": "_EvA",
+      "IfceLookup0121": "_vC",
+      "IfceLookup0122": "_ed",
+      "IfceLookup0123": "_yL",
+      "IfceLookup0124": "_vR",
+      "IfceLookup0073": "_as",
+      "IfceLookup0125": "_Fl",
+      "IfceLookup0126": "_gl",
+      "IfceLookup0156": "_Hl",
+      "IfceLookup0127": "_oh",
+      "IfceLookup0128": "Il2Cpp_K",
+      "IfceLookup0129": "_K",
+      "IfceLookup0130": "NativeMethodInfoPtr__cAA_Internal_Void__re_RasterGraphContext_0",
+      "IfceLookup0131": "NativeMethodInfoPtr__CAA_Internal_Void__re_RasterGraphContext_0",
+      "IfceLookup0133": "_xC",
+      "IfceLookup0134": "_YC",
+      "IfceLookup0135": "_Sib",
+      "IfceLookup0136": "_Tib",
+      "IfceLookup0137": "_uib",
+      "IfceLookup0138": "_Uib",
+      "IfceLookup0132": "_dcA",
+      "IfceLookup0139": "_he",
+      "IfceLookup0140": "_He",
+      "IfceLookup0141": "_ie",
+      "IfceLookup0142": "_EcA",
+      "IfceLookup0144": "_gK",
+      "IfceLookup0145": "_rC",
+      "IfceLookup0146": "_RC",
+      "IfceLookup0147": "_SC",
+      "IfceLookup0071": "_Sm",
+      "IfceLookup0148": "_vm",
+      "IfceLookup0149": "_aM",
+      "IfceLookup0150": "_xA",
+      "IfceLookup0151": "_GeA",
+      "IfceLookup0152": "_KeA",
+      "IfceLookup0153": "_ffA",
+      "IfceLookup0154": "_LF",
+      "IfceLookup0155": "_zm",
+      "IfceLookup0072": "_FJ",
+      "IfceLookup0067": "_GCb",
+      "IfceLookup0068": "_FI",
+      "IfceLookup0069": "_KCb",
+      "IfceLookup0070": "_Hdb",
+      "IfceMemberF2A190D7B0C61BEE": "_MAA",
+      "IfceMemberBB3B90942E346599": "get__Ehb",
+      "IfceMember257A2BAF8B54AF2C": "_IwA",
+      "IfceMemberC736A10666584A3B": "_JwA",
+      "IfceMemberFC4BBCD1EACEB8A1": "_jwA",
+      "IfceMember2A75B3613E807693": "get__de",
+      "IfceMember13F04344F30B9AEB": "_Qb",
+      "IfceMember93FCE01A6DA37FDD": "get__WP",
+      "IfceMember1356A45646E84D4E": "get__XP",
+      "IfceMemberE56329AD94A470FE": "_xDb",
+      "IfceMemberB741BA143C55665C": "_YDb",
+      "IfceMember4486FC2959A7F2F4": "_zeb",
+      "IfceMemberBA544AA08B968F45": "_Ueb",
+      "IfceMember5F09D9A8C347A4AB": "_Beb",
+      "IfceMember6BC3BAE178F0268D": "_Web",
+      "IfceMember236CBB548988B3E7": "get__gf",
+      "IfceMemberB62E0B1AC331F366": "_SBb",
+      "IfceMemberEC0B46C1BCC1F217": "_wBb",
+      "IfceMemberA991DC41F65EBD3E": "_sBb",
+      "IfceMemberECF759D87D82ACA3": "get__gOb",
+      "IfceMemberEAA68F57FE9FAC42": "_Wbb",
+      "IfceMemberC2DFB39CE4232118": "get__eO",
+      "IfceMember2FA367531DE65C0C": "_ceb",
+      "IfceMemberF9911CF2BE4477DA": "_Il",
+      "IfceMember62FF3C4AA495F8FF": "_AEb",
+      "IfceMemberE2365F5BE732E145": "_Qeb",
+      "IfceMemberE6D85F46E08BB8F7": "get__Gq",
+      "IfceMemberE6877B9E1BCC8B40": "get__hq",
+      "IfceMember98FA681D32CF1C0E": "get__Apb",
+      "IfceMemberD4FDFD3AA0D5538B": "_ym",
+      "IfceMember9F19ACDA83630B4F": "get__iq",
+      "IfceMemberA7620DF9AA31B8BD": "get__Xib",
+      "IfceMember714584C431E4C4B5": "get__yib",
+      "IfceMember7B70BEDF03D0E762": "get__lO",
+      "IfceMember45B8CEA7F6C80184": "get__Sib",
+      "IfceMember113EEF4EB58B269D": "_jCb",
+      "IfceMemberEA83CCF398C717C1": "get__tib",
+      "IfceMember876E3AB9C8D48452": "get__wBb",
+      "IfceMemberEFCB8B7D2C890645": "get__MO",
+      "IfceMember2BE5AF093BE38B73": "_isA",
+      "IfceMember0F11921384BB9C8C": "_fsA",
+      "IfceMember2801DEF71F608477": "_gO",
+      "IfceMember614BF339180126A9": "_IF",
+      "IfceMember971B504C7DABA429": "_nF",
+      "IfceMemberA49AC04D6728B920": "_uA",
+      "IfceMember042B621AA174FE21": "get__WL",
+      "IfceMember529BE03C675B649A": "get__SxA",
+      "IfceMemberE17DA9B6AC825C68": "_XLA",
+      "IfceMember9BBDE27D1542558B": "get__Kq",
+      "IfceMember394187CA812FA36B": "get__KpA",
+      "IfceMember449EF2E668629472": "get__mpA",
+      "IfceMemberEB9429F8964D1BFC": "get__QpA",
+      "IfceMember961CB48670292100": "get__MpA",
+      "IfceMember2BD104111DD83191": "_BYA",
+      "IfceMember757C152D93E84D9E": "get__OS",
+      "IfceMember8260CE5C98EBC5BD": "_xuA",
+      "IfceMember9502848E2017C124": "set__OS",
+      "IfceMember8A547C7270DBDCF5": "_kO",
+      "IfceMemberCEA71AAC2E84FC2F": "get__RS",
+      "IfceMember2E89B6EC5D8A76BA": "get__QS",
+      "IfceMemberE3CD89081F358B22": "_neb",
+      "IfceMember0A76B8956E45B058": "_Xeb",
+      "IfceMember75148A17D2D8B691": "set__qS",
+      "IfceMember3BF52A63B6848B51": "_ueb",
+      "IfceMember72542C67D257347F": "_CEb",
+      "IfceMemberB3E71509911400FA": "_bEb",
+      "IfceMember91136CC71671A4D4": "_BEb",
+      "IfceMember177E760EFD70F6A7": "_cEb",
+      "IfceMember538462A9E5214C6D": "_Yeb",
+      "IfceMember21A69B4B18083A11": "set__QS",
+      "IfceMember626F620EBD900FB4": "get__bt",
+      "IfceMemberDB7242F2FDBA0D65": "set__Sib",
+      "IfceMember2715AED72FDE6F54": "set__tib",
+      "IfceMember0C263E0BB5189FC0": "get__Tib",
+      "IfceMemberD959C62890FDDC35": "set__Tib",
+      "IfceMemberC75D46CA8B4201B9": "get__uib",
+      "IfceMember7B04332DEDCC0C83": "set__uib",
+      "IfceMemberB6BAF69504D873B5": "get__Uib",
+      "IfceMemberA1E5804A1CC9984D": "set__Uib",
+      "IfceMemberD5AC303C977A8724": "get__vib",
+      "IfceMemberF3CFC7574E9B1ED7": "set__vib",
+      "IfceMember87CEFBD2E400A37C": "get__Vib",
+      "IfceMemberF733493C9E581DCE": "set__Vib",
+      "IfceMember6341C7C868C555AF": "get__wib",
+      "IfceMemberD67F826A316BCB4F": "set__wib",
+      "IfceMemberE29E630482BE7661": "get__Wib",
+      "IfceMemberE09420573F6E65BF": "set__Wib",
+      "IfceMember7E35BF61645ED7BF": "get__xib",
+      "IfceMember40F390083DDC3D70": "set__xib",
+      "IfceMember0B80B32E07E74CA0": "set__Xib",
+      "IfceMember24850A238C642E28": "set__yib",
+      "IfceMemberDB771D35606561CD": "get__Yib",
+      "IfceMemberC758F06B9FFBD2DD": "set__Yib",
+      "IfceMember0EEBD40EBAF60FF6": "get__zib",
+      "IfceMember6BCA7B741ABB44D8": "set__zib",
+      "IfceMember14A2D9F6DDC60DAC": "get__Zib",
+      "IfceMemberFD24750BA34C122C": "set__Zib",
+      "IfceMemberBC4BEB90001E0D32": "get__aIb",
+      "IfceMemberB8D40469EDEFED5F": "set__aIb",
+      "IfceMember35FB27FEDA08CA6C": "get__qvb",
+      "IfceMemberB56BF98954029713": "set__qvb",
+      "IfceMember1F6EC6D3D4E25DFB": "get__ZL",
+      "IfceMemberA147C030052955B8": "_cUA",
+      "IfceMember0CD6005A4AEF732E": "_LF",
+      "IfceMemberA4EABED8AF99A0CB": "_yIb",
+      "IfceMember38BA8053CC156630": "set__WL",
+      "IfceMember049979CADE580BC6": "_oAb",
+      "IfceMember2B0F5EDFE1808678": "_zLA",
+      "IfceMemberBB1BD778254911EF": "_CYA",
+      "IfceMember09750156A4D38879": "_rYA",
+      "IfceMemberE73D1B89DD249D3D": "_QAb",
+      "IfceMember0FA7610247C4AAB2": "_ZLA",
+      "IfceMember19B1316EB1456883": "_WxA",
+      "IfceMemberF0340E88B0F57E5E": "_Si",
+      "IfceMember18D8964B9C889649": "set__FM",
+      "IfceMember3647548132C11A3A": "get__Mq",
+      "IfceMember16ABA8C601756307": "_RxA",
+      "IfceMember34701E4D241DCCEB": "_TxA",
+      "IfceMemberC319D8DE675815EB": "get__bpb",
+      "IfceMemberABF6FAE2B6AAAA3D": "get__Hq",
+      "IfceMember647C4E70D0DC34DF": "set__Mq",
+      "IfceMember35147290E465D7E4": "_ybb",
+      "IfceMember2A2F130642708E2E": "_vjA",
+      "IfceMemberE7168BC6F2598326": "_UjA",
+      "IfceMember2A6E6B9C1D230102": "_GYA",
+      "IfceMemberCEA1FD09BD419846": "_IxA",
+      "IfceMemberFF6D3DCE9BF7016E": "_jxA",
+      "IfceMemberD93F290935E91987": "_Ym",
+      "IfceMember66026FDD34CB7A3E": "_yjA",
+      "IfceMemberDE49A14E34BCF524": "_Ybb",
+      "IfceMember5D475A9489619334": "get__NqA",
+      "IfceMember4CE01985E57E2680": "_NF",
+      "IfceMember2C33C77572787E41": "_TAb",
+      "IfceMember683B23F3534C3837": "_HxA",
+      "IfceMemberA726C388F6279ADC": "_fYA",
+      "IfceMemberB548539177E4A6F0": "get__flb",
+      "IfceMemberD6016C26F466D76F": "_hcb",
+      "IfceMember1E4B042799A2EE0C": "_Gcb",
+      "IfceMember5B1FA903946D2673": "_uDb",
+      "IfceMemberFBE862AF13583868": "_XDb",
+      "IfceMember5ACCE1773E667738": "_aRA",
+      "IfceMember886AE810702BDBD5": "_yrA",
+      "IfceMemberA310ECFA389C819E": "_bRA",
+      "IfceMemberAB7CC5261D6BCFCE": "_fO",
+      "IfceMember6D3E84B26141F656": "_FO",
+      "IfceMemberDFAB7E6A6774B315": "get__MS",
+      "IfceMemberA889F90AB382757B": "get__YQ",
+      "IfceMember964E0AE437D6A000": "_GO",
+      "IfceMember5464B6E353C80FC0": "_FJ",
+      "IfceMemberE015E35E688D94F6": "_eeb",
+      "IfceMember750562E54A0F8C09": "get__hOb",
+      "IfceMember8C1FDCDD07E2B2B3": "get__LOb",
+      "IfceMember4E122450E3605505": "_HYA",
+      "IfceMemberE9BC73B8BE125ADF": "_GxA",
+      "IfceMember54EB3D9F29851654": "_JF",
+      "IfceMemberF587CAB6A84A91A0": "get__NKb",
+      "IfceMember3D587410EC35A28E": "_GNb",
+      "IfceMember4888FEC48830E290": "_GNb",
+      "IfceMemberEBF55F8718AD1CB9": "_GNb",
+      "IfceMemberE2F87E67B2F60279": "_kF",
+      "IfceMember16BE471D139CA7BD": "_f",
+      "IfceMemberA7423AA7E44380EB": "_fr",
+      "IfceMember8570B0685DE93E0D": "_NwA",
+      "IfceMemberA98BAB66918D0FCF": "_jsA",
+      "IfceMember51911F7B1AE8C767": "_G",
+      "IfceMember5ACC48BB146B70F3": "_TUA",
+      "IfceMember561C3C3E8428F977": "_vvA",
+      "IfceMember3066DBEA7063ABC0": "_GsA",
+      "IfceMember9F4334816394A335": "_yIb",
+      "IfceMember2B30C81A96041FE5": "get__iOb",
+      "IfceMember61A522A950D3201F": "_tXA",
+      "IfceMember57AA3211AFC5B2FA": "_ERA",
+      "IfceMember9AAB5727D177489A": "_jLA",
+      "IfceMember7E698E3A189C68B4": "_gMA",
+      "IfceMember4C1CA854C743DB55": "_eCA",
+      "IfceMember1FB1EF031D8C02AE": "_HsA",
+      "IfceMemberE70B88893D40F0FA": "_e",
+      "IfceMember18B7979DD0B1FC6D": "_g",
+      "IfceMember71EEE44DC39134F0": "_QsA",
+      "IfceMemberF8AC85E6BDE1E7D3": "_ECA",
+      "IfceMemberB6A930CB6C8896E5": "_ubb",
+      "IfceMember7131EDAABE9F0F8E": "_JC",
+      "IfceMember59FED0338681951C": "_Wm",
+      "IfceMemberAEA0514BA5CECD68": "_SrA",
+      "IfceMember140EC4E77494E298": "_RrA",
+      "IfceMember819E6C7A45022F01": "_wDb",
+      "IfceMember8835B4A58AEC17CF": "get__BRb",
+      "IfceMemberE46D98483E17F6F7": "get__lRb",
+      "IfceMember13B7AFEE66CA4C75": "_trA",
+      "IfceMember17812D18A09FC36B": "get__lpA",
+      "IfceMemberC78FBF7264EFB8C0": "get__LpA",
+      "IfceMember6110A82F3755153C": "_GCA",
+      "IfceMemberA5B398C6F84A661E": "get__QL",
+      "IfceMember5C82781511D8DFAF": "get__ke",
+      "IfceMemberF02AC1DEB495C74F": "_Wy",
+      "IfceMemberD863EFB00A596FFF": "get__xL",
+      "IfceMemberD0B8286C904C1B4D": "get__hm",
+      "IfceMemberCC9D305BD38BBF92": "get__KO",
+      "IfceMember038C7CFF76E9AFF0": "_uy",
+      "IfceMemberC73FBD50EA06AD5E": "set__ke",
+      "IfceMember3D127A3496073764": "get__Je",
+      "IfceMemberC7335D2D626A8649": "set__Je",
+      "IfceMemberE3B4B85B2B4EF822": "set__QeA",
+      "IfceMember10DD371F23A30C17": "set__reA",
+      "IfceMemberABFD732E1B522DA0": "get__He",
+      "IfceMember55A46AFEA6257EB4": "get__SC",
+      "IfceMemberB217BCE92EB3B4DF": "_Zy",
+      "IfceMemberB82A52981DFAA73E": "_pAA",
+      "IfceMember782750C2FDB1A5E1": "_PAA",
+      "IfceMember8F3C31917A06743C": "_rAA",
+      "IfceMemberDD4008439487B68E": "_TFb",
+      "IfceMember229F2EC9F2F0E3ED": "get__BTb",
+      "IfceMemberB05E8630110A8A24": "_WFb",
+      "IfceMember78612F90F0BBF45B": "_gGb",
+      "IfceMember6E97F3BBC9DC152B": "get__cTb",
+      "IfceMember547795463EC5FDDA": "get__ytb",
+      "IfceMemberB6B089D6518D3E8F": "get__Xtb",
+      "IfceMemberA3021BAFD05D7B9D": "_eGb",
+      "IfceMember06F4646F92CAA98A": "_GIb",
+      "IfceMember46575037FB354CCF": "_cJb",
+      "IfceMember6F2CCBCF6880C7E8": "get__hxA",
+      "IfceMember7C1559CCC662ADE9": "get__RUb",
+      "IfceMemberB83A3C1AF84500F8": "_TjA",
+      "IfceMember2F51B2EA19D44986": "set__KuA",
+      "IfceMember3D8EE99972035F10": "set__luA",
+      "IfceMember458F9AC2E0A877FC": "set__muA",
+      "IfceMemberB64F1F27D0BDECA7": "_mUA",
+      "IfceMemberC9B5DB0AEC2ACB51": "set__kUA",
+      "IfceMember9CA9B1567A965008": "set__KUA",
+      "IfceMember4870600EDA5AD3BB": "set__lUA",
+      "IfceMemberF08CC73101391461": "set__LUA",
+      "IfceMember870837539E2A26A9": "_HjA",
+      "IfceMember31FA14E5105D8B81": "_ijA",
+      "IfceMember14C12D4486AD2EEF": "_meb",
+      "IfceMemberDEB72EF2DC2FD3BD": "_Oeb",
+      "IfceMember1E8B34D6167E8ADF": "get__qC",
+      "IfceMember3EFED3D8589FE7D2": "get__Ke",
+      "IfceMemberC4F6028DA567C318": "get__Le",
+      "IfceMemberB1F1B3D3CCBC3815": "_VAA",
+      "IfceMemberA18D7A3B5F1036BA": "_mAA",
+      "IfceMember65170441E3AFCD8E": "get__FmA",
+      "IfceMemberA9D2F70FC4753185": "set__FmA",
+      "IfceMember0B14557F4CB51C68": "_eJA",
+      "IfceMember8D75102F3D427DC1": "get__srA",
+      "IfceMember5AECD8EEA274EC90": "_ffA",
+      "IfceMember2244A15CC01D5768": "get__RrA",
+      "IfceMember349912E540104B82": "set__RrA",
+      "IfceMemberDA7611221A18118E": "get__tNb",
+      "IfceMember7C783413C8B55EAC": "get__lf",
+      "IfceMemberB604A59B55ED3B5C": "get__qf",
+      "IfceMember8502B86455CF10E8": "get__PP",
+      "IfceMember08EB56FDCC93A3E9": "_mD",
+      "IfceMember630E9A1AC8E3F11A": "get__xC",
+      "IfceMemberBE33B63E20AA1615": "get__YC",
+      "IfceMember11567499A4559CD7": "_bN",
+      "IfceMember3075BCE16C68A1A3": "_AN",
+      "IfceMember9831EEFF6BFCE769": "get__NEA",
+      "IfceMember695A3DF047D74424": "_Yy",
+      "IfceMember35A2D9C9005CB2D8": "get__aEA",
+      "IfceMemberE276317070A83706": "_Xlb",
+      "IfceMemberD358F9C2F261083F": "_pi",
+      "IfceMemberDD82601AB1682086": "_qi",
+      "IfceMemberF69F584DB6C37BC4": "get__reA",
+      "IfceMember3A6BF5DD7B5B0398": "get__NMb",
+      "IfceMember5A6661926FC1EE65": "get__OMb",
+      "IfceMember7B374AD86064FC09": "_Vy",
+      "IfceMember8A1DACF40471BF01": "_My",
+      "IfceMember44C1BEA39186FA9E": "_UAA",
+      "IfceMember74693A91E32B0C3C": "_ny",
+      "IfceMember979AA969A7604BC0": "get__feA",
+      "IfceMember8D7946981E9CE210": "_pEA",
+      "IfceMember9F1AB11F6068CFC7": "_PEA",
+      "IfceMember8ADBA56E896870E8": "get__Hm",
+      "IfceMember0FE01AAF3D5A4A04": "_BY",
+      "IfceMember50A40A7A40107170": "_CJb",
+      "IfceMemberC3F17BB22569A951": "_Uy",
+      "IfceMember106A6E8F268FB0D7": "get__ReA",
+      "IfceMemberBC64430A38D2E257": "_Pi",
+      "IfceMemberCC0481C62C18AA0A": "_YuA",
+      "IfceMember95A3C6277761A051": "get__zeA",
+      "IfceMember11AB5F82C8F5E424": "_JY",
+      "IfceMember0DB193AACB4D9529": "_HY",
+      "IfceMember2F9E28287DF6D01F": "_xy",
+      "IfceMemberE48C457C5DA0B85C": "get__PMb",
+      "IfceMemberA839F196E139B715": "get__qMb",
+      "IfceMember510D3048629E4D94": "get__TMb",
+      "IfceMember989078A2D903BB6A": "get__uMb",
+      "IfceMember4BEC25CFAB9E29AD": "get__UMb",
+      "IfceMember0234CC2F06911626": "get__vMb",
+      "IfceMember763B4CDDDD1F2C44": "get__VMb",
+      "IfceMember002B8E014F45356E": "get__wMb",
+      "IfceMember2719F3A8E98CE41C": "get__rMb",
+      "IfceMember57430F60402AF997": "get__pMb",
+      "IfceMemberCE8318A86C49343A": "_hY",
+      "IfceMemberCEC831FA82E8A154": "_OFb",
+      "IfceMember8B1B25D487C57CD7": "set__bEA",
+      "IfceMember1F5D22A0764741D5": "_QEA",
+      "IfceMember149B47D6F0785FB3": "_cB",
+      "IfceMember6AB73BA8A38A274E": "_TAA",
+      "IfceMember4EE12908419DD49B": "_hi",
+      "IfceMemberB66CF790E7108A6E": "_bUA",
+      "IfceMember7A4350E4F7C6BD40": "_BUA",
+      "IfceMemberB8208514406E9094": "_EB",
+      "IfceMember6CF5172967B49CE3": "_EcA",
+      "IfceMemberDBBA6F131A222AA1": "_rZA",
+      "IfceMemberA09CD961E5BF7BA3": "_lbA",
+      "IfceMemberB5E2404DF2FF993E": "_LbA",
+      "IfceMemberCDF20A2F01928D0F": "_TA",
+      "IfceMember99155D63F30E1CBC": "get__wMA",
+      "IfceMemberBD82E1BD16C0A326": "set__wMA",
+      "IfceMemberE254B426FC28B309": "set__Em",
+      "IfceMemberB860296D40C3C133": "_vi",
+      "IfceMember91E6BBEAFD967CA7": "_kwA",
+      "IfceMember54FDF40397DE008D": "get__ieA",
+      "IfceMember4304F642B30F0CD2": "get__GCb",
+      "IfceMemberCD4659FE2BD2ADCB": "get__yMA",
+      "IfceMemberFC7145BDBF71FE43": "get__YMA",
+      "IfceMember883A962943C419E0": "get__Ogb",
+      "IfceMember11FB3012D53D9C1E": "get__zeb",
+      "IfceMember10167951E1A1DC5A": "get__Yeb",
+      "IfceMember7972D5AECAFD192C": "_cI",
+      "IfceMember08329BD6C1E3C883": "set__eO",
+      "IfceMember5252EA21706F584C": "_zAb",
+      "IfceMember21D6EC72D1F76EE7": "_yIb",
+      "IfceMemberDFCCB995F25FB1B4": "get__vMA",
+      "IfceMemberEBC844A89D2EA934": "set__YeA",
+      "IfceMember3C943252E8227B96": "_ZbA",
+      "IfceMember398A51B626960FCC": "_TLb",
+      "IfceMemberB89CC7A576595B5C": "get__YeA",
+      "IfceMemberD908A7445E8B11F7": "_NAb",
+      "IfceMember9BB131E228EFC3AF": "_gBb",
+      "IfceMember1E01DCB0F5AB8E0F": "get__IEb",
+      "IfceMember555F2CBF16C48BBD": "get__PFb",
+      "IfceMember7305C13437B5D54B": "get__qFb",
+      "IfceMember5125CF49295C1F7F": "get__QFb",
+      "IfceMember3FE465729035D042": "_eUA",
+      "IfceMemberC8EF94F168CB1665": "_zuA",
+      "IfceMemberE71AA8AD14B0A80B": "_ZuA",
+      "IfceMember7F3E75C8C41EA531": "get__zmA",
+      "IfceMember38B6D93E519899C0": "get__ZmA",
+      "IfceMemberBB15DAF595FB7C83": "get__CHb",
+      "IfceMemberA2C58155F985E680": "get__dHb",
+      "IfceMember504D6483DFFEA6CC": "set__cLA",
+      "IfceMemberEABA6B924B20AF3F": "set__CLA",
+      "IfceMember10D5875D2CAE9310": "set__dLA",
+      "IfceMemberCA590CC2C8EB770C": "_EYA",
+      "IfceMemberDB7D738359ADA90B": "_SxA",
+      "IfceMemberF6194817BA5A0789": "_gJ",
+      "IfceMember39C72E57C7DEC44E": "set__MS",
+      "IfceMemberD47FD34E1490FFC7": "_iO",
+      "IfceMemberCFA4886205EBCD44": "_IO",
+      "IfceMember7744EAD8553CFAFF": "get__qS",
+      "IfceMember1E70E68AF4207398": "_hK",
+      "IfceMember678650D2075FCD21": "_HDb",
+      "IfceMember405B84A6D7C49E14": "_bFb",
+      "IfceMemberC2E40AEA4E750D7A": "set__lOA",
+      "IfceMember697209D56C3B9377": "_ND",
+      "IfceMember738FE71F49A83EF0": "get__XMA",
+      "IfceMember07AE15E239DE1607": "_u",
+      "IfceMember614DFC18B7B14076": "_rD",
+      "IfceMemberB809A01D4C83F665": "_pD",
+      "IfceMemberF9DA0E12C204F70C": "_yd",
+      "IfceMemberD518FC850CF14215": "_qD",
+      "IfceMemberD5908E322479EB10": "get__Lq",
+      "IfceMemberBFA8F27CC696826A": "get__iX",
+      "IfceMember8A9277CE5236FA95": "_UR",
+      "IfceMember1056212E34B15E78": "get__jX",
+      "IfceMember931212B8AF844CBF": "get__KR",
+      "IfceMemberA2DA2BDDC4977595": "get__yr",
+      "IfceMember0CD4B9909E5003EC": "get__kR",
+      "IfceMember79926A88F2360456": "get__aR",
+      "IfceMemberFD0F4DF3FCD17C8B": "get__dR",
+      "IfceMember08E0DC1F16A67A46": "get__Zr",
+      "IfceMemberFFF66F83CC650AE8": "set__kR",
+      "IfceMemberFF1A97427723E565": "_keb",
+      "IfceMemberCCE080DC50DF23FB": "set__qtb",
+      "IfceMember29EB21F2C2880DF1": "get__ebb",
+      "IfceMember3CDFA4E563ADDEB8": "_KN",
+      "IfceMember304EF67D2D612EC3": "get__Tr",
+      "IfceMember80E305C74BF6A107": "get__TpA",
+      "IfceMemberD62D359793EBD410": "_xjA",
+      "IfceMember35F24E7718D717D4": "_RCA",
+      "IfceMemberB93D2F805EA59DE9": "get__HvA",
+      "IfceMemberBCFD9BE248ABF3A6": "_oD",
+      "IfceMember40724CFA2075A767": "_OD",
+      "IfceMember096435DB0960C876": "get__dfA",
+      "IfceMemberA75CE81A7C878CE3": "_PY",
+      "IfceMemberBB76120F46007536": "_yY",
+      "IfceMemberF5FBF2AEBB618440": "_fJA",
+      "IfceMember97A3EA2F83EBD9D0": "get__JEA",
+      "IfceMemberF40FAB67B9145AFD": "_s",
+      "IfceMemberFE17644BACF3F953": "_ccb",
+      "IfceMember13F263B4BF8223B5": "get__Jpb",
+      "IfceMemberD3DBDCC3B3934DA4": "set__Jpb",
+      "IfceMemberD8FC7FCCD5319CFC": "set__Ipb",
+      "IfceMember6BF1D9618F5C36E0": "_wL",
+      "IfceMemberEA93A48B34738FEB": "_SFb",
+      "IfceMember91D8BD64CBB4F6D7": "_VR",
+      "IfceTypeF55F4C4FE0EFEDDB": "_FH",
+      "IfceNamespace25ADEA8647279D74": "_K",
+      "IfceTypeE00A13FA60E9BC23": "_CH",
+      "IfceTypeBD96DB65DFC90675": "_Z",
+      "IfceNamespace018BD70245153C13": "_b",
+      "IfceTypeAB740A1F1F3808BB": "_eA",
+      "IfceTypeFE6075D28F6867CD": "_vI",
+      "IfceNamespace46368403A4FE6492": "_l",
+      "IfceType29E36E118FB99D27": "_P",
+      "IfceType5FFC566F3F2B41F3": "_yA",
+      "IfceType4CABF9D1D83B0654": "_oH",
+      "IfceNamespaceCD453578772D38C9": "_b",
+      "IfceType8F8BBB7DFD92797E": "_dh",
+      "IfceNamespace27FEDCE7181945F6": "_k",
+      "IfceTypeEBCA2D35461261C8": "_oE",
+      "IfceNamespaceBBB652F924025A49": "_E",
+      "IfceType1F8587EB71F1E058": "_pE",
+      "IfceType637C8CE23E865F7A": "_Mc",
+      "IfceType99D13BFAA944658C": "_qI",
+      "IfceType07F8B1DF474F7C45": "_VI",
+      "IfceTypeB4C669ED4C362850": "_dB",
+      "IfceTypeB341A9953B753E32": "_BJ",
+      "IfceNamespaceE603BED5BBD3F8B7": "_n",
+      "IfceType20089A6FC4CC6777": "_uE",
+      "IfceNamespaceFDBB6B632EA97B42": "_f",
+      "IfceType4E628E4E05336539": "_BI",
+      "IfceType886A6BF5757F85E3": "_cA",
+      "IfceTypeEE348D47D2421130": "_bA",
+      "IfceType0610ED8316351357": "_Li",
+      "IfceTypeB7D1AE7B55DD1686": "_Pg",
+      "IfceNamespace22D8F4408A3DA800": "_J",
+      "IfceTypeA213F0966DC975F0": "_TI",
+      "IfceType963925E65AFEA711": "_jh",
+      "IfceType91B15FB246976092": "_NE",
+      "IfceType5A99109C58584CDD": "_lD",
+      "IfceNamespaceF5F19396148E007A": "_d",
+      "IfceType5B61E7DEBA158FCD": "_Vb",
+      "IfceNamespaceF55D361C45B6B13F": "_B",
+      "IfceType3A08FF8D776328C1": "_EI",
+      "IfceType2A3C9CAC0EDC0448": "_R",
+      "IfceType2110679250EBEC28": "_GJ",
+      "IfceType90A6A5EBAEF626C4": "_LJ",
+      "IfceType5A813B9C916FD628": "_xf",
+      "IfceTypeB965F5CE4C7D7147": "_Xf",
+      "IfceType3B422D1E1DF36844": "_Wf",
+      "IfceType57CA24652EA91D79": "__c",
+      "IfceTypeF219CCD91E23A25C": "_KI",
+      "IfceType94AEC40FD3C0BAFD": "_ri",
+      "IfceType77C2EFC25D83283C": "_aI",
+      "IfceTypeC8C7D201A107678A": "_HD",
+      "IfceType37D78E200A9593F9": "_ID",
+      "IfceType076E42ACA85B6325": "_OD",
+      "IfceTypeBCF4D45D173CFEC0": "_eh",
+      "IfceTypeD154DC84024280A2": "_Gh",
+      "IfceType61F2CDDA5A09B478": "_hh",
+      "IfceType4F60CCC5CED66887": "_LH",
+      "IfceType1733A143BA80F081": "_Sh",
+      "IfceType891532515DB0F53E": "_Qe",
+      "IfceTypeDA188E18EEF976F6": "__c",
+      "IfceType56790C3D5E6FBC65": "_re",
+      "IfceType4B16D894D0BAEE10": "_Zg",
+      "IfceTypeC5506621AAAEC9E4": "_iJ",
+      "IfceTypeDF2C822441ED748D": "_GH",
+      "IfceType7C10808D8F430DEC": "_FA",
+      "IfceType8A9B4651D82AE880": "_ei",
+      "IfceTypeB2DFD154132CBDDA": "_PI",
+      "IfceType48EFE4472F00B60B": "_q",
+      "IfceTypeF333E71DFFFB7F01": "_Fh",
+      "IfceType7F3187D73D996F65": "_jG",
+      "IfceType0751E8A977B139B6": "_JG",
+      "IfceType0F7B548499B8BD47": "_eb",
+      "IfceType969C1CBD8700C231": "_qF",
+      "IfceType55CD64954E791C68": "_Lc",
+      "IfceType5733E84E37632402": "_xj",
+      "IfceType1790C01BB3B459AC": "_UH",
+      "IfceType8FD6EEE5DD28AF16": "_Rh",
+      "IfceNamespaceE5C7A746C8C5B17B": "_p",
+      "IfceTypeEE52492F1479B0A5": "_vf",
+      "IfceTypeF2E0B3405D0C00DB": "_tE",
+      "IfceType05C1E1CA2382EF64": "_OF",
+      "IfceType07C3361A4432EC4A": "_oi",
+      "IfceType769341FA000048F6": "_r",
+      "IfceTypeB90A52F0BB1E82F8": "_rI",
+      "IfceType96F66C6B027B755A": "_mD",
+      "IfceTypeBFFFBC98A2E6CF49": "_sh",
+      "IfceType8C7C207DA12A98CD": "_gJ",
+      "IfceType535657E4FB192727": "_pF",
+      "IfceTypeE4315F99AA83AB81": "_Qf",
+      "IfceNamespace78294A0B97C9F5D5": "_G",
+      "IfceTypeBB694E3EEC660F0A": "_Rf",
+      "IfceType8D8767B4C7FECE73": "_sf",
+      "IfceTypeF92CADA116FFADAD": "_tf",
+      "IfceType8D80377958A4FDEE": "_wf",
+      "IfceType7FB5ABFD71E14B00": "_Vf",
+      "IfceType2CC63B8FB5B4EB9F": "_oD",
+      "IfceType16F5747A8F546A1F": "_Yi",
+      "IfceTypeECA03DBA5B133782": "_xb",
+      "IfceTypeC134D8B9B55F827B": "_Me",
+      "IfceType6B97799B36160E2A": "_We",
+      "IfceTypeCC614873575B2EBD": "_Tj",
+      "IfceType21D9003F1762A1A3": "_EJ",
+      "IfceTypeC80C46F7009341D2": "_EA",
+      "IfceTypeAC2481B4EC24B792": "_Y",
+      "IfceTypeEB554B1ABDB870D0": "_PE",
+      "IfceType8A9DD47BBEC4B5C3": "_JC",
+      "IfceType6F2B1BCDB6D823C7": "_b",
+      "IfceTypeE03724351D722727": "_ZG",
+      "IfceType78FADD9B993389DC": "_vH",
+      "IfceType975961EA5CD42836": "_B"
+    }
+  },
+  "template": "layerCanvas"
+}

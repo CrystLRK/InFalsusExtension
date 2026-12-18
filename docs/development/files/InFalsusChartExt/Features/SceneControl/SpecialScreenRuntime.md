@@ -1,8 +1,8 @@
 # SpecialScreenRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/SpecialScreenRuntime.cs`
-> SHA256：`EBC843CA788B725A14F11BAC892E928A39402D813841A97F1500C4E47E02A374`
-> 代码行数：174
+> SHA256：`E20ABE2266DB244D8E91D08DEFFEA63A5290C49C5205F526D65AAF86CF3330A1`
+> 代码行数：265
 
 ## 1.0.0 自制谱异象
 
@@ -21,3 +21,7 @@ Ensure 更新谱代与源计数后检查已安装的自有门控。关闭异象�
 Ensure 保留新语句和异象门控。Tick 在校验来源发生变化时重放有效状态，保留当前时钟、互斥及顺序。退出 DropOutputs 先注销图再释放资源。 复测 PRISM 四档、倒退、切谱和关闭。
 
 1.5 无后处理的谱无需注册图。注册或图提交失败单独停用后处理，背景资源照常释放。
+
+## 2026-12-18 Steam 1.5.0b 与 SCREEN 复测
+
+限 1.5 系自制绑定。对 chronophobia.crash 和 memoire.crash 按谱代各留一次结果，时间线推进后读取目标，清空或退场时交代未提交状态。临时诊断在复测取证后撤除。

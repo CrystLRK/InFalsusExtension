@@ -1,8 +1,8 @@
 # native-profiles.json
 
 > 源码：`InFalsusChartExt/Profiles/native-profiles.json`
-> SHA256：`5CE3F8CA7473458683636D1801F91DB662E3430DC552585F4F8CFC0FB62BADF3`
-> 代码行数：26
+> SHA256：`B71CC7B8612109F947416633614F11CA7CCE17BAAB17F5382C20A12499694069`
+> 代码行数：33
 
 ## 2026-12-14 版本校验
 
@@ -15,3 +15,7 @@
 ## 2026-12-17 轨道池、HUD 与回放版本提示
 
 gameVersion 只用于 V2 播放失败说明，按两项完整游戏摘要和当前规则匹配。版本未知、重复或缺少标签不能改变原选档和比较结果。
+
+## 2026-12-18 Steam 1.5.0b 与 SCREEN 复测
+
+为 Steam 1.5.0b 新增独立双哈希索引 latest-150b，保留旧三项。缺失或歧义时拒绝启用。

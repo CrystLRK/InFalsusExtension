@@ -1,8 +1,8 @@
 # SpecialScreenResources.cs
 
 > 源码：`InFalsusChartExt/Features/SceneControl/SpecialScreenResources.cs`
-> SHA256：`51F8B79DEDC4357BEF9FDA8F02BCAA20949F0FD14264CCE22A011D1322ED24C1`
-> 代码行数：489
+> SHA256：`D61CA469A03DF2DC3277148F2C222FA37B667C6193AE35C52939189FDE96EB66`
+> 代码行数：525
 
 ## 2026-12-14 启动映射
 
@@ -21,3 +21,7 @@
 PrepareFamilies 按歌取得异步校验，按来源独立加载和 Poll。失败释放本组并汇报，Accepts 阻止失效来源参与互斥。按代注销，原素材只读。 复测 PRISM 四档、倒退、切谱和关闭。
 
 仅有背景时不申请图，材质初始化失败立即释放未交付副本。
+
+## 2026-12-18 Steam 1.5.0b 与 SCREEN 复测
+
+自制谱先读当代自有图或视频。普通进谱按当前场景和 Track 身份读取已发布的 backgroundObject 主图，再保留原专属组件回退。读取异常仅跳过依赖底图的输出，随帧重试，原版材质与纹理只读。

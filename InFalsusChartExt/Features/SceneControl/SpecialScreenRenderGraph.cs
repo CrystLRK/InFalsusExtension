@@ -102,6 +102,9 @@ namespace InFalsusChartExt
                         graph, descriptor, "_IfceSpecialScreenTemp", false, FilterMode.Bilinear, TextureWrapMode.Clamp);
                     AddPass(graph, color, temporary, family.PostMaterial, _effectDraw, "Ifce.SpecialScreen.Effect", false);
                     AddPass(graph, color, temporary, family.PostMaterial, _copyDraw, "Ifce.SpecialScreen.Copy", true);
+#if LAYER_CANVAS
+                    SpecialScreenRuntime.TraceSubmitted(family.Spec.Name);
+#endif
                 }
                 if (!commonRecorded) RecordCommon(graph, context, camera, color);
             }
