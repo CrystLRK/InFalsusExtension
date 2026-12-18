@@ -2,7 +2,7 @@
 
 ------
 
-**当前模组版本：1.0.0-preview3**
+**当前模组版本：1.0.0-rc1**
 
 **制作和导入 1.0.0 扩展谱面请使用随候选配套的 [SPCConverter NEW](https://github.com/CrystLRK/SPCConverter)。**
 
