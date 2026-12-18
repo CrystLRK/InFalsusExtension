@@ -56,6 +56,7 @@ namespace InFalsusChartExt
         private readonly Il2CppSystem.Action<GameScene> _loaded, _completed;
         private OwnedNativeChartModel _model;
         private CustomSnapshotRoot _root;
+        private TimingNoInputSkyVisualRuntime.DecorationHeads _skyHeads;
         private bool _submitted, _completedNative, _canceled;
 
         internal GameScene Scene { get; private set; }
@@ -75,7 +76,7 @@ namespace InFalsusChartExt
             _completed = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameScene>>(new Action<GameScene>(OnCompleted));
             if (target.IsCustom || slice.HasValue)
             {
-                _root = target.PrepareModel(slice);
+                _root = target.PrepareModel(slice, out _skyHeads);
                 _model = new OwnedNativeChartModel(_root.Native);
             }
         }
@@ -179,7 +180,7 @@ namespace InFalsusChartExt
                     try
                     {
                         _installing = _normal ? null : this;
-                        _target.Install(scene, _root, _model);
+                        _target.Install(scene, _root, _model, _skyHeads);
                         if (_requestedMirror.HasValue && InstalledMirror != _requestedMirror)
                             throw new InvalidOperationException("Practice mirror was not bound to the requested chart.");
                     }
@@ -240,6 +241,7 @@ namespace InFalsusChartExt
             _model?.Dispose();
             _model = null;
             _root = null;
+            _skyHeads = null;
         }
 
         public void Dispose()

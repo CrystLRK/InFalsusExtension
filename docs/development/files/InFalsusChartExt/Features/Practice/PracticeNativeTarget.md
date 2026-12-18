@@ -1,8 +1,8 @@
 # PracticeNativeTarget.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeNativeTarget.cs`
-> SHA256：`689A17D461B344E98B9D95CDC9AB2A46CBED20FA1336117A91A1EF11B65E72A8`
-> 代码行数：194
+> SHA256：`37246D62D19435BEDAFAE3C1E0C521965603F5892136480EC9BFB8BF76AB58EF`
+> 代码行数：201
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
 
@@ -31,3 +31,7 @@
 ArmNormalRecording 在真正开启普通自制局时申请新的单局身份，和练习录制隔离。
 
 静态核对范围为四槽元数据、默认关闭与新手打收录的相关调用。无每帧整库排序，无原生历史回填。未运行游戏或打包器。
+
+## 2026-12-18 免判组首方括号
+
+PrepareModel 在自制谱独立实例 RetainRange 前计算 DecorationHeads，Install 只把本次结果传给 PreparedCustomChartState。官方谱和完整谱不产生裁切记录。按音符线性预处理，无每帧增量。核对裁首及跨作者接缝。

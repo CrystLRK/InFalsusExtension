@@ -86,7 +86,8 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 配置文件位于对应加载器的配置目录中：
 
 - `EnableNegativeSpeedModify`：是否启用负流速 SkyArea / Hold 的视觉修正，默认 `true`；
-- `HideNoInputBrackets`：是否隐藏 NoInput / NoClip SkyArea 的方括号，默认 `false`。首次升级到本版或后续版本时，两种加载器各自重置此项一次，之后保留手动选择。时长不足 2 ms 的 NoInput / NoClip 天空区不显示本体、投影和方括号；
+- `HideNoInputBrackets`：是否隐藏 NoInput / NoClip SkyArea 的方括号，默认 `false`。首次升级到本版或后续版本时，两种加载器各自重置此项一次，之后保留手动选择。时长不足 2 ms 的 NoInput / NoClip 天空区不显示本体、投影和方括号。
+- 同一种免判模式下，每个时间组内的同一作者组只有首条天空区有资格显示方括号。首条过短、在轨外、被隐藏、接在另一段末尾或被练习选段裁掉时，后面的条带不会补上方括号。
 - `EnableCustomRating` 控制自制谱评级，默认 `false`，修改后重启游戏生效。
 - `AutoplaySaveScores`：自动游玩时是否保存成绩，默认 `false`。
 

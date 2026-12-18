@@ -1,8 +1,8 @@
 # TimingNoInputSkyVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs`
-> SHA256：`D00F6A83F406FAD66B01B94F390FABF7476F9DCB948C54D3D313469CBD0FDE3E`
-> 代码行数：1135
+> SHA256：`6A72892849DC17402AA6408C40F1893AE3DD5531EF0C15B212B99DC00B2DE2B2`
+> 代码行数：1195
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -49,3 +49,7 @@ BuildRanges 以本局独立负速登记、成员、组和起尾时间识别可�
 ## 2026-12-18 rc2 独立天空区显示
 
 本节更新此前显示流程。BuildRanges保留所有连接和ById，真实装饰原始时长不足2毫秒时SkipDrawing排除显示索引。保留可判定独立条带。Tick在CollectActiveRanges按组时钟、两侧实际窗口查询，Path.Intersects终筛后先退还离窗对象。TrackView一次读取轨道宽度、比例、位置与旋转，GroupView复用方向和透明度，PresentSky按首尾W及当前时间计算，直接使用描述符头宽，不再写临时原生记录。PreviewSky使用同一PresentSky。UpdateBrackets以谱面时刻限制可判定和noinput头部，noclip穿线不变。游玩按1到64段、透明度、寿命、投影分配闲置桶，总限512，活动不封顶。Retire停用并清理，Rent重绑，异常销毁，单个网格释放报错限量记录并继续清理；DestroyAll同时释放活动和闲置，Track或代切换、退出统一回收。覆盖折返、倒拖、同组连接、负速头、重入、预览隔离、超限、材质重置与离窗。无计分或原生池修改。
+
+## 2026-12-18 免判组首方括号
+
+DecorationHeads.Include 按寿命、时间组和低32位作者组取起时、尾时、VisualId 最小者，早于 SkipDrawing 和窗口过滤。BuildRanges 的原几何边仍可否决首条，Owns 不让后段递补，不改 IsFirst/Last。BeforeSlice 在裁前排除可判定负速成员，保存完整首条与可能衔接的已裁尾段。Owns 对裁掉的尾端按同组镜像、交叠、2 ms 和视觉排序复核。按实例建表，整谱每组一项，裁切额外存边界尾；不加每帧遍历。正常和回放共用。核对同刻、跨组、负速、隐藏、越界、裁首、跨边界和倒拖。

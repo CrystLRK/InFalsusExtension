@@ -1,8 +1,8 @@
 # ChartRuntimeContext.cs
 
 > 源码：`InFalsusChartExt/Core/ChartModel/ChartRuntimeContext.cs`
-> SHA256：`73736F5AA5B22C70ACBDE365EF1AF8BE8DB0658A14F235B28174D88D813898B8`
-> 代码行数：207
+> SHA256：`5A5BE8BBC862C51895E5AF3CCC0895BA727C08097C98DB32E84D024B682120ED`
+> 代码行数：209
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -44,3 +44,7 @@ JudgmentTail 保存本局编译后的玩家标识、编译代次及末判时间�
 ## 2026-12-18 镜像、头部方括号与面板输入
 
 ChartRuntimeFrame 在 Prepare 接收排序完成的 SkyBlock 成员，IndexBrackets 按模式、时间组、作者组一次建立首段集合，HasBracket 只按成员编号查询。预览与游玩共享，练习切片从当前计划重建。Dispose 清空集合和 BombsMirrored。无序列化字段或新增原生读写。验证重试、旧快照、跨组与 2 ms 边界。
+
+## 2026-12-18 免判组首方括号
+
+ChartRuntimeFrame.PracticeSkyHeads 仅引用本次练习完整谱的免判括号归属，Dispose 清空。镜像只重建 SkyGeometry。可判定路径 IndexBrackets 保持，未增加原生访问。验证切谱、重进与镜像。

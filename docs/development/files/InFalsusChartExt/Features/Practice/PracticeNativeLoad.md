@@ -1,8 +1,8 @@
 # PracticeNativeLoad.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeNativeLoad.cs`
-> SHA256：`7122FCF022211F7721AC360ECBAAED1B465EAD213EB6F55DE2199CBE055B22A3`
-> 代码行数：256
+> SHA256：`940024EC6AD8D7F7665B7D777E105A2B1E30ADC314934DB7A3418C4CA37BEF1A`
+> 代码行数：258
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
 
@@ -33,3 +33,7 @@
 ## 2026-12-17 1.5 进谱闪退修复
 
 1.5 选曲练习 Start 先清旧显示，原赋值返回后按本次实例绑定。ClearUnsubmittedTransfer、OnLoaded 异常、OnCompleted 与 Dispose 只结束当前所有权。暂停重进不补造加载页，官谱、自制练习均测。
+
+## 2026-12-18 免判组首方括号
+
+每次请求由 PrepareModel 同步传出 _skyHeads，OnLoaded 交给相同目标 Install。取消、完成沿 ReleaseModel 清理。无跨请求静态数据，不改原生调用和每帧逻辑。核对裁首、重启及退出。
