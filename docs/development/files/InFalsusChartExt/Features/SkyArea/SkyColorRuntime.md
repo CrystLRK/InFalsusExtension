@@ -1,8 +1,8 @@
 # SkyColorRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/SkyColorRuntime.cs`
-> SHA256：`450C853AB521C37B9113748D00A02F0734292BC4B2CED147FD589C695D6D99D1`
-> 代码行数：968
+> SHA256：`20B3FD81A85ABB979BE769510C9EB91191FC4A256E5BB671854D5CA8F9BA922A`
+> 代码行数：972
 
 ## 2026-12-13 天空镜像与自动判定
 
@@ -23,3 +23,7 @@ BombArea 快速路径同时检查实际克隆指针，自有克隆默认及警�
 ## 2026-12-18 天空区光纹总开关
 
 从 SkyArea 时间线取得当前事件后以 Glow && EdgeGlow 计算有效边光。保留原始事件和 Line 独立时间线。Tick 只把活动正文池且原生 ID 一致的目标交给纯色材质，提前退出同样结束本帧，未命中的旧副本归还。
+
+## 2026-12-18 TRACKMOVE 反馈跟随
+
+ApplyBracketAndCursorTints 查询区域前从当前 TRACKMOVE 会话取得主游标的显示坐标。仅当前帧且身份相符的游标使用该位置。保留原始 Transform 和原始着色规则。

@@ -331,8 +331,8 @@
   },
   {
     "source": "InFalsusChartExt/Patches/TrackPatches.00.TrackMoveRuntime.cs",
-    "sha256": "BC635F89D9D587CDBA169D4B2B5E344EB5FDDA79FC05C6E6421A4A7BD956FB40",
-    "lines": 342,
+    "sha256": "2BC6CD3426529FC1B6787F6F771AC713202EBF491FCD165F1EB55D0E3EAA8CBE",
+    "lines": 385,
     "document": "files/InFalsusChartExt/Patches/TrackPatches.00.TrackMoveRuntime.md"
   },
   {
@@ -506,8 +506,8 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "09F105AADEFAAA782C7366210E88D36D49AF0FC51472AA035050E598A0EA180E",
-    "lines": 331
+    "sha256": "20940B835439ED01BCE03FDF5FBA3E35EC49997C221598957BAD0BA0730ABD7B",
+    "lines": 334
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
@@ -926,8 +926,8 @@
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyColorRuntime.cs",
     "document": "files/InFalsusChartExt/Features/SkyArea/SkyColorRuntime.md",
-    "sha256": "450C853AB521C37B9113748D00A02F0734292BC4B2CED147FD589C695D6D99D1",
-    "lines": 968
+    "sha256": "20B3FD81A85ABB979BE769510C9EB91191FC4A256E5BB671854D5CA8F9BA922A",
+    "lines": 972
   },
   {
     "source": "InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs",
@@ -2284,5 +2284,11 @@
     "document": "files/InFalsusChartExt/Patches/BackgroundSkinPatch.cs.md",
     "sha256": "EFDBA94D8C108B932888D9DE22DD9A75376F5F4154FFC4F5D8BE2024929482A6",
     "lines": 22
+  },
+  {
+    "source": "InFalsusChartExt/Features/SceneControl/TrackMoveFeedbackRuntime.cs",
+    "document": "files/InFalsusChartExt/Features/SceneControl/TrackMoveFeedbackRuntime.md",
+    "sha256": "B6DF0DE6CB01479986804600AC50F23F65EE3E351091EFCA42E2E3FDDE26E4C3",
+    "lines": 518
   }
 ]

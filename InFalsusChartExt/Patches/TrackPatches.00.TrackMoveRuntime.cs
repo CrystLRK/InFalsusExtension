@@ -67,6 +67,10 @@ namespace InFalsusChartExt
         private const float PitchSign = 1f;  // yoz plane, about +X
         private const float RollSign = 1f;   // xoy plane, about +Z
 
+#if LAYER_CANVAS
+        private static TrackMoveFeedbackRuntime.Plane _feedbackPlane;
+        private static IntPtr _feedbackTrack;
+#endif
         private static bool _captured;
         private static IntPtr _chartPointer;
         private static V3 _baseMasterPos, _baseNotesPos, _pivot;
@@ -122,7 +126,11 @@ namespace InFalsusChartExt
                 double nowMs = TimingGroupRuntime.RawPresentationTime(judge.IfceRef0084 * 1000.0);
 #endif
 
-                if (!_captured || _chartPointer != chart.Pointer)
+                if (!_captured || _chartPointer != chart.Pointer
+#if LAYER_CANVAS
+                    || _feedbackTrack != track.Pointer
+#endif
+                    )
                 {
                     Capture(track);
                     _chartPointer = chart.Pointer;
@@ -137,9 +145,19 @@ namespace InFalsusChartExt
                 UpdateTimeline(nowMs);
 
                 Apply(track);
+#if LAYER_CANVAS
+                if (_applied)
+                    TrackMoveFeedbackRuntime.Publish(track, _chartPointer, _feedbackPlane,
+                        new Vector3(_offsetPos.x, _offsetPos.y, _offsetPos.z),
+                        new Quaternion(_offsetRot.x, _offsetRot.y, _offsetRot.z, _offsetRot.w));
+                else TrackMoveFeedbackRuntime.Release();
+#endif
             }
             catch (Exception e)
             {
+#if LAYER_CANVAS
+                TrackMoveFeedbackRuntime.Release();
+#endif
                 if (_errorLogs < 20) { _errorLogs++; ChartExtMod.Log.Error("[ChartExt] trackmove tick failed: " + e); }
             }
         }
@@ -149,6 +167,9 @@ namespace InFalsusChartExt
             List<ChartExtState.TrackMoveEntry> moves = ChartExtState.TrackMoves;
             if (!double.IsNaN(_lastMoveNow) && nowMs < _lastMoveNow)
             {
+#if LAYER_CANVAS
+                TrackMoveFeedbackRuntime.Release();
+#endif
                 _cursor = 0;
                 _offsetPos = new V3();
                 _offsetRot = Qt.Identity;
@@ -231,6 +252,11 @@ namespace InFalsusChartExt
 
         private static void DiscardCapture()
         {
+#if LAYER_CANVAS
+            TrackMoveFeedbackRuntime.Reset();
+            _feedbackPlane = default;
+            _feedbackTrack = IntPtr.Zero;
+#endif
             _captured = false;
             _applied = false;
             _animActive = false;
@@ -243,6 +269,11 @@ namespace InFalsusChartExt
 
         private static void Capture(Il2Cppifapp.Game.Scenes.Game.Track track)
         {
+#if LAYER_CANVAS
+            TrackMoveFeedbackRuntime.Reset();
+            _feedbackPlane = default;
+            _feedbackTrack = track.Pointer;
+#endif
             Transform master = track.masterScene;
             Transform notes = track.notesContainer;
             _baseMasterPos = Read(master.position);
@@ -253,7 +284,14 @@ namespace InFalsusChartExt
             try
             {
                 Transform line = master.Find("JUDGEMENT_LINE");
-                if (line != null && line.Pointer != IntPtr.Zero) _pivot = Read(line.position);
+                if (line != null && line.Pointer != IntPtr.Zero)
+                {
+                    _pivot = Read(line.position);
+#if LAYER_CANVAS
+                    if (ChartRuntimeContext.IsActive && CustomSong.Lifecycle.CustomSongRuntime.SelectionCurrent)
+                        _feedbackPlane = TrackMoveFeedbackRuntime.Plane.Capture(line);
+#endif
+                }
             }
             catch
             {
@@ -265,6 +303,11 @@ namespace InFalsusChartExt
 
         private static void Restore(Il2Cppifapp.Game.Scenes.Game.Track track)
         {
+#if LAYER_CANVAS
+            TrackMoveFeedbackRuntime.Reset();
+            _feedbackPlane = default;
+            _feedbackTrack = IntPtr.Zero;
+#endif
             try
             {
                 if (_applied)

@@ -404,7 +404,11 @@ namespace InFalsusChartExt
                         GetCursorTransform(cursorTransformPtr);
                     MeshRenderer cursorRenderer =
                         GetCursorRenderer(cursorRendererPtr);
-                    if (TryZoneColorAt(cursorTransform.position, out uint rgba))
+                    Vector3 position = cursorTransform.position;
+#if LAYER_CANVAS
+                    position = TrackMoveFeedbackRuntime.CursorPoint(track, cursorTransform, position);
+#endif
+                    if (TryZoneColorAt(position, out uint rgba))
                         ApplyTint(cursorRenderer, rgba);
                     else
                     {

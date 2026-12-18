@@ -1,0 +1,15 @@
+# TrackMoveFeedbackRuntime.cs
+
+> 源码：`InFalsusChartExt/Features/SceneControl/TrackMoveFeedbackRuntime.cs`
+> SHA256：`B6DF0DE6CB01479986804600AC50F23F65EE3E351091EFCA42E2E3FDDE26E4C3`
+> 代码行数：518
+
+## 2026-12-18 TRACKMOVE 反馈跟随
+
+1.5 自制谱由 TrackMoveRuntime 在 Apply 后发布当前代次和判定面。原游标、残影和箭头的父级不同，只对前两者做独立绘制。CursorPoint 供当帧天空区取色。ChartExtMod.LateTick 核对会话与相机，读取动画后的姿态。只变换显示，保留原输入、动画和判定池。
+
+Plane 从轨道判定线取得法向、基准及各轨高度。Projection 把判定根的屏幕坐标还原到带原世界 Y 偏移的平面，减去 0.075 后围绕判定线变换，再加回偏移。按各自的相机深度换算透视比例，正文、爆光和早晚反馈保留屏幕朝向、相对动画和原 UI 深度。未知高度、无效投影及近裁面异常交还原图。
+
+Session 按轨道、谱、代次和帧管理。最多识别容器 128 个直属项，缓存实际 JudgementText，按活动项准备单材质绘制副本。Group 对全部有效通道准备成功后才交接，Part 复用共享网格、材质与属性块，不修改共享资源。回正、回跳、挂起时释放自有显示占用，退场销毁自有节点。原先已隐藏的源不主动开启。
+
+局部验证覆盖 PRISM 第一档 40–55 秒远移、回正、旋转、异常、同帧多反馈与切谱。组件验证不能替代实机的动画时序、实际帧耗和显示验收。

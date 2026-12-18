@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`09F105AADEFAAA782C7366210E88D36D49AF0FC51472AA035050E598A0EA180E`
-> 代码行数：331
+> SHA256：`20940B835439ED01BCE03FDF5FBA3E35EC49997C221598957BAD0BA0730ABD7B`
+> 代码行数：334
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -163,3 +163,7 @@ Tick 与 LateTick 在回放帧末前独立调用 ObserveFrameEnd，只有已建�
 ## 2026-12-18 判定字首轮取证结束
 
 LateTick 不再调度 TRACKMOVE 的投影采样。保留 HUD 和其它更新顺序，重进和切歌无待处理的采样回调。验证含 TRACKMOVE 的自制谱、普通谱、暂停恢复及切谱。
+
+## 2026-12-18 TRACKMOVE 反馈跟随
+
+在现有 LateTick 的 HUD 更新后提交 TRACKMOVE 反馈。仅 1.5 模板调用，运行时无当帧姿态不绘制。避免将位移写回原动画源。

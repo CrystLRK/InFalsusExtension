@@ -1,8 +1,8 @@
 # TrackPatches.00.TrackMoveRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.00.TrackMoveRuntime.cs`
-> SHA256：`BC635F89D9D587CDBA169D4B2B5E344EB5FDDA79FC05C6E6421A4A7BD956FB40`
-> 代码行数：342
+> SHA256：`2BC6CD3426529FC1B6787F6F771AC713202EBF491FCD165F1EB55D0E3EAA8CBE`
+> 代码行数：385
 
 ## 职责与拆分性质
 
@@ -63,3 +63,7 @@ output/analysis/code_split_20261129中的Roslyn源码token双条件比对、双�
 ## 2026-12-18 判定字首轮取证结束
 
 保留原有时间线推进、轨道应用、回跳和切谱重置。删除三阶段投影、判定字子项扫描、临时引用与计数。任意谱面和重试均不再输出 TrackSample。没有改变游标或判定字的变换。验证含 TRACKMOVE 的自制谱、普通谱、暂停恢复及切谱。
+
+## 2026-12-18 TRACKMOVE 反馈跟随
+
+首次 Capture 保存 JUDGEMENT_LINE 判定平面。Apply 成功后按绝对旋转及位移发布姿态，回正或回跳交还，换轨和切谱清缓存。原轨道计算与时钟不变。

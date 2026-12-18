@@ -184,6 +184,9 @@ namespace InFalsusChartExt
             StandardScoreHud.LateTick();
             JudgmentDetailsHud.LateTick();
             HudDisplay.LateTick();
+#if LAYER_CANVAS
+            TrackMoveFeedbackRuntime.LateTick();
+#endif
         }
 
         internal static void OnGUI()
