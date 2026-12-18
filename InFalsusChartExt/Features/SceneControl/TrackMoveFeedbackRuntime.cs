@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 #if BEPINEX
-using BepInEx.Unity.IL2CPP.Utils.Collections;
 using ifapp.Game.Scenes;
 using ifapp.Game.Scenes.Game;
 #else
@@ -208,7 +207,10 @@ namespace InFalsusChartExt
             private Transform _ghost, _container;
             internal Group Cursors;
             private int _childCount = -1;
-            private FeedbackTrace _trace;
+            private readonly Group[] _pending = new Group[MaxChildren];
+            private int _count, _drawFrame = -1;
+            private bool _checking;
+            private Canvas.WillRenderCanvases _render;
             private readonly List<Group> _texts = new();
             private readonly GameObject _drawRoot;
 
@@ -218,6 +220,13 @@ namespace InFalsusChartExt
                 _chart = chart;
                 _generation = ChartExtState.ChartGeneration;
                 _drawRoot = new GameObject("IFCE TrackMove Feedback");
+                try
+                {
+                    _render = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Canvas.WillRenderCanvases>(
+                        new Action(BeforeRender));
+                    Canvas.willRenderCanvases += _render;
+                }
+                catch (Exception error) { _render = null; Warn(error); }
             }
 
             internal bool Matches(Track track, IntPtr chart) =>
@@ -226,6 +235,7 @@ namespace InFalsusChartExt
 
             internal void Publish(Pose pose)
             {
+                ClearPending();
                 Motion = pose;
                 Frame = Time.frameCount;
                 Transform cursor = Track.skyCursor, ghost = Track.skyGhostCursor;
@@ -248,6 +258,7 @@ namespace InFalsusChartExt
 
             internal void Draw(Camera camera)
             {
+                ClearPending();
                 Cursors?.Draw(camera, Motion);
                 var scene = GameScene.IfceRef0034;
                 Transform root = scene == null ? null : scene.c2dSceneContainer;
@@ -312,31 +323,63 @@ namespace InFalsusChartExt
                         return;
                     }
                     group.Draw(camera, Motion);
+                    if (group.Pending != 0 && _render is not null) _pending[_count++] = group;
                 }
-                // Diagnostics are isolated from presentation, including coroutine startup.
-                try
-                {
-                    if (FeedbackTrace.Enabled(_generation))
-                    {
-                        _trace ??= new FeedbackTrace();
-                        _trace.Late(this, _texts);
-                    }
-                }
-                catch (Exception error) { FeedbackTrace.Fail(error); }
+                _drawFrame = Frame;
             }
 
-            internal void EndSnapshot(FeedbackTrace trace, int frame) => trace.Snapshot(_texts, frame, true);
-
-            private void EndTrace()
+            private void ClearPending()
             {
-                try { _trace?.Stop("released"); }
-                catch (Exception error) { FeedbackTrace.Fail(error); }
-                _trace = null;
+                _drawFrame = -1;
+                if (_count == 0) return;
+                Array.Clear(_pending, 0, _count);
+                _count = 0;
+            }
+
+            // A pooled text can be active before its animation enables the individual meshes.
+            // Forced canvas rebuilds may run early. Keep unlit channels until this frame ends.
+            private void BeforeRender()
+            {
+                if (_checking || _count == 0 || _current != this || _drawFrame != Frame) return;
+                _checking = true;
+                try
+                {
+                    if (Frame != Time.frameCount) { ClearPending(); return; }
+                    if (!ChartRuntimeContext.IsActive ||
+                        !CustomSong.Lifecycle.CustomSongRuntime.SelectionCurrent ||
+                        !Matches(Track.IfceRef0001, Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028?.IfceRef0222?.Pointer ?? IntPtr.Zero) ||
+                        !Track.isActiveAndEnabled || !_container || GameScene.IfceRef0034?.c2dSceneContainer != _container ||
+                        _container.childCount != _childCount)
+                    {
+                        ClearTexts();
+                        return;
+                    }
+                    var camera = CoreScene.IfceRef0403?.MainCamera;
+                    if (!camera || !camera.isActiveAndEnabled || camera.orthographic)
+                    {
+                        ClearPending();
+                        foreach (var text in _texts) text.Release();
+                        return;
+                    }
+                    for (int i = _count - 1; i >= 0; --i)
+                    {
+                        var group = _pending[i];
+                        if (!group.Text || !group.Text.isActiveAndEnabled || group.Text.transform.parent != _container)
+                            group.Release();
+                        else if (group.HasNewChannel())
+                            group.Draw(camera, Motion);
+                        if (group.Pending != 0) continue;
+                        _pending[i] = _pending[--_count];
+                        _pending[_count] = null;
+                    }
+                }
+                catch (Exception error) { ClearPending(); Warn(error); }
+                finally { _checking = false; }
             }
 
             private void ClearTexts()
             {
-                EndTrace();
+                ClearPending();
                 foreach (var group in _texts) group.Dispose();
                 _texts.Clear();
                 _container = null;
@@ -347,7 +390,7 @@ namespace InFalsusChartExt
             {
                 if (Frame < 0) return;
                 Frame = -1;
-                EndTrace();
+                ClearPending();
                 Cursors?.Release();
                 foreach (var group in _texts) group.Release();
             }
@@ -355,124 +398,15 @@ namespace InFalsusChartExt
             public void Dispose()
             {
                 Release();
+                if (_render is not null)
+                {
+                    try { Canvas.willRenderCanvases -= _render; }
+                    catch (Exception error) { Warn(error); }
+                    _render = null;
+                }
                 ClearTexts();
                 Cursors?.Dispose();
                 if (_drawRoot) Object.Destroy(_drawRoot);
-            }
-        }
-
-        // Temporary diagnostic. Only value snapshots survive a yield. No renderer writes.
-        private sealed class FeedbackTrace
-        {
-            private static int _generation = -1, _used;
-            private static bool _enabled;
-            private readonly System.Text.StringBuilder _log = new(2048);
-            private readonly HashSet<int> _seen = new();
-            private readonly HashSet<int> _active = new();
-            private int _start = -1, _late = -1, _sample, _anchor;
-            private bool _running;
-
-            internal static bool Enabled(int generation)
-            {
-                if (_generation != generation)
-                {
-                    _generation = generation;
-                    _used = 0;
-                    _enabled = NativeAbiProfileStore.Selected.Root.TryGetProperty("traceTrackMoveFeedback", out var flag)
-                        && flag.ValueKind == System.Text.Json.JsonValueKind.True;
-                }
-                return _enabled;
-            }
-
-            internal static void Fail(Exception error)
-            {
-                if (!_enabled) return;
-                _enabled = false;
-                try { ChartExtMod.Log.Warning("[MovePair] unavailable: " + error.Message); } catch { }
-            }
-
-            internal void Late(Session owner, List<Group> groups)
-            {
-                int frame = owner.Frame;
-                if (_late == frame || (_used >= 12 && _start < 0)) return;
-                if (_late >= 0 && frame != _late + 1) Finish("gap");
-                _late = frame;
-                if (!_running)
-                {
-                    _running = true;
-#if BEPINEX
-                    owner.Track.StartCoroutine(Observe(owner).WrapToIl2Cpp());
-#elif MELONLOADER
-                    MelonLoader.MelonCoroutines.Start(Observe(owner));
-#endif
-                }
-                Snapshot(groups, frame, false);
-            }
-
-            private System.Collections.IEnumerator Observe(Session owner)
-            {
-                var wait = new WaitForEndOfFrame();
-                while (_running && _enabled)
-                {
-                    yield return wait;
-                    if (!_running || !_enabled) yield break;
-                    try
-                    {
-                        if (_current != owner || owner.Frame != _late || Time.frameCount != _late ||
-                            ChartExtState.ChartGeneration != _generation || !ChartRuntimeContext.IsActive ||
-                            !CustomSong.Lifecycle.CustomSongRuntime.SelectionCurrent ||
-                            !owner.Track || !owner.Track.isActiveAndEnabled)
-                            Stop("owner/frame changed");
-                        else
-                        {
-                            owner.EndSnapshot(this, _late);
-                            if (_start >= 0 && _late - _start == 2) Finish("complete");
-                            if (_used >= 12 && _start < 0) _running = false;
-                        }
-                    }
-                    catch (Exception error) { Fail(error); }
-                }
-            }
-
-            internal void Snapshot(List<Group> groups, int frame, bool end)
-            {
-                _active.Clear();
-                int first = 0;
-                foreach (var group in groups)
-                {
-                    if (!group.Text || !group.Text.isActiveAndEnabled) continue;
-                    int id = group.Text.GetInstanceID();
-                    _active.Add(id);
-                    if (first == 0 && !_seen.Contains(id)) first = id;
-                }
-                if (_start >= 0 && !_active.Contains(_anchor)) Finish("pool release");
-                if (_start < 0 && first != 0 && _used < 12)
-                {
-                    _start = frame;
-                    _sample = ++_used;
-                    _anchor = first;
-                    if (end) _log.Append(" late=inactive/new");
-                }
-                _seen.Clear();
-                foreach (int id in _active) _seen.Add(id);
-                if (_start < 0) return;
-                _log.Append(' ').Append(frame).Append(end ? " end" : " late").Append(" pool=").Append(groups.Count);
-                foreach (var group in groups)
-                    if (group.Text && group.Text.isActiveAndEnabled) group.Describe(_log);
-            }
-
-            private void Finish(string reason)
-            {
-                if (_start < 0) return;
-                _start = -1;
-                ChartExtMod.Log.Msg($"[MovePair] g={_generation} n={_sample} anchor={_anchor} {reason}{_log}");
-                _log.Clear();
-            }
-
-            internal void Stop(string reason)
-            {
-                _running = false;
-                Finish(reason);
             }
         }
 
@@ -499,10 +433,13 @@ namespace InFalsusChartExt
                 }
             }
 
-            internal void Describe(System.Text.StringBuilder output)
+            internal int Pending { get; private set; }
+
+            internal bool HasNewChannel()
             {
-                output.Append(" id=").Append(Text.GetInstanceID()).Append(_presented ? "+" : "-");
-                foreach (var part in _parts) part.Describe(output, Text);
+                for (int i = 0; i < _parts.Length; ++i)
+                    if ((Pending & (1 << i)) != 0 && _parts[i].NewlyVisible) return true;
+                return false;
             }
 
             internal void Draw(Camera camera, Pose pose)
@@ -525,7 +462,13 @@ namespace InFalsusChartExt
                         }
                     }
                     _presented = true;
-                    foreach (var part in _parts) part.Commit();
+                    Pending = 0;
+                    for (int i = 0; i < _parts.Length; ++i)
+                    {
+                        var part = _parts[i];
+                        part.Commit();
+                        if (part.Waiting && Text is not null) Pending |= 1 << i;
+                    }
                 }
                 catch (Exception error)
                 {
@@ -537,6 +480,7 @@ namespace InFalsusChartExt
 
             internal void Release()
             {
+                Pending = 0;
                 if (!_presented) return;
                 foreach (var part in _parts) part.Release();
                 _presented = false;
@@ -560,6 +504,9 @@ namespace InFalsusChartExt
             private MaterialPropertyBlock _properties;
             private Il2CppSystem.Collections.Generic.List<Material> _slots;
             private bool _owned, _ready;
+            internal bool Waiting { get; private set; }
+            internal bool NewlyVisible => !_source || (_source.enabled && _source.gameObject.activeInHierarchy &&
+                !_source.forceRenderingOff);
 
             internal Part(Transform parent, MeshRenderer source)
             {
@@ -575,8 +522,8 @@ namespace InFalsusChartExt
             {
                 _ready = false;
                 if (!Valid) return false;
-                if (!_source.enabled || !_source.gameObject.activeInHierarchy ||
-                    (!_owned && _source.forceRenderingOff)) return true;
+                Waiting = !_source.enabled || !_source.gameObject.activeInHierarchy;
+                if (Waiting || (!_owned && _source.forceRenderingOff)) return true;
                 var mesh = _filter.sharedMesh;
                 if (!mesh) return false;
                 var position = _sourceTransform.position;
@@ -628,29 +575,6 @@ namespace InFalsusChartExt
                 _view.SetPropertyBlock(_properties);
                 _ready = true;
                 return true;
-            }
-
-            internal void Describe(System.Text.StringBuilder output, JudgementText text)
-            {
-                if (!_source) { output.Append(" missing"); return; }
-                var node = _source.gameObject;
-                output.Append(node == text.asset?.gameObject ? " body" : node == text.burstAsset?.gameObject ?
-                    " burst" : node == text.earlyAsset?.gameObject ? " early" : " lateMark");
-                output.Append(_ready ? "R" : "-").Append(_owned ? "O" : "-");
-                Read(_source);
-                Read(_view);
-                void Read(MeshRenderer r)
-                {
-                    if (!r) { output.Append("/none"); return; }
-                    var t = r.transform;
-                    var p = t.position;
-                    var z = t.lossyScale;
-                    output.Append('/').Append(r.GetInstanceID()).Append(':')
-                        .Append(r.gameObject.activeInHierarchy ? 'A' : '-').Append(r.enabled ? 'E' : '-')
-                        .Append(r.forceRenderingOff ? 'X' : '-').Append('@')
-                        .Append(p.x).Append(',').Append(p.y).Append(',').Append(p.z)
-                        .Append('*').Append(z.x).Append(',').Append(z.y);
-                }
             }
 
             internal void Commit()

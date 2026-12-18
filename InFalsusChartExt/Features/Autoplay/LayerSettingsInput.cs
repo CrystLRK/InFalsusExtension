@@ -22,6 +22,9 @@ internal sealed class LayerSettingsInput : IDisposable
     private readonly SceneKey _scene;
     private readonly RuntimeCanvasUi.CanvasButton[] _targets;
     private readonly GameObject[] _nodes;
+    private readonly RectTransform _panel;
+    private bool _held;
+    private int _edge = -1;
     private readonly Rect _viewport;
     private readonly int _width, _height;
     private readonly Matrix4x4 _projection, _cameraView, _canvasTransform;
@@ -68,13 +71,13 @@ internal sealed class LayerSettingsInput : IDisposable
         return null;
     }
 
-    internal static LayerSettingsInput Create(RuntimeCanvasUi.CanvasButton[] targets)
+    internal static LayerSettingsInput Create(RuntimeCanvasUi.CanvasButton[] targets, RectTransform panel = null)
     {
         var page = Current;
-        if (!Visible(page)) return null;
+        if (!Visible(page) || (targets != null && !panel)) return null;
         var pair = Pair(page);
         if (pair == null) return null;
-        var surface = new LayerSettingsInput(page, pair, targets);
+        var surface = new LayerSettingsInput(page, pair, targets, panel);
         try
         {
             surface.Build();
@@ -84,7 +87,7 @@ internal sealed class LayerSettingsInput : IDisposable
     }
 
     private LayerSettingsInput(LayerCanvasSettingsLayer page, InputOwnershipPair pair,
-        RuntimeCanvasUi.CanvasButton[] targets)
+        RuntimeCanvasUi.CanvasButton[] targets, RectTransform panel)
     {
         _settings = page;
         _scene = page.gameObject.scene.IdentityKey();
@@ -100,11 +103,13 @@ internal sealed class LayerSettingsInput : IDisposable
         _width = Screen.width;
         _height = Screen.height;
         _targets = targets;
-        _nodes = new GameObject[targets?.Length ?? 1];
+        _panel = panel;
+        _nodes = new GameObject[2 + (targets?.Length ?? 0)];
     }
 
     internal bool IsCurrent => !_disposed && _settings != null && Current?.Pointer == _settings.Pointer &&
         Visible(_settings) && _settings.gameObject.scene.IdentityKey() == _scene &&
+        (_targets == null || (_panel && _panel.gameObject.activeInHierarchy)) &&
         _receiver != null && _receiver.isActiveAndEnabled && !_receiver.DisableInputEvents &&
         _camera != null && _width == Screen.width && _height == Screen.height &&
         _viewport == _camera.pixelRect && _projection == _camera.projectionMatrix &&
@@ -113,8 +118,36 @@ internal sealed class LayerSettingsInput : IDisposable
         _cameraView == _camera.worldToCameraMatrix && _canvasTransform == _receiver.layerCanvas.transform.localToWorldMatrix &&
         _settings.self.parentCanvas?.Pointer == _receiver.layerCanvas.Pointer;
 
-    private bool Active => IsCurrent && !ReplayLibraryOverlay.OwnsClick &&
-        InputManager.Instance?.GetCurrentInputReceiverHead(true)?.Pointer == _receiver.Pointer;
+    private bool Top => IsCurrent && InputManager.Instance?.GetCurrentInputReceiverHead(true)?.Pointer == _receiver.Pointer;
+    internal bool ModalCurrent => _targets == null && Top;
+    private bool Active => Top && !ReplayLibraryOverlay.OwnsClick;
+
+    private bool OwnsNavigation()
+    {
+        if (_targets == null) return ModalCurrent;
+        if (!Active) return false;
+        var mouse = UnityEngine.InputSystem.Mouse.current;
+        if (mouse == null) return false;
+        if (_held || _edge == Time.frameCount) return true;
+        if (mouse.leftButton.isPressed && !mouse.leftButton.wasPressedThisFrame) return false;
+        return RectTransformUtility.RectangleContainsScreenPoint(_panel, mouse.position.ReadValue(), null);
+    }
+
+    private void UpdateGesture()
+    {
+        var mouse = UnityEngine.InputSystem.Mouse.current;
+        if (mouse == null) { _held = false; return; }
+        var left = mouse.leftButton;
+        if (!_held && !left.wasPressedThisFrame) return;
+        if (!Active) { _held = false; return; }
+        if (left.wasPressedThisFrame)
+            _held = RectTransformUtility.RectangleContainsScreenPoint(_panel, mouse.position.ReadValue(), null);
+        if (_held && !left.isPressed)
+        {
+            _edge = Time.frameCount;
+            _held = false;
+        }
+    }
 
     private Vector2 Project(Vector2 screen)
     {
@@ -137,9 +170,13 @@ internal sealed class LayerSettingsInput : IDisposable
     private void Build()
     {
         if (_targets != null) Canvas.ForceUpdateCanvases();
+        // Native filtering removes its own hit before restricting the remaining list.
+        // Keep that role separate from both the margin receiver and the actual buttons.
+        var allowed = new LayerGroup[_nodes.Length - 1];
         for (int i = 0; i < _nodes.Length; i++)
         {
-            int index = i;
+            bool filter = i == allowed.Length;
+            int index = filter ? -1 : i - 1;
             var item = _nodes[i] = new GameObject("IFCE Settings Input");
             item.SetActive(false);
             item.transform.SetParent(_settings.self.transform, false);
@@ -152,7 +189,7 @@ internal sealed class LayerSettingsInput : IDisposable
             group.collisionBox = true;
             if (_targets != null)
             {
-                var rect = _targets[i].Rect;
+                var rect = index < 0 ? _panel : _targets[index].Rect;
                 var bounds = rect.rect;
                 Vector2 Corner(float x, float y) => Project(RectTransformUtility.WorldToScreenPoint(
                     null, rect.TransformPoint(new Vector3(x, y))));
@@ -167,12 +204,33 @@ internal sealed class LayerSettingsInput : IDisposable
                 group.position = (low + high) * .5f;
                 group.collisionRect = new Rect(0, 0, size.x, size.y);
             }
-            else group.collisionRect = new Rect(0, 0, 10000, 10000);
+            else
+            {
+                var low = Project(_viewport.min);
+                var high = Project(_viewport.max);
+                var size = high - low;
+                if (!(size.x > 0 && size.y > 0)) throw new InvalidOperationException("Invalid modal viewport");
+                group.position = (low + high) * .5f;
+                group.collisionRect = new Rect(0, 0, size.x, size.y);
+            }
             var button = item.AddComponent<Button>();
-            button.flags = (IfceRef0417.IfceRef0425)(_targets == null ? 292 : 4);
+            const int press = 4, hover = 32, wheel = 256;
+            button.flags = (IfceRef0417.IfceRef0425)(press | hover | wheel);
             button.button = (InputReceiverMouseButton)0;
             button.useVisualGroups = false;
-            if (_targets != null)
+            if (filter)
+            {
+                foreach (var own in allowed) button.IfceRef0443(own);
+                item.SetActive(true);
+                if (!_receiver.layerCanvas.IsValid(group.RegistrySlot))
+                    throw new InvalidOperationException("Panel input filter did not register");
+                continue;
+            }
+            allowed[i] = group;
+            button.IfceRef0444 = DelegateSupport.ConvertDelegate<Button.IfceRef0445>(
+                new Func<Button,Vector2,CurrentKeyboardModifiersState,bool>((_,_,_) =>
+                    _targets == null ? ModalCurrent : Active));
+            if (index >= 0)
             {
                 button.IfceRef0423 = DelegateSupport.ConvertDelegate<Button.IfceRef0427>(new Action<Button>(b =>
                 {
@@ -192,7 +250,7 @@ internal sealed class LayerSettingsInput : IDisposable
             item.SetActive(true);
             if (!_receiver.layerCanvas.IsValid(group.RegistrySlot))
                 throw new InvalidOperationException("Settings input group did not register");
-            if (_targets == null) RegisterKeys(group.RegistrySlot);
+            if (index < 0) RegisterKeys(group.RegistrySlot);
         }
         InputManager.Instance.RequestLastMouseMoveReplay();
     }
@@ -204,11 +262,12 @@ internal sealed class LayerSettingsInput : IDisposable
         {
             IfceRef0433 = slot,
             IfceRef0422 = DelegateSupport.ConvertDelegate<Receiver.IfceRef0440>(
-                new Func<Key,double,CurrentKeyboardModifiersState,Receiver.IfceRef0429>((_,_,_) => (Receiver.IfceRef0429)1)),
+                new Func<Key,double,CurrentKeyboardModifiersState,Receiver.IfceRef0429>((key,_,_) =>
+                    (Receiver.IfceRef0429)((_targets == null || key != Key.Escape) && OwnsNavigation() ? 1 : 0))),
             IfceRef0434 = DelegateSupport.ConvertDelegate<Receiver.IfceRef0441>(
                 new Action<Key,double,CurrentKeyboardModifiersState>((_,_,_) => { })),
             IfceRef0424 = DelegateSupport.ConvertDelegate<Receiver.IfceRef0428>(
-                new Func<Vector2,CurrentKeyboardModifiersState,Receiver.IfceRef0429>((_,_) => (Receiver.IfceRef0429)1))
+                new Func<Vector2,CurrentKeyboardModifiersState,Receiver.IfceRef0429>((_,_) => (Receiver.IfceRef0429)(OwnsNavigation() ? 1 : 0)))
         };
         _receiver.IfceRef0421(_keys);
         _registered = true;
@@ -237,6 +296,7 @@ internal sealed class LayerSettingsInput : IDisposable
 
     internal void Dispatch()
     {
+        UpdateGesture();
         int index = _pending;
         _pending = -1;
         if (index >= 0 && Active && _targets[index].Rect.gameObject.activeInHierarchy)
@@ -247,6 +307,7 @@ internal sealed class LayerSettingsInput : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _held = false;
         _pending = -1;
         try
         {

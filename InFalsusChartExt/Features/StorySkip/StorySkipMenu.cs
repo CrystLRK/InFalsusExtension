@@ -41,6 +41,9 @@ internal sealed class StorySkipMenu : IDisposable
     private Constrained2D _skip;
     private bool _layoutChanged, _open, _animating;
     private Action _queued;
+#if LAYER_CANVAS
+    private UIButton _queuedButton;
+#endif
     private int _language = -1;
     private Constrained2D _tip;
 
@@ -245,8 +248,20 @@ internal sealed class StorySkipMenu : IDisposable
         if (visual == null || visual.gameObject != copy || native.ButtonCollider == null ||
             native.ButtonCollider.gameObject != copy)
             throw new InvalidOperationException("Invalid native button clone");
+#if LAYER_CANVAS
+        native.flags |= UIButton.Flags.DoesConsumeTouchOnPress | UIButton.Flags.DoesHoverBlockOtherHover;
+        var released = DelegateSupport.ConvertDelegate<UIButton.IfceRef0399>(new Action<UIButton>(sender =>
+        {
+            if (_queued != null || !Application.isFocused || !HasFocus || !native ||
+                sender?.Pointer != native.Pointer || !copy.activeInHierarchy ||
+                CoreScene.IfceRef0403?.LayerCanvasModal?.IfceRef0041 == true) return;
+            _queuedButton = native;
+            _queued = click;
+        }));
+#else
         var released = DelegateSupport.ConvertDelegate<UIButton.IfceRef0399>(
             new Action<UIButton>(_ => _queued = click));
+#endif
         _callbacks.Add(released);
         native.IfceRef0400 = released;
         native.IfceRef0237((ButtonMode)1);
@@ -275,6 +290,12 @@ internal sealed class StorySkipMenu : IDisposable
         }
         var click = _queued;
         _queued = null;
+#if LAYER_CANVAS
+        var button = _queuedButton;
+        _queuedButton = null;
+        if (click == null || !button || !button.gameObject.activeInHierarchy ||
+            CoreScene.IfceRef0403?.LayerCanvasModal?.IfceRef0041 == true) return;
+#endif
         if (click != null && HasFocus && Application.isFocused && (_video || _open))
             click();
     }
@@ -288,6 +309,9 @@ internal sealed class StorySkipMenu : IDisposable
     public void Dispose()
     {
         _queued = null;
+#if LAYER_CANVAS
+        _queuedButton = null;
+#endif
         try
         {
             if (_root != null) _root.SetActive(false);

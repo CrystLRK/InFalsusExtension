@@ -45,7 +45,13 @@ namespace InFalsusChartExt
         }
 
         private static bool _registered;
+#if LAYER_CANVAS
+        private readonly InputReceiver _owner;
+        internal bool Matches(InputReceiver pause) => IsCurrent && pause != null &&
+            _owner.Pointer == pause.Pointer && CanReceive;
+#else
         private readonly UiSettingGameplayPanel _owner;
+#endif
         private readonly Camera _camera;
         private readonly InputManager _input;
         private readonly UIManager _ui;
@@ -68,13 +74,17 @@ namespace InFalsusChartExt
 
         private bool CanReceive => IsCurrent && Application.isFocused && !_owner.DisableInputEvents &&
 #if LAYER_CANVAS
-            _input.GetCurrentInputReceiverHead(false)?.Pointer == _owner.Pointer &&
+            _input.GetCurrentInputReceiverHead(true)?.Pointer == _owner.Pointer &&
 #else
             _input.GetCurrentInputReceiverHead()?.Pointer == _owner.Pointer &&
 #endif
             !ReplayLibraryOverlay.OwnsClick;
 
+#if LAYER_CANVAS
+        private AutoplaySettingsPointer(InputReceiver owner, InputManager input, UIManager ui, Camera camera,
+#else
         private AutoplaySettingsPointer(UiSettingGameplayPanel owner, InputManager input, UIManager ui, Camera camera,
+#endif
             int targetCount)
         {
             _owner = owner;
@@ -84,7 +94,15 @@ namespace InFalsusChartExt
             _targets = new Target[targetCount];
         }
 
+#if LAYER_CANVAS
+        internal static AutoplaySettingsPointer ForPause(InputReceiver owner, UIButton reference,
+            RuntimeCanvasUi.CanvasButton action, RectTransform panel)
+            => Register(owner, reference?.ButtonCollider, new[] { action, new RuntimeCanvasUi.CanvasButton { Rect = panel } });
+
+        private static AutoplaySettingsPointer Register(InputReceiver owner, BoxCollider sample,
+#else
         internal static AutoplaySettingsPointer TryCreate(UiSettingGameplayPanel owner,
+#endif
             RuntimeCanvasUi.CanvasButton[] buttons)
         {
             var input = InputManager.Instance;
@@ -92,12 +110,14 @@ namespace InFalsusChartExt
             var camera = input?.camera2d;
             if (!SupportsCurrentProfile || !Application.isFocused || owner == null || ui == null || camera == null ||
 #if LAYER_CANVAS
-                input.GetCurrentInputReceiverHead(false)?.Pointer != owner.Pointer)
+                input.GetCurrentInputReceiverHead(true)?.Pointer != owner.Pointer)
 #else
                 input.GetCurrentInputReceiverHead()?.Pointer != owner.Pointer)
 #endif
                 return null;
+#if !LAYER_CANVAS
             var sample = owner.resetDefaultsButton?.ButtonCollider;
+#endif
             if (sample == null || (InputManager.LayerMask & (1 << sample.gameObject.layer)) == 0)
                 throw new InvalidOperationException("Gameplay settings has no collider on the input camera's raycast layer.");
 
@@ -115,7 +135,11 @@ namespace InFalsusChartExt
             bool accepted = false;
             try
             {
+#if LAYER_CANVAS
+                surface._root = new GameObject("IFCE Practice Pause Input");
+#else
                 surface._root = new GameObject("IFCE Autoplay Settings Input");
+#endif
                 surface._root.transform.SetParent(camera.transform, false);
                 for (int i = 0; i < buttons.Length; i++)
                     surface.Create(i, buttons[i], sample.gameObject.layer);
@@ -144,8 +168,19 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("The native settings click control cannot be created.");
             controller.enabled = false;
             shape.enabled = false;
+#if LAYER_CANVAS
+            // Pause uses the same native release callback as our story controls.
+            // Do not also queue the action from the sidecar state transition.
+            if (target.OnClick != null)
+                native.IfceRef0400 = DelegateSupport.ConvertDelegate<UIButton.IfceRef0399>(
+                    new Action<UIButton>(sender =>
+                    {
+                        if (sender?.Pointer == native.Pointer && CanReceive) Queue(target);
+                    }));
+#else
             sideCar.Target = target;
             sideCar.Surface = this;
+#endif
             native.sideCar = sideCar;
             native.flags = UIButton.Flags.DoesConsumeTouchOnPress | UIButton.Flags.DoesHoverBlockOtherHover |
                 UIButton.Flags.CanCauseCursorHover;
@@ -198,8 +233,15 @@ namespace InFalsusChartExt
                     rect.TransformPoint(new Vector3(bounds.xMin, bounds.yMin)));
                 var high = RectTransformUtility.WorldToScreenPoint(null,
                     rect.TransformPoint(new Vector3(bounds.xMax, bounds.yMax)));
+#if LAYER_CANVAS
+                // Keep the panel margin behind the actionable button.
+                float targetDepth = target.Canvas.OnClick == null ? depth + thickness * 2f : depth;
+                var start = ToLocal(low, targetDepth);
+                var end = ToLocal(high, targetDepth);
+#else
                 var start = ToLocal(low, depth);
                 var end = ToLocal(high, depth);
+#endif
                 var size = end - start;
                 if (!(size.x > 0 && size.y > 0))
                     throw new InvalidOperationException("An Autoplay button has no screen area.");
@@ -212,7 +254,11 @@ namespace InFalsusChartExt
             {
                 var center = _camera.WorldToScreenPoint(target.Shape.transform.position);
                 var ray = _camera.ScreenPointToRay(center);
+#if LAYER_CANVAS
+                if (!target.Shape.Raycast(ray, out _, depth + thickness * 4f))
+#else
                 if (!target.Shape.Raycast(ray, out _, depth + thickness))
+#endif
                     throw new InvalidOperationException("An Autoplay button could not be hit from the game input camera.");
             }
             _input.RequestLastMouseMoveReplay();
@@ -223,6 +269,11 @@ namespace InFalsusChartExt
 
         internal void Queue(RuntimeCanvasUi.CanvasButton target)
         {
+#if LAYER_CANVAS
+            if (target?.OnClick == null || !Application.isFocused) return;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse == null || !RuntimeCanvasUi.Contains(target, mouse.position.ReadValue())) return;
+#endif
             if (target != null && _clickFrame != Time.frameCount && CanReceive)
             {
                 _pending = target;
@@ -251,7 +302,12 @@ namespace InFalsusChartExt
                 if (_ui != null && UIManager.IfceRef0236?.Pointer == _ui.Pointer)
                     foreach (var target in _targets)
                         if (target?.Native != null)
+                        {
+#if LAYER_CANVAS
+                            target.Native.IfceRef0400 = null;
+#endif
                             _ui.IfceRef0242(target.Native);
+                        }
             }
             finally { UnityEngine.Object.Destroy(root); }
         }

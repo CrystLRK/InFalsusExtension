@@ -842,6 +842,9 @@ namespace InFalsusChartExt
                 bool editingControl = _view?.CapturesEscape == true;
                 var controls = _view?.ReadControls(ownsInput && watch._cursorReady) ?? default;
                 bool rawEscape = !editingControl && Keyboard.current?.escapeKey.wasPressedThisFrame == true;
+#if LAYER_CANVAS
+                rawEscape &= ownsInput && Application.isFocused;
+#endif
                 if (rawEscape && watch._rateAudio?.Preparing == true)
                     controls = controls with { Escape = true };
                 if ((rawEscape && watch._rateAudio?.Preparing != true) ||

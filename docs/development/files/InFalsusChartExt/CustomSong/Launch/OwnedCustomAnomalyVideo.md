@@ -1,8 +1,8 @@
 # OwnedCustomAnomalyVideo.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedCustomAnomalyVideo.cs`
-> SHA256：`9AEBDCF54D6EBC663FA515D44DF955657AA23EDBAEBAE443CEBD534E93B01CD2`
-> 代码行数：285
+> SHA256：`6D0F2C284FF0698AF4F839D2F5A113C36DFE58549DE59D27FE1BBFB63456CE8C`
+> 代码行数：289
 
 ## 1.0.0 自制谱异象片头
 
@@ -31,3 +31,7 @@
 ## 2026-12-17 曲目列表、场景身份与失败提示
 
 场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。
+
+## 2026-12-18 判定字和界面输入
+
+片头 Skip 和 Cancel 只在来源仍占有输入、焦点和原显示有效时响应，沿用已有单次信号、消费和退出清理逻辑。未改变视频和结算行为。

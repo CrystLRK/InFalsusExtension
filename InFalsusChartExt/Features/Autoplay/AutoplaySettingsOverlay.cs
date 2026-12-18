@@ -33,6 +33,7 @@ namespace InFalsusChartExt
         private static bool _visible;
 #if LAYER_CANVAS
         private static LayerSettingsInput _surface;
+        private static RectTransform _inputPanel;
 #else
         private static AutoplaySettingsPointer _nativePointer;
 #endif
@@ -121,7 +122,7 @@ namespace InFalsusChartExt
                 if (_surface != null && !_surface.IsCurrent) ReleaseNativePointer();
                 if (!ReplayLibraryOverlay.OwnsClick)
                 {
-                    _surface ??= LayerSettingsInput.Create(_pointerButtons);
+                    _surface ??= LayerSettingsInput.Create(_pointerButtons, _inputPanel);
                     _surface?.Dispatch();
                 }
                 else ReleaseNativePointer();
@@ -262,6 +263,9 @@ namespace InFalsusChartExt
                     18,
                     new Vector2(330f, 30f),
                     new Vector2(18f, -12f));
+#if LAYER_CANVAS
+                _inputPanel = panel;
+#endif
                 _none = RuntimeCanvasUi.CreateButton(
                     panel,
                     string.Empty,

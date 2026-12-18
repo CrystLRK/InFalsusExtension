@@ -1,8 +1,8 @@
 # TrackMoveFeedbackRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SceneControl/TrackMoveFeedbackRuntime.cs`
-> SHA256：`3215DB5285D37EC628D6361CD3B91007124BA671A9E0F6A3950C9532FDA64943`
-> 代码行数：685
+> SHA256：`939200D21B769E15E27ED3DA6571898BBF6A60AD7EB82BBB974622F3AA0406F5`
+> 代码行数：609
 
 ## 2026-12-18 TRACKMOVE 反馈跟随
 
@@ -17,3 +17,7 @@ Session 按轨道、谱、代次和帧管理。最多识别容器 128 个直属�
 ## 2026-12-18 Steam 1.5.0b 五项修订
 
 临时 FeedbackTrace 仅在 Profile 标记、当前自制谱和变换会话有效时从 Session.Draw 观察活跃池，LateUpdate 与 WaitForEndOfFrame 比较 Group/Part 的原图和副本状态。按谱代共用 12 组预算，每组最多连续 3 帧，失配、释放和换池提前结束。异常仅停诊断，保留原显示、判定和输入。复测后撤除。
+
+## 2026-12-18 判定字和界面输入
+
+Session.Draw 按活动判定组留未亮通道位，BeforeRender 复核同帧同归属候选。只在新亮时 Group.Draw 整组准备和提交，失败归还。最多 128 个槽，重入保护，清池、回正清候选，迟到回调只清候选，Dispose 注销。游标仍只在原时点绘制。撤掉 FeedbackTrace。验证迟亮、重复回调、退场和分配。

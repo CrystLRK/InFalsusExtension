@@ -1,8 +1,8 @@
 # ReplayWatchView.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayWatchView.cs`
-> SHA256：`D86A127B79C6FB95A22E4F5DB00D108CF49AF00871C465B58700D7A801EC5612`
-> 代码行数：465
+> SHA256：`CBA2457282794CA23A85158A059398D22748CEF30F79046FB2871EB6E40F720F`
+> 代码行数：474
 
 ## 回放计分与界面（2026-12-09）
 
@@ -46,3 +46,7 @@ ReadControls 单独传递继续原局，跳转时使用 GrabOffset 保留抓取�
 ## 2026-12-12 练习预览和预设输入
 
 关闭预设仍结束输入并释放指针。菜单文字采用既有 UI 字体，不创建或销毁名称框专用字体。
+
+## 2026-12-18 判定字和界面输入
+
+练习和回放的 Hit 在退出、展开和进度条之前分派给已开菜单。点菜单外只关闭顶层，失焦由 SetInputAvailable 清除捕获和编辑，保留原拖动与快捷键。

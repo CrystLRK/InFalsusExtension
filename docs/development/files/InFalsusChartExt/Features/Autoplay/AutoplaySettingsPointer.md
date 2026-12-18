@@ -1,8 +1,8 @@
 # AutoplaySettingsPointer.cs
 
 > 源码：`InFalsusChartExt/Features/Autoplay/AutoplaySettingsPointer.cs`
-> SHA256：`293EE9D536DFEAF139B2EA40CF6ADD09EDF721797493B21D977E17ECD9AE2A78`
-> 代码行数：259
+> SHA256：`4086C2561F2AF7997F02EFF2D93692C0833114D9D154AF3F0B9B3409EF5C7421`
+> 代码行数：315
 
 ## 回放与设置输入（2026-12-10）
 
@@ -27,3 +27,7 @@ Melon 的 TryCreate 仅首次局部注册 UIButtonSideCar。保留原投影、13
 ## 2026-12-17 Steam 1.5 首轮
 
 新设置层已变更，不启用旧设置指针挂接。普通游玩输入沿用现有路径。
+
+## 2026-12-18 判定字和界面输入
+
+新模板 ForPause 只给当前暂停接收器登记自有目标和无动作边距，使用 resumeButton 输入层、投影与原生消费。行动只经 UIButton 释放委托，禁用旁路动作，复核释放位置与场景。退场清委托和注册，旧设置路径不变。验证拖出、失焦、重进。

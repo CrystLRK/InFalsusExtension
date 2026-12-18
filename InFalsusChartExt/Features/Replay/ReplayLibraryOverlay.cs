@@ -409,6 +409,13 @@ namespace InFalsusChartExt
         private static bool TryClick(out Vector2 point)
         {
             point = default;
+#if LAYER_CANVAS
+            if (_inputLease?.IsCurrent != true)
+            {
+                LibraryMouse.DiscardClick();
+                return false;
+            }
+#endif
             if (_clickFrame == Time.frameCount || !LibraryMouse.TryTakeClick(out point))
                 return false;
             _clickFrame = Time.frameCount;
@@ -480,6 +487,9 @@ namespace InFalsusChartExt
                     }
                     if (!IsOpen)
                         return;
+#if LAYER_CANVAS
+                    if (_inputLease?.IsCurrent != true) return;
+#endif
 
                     _heldDevice = deviceId;
                     _lastEdgeFrame = frame;
@@ -621,6 +631,9 @@ namespace InFalsusChartExt
         // same Unity event stream used for Autoplay clicks without drawing IMGUI.
         internal static void ReadPathTextEvent()
         {
+#if LAYER_CANVAS
+            if (!IsOpen || !_pathFocused || _inputLease?.IsCurrent != true) return;
+#endif
             if (!IsOpen || !_pathFocused || !AutoplaySettingsOverlay.Visible || !Application.isFocused)
                 return;
             var current = Event.current;

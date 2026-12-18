@@ -1,8 +1,8 @@
 # latest-150.json
 
 > 源码：`InFalsusChartExt/Profiles/profiles/latest-150.json`
-> SHA256：`F014E7A626F38536369BC7A22BB2CEDE3A429DAAC01AC54FA5A6FF46BDEE6D36`
-> 代码行数：4720
+> SHA256：`AC92DE7ABB0195331C87B663D62A302C921E70E85C7D43005F68C7FBED999DF5`
+> 代码行数：4723
 
 ## 2026-12-17 Steam 1.5 首轮
 
@@ -31,3 +31,7 @@ Track 提供普通和左右 Hold、天空括号、预览两池的字段原名、
 ## 2026-12-18 天空区底色与 SCREEN
 
 按 1.5 本机目录映射 12 个来源和 30 份去重依赖，声明 CommonScreenRenderGraph。公共资源另验，旧 Profile 不变。 复测 PRISM 四档、倒退、切谱和关闭。
+
+## 2026-12-18 判定字和界面输入
+
+按当前包装器为界面注册补充限制组方法、滚轮委托和属性共三项映射。保留所有已有绑定和地址，验证模板精确匹配。判定字临时采样已结束。

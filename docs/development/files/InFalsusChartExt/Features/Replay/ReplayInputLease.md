@@ -1,8 +1,8 @@
 # ReplayInputLease.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayInputLease.cs`
-> SHA256：`5E61FF774A19FF96F6A07BB90A00F326D2908B0F8B86A6F5C0589BBC5891DB45`
-> 代码行数：149
+> SHA256：`F76250090937AAEAC9D27EA15BCAF6903837F8C0549E58BADBCB74DC340EA29A`
+> 代码行数：151
 
 ## 回放与设置输入（2026-12-10）
 
@@ -35,3 +35,7 @@
 ## 2026-12-17 1.5 包内列表、界面与加载页
 
 1.5 以有效接收者及场景身份判断练习、观看及归还。设置库另用本页所属输入组，不等待常驻层退栈。关闭只释放持有的门闩与自有槽。检查暂停、重试、返回和失焦。
+
+## 2026-12-18 判定字和界面输入
+
+TakeForLibrary 和 IsCurrent 核实当前 LayerCanvas 输入头，失配释放已注册节点。练习、回放观看和旧模板的独立输入不与侧栏共享。

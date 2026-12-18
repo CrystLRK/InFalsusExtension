@@ -1,8 +1,8 @@
 # LayerCanvasNames.json
 
 > 源码：`InFalsusChartExt/Binding/LayerCanvasNames.json`
-> SHA256：`E4AA377D28B202844B01D7FD32B1E4047AAC3A7004FCEEEBBD3D3ED51F0E8E1F`
-> 代码行数：600
+> SHA256：`F79BE9728DAE225F3B9C026D5DFDFC9765EF564D39FA020307918FFCA308E25B`
+> 代码行数：603
 
 ## 2026-12-17 Steam 1.5 首轮
 
@@ -15,3 +15,7 @@
 ## 2026-12-17 1.5 进谱闪退修复
 
 1.5 移除 IfceLookup0157，保留 IfceRef0131 和 IfceRef0406 正向调用。BepInEx 模板表 663 项。核对生成表及三版投影，旧模板两表不变。配置与 DLL 同步替换。
+
+## 2026-12-18 判定字和界面输入
+
+为自有 LayerCanvasButton 的限制组登记、滚轮回调属性和委托类型增加编译标识，按两档原生包装器签名验证。

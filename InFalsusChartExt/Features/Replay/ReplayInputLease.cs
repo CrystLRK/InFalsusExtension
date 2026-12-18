@@ -33,7 +33,7 @@ namespace InFalsusChartExt
 #endif
         internal bool IsCurrent =>
 #if LAYER_CANVAS
-            _library != null ? _library.IsCurrent :
+            _library != null ? _library.ModalCurrent :
 #endif
             _gate != null && _source != null &&
             _source.gameObject.activeInHierarchy && _source.gameObject.scene.IdentityKey() == _scene &&
@@ -51,7 +51,9 @@ namespace InFalsusChartExt
             if (!LayerSettingsInput.Shared(settings)) return null;
             var lease = new ReplayInputLease(InputManager.Instance, settings);
             lease._library = LayerSettingsInput.Create(null);
-            return lease._library != null ? lease : null;
+            if (lease._library?.ModalCurrent == true) return lease;
+            lease.Dispose();
+            return null;
         }
 #else
             => Take(settings, settings);
