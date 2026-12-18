@@ -234,9 +234,6 @@ namespace InFalsusChartExt
         /// </summary>
         internal static void ApplyInputs(bool judgePass, double gestureClock = double.NaN)
         {
-#if IFCE_LOCAL_PROBE && BEPINEX && LAYER_CANVAS
-            using var probeScope = new FrameProbe.Scope(judgePass ? FrameProbe.Part.AutoJudge : FrameProbe.Part.AutoInput);
-#endif
             if (!BuildProfile.Supports(NativeCapability.Autoplay))
                 return;
             if (!CanApplyInputs)

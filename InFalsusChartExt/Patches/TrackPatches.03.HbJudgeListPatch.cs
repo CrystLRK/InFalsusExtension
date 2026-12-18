@@ -38,9 +38,6 @@ namespace InFalsusChartExt
         private static void Prefix(
             Il2CppSystem.Collections.Generic.Dictionary<IfceRef0008.IfceRef0030, Il2Cppifapp.Game.Common.UnorderedListVal<int>> __3)
         {
-#if IFCE_LOCAL_PROBE && BEPINEX && LAYER_CANVAS
-            using var probeScope = new FrameProbe.Scope(FrameProbe.Part.JudgeBefore);
-#endif
             try
             {
                 SceneControlRuntime.PrepareForFrame(
@@ -86,9 +83,6 @@ namespace InFalsusChartExt
         private static void Postfix(
             Il2CppSystem.Collections.Generic.Dictionary<IfceRef0008.IfceRef0030, Il2Cppifapp.Game.Common.UnorderedListVal<int>> __3)
         {
-#if IFCE_LOCAL_PROBE && BEPINEX && LAYER_CANVAS
-            using var probeScope = new FrameProbe.Scope(FrameProbe.Part.JudgeAfter);
-#endif
             try
             {
                 if (__3 == null || __3.Pointer == IntPtr.Zero) return;

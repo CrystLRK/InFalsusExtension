@@ -25,9 +25,6 @@ namespace InFalsusChartExt
         private static void Prefix(
             Il2Cppifapp.Game.Scenes.Game.Track __instance, out long __state)
         {
-#if IFCE_LOCAL_PROBE && BEPINEX && LAYER_CANVAS
-            using var probeScope = new FrameProbe.Scope(FrameProbe.Part.TrackBefore);
-#endif
             __state = PracticeRuntime.TrackMetrics(__instance) != null ? PracticeRateMetrics.Timestamp() : 0;
             PracticeRuntime.ScrollFor(__instance)?.RestoreLanes();
             NativeSkyGroupVisualRuntime.BeginFrame(__instance);
@@ -51,9 +48,6 @@ namespace InFalsusChartExt
         [HarmonyPostfix]
         private static void Postfix(Il2Cppifapp.Game.Scenes.Game.Track __instance, long __state)
         {
-#if IFCE_LOCAL_PROBE && BEPINEX && LAYER_CANVAS
-            using var probeScope = new FrameProbe.Scope(FrameProbe.Part.TrackAfter);
-#endif
             var presentation = ReplayNativeWatch.PreviewForTrack(__instance) ?? PracticeRuntime.PreviewForTrack(__instance);
             TimingGroupRuntime.SetPresentationPreview(presentation);
             try
@@ -69,9 +63,6 @@ namespace InFalsusChartExt
 
         private static void Present(Il2Cppifapp.Game.Scenes.Game.Track __instance, ReplaySeekPreview presentation)
         {
-#if IFCE_LOCAL_PROBE && BEPINEX && LAYER_CANVAS
-            using var probeScope = new FrameProbe.Scope(FrameProbe.Part.Present);
-#endif
             bool preview = presentation != null;
             NativeSkyGroupVisualRuntime.Capture(__instance);
             TrackMoveRuntime.Tick(__instance);
@@ -82,9 +73,6 @@ namespace InFalsusChartExt
             if (preview) SceneScreenRuntime.Tick(presentation.PresentationMs);
             SkyColorRuntime.Tick(__instance);
             BackgroundSkin.Tick();
-#if IFCE_LOCAL_PROBE && BEPINEX && LAYER_CANVAS
-            using (new FrameProbe.Scope(FrameProbe.Part.NoInput))
-#endif
             if (!preview) TimingNoInputSkyVisualRuntime.Tick(__instance);
             LineVisualRuntime.Tick(__instance, preview ? null : PracticeRuntime.LineRange(__instance));
             ArcVisualRuntime.Tick(__instance, presentation?.Arcs);
@@ -112,9 +100,6 @@ namespace InFalsusChartExt
             if (!preview) BombSkinRuntime.Tick(__instance);
             AudioOffsetRuntime.Tick();
             HideGroupSkyColorRuntime.Tick(__instance);
-#if IFCE_LOCAL_PROBE && BEPINEX && LAYER_CANVAS
-            using (new FrameProbe.Scope(FrameProbe.Part.NormalEdges))
-#endif
             NormalSkyInternalEdgeRuntime.Tick(__instance);
             if (!preview)
             {
