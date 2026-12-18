@@ -1,8 +1,8 @@
 # OwnedSkyContinuousMesh.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/SkyColorRuntime.cs`
-> SHA256：`CE0E61B386205FF3BECCD87E61440E20AE2B3E70F723DC9774E41829533DCDE4`
-> 代码行数：523
+> SHA256：`F14095263AA4E2384A956112155CBAC219A0C4E0A1AAB70AAF2171FB1DB0D6E8`
+> 代码行数：545
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -99,3 +99,7 @@ UpdateMaterial 仅在普通独占材质上按最终数值精确去重，进度�
 ## 2026-12-18 天空区底色与 SCREEN
 
 SkyAreaColor 和 SkyAreaSigned 的纯色分支通过 IF_BaseCoverage 复制底色噪声。六位继承输入，八位显式覆盖，最终再乘裁剪及组透明度。两个 shader 与内嵌 bundle 同步。无新对象。WARP 对照原版去装饰输出及开光纹回归。 复测 PRISM 四档、倒退、切谱和关闭。
+
+## 2026-12-18 rc2 独立天空区显示
+
+HasSubmission只确认当前网格写入与挂接状态。TryRetire仅供游玩免判私有对象，核对挂接、私有材质及恢复状态，退还前恢复透明度、纯色和有符号材质，释放路径与缓存引用。复借后由Update重新检测路径、重建几何和材质，保留定长数组；失败由调用者销毁。检查正负速互换、alpha、残影、异常与退出。无额外原生偏移。

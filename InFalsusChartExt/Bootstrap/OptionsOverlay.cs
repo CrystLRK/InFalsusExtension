@@ -69,10 +69,11 @@ namespace InFalsusChartExt
                     + "判定中固定在判定线并收缩。关闭并重启后恢复原版"
                     + "（原版负速 Hold 会抛异常）。");
                 _hideNoInputBracketsEntry = _category.Bind(
-                    "HideNoInputBrackets", true,
+                    "HideNoInputBrackets", false,
                     "隐藏 noinput/noclip SkyArea 方括号",
-                    "默认开启：noinput / noclip 的 SkyArea 不显示入口"
-                    + "方括号；条带本体、端帽、影子与判定不变。");
+                    "默认关闭：开启后 noinput / noclip 的 SkyArea 不显示入口"
+                    + "方括号；条带本体、端帽、影子与判定不变。", importLegacy: false);
+                MigrateBrackets();
                 _storyReplayEntry = _category.Bind(
                     "StoryReplayMode", false,
                     "原版挑战过场重演",
@@ -119,6 +120,31 @@ namespace InFalsusChartExt
             catch (Exception e)
             {
                 if (_errors < 5) { _errors++; ChartExtMod.Log.Error("[ChartExt] options init failed: " + e); }
+            }
+        }
+
+        private static void MigrateBrackets()
+        {
+            // BepInEx can import Melon preferences. Never inherit the other loader's receipt.
+#if MELONLOADER
+            const string key = "BracketsDefaultV1Melon";
+#else
+            const string key = "BracketsDefaultV1BepInEx";
+#endif
+            PluginConfigEntry<bool> done = null;
+            try
+            {
+                done = _category.Bind(key, false, "已应用方括号默认值", "自动记录首次更新，之后保留手动选择。", importLegacy: false);
+                if (done.Value) return;
+                _hideNoInputBracketsEntry.Value = false;
+                _category.Save();
+                done.Value = true;
+                _category.Save();
+            }
+            catch (Exception error)
+            {
+                try { if (done != null) done.Value = false; } catch { }
+                ChartExtMod.Log.Warning("[ChartExt] bracket settings migration pending: " + error.Message);
             }
         }
 

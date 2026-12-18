@@ -107,7 +107,8 @@ namespace InFalsusChartExt
             string key,
             T defaultValue,
             string displayName,
-            string description = null)
+            string description = null,
+            bool importLegacy = true)
         {
             MelonPreferences_Entry<T> entry =
                 _category.CreateEntry(
@@ -143,10 +144,11 @@ namespace InFalsusChartExt
             string key,
             T defaultValue,
             string displayName,
-            string description = null)
+            string description = null,
+            bool importLegacy = true)
         {
             T effective = defaultValue;
-            if (_legacyValues is not null &&
+            if (importLegacy && _legacyValues is not null &&
                 _legacyValues.TryGetValue(
                     _section + "\n" + key,
                     out string raw))

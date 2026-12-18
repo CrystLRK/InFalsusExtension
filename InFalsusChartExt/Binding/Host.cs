@@ -24,13 +24,13 @@ using UnityEngine.SceneManagement;
 #endif
 
 [assembly: System.Reflection.AssemblyInformationalVersion(InFalsusChartExt.ChartExtVersion.Current)]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.4")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.0.5")]
 
 namespace InFalsusChartExt
 {
     internal static class ChartExtVersion
     {
-        internal const string Current = "1.0.0-rc1";
+        internal const string Current = "1.0.0-rc2";
     }
 
 #if MELONLOADER

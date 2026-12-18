@@ -1,8 +1,8 @@
 # OptionsOverlay.cs
 
 > 源码：`InFalsusChartExt/Bootstrap/OptionsOverlay.cs`
-> SHA256：`95BBA534B0A19F8B7FECCCC75AF76B67604A9CD3FFBC43569788DFCAFBF65784`
-> 代码行数：173
+> SHA256：`23C525AFA6EF4825B602E2BF9E38D006F888A9EDF7AE275CFAE734A222D07C50`
+> 代码行数：199
 
 F8 插件面板和既有双加载器 PluginConfig 适配器。ShowProjectedScore 默认关，切换立即改变自有 HUD 显示偏好，并经已有配置保存接口持久化。无游戏成绩/存档调用；其它选项维持原入口。新配置独立，0.5.0 忽略未知键。测试及回退见 implementation/assist/hud。
 
@@ -49,3 +49,7 @@ Tick 的回放维护 撤掉临时采样。保留原业务顺序及首错，验�
 Init 在两个加载器共用的配置节绑定 EnableCustomRating，默认关闭，启动取值。失败维持关闭。
 
 静态核对范围为四槽元数据、默认关闭与新手打收录的相关调用。无每帧整库排序，无原生历史回填。未运行游戏或打包器。
+
+## 2026-12-18 rc2 独立天空区显示
+
+Init将HideNoInputBrackets默认为false，绑定后MigrateBrackets按加载器独立的BracketsDefaultV1标记检查迁移；先持久化关闭，再记完成。失败局部记录、标记回退重试，不改其他选项或影响后续绑定。检查首次安装、旧值、legacy和后续用户开关。无逐帧开销。

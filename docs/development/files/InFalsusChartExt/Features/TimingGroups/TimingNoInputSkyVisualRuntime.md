@@ -1,8 +1,8 @@
 # TimingNoInputSkyVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs`
-> SHA256：`ADB148DF22B3F47FF525842A3984BB66E5E089CE790D4B3843787F7164728982`
-> 代码行数：1110
+> SHA256：`D00F6A83F406FAD66B01B94F390FABF7476F9DCB948C54D3D313469CBD0FDE3E`
+> 代码行数：1135
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -45,3 +45,7 @@ NOINPUT 和预览投影可空，保留本体和透明度。
 ## 2026-12-18 镜像、头部方括号与面板输入
 
 BuildRanges 以本局独立负速登记、成员、组和起尾时间识别可判定天区。RangeInfo.IsHead 与几何 IsFirst 分开，装饰只按同类同时间组查相邻。Tick 和 PreviewSky 传递 JudgedSky，UpdateBrackets 对可判定目标取视觉距离绝对值，沿用 5 ms 和最大可见距离。装饰保留隐藏设置与界内检查。沿用原节点池及销毁时机，额外查找限建表，逐帧仅判断距离。验证跨组、折返、装饰开关、预览和回收。
+
+## 2026-12-18 rc2 独立天空区显示
+
+本节更新此前显示流程。BuildRanges保留所有连接和ById，真实装饰原始时长不足2毫秒时SkipDrawing排除显示索引。保留可判定独立条带。Tick在CollectActiveRanges按组时钟、两侧实际窗口查询，Path.Intersects终筛后先退还离窗对象。TrackView一次读取轨道宽度、比例、位置与旋转，GroupView复用方向和透明度，PresentSky按首尾W及当前时间计算，直接使用描述符头宽，不再写临时原生记录。PreviewSky使用同一PresentSky。UpdateBrackets以谱面时刻限制可判定和noinput头部，noclip穿线不变。游玩按1到64段、透明度、寿命、投影分配闲置桶，总限512，活动不封顶。Retire停用并清理，Rent重绑，异常销毁，单个网格释放报错限量记录并继续清理；DestroyAll同时释放活动和闲置，Track或代切换、退出统一回收。覆盖折返、倒拖、同组连接、负速头、重入、预览隔离、超限、材质重置与离窗。无计分或原生池修改。

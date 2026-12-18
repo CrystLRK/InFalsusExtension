@@ -1,8 +1,8 @@
 # ReplaySeekPreview.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplaySeekPreview.cs`
-> SHA256：`9938CA314AA4315965151B910F91B4BF37514279C7B4BFC3F17D518D57D98E1C`
-> 代码行数：755
+> SHA256：`9A8552367317F2A6B583844D40F9917E4EB9E3A89B7BCC77409B942CA43D6DC9`
+> 代码行数：756
 
 
 
@@ -45,3 +45,7 @@ PresentMeasureLines 使用现有 Owns 核轨道、代次、当前谱面和编译
 ## 2026-12-18 镜像、头部方括号与面板输入
 
 Note.BracketHead 与 First 分离。AddNative 按原槽头标记，AddSky 从本局 HasBracket 取得资格。Rendered 只据 BracketHead 申请左右括号，网格仍读 First。独立预览沿 PreviewSky 使用同局负速规则。每项一次赋值，沿用当前清理与池，无新增原生字段读取。验证切片、拖动、回正及折返。
+
+## 2026-12-18 rc2 独立天空区显示
+
+从CapturePreviewRanges按VisualId取得RangeInfo后排除SkipDrawing的免判短段，避免缺失范围走普通条带。回放和练习共用，倒拖按目标时间重新求括号。沿用独立预览对象、切换和释放，不借游玩池。建表一次判断，不影响判定、摄像机或成绩。
