@@ -52,6 +52,28 @@ namespace InFalsusChartExt
 
         internal bool HasOpacityOutput => (_signed || _flat || _nativeOpacity != null) && !_meshDetached && !_restorePending;
 
+        internal bool HasSubmission => _cached && !_disposed && !_meshDetached && !_restorePending;
+
+        // Called only on inactive, privately owned decoration strips. Keep the
+        // allocated buffers, never the previous chart path or shader overrides.
+        internal bool TryRetire()
+        {
+            if (!HasSubmission || _signedUnavailable || _restoreRetried || _flatRestorePending ||
+                _filter == null || _renderer == null || _material == null || _mesh == null ||
+                _filter.sharedMesh != _mesh || _renderer.sharedMaterial != _material)
+                return false;
+            RestoreNativeOpacity();
+            if (!RestoreFlat() || (_signed && !SkyColorMaterials.RestoreSigned(_material))) return false;
+            _signed = _needsSigned = _eligible = _nativeOpacityAttempted = false;
+            _cached = false;
+            _path = null;
+            _boundary = -1;
+            _cut = double.NaN;
+            _groupOpacity = float.NaN;
+            InvalidateMaterial();
+            return true;
+        }
+
         internal OwnedSkyContinuousMesh(GameObject target, bool shadow)
         {
             _filter = target.GetComponent<MeshFilter>();

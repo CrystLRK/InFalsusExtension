@@ -422,6 +422,7 @@ namespace InFalsusChartExt
                 foreach (var descriptor in context.VisualChart.Notes)
                 {
                     skies.TryGetValue(descriptor.VisualId, out var range);
+                    if (range?.SkipDrawing == true) continue;
                     Add(new Note { Descriptor = descriptor, Signed = true, Independent = true,
                         SkyRange = range, Path = range?.Path });
                 }
