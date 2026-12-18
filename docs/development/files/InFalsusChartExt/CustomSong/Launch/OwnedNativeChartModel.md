@@ -1,8 +1,8 @@
 # OwnedNativeChartModel.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedNativeChartModel.cs`
-> SHA256：`DACEEC5E10E4754046D0AFD9CAA9D320A1FA67427D0467BFCE6CAED28666BC38`
-> 代码行数：312
+> SHA256：`922DCEDB7573C9D0C47E4F90603776ACD785E0C903C7277BD42CFF3C0DC91F48`
+> 代码行数：330
 
 ## 2026-12-13 启动立绘、时间组和连续渲染
 
@@ -27,3 +27,7 @@ Load 在自制 _qk 范围内绑定模型、谱键和 frame，BindGroupMirror 在
 ## 2026-12-17 天空区、Line 和 SHOWTEXT
 
 Load 覆盖仅 Line 的谱面。两条游玩镜像分支共用 MirrorSkyAndLines，按本局标识只反射一次非排除组端点。验证关闭、开启、重复绑定、忽略组及重试，不改变原生镜像参数。
+
+## 2026-12-18 镜像、头部方括号与面板输入
+
+Load 纳入只有 Bomb 计划的图表。BindGroupMirror 的系统路径与选择性 MirrorVisuals 共享 MirrorBombs，按当前帧对象 BombsMirrored 仅执行一次。NativeMembers 与非自由地雷的独立视觉分别沿 Ground 和 Side 反射，避开自由地键及忽略镜像组。原生编译槽、判定、皮肤不变。成本限安装期。验证侧轨、跨度、装饰、练习切换和重复绑定。

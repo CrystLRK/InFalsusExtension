@@ -1,8 +1,8 @@
 # SkyBlockVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SkyArea/SkyBlockVisualRuntime.cs`
-> SHA256：`6F444BCC9FA9DD146B3C3F63FE710E72D63515A1EF56A7A015546D353CF11B07`
-> 代码行数：1558
+> SHA256：`7F4E99199E39AB51BC955E284972B030D53819A010EEADF680DBFD175A563624`
+> 代码行数：1557
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -45,3 +45,7 @@ AcquireEntry 从普通或透明度池取回独立本体后清除上一成员的�
 本文件涉及的标识为 `IfceRef0008`, `IfceRef0012`, `IfceRef0021`, `IfceRef0022`, `IfceRef0024`, `IfceRef0028`, `IfceRef0222`, `IfceRef0223`, `IfceRef0369`, `IfceRef0370`, `IfceRef0371`, `IfceRef0372`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-18 镜像、头部方括号与面板输入
+
+UpdateEntry 通过当前图表 HasBracket 查询时间组内的头部资格，仍应用原 5 ms 及预卷限制。原网格首尾及范围、判定、着色和退场不变。无新原生访问。验证同组断开、跨组同号、重试与退出。

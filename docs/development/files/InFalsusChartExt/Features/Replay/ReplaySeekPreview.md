@@ -1,7 +1,7 @@
 # ReplaySeekPreview.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplaySeekPreview.cs`
-> SHA256：`82E10D95CE9D9B1A6FAA308E5A745B66E8CE01E6718F0210396E102D328504AB`
+> SHA256：`9938CA314AA4315965151B910F91B4BF37514279C7B4BFC3F17D518D57D98E1C`
 > 代码行数：755
 
 
@@ -41,3 +41,7 @@ BuildGeometry 只在原生和 SkyBlock 之间用原生 ID 排重，跳过显式�
 ## 2026-12-17 轨道池、HUD 与回放版本提示
 
 PresentMeasureLines 使用现有 Owns 核轨道、代次、当前谱面和编译对象，失效及 Dispose 时释放小节线缓存引用，不销毁游戏对象。核拖动、退场和切谱。
+
+## 2026-12-18 镜像、头部方括号与面板输入
+
+Note.BracketHead 与 First 分离。AddNative 按原槽头标记，AddSky 从本局 HasBracket 取得资格。Rendered 只据 BracketHead 申请左右括号，网格仍读 First。独立预览沿 PreviewSky 使用同局负速规则。每项一次赋值，沿用当前清理与池，无新增原生字段读取。验证切片、拖动、回正及折返。

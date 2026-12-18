@@ -42,6 +42,7 @@ namespace InFalsusChartExt
             public Il2Cppifapp.Game.Scenes.Game.SkySafeArea ShadowArea;
             public Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails BaseColorDetails;
             public bool IsHead;
+            public bool JudgedSky;
             public bool HeadInBounds;
             public Vector2 PreviousRange = new Vector2(0f, 1f);
             public Vector2 NextRange = new Vector2(0f, 1f);
@@ -64,7 +65,8 @@ namespace InFalsusChartExt
             public float StartHi;
             public float EndLo;
             public float EndHi;
-            public bool IsHead;
+            public bool IsHead = true;
+            public bool JudgedSky;
             public bool IsFirst = true;
             public bool IsLast = true;
             public bool NegativeSpan;
@@ -213,7 +215,8 @@ namespace InFalsusChartExt
                     {
                         entry = CreateEntry(track, visualId, ChartExtState.HasGroupAlphaTarget(info.TimingGroup), ChartExtState.NoShadow(info.TimingGroup));
                         if (entry == null) continue;
-                        entry.IsHead = info.IsFirst;
+                        entry.IsHead = info.IsHead;
+                        entry.JudgedSky = info.JudgedSky;
                         entry.HeadInBounds =
                             IsBracketHeadInBounds(
                                 info.StartLo, info.StartHi);
@@ -264,7 +267,8 @@ namespace InFalsusChartExt
                 _info = info;
                 _entry = CreateEntry(track, info.Id, ChartExtState.HasGroupAlphaTarget(info.TimingGroup), ChartExtState.NoShadow(info.TimingGroup))
                     ?? throw new InvalidOperationException("Sky preview prefab unavailable.");
-                _entry.IsHead = info.IsFirst;
+                _entry.IsHead = info.IsHead;
+                _entry.JudgedSky = info.JudgedSky;
                 _entry.HeadInBounds = IsBracketHeadInBounds(info.StartLo, info.StartHi);
                 _entry.AuthoredGroup = info.Group;
                 _entry.PreviousRange = info.PreviousRange;
@@ -436,6 +440,18 @@ namespace InFalsusChartExt
                         descriptor.EndWidth * 0.5),
                     Descriptor = descriptor,
                 };
+                // A playable signed strip borrows the NoInput renderer. Only the current
+                // compact native membership can identify it, never the visual id alone.
+                if (descriptor.Lifetime == VisualNoteLifetime.NoInput &&
+                    NegativeSpeedVisualRuntime.IsIndependentSky(descriptor.SourceId) &&
+                    frame.SkyBlocks != null &&
+                    frame.SkyBlocks.MemberById.TryGetValue(descriptor.SourceId, out var native) &&
+                    native.TimingGroup == info.TimingGroup && native.AuthoredGroup == info.Group &&
+                    native.StartMs == descriptor.StartMs && native.EndMs == descriptor.EndMs)
+                {
+                    info.JudgedSky = true;
+                    info.IsHead = frame.HasBracket(native);
+                }
                 info.Path = ContinuousVisualPath.ForGroup(info.TimingGroup, info.StartMs, info.EndMs);
                 info.VisualStartMs = info.Path.Minimum;
                 info.VisualEndMs = Math.Max(info.Path.Maximum, info.Path.Minimum + 1e-6);
@@ -552,17 +568,30 @@ namespace InFalsusChartExt
                 current.PreviousRange = current.IsFirst ? edge : Envelope(current.PreviousRange, edge);
                 previous.IsLast = false;
                 current.IsFirst = false;
+                if (!current.JudgedSky && !previous.JudgedSky && previous.TimingGroup == current.TimingGroup)
+                    current.IsHead = false;
             }
 
             // A same-authored-group continuation still suppresses the next
             // head even when its geometry is disconnected. It remains a
             // separate runtime block and therefore gets an independent head.
+            var priorDecoration = new Dictionary<(VisualNoteLifetime, int, long), RangeInfo>();
             var lastByAuthoredGroup =
                 new Dictionary<(VisualNoteLifetime, long),
                     RangeInfo>();
             for (int i = 0; i < ordered.Count; i++)
             {
                 RangeInfo current = ordered[i];
+                // Keep mesh adjacency independent from the bracket policy.
+                if (!current.JudgedSky)
+                {
+                    var localKey = (current.Lifetime, current.TimingGroup, current.Group);
+                    if (priorDecoration.TryGetValue(localKey, out var prior) &&
+                        prior.StartMs < current.StartMs &&
+                        Math.Abs((long)current.StartMs - prior.EndMs) <= JoinTimeToleranceMs)
+                        current.IsHead = false;
+                    priorDecoration[localKey] = current;
+                }
                 var key = (current.Lifetime, current.Group);
                 if (lastByAuthoredGroup.TryGetValue(
                         key, out RangeInfo previous) &&
@@ -828,15 +857,10 @@ namespace InFalsusChartExt
             Entry entry, ref IfceRef0008.IfceRef0022 note,
             double leadMs, double maxLeadMs)
         {
-            if (HideBrackets)
-            {
-                SetBracketsActive(entry, false);
-                return;
-            }
+            double distance = entry.JudgedSky ? Math.Abs(leadMs) : leadMs;
             bool visible = entry.IsHead &&
-                           entry.HeadInBounds &&
-                           note.IfceRef0369 > BracketLeadMinMs &&
-                           leadMs <= maxLeadMs;
+                           (entry.JudgedSky || (!HideBrackets && entry.HeadInBounds)) &&
+                           distance > BracketLeadMinMs && distance <= maxLeadMs;
             if (!visible)
             {
                 SetBracketsActive(entry, false);

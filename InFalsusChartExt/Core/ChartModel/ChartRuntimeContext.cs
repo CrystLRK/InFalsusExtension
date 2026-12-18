@@ -1,5 +1,6 @@
 // Code organization: chart runtime context. Runtime behavior is unchanged.
 using System;
+using System.Collections.Generic;
 
 namespace InFalsusChartExt
 {
@@ -15,13 +16,37 @@ namespace InFalsusChartExt
         internal OutsideGround Outside;
         // Bound after _Ib. Never carry this timing across attempts or recompiles.
         internal (IntPtr Player, int Compile, double EndMs) JudgmentTail;
-        internal bool SkyMirrored, SelectiveVisualsMirrored;
+        internal bool SkyMirrored, BombsMirrored, SelectiveVisualsMirrored;
         internal ChartRuntimeRules Rules;
         internal SkyBlockPlan SkyBlocks;
         internal TimingNoInputSkyVisualRuntime.Geometry SkyGeometry;
         // Per-attempt views. Never serialize these or share them with a sliced plan.
         internal SkyBlock[] BombBlocks = Array.Empty<SkyBlock>();
         internal SkyBlockMember[] BombMembers = Array.Empty<SkyBlockMember>();
+
+        // These display decisions are attempt-local, including for deserialized charts.
+        // Mesh adjacency and judgement blocks keep their original ownership.
+        private HashSet<long> _bracketHeads;
+
+        internal bool HasBracket(SkyBlockMember member) =>
+            _bracketHeads != null && _bracketHeads.Contains(member.Id);
+
+        internal void IndexBrackets()
+        {
+            if (SkyBlocks == null || SkyBlocks.Members.Count == 0) return;
+            var previous = new Dictionary<(SkyBlockMode, int, long), SkyBlockMember>();
+            var heads = new HashSet<long>();
+            foreach (var current in SkyBlocks.Members)
+            {
+                var key = (current.Mode, current.TimingGroup, current.AuthoredGroup);
+                bool continuation = previous.TryGetValue(key, out var prior) &&
+                    prior.StartMs < current.StartMs &&
+                    Math.Abs((long)current.StartMs - prior.EndMs) <= 2;
+                if (current.IsFirst && !continuation) heads.Add(current.Id);
+                previous[key] = current;
+            }
+            _bracketHeads = heads;
+        }
 
         internal void IndexBombAreas()
         {
@@ -50,7 +75,8 @@ namespace InFalsusChartExt
             Rules = null;
             SkyBlocks = null;
             SkyGeometry = null;
-            SkyMirrored = SelectiveVisualsMirrored = false;
+            _bracketHeads = null;
+            SkyMirrored = BombsMirrored = SelectiveVisualsMirrored = false;
             Bombs = null;
             Skynotes = null;
         }
@@ -96,6 +122,7 @@ namespace InFalsusChartExt
                 Skynotes = ingress.Skynotes,
             };
             prepared.IndexBombAreas();
+            prepared.IndexBrackets();
             ingress.NativeChart = null;
             ingress.VisualChart = null;
             ingress.Rules = null;

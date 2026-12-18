@@ -15,7 +15,7 @@ namespace InFalsusChartExt
             internal ContinuousVisualPath Path;
             internal Vector2 Previous = new Vector2(0, 1), Next = new Vector2(0, 1);
             internal double Min, Max, PrefixMax;
-            internal bool First, Last, BombArea, Signed, Independent;
+            internal bool First, Last, BracketHead, BombArea, Signed, Independent;
             internal TimingNoInputSkyVisualRuntime.RangeInfo SkyRange;
         }
 
@@ -408,13 +408,13 @@ namespace InFalsusChartExt
                         type == 6 && !ChartExtState.BombIds.Contains(id) || !seen.Add(id))
                         continue;
                     if (context?.SkyBlocks?.MemberById.TryGetValue(id, out var member) == true)
-                        AddSky(member);
+                        AddSky(member, context.HasBracket(member));
                     else AddNative(record, id, (VisualNoteKind)type);
                 }
             }
             if (context?.SkyBlocks != null)
                 foreach (var member in context.SkyBlocks.VisualMembers)
-                    if (!IsCarrier(member.Id) && seen.Add(member.Id)) AddSky(member);
+                    if (!IsCarrier(member.Id) && seen.Add(member.Id)) AddSky(member, context.HasBracket(member));
             if (context?.VisualChart != null)
             {
                 var skies = TimingNoInputSkyVisualRuntime.CapturePreviewRanges(context);
@@ -473,11 +473,11 @@ namespace InFalsusChartExt
                 EndCenter = ground ? 0 : ReadFloat(note, NativeLayoutCatalog.Note.EndCenter),
                 EndWidth = ground ? 0 : ReadFloat(note, NativeLayoutCatalog.Note.EndWidth),
             };
-            Add(new Note { Descriptor = descriptor, First = (flags & 0x2000u) != 0, Last = (flags & 0x4000u) != 0,
+            Add(new Note { Descriptor = descriptor, First = (flags & 0x2000u) != 0, BracketHead = (flags & 0x2000u) != 0, Last = (flags & 0x4000u) != 0,
                 Signed = kind == VisualNoteKind.SkyArea });
         }
 
-        private void AddSky(SkyBlockMember member)
+        private void AddSky(SkyBlockMember member, bool bracketHead)
         {
             Add(new Note
             {
@@ -490,7 +490,7 @@ namespace InFalsusChartExt
                     Flags = (member.LeftEase == 1 ? 8u : member.LeftEase == 2 ? 16u : 0u) |
                             (member.RightEase == 1 ? 64u : member.RightEase == 2 ? 128u : 0u),
                 },
-                First = member.IsFirst && !member.HasAdjacentSameAuthoredPrevious, Last = member.IsLast,
+                BracketHead = bracketHead, First = member.IsFirst && !member.HasAdjacentSameAuthoredPrevious, Last = member.IsLast,
                 Previous = new Vector2(member.PreviousRange.Lo, member.PreviousRange.Hi),
                 Next = new Vector2(member.NextRange.Lo, member.NextRange.Hi),
                 BombArea = member.Mode == SkyBlockMode.BombArea, Signed = true
@@ -570,7 +570,7 @@ namespace InFalsusChartExt
                         _shadow = Clone(track.safeAreaShadowPrefab, frame, true);
                         _bandMesh = new OwnedSkyContinuousMesh(_band, false);
                         _shadowMesh = new OwnedSkyContinuousMesh(_shadow, true);
-                        if (note.First && track.safeAreaEntryBracketPrefab != null)
+                        if (note.BracketHead && track.safeAreaEntryBracketPrefab != null)
                         {
                             _left = Clone(track.safeAreaEntryBracketPrefab, frame, false);
                             _right = Clone(track.safeAreaEntryBracketPrefab, frame, false);

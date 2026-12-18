@@ -1,8 +1,8 @@
 # TimingNoInputSkyVisualRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/TimingGroups/TimingNoInputSkyVisualRuntime.cs`
-> SHA256：`B6697F9C1827D4C765DAF8466A5020D3B19FF549A08077365D204082D3E1DA9D`
-> 代码行数：1086
+> SHA256：`ADB148DF22B3F47FF525842A3984BB66E5E089CE790D4B3843787F7164728982`
+> 代码行数：1110
 
 ## 2026-12-02 持续数学与编辑链修订
 
@@ -41,3 +41,7 @@ NOINPUT 和预览投影可空，保留本体和透明度。
 本文件涉及的标识为 `IfceRef0008`, `IfceRef0022`, `IfceRef0369`, `IfceRef0371`, `IfceRef0372`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-18 镜像、头部方括号与面板输入
+
+BuildRanges 以本局独立负速登记、成员、组和起尾时间识别可判定天区。RangeInfo.IsHead 与几何 IsFirst 分开，装饰只按同类同时间组查相邻。Tick 和 PreviewSky 传递 JudgedSky，UpdateBrackets 对可判定目标取视觉距离绝对值，沿用 5 ms 和最大可见距离。装饰保留隐藏设置与界内检查。沿用原节点池及销毁时机，额外查找限建表，逐帧仅判断距离。验证跨组、折返、装饰开关、预览和回收。

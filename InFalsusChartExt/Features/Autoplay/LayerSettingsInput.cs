@@ -1,5 +1,6 @@
 #if LAYER_CANVAS
 using System;
+using System.Collections.Generic;
 using Il2CppInterop.Runtime;
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
@@ -21,7 +22,7 @@ internal sealed class LayerSettingsInput : IDisposable
     private readonly Camera _camera;
     private readonly SceneKey _scene;
     private readonly RuntimeCanvasUi.CanvasButton[] _targets;
-    private readonly GameObject[] _nodes;
+    private GameObject[] _nodes = Array.Empty<GameObject>();
     private readonly RectTransform _panel;
     private bool _held;
     private int _edge = -1;
@@ -104,7 +105,6 @@ internal sealed class LayerSettingsInput : IDisposable
         _height = Screen.height;
         _targets = targets;
         _panel = panel;
-        _nodes = new GameObject[2 + (targets?.Length ?? 0)];
     }
 
     internal bool IsCurrent => !_disposed && _settings != null && Current?.Pointer == _settings.Pointer &&
@@ -167,16 +167,102 @@ internal sealed class LayerSettingsInput : IDisposable
             (p.y * _resolution.y - offset.y) / scale.y);
     }
 
+    private Rect ProjectBounds(RectTransform rect)
+    {
+        var bounds = rect.rect;
+        Vector2 Corner(float x, float y) => Project(RectTransformUtility.WorldToScreenPoint(
+            null, rect.TransformPoint(new Vector3(x, y))));
+        var a = Corner(bounds.xMin, bounds.yMin);
+        var b = Corner(bounds.xMax, bounds.yMax);
+        var c = Corner(bounds.xMin, bounds.yMax);
+        var d = Corner(bounds.xMax, bounds.yMin);
+        var low = Vector2.Min(Vector2.Min(a, b), Vector2.Min(c, d));
+        var high = Vector2.Max(Vector2.Max(a, b), Vector2.Max(c, d));
+        if (!(high.x > low.x && high.y > low.y)) throw new InvalidOperationException("Invalid settings hit rectangle");
+        return new Rect(low.x, low.y, high.x - low.x, high.y - low.y);
+    }
+
+    // Split the background at actual row boundaries. No interactive background
+    // shares a button interior, regardless of the receiver's sibling hit order.
+    private static List<Rect> Margins(Rect panel, Rect[] controls)
+    {
+        var rows = new List<float> { panel.yMin, panel.yMax };
+        var sorted = (Rect[])controls.Clone();
+        Array.Sort(sorted, (a, b) => a.xMin.CompareTo(b.xMin));
+        foreach (var rect in sorted)
+        {
+            if (rect.yMin > panel.yMin && rect.yMin < panel.yMax) rows.Add(rect.yMin);
+            if (rect.yMax > panel.yMin && rect.yMax < panel.yMax) rows.Add(rect.yMax);
+        }
+        rows.Sort();
+        var result = new List<Rect>();
+        void AddGap(float left, float right, float bottom, float top)
+        {
+            if (right <= left) return;
+            for (int i = result.Count - 1; i >= 0; --i)
+            {
+                var last = result[i];
+                if (last.xMin != left || last.width != right - left || last.yMax != bottom) continue;
+                result[i] = new Rect(left, last.yMin, right - left, top - last.yMin);
+                return;
+            }
+            result.Add(new Rect(left, bottom, right - left, top - bottom));
+        }
+        // Keep each outer edge as one receiver instead of cutting it at every row.
+        float innerLeft = panel.xMin, innerRight = panel.xMax;
+        if (sorted.Length != 0)
+        {
+            innerLeft = Math.Clamp(sorted[0].xMin, panel.xMin, panel.xMax);
+            innerRight = innerLeft;
+            foreach (var rect in sorted)
+                innerRight = Math.Max(innerRight, Math.Min(rect.xMax, panel.xMax));
+            AddGap(panel.xMin, innerLeft, panel.yMin, panel.yMax);
+            AddGap(innerRight, panel.xMax, panel.yMin, panel.yMax);
+        }
+        for (int row = 1; row < rows.Count; row++)
+        {
+            float bottom = rows[row - 1], top = rows[row];
+            if (top <= bottom) continue;
+            float left = innerLeft;
+            foreach (var rect in sorted)
+            {
+                if (rect.yMax <= bottom || rect.yMin >= top || rect.xMax <= left) continue;
+                if (rect.xMin >= innerRight) break;
+                AddGap(left, rect.xMin, bottom, top);
+                left = Math.Max(left, rect.xMax);
+            }
+            AddGap(left, innerRight, bottom, top);
+        }
+        return result;
+    }
+
     private void Build()
     {
-        if (_targets != null) Canvas.ForceUpdateCanvases();
+        Rect panel;
+        var controls = new Rect[_targets?.Length ?? 0];
+        if (_targets != null)
+        {
+            Canvas.ForceUpdateCanvases();
+            panel = ProjectBounds(_panel);
+            for (int i = 0; i < controls.Length; ++i)
+                controls[i] = ProjectBounds(_targets[i].Rect);
+        }
+        else
+        {
+            var low = Project(_viewport.min);
+            var size = Project(_viewport.max) - low;
+            if (!(size.x > 0 && size.y > 0)) throw new InvalidOperationException("Invalid modal viewport");
+            panel = new Rect(low.x, low.y, size.x, size.y);
+        }
+        var margins = Margins(panel, controls);
         // Native filtering removes its own hit before restricting the remaining list.
-        // Keep that role separate from both the margin receiver and the actual buttons.
-        var allowed = new LayerGroup[_nodes.Length - 1];
+        var allowed = new LayerGroup[margins.Count + controls.Length];
+        _nodes = new GameObject[allowed.Length + 1];
         for (int i = 0; i < _nodes.Length; i++)
         {
             bool filter = i == allowed.Length;
-            int index = filter ? -1 : i - 1;
+            int index = filter ? -1 : i - margins.Count;
+            var hit = filter ? panel : index < 0 ? margins[i] : controls[index];
             var item = _nodes[i] = new GameObject("IFCE Settings Input");
             item.SetActive(false);
             item.transform.SetParent(_settings.self.transform, false);
@@ -187,32 +273,8 @@ internal sealed class LayerSettingsInput : IDisposable
             group.parentAnchor = ParentAnchor.Center;
             group.opacity = 1;
             group.collisionBox = true;
-            if (_targets != null)
-            {
-                var rect = index < 0 ? _panel : _targets[index].Rect;
-                var bounds = rect.rect;
-                Vector2 Corner(float x, float y) => Project(RectTransformUtility.WorldToScreenPoint(
-                    null, rect.TransformPoint(new Vector3(x, y))));
-                var a = Corner(bounds.xMin, bounds.yMin);
-                var b = Corner(bounds.xMax, bounds.yMax);
-                var c = Corner(bounds.xMin, bounds.yMax);
-                var d = Corner(bounds.xMax, bounds.yMin);
-                var low = Vector2.Min(Vector2.Min(a, b), Vector2.Min(c, d));
-                var high = Vector2.Max(Vector2.Max(a, b), Vector2.Max(c, d));
-                var size = high - low;
-                if (!(size.x > 0 && size.y > 0)) throw new InvalidOperationException("Invalid settings hit rectangle");
-                group.position = (low + high) * .5f;
-                group.collisionRect = new Rect(0, 0, size.x, size.y);
-            }
-            else
-            {
-                var low = Project(_viewport.min);
-                var high = Project(_viewport.max);
-                var size = high - low;
-                if (!(size.x > 0 && size.y > 0)) throw new InvalidOperationException("Invalid modal viewport");
-                group.position = (low + high) * .5f;
-                group.collisionRect = new Rect(0, 0, size.x, size.y);
-            }
+            group.position = (hit.min + hit.max) * .5f;
+            group.collisionRect = new Rect(0, 0, hit.width, hit.height);
             var button = item.AddComponent<Button>();
             const int press = 4, hover = 32, wheel = 256;
             button.flags = (IfceRef0417.IfceRef0425)(press | hover | wheel);
@@ -250,7 +312,7 @@ internal sealed class LayerSettingsInput : IDisposable
             item.SetActive(true);
             if (!_receiver.layerCanvas.IsValid(group.RegistrySlot))
                 throw new InvalidOperationException("Settings input group did not register");
-            if (index < 0) RegisterKeys(group.RegistrySlot);
+            if (i == 0) RegisterKeys(group.RegistrySlot);
         }
         InputManager.Instance.RequestLastMouseMoveReplay();
     }

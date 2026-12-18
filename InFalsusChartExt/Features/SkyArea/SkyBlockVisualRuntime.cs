@@ -1004,8 +1004,7 @@ namespace InFalsusChartExt
                 : displayProgress;
 
             bool bracketsVisible =
-                member.IsFirst &&
-                !member.HasAdjacentSameAuthoredPrevious &&
+                ChartRuntimeContext.Current.HasBracket(member) &&
                 note.IfceRef0369 > BracketLeadMinMs &&
                 displayLeadMs <= _spawnLeadMs;
             float groupAlpha = 1f;
