@@ -1,8 +1,8 @@
 # InFalsusChartExt.csproj
 
 > 源码：`InFalsusChartExt/InFalsusChartExt.csproj`
-> SHA256：`7ECE8B36C99D1F1BD398B1F2801622D9DD969BBA31B3A43A5EDEF0F13878DFC0`
-> 代码行数：230
+> SHA256：`2D32B3EF863C057A4DB871A072A0CC06727F27289B4B9E2AA2F059260D70C546`
+> 代码行数：232
 
 ## 当前职责与入口
 
@@ -54,3 +54,7 @@ SETCOLOR使用glow-fill-alpha-v2：作者Alpha覆写基础填充；glow关闭移
 ## 2026-12-17 Steam 1.5 首轮
 
 构建时独立展开两套命名表。BepInEx 传入 LayerCanvasInteropDir 后以新包装程序集额外编译 IFCE.LayerCanvas。仅编译选中的条件分支，运行时仍严格校验实际引用和输入重写。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+LayerCanvas 根据 Loader 选择 Game/Il2CppGame 和 Data 引用，沿用双模板，校验引用并传递加载器名称。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

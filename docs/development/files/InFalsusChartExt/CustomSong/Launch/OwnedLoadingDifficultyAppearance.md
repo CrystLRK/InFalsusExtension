@@ -1,8 +1,8 @@
 # OwnedLoadingDifficultyAppearance.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedLoadingDifficultyAppearance.cs`
-> SHA256：`CCA4FCCA42D0C6BCCB46CFD4BCF789DE9B12533A06A59A446ACA4E7A6CE877D7`
-> 代码行数：179
+> SHA256：`8F3E56CB6C96D68733E0C585DA2E19E32DFB100472CD910C28757CF7707E4EB6`
+> 代码行数：183
 
 ## 当前难度主题色
 
@@ -37,3 +37,7 @@ LoadingTransition 在原难度显示准备后读取本档长名和标题颜色�
 ## 2026-12-17 Steam 1.5 首轮
 
 新加载层替换了旧过渡对象。隔离依赖旧层字段或回调的装饰，保留可用场景与原生显示。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 TransitionLayer，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

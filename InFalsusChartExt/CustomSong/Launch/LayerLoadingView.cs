@@ -3,12 +3,23 @@ using System;
 using System.Collections.Generic;
 using InFalsusChartExt.CustomSong.Discovery;
 using InFalsusChartExt.CustomSong.Lifecycle;
+#if MELONLOADER
+using Il2Cppifapp.Game.Data;
+using Il2Cppifapp.Game.Scenes;
+using Il2CppLowiro.LayerCanvas;
+using Il2CppStr;
+#else
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
 using Lowiro.LayerCanvas;
 using Str;
+#endif
 using UnityEngine;
+#if MELONLOADER
+using Layer = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using Layer = ifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#endif
 
 namespace InFalsusChartExt
 {

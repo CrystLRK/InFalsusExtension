@@ -1,8 +1,8 @@
 # ReplayNativeWatch.cs
 
 > 源码：`InFalsusChartExt/Features/Replay/ReplayNativeWatch.cs`
-> SHA256：`4679152FB330B3BCEE3034A49B255CF55416F54F7282D112F67B59ED39F1760F`
-> 代码行数：1137
+> SHA256：`AE2D018C4FDB4B0369F18131486F7075AC036276B9DE48911897EA8D83FFB48F`
+> 代码行数：1149
 
 设置导入和结算新按左 Shift 加重试共用冻结谱面匹配、原版场景加载和只读结算。关卡录制身份、实际曲档、判定版本和观看生命周期均按当前实例管理。
 
@@ -76,3 +76,7 @@
 ## 2026-12-18 判定字和界面输入
 
 观看时原始 Esc 只在当前观看持有输入且有焦点时处理。弹层及编辑优先，不跨窗口响应。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 UiSettingsLayer, SceneFlags, TransitionLayer，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

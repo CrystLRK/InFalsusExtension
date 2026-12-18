@@ -10,11 +10,20 @@ using IfceRef0008;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.UI.Common;
+#if LAYER_CANVAS
+using UiSettingsLayer = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasSettingsLayer;
+using UiModal = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasModal;
+#else
 using Il2Cppifapp.Game.UI.Settings;
+#endif
 using TextKey=Il2CppStr.Strings.Key;
 using ModalIcon=IfceRef0140.IfceRef0141;
 using SettingsPages=IfceRef0142.IfceRef0143;
+#if LAYER_CANVAS
+using SceneFlags = IfceRef0008.IfceRef0402;
+#else
 using SceneFlags=Il2Cpp.IfceRef0013;
+#endif
 #elif BEPINEX
 using IfceRef0009;
 using ifapp.Game.Data;

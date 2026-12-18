@@ -1,8 +1,8 @@
 # LayerCanvasNames.json
 
 > 源码：`InFalsusChartExt/Binding/LayerCanvasNames.json`
-> SHA256：`F79BE9728DAE225F3B9C026D5DFDFC9765EF564D39FA020307918FFCA308E25B`
-> 代码行数：603
+> SHA256：`4E8B8F15D94048DC102F2E1076695E2CE9601C352DCE50131D9005184DE3375D`
+> 代码行数：615
 
 ## 2026-12-17 Steam 1.5 首轮
 
@@ -19,3 +19,7 @@
 ## 2026-12-18 判定字和界面输入
 
 为自有 LayerCanvasButton 的限制组登记、滚轮回调属性和委托类型增加编译标识，按两档原生包装器签名验证。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+按 0.7.4.2708 实装补 Melon 编译名，区分 _G 方法与输入枚举命名空间，保留 BepInEx 旧映射。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

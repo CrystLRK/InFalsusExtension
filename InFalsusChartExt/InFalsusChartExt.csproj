@@ -175,6 +175,8 @@
     <Wrappers Condition="'$(Loader)' == 'BepInEx'">$(BepInExInteropDir)</Wrappers>
     <Wrappers Condition="'$(Loader)' != 'BepInEx'">$(Il2CppDir)</Wrappers>
     <TemplateDir>$([System.IO.Path]::GetFullPath('$(BuildRoot)/binding/$(Loader)/$(Configuration)'))</TemplateDir>
+    <LayerAssembly Condition="'$(Loader)' == 'BepInEx'">Game</LayerAssembly>
+    <LayerAssembly Condition="'$(Loader)' == 'Melon'">Il2CppGame</LayerAssembly>
     <LayerDir>$(TemplateDir)/layer</LayerDir>
     <Tool>dotnet &quot;$(TemplateDir)/tool/ProfileTool.dll&quot;</Tool>
   </PropertyGroup>
@@ -201,16 +203,16 @@
   </Target>
 
   <Target Name="CreateLayerTemplate" AfterTargets="CreateRuntimeTemplate" Condition="'$(LayerCanvasInteropDir)' != ''">
-    <Error Condition="!Exists('$(LayerCanvasInteropDir)/Game.dll') or '$(Loader)' != 'BepInEx'" Text="LayerCanvas requires matching BepInEx wrappers."/>
-    <Exec Command="$(Tool) expand Binding/LayerCanvasNames.json &quot;$(LayerDir)&quot; &quot;$(TemplateDir)/input.txt&quot;" />
+    <Error Condition="!Exists('$(LayerCanvasInteropDir)/$(LayerAssembly).dll') or !Exists('$(LayerCanvasInteropDir)/$(LayerAssembly).Data.dll')" Text="LayerCanvas requires matching $(Loader) game and data wrappers."/>
+    <Exec Command="$(Tool) expand Binding/LayerCanvasNames.json &quot;$(LayerDir)&quot; &quot;$(TemplateDir)/input.txt&quot; $(Loader)" />
     <ReadLinesFromFile File="$(LayerDir)/sources.txt">
       <Output TaskParameter="Lines" ItemName="LayerSource"/>
     </ReadLinesFromFile>
     <ItemGroup>
       <LayerRef Include="@(ReferencePath)" Condition="!Exists('$(LayerCanvasInteropDir)/%(Filename)%(Extension)')"/>
-      <LayerRef Include="$(LayerCanvasInteropDir)/*.dll" Exclude="$(LayerCanvasInteropDir)/Game.dll;$(LayerCanvasInteropDir)/Game.Data.dll" />
-      <LayerRef Include="$(LayerCanvasInteropDir)/Game.dll" Aliases="global,GameCore" />
-      <LayerRef Include="$(LayerCanvasInteropDir)/Game.Data.dll" Aliases="global,GameData" />
+      <LayerRef Include="$(LayerCanvasInteropDir)/*.dll" Exclude="$(LayerCanvasInteropDir)/$(LayerAssembly).dll;$(LayerCanvasInteropDir)/$(LayerAssembly).Data.dll" />
+      <LayerRef Include="$(LayerCanvasInteropDir)/$(LayerAssembly).dll" Aliases="global,GameCore" />
+      <LayerRef Include="$(LayerCanvasInteropDir)/$(LayerAssembly).Data.dll" Aliases="global,GameData" />
     </ItemGroup>
     <Csc Sources="@(LayerSource)" References="@(LayerRef)" Resources="@(RuntimeAsset)"
          AllowUnsafeBlocks="true" NoStandardLib="true" LangVersion="latest" DefineConstants="$(DefineConstants);LAYER_CANVAS"

@@ -1,8 +1,8 @@
 # CustomLibraryReloadCoordinator.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/CustomLibraryReloadCoordinator.cs`
-> SHA256：`C3F0E73B70CC06D1B0AE72AE0862E2BE8E3AAA0797F3D3DD9E4941AA8938A817`
-> 代码行数：338
+> SHA256：`08F65A0612A9DEB9CF9BDC0634630E36AE475D1768EDF035F5357746491415F2`
+> 代码行数：342
 
 ## 单请求事务
 
@@ -61,3 +61,7 @@ T01–T16及U组合要求真实输入/handle、坏难度/空库、同路径资�
 ## 2026-12-17 1.5 包内列表、界面与加载页
 
 按设置页面、来源场景全宽键及原代次接收重载。准备可取消，关页等待有效输入后才转场。按 1.5 的提示、模态与三角过渡交接，失败保留旧库或走既有恢复。检查 LinkPlay、重试与失败提示。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 UiSettingsLayer，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

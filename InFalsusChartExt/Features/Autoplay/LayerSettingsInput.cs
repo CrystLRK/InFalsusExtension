@@ -2,14 +2,28 @@
 using System;
 using System.Collections.Generic;
 using Il2CppInterop.Runtime;
+#if MELONLOADER
+using Il2Cppifapp.Game.Input;
+using Il2Cppifapp.Game.Scenes;
+using Il2Cppifapp.Game.UI.LayerCanvas;
+using Il2CppLowiro.LayerCanvas;
+#else
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 using ifapp.Game.UI.LayerCanvas;
 using Lowiro.LayerCanvas;
+#endif
 using UnityEngine;
 using Key = UnityEngine.InputSystem.Key;
+#if MELONLOADER
+using Receiver = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasInputReceiver;
+using Button = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasButton;
+using ButtonFlags = IfceRef0446.IfceRef0425;
+#else
 using Receiver = ifapp.Game.UI.LayerCanvas.LayerCanvasInputReceiver;
 using Button = ifapp.Game.UI.LayerCanvas.LayerCanvasButton;
+using ButtonFlags = IfceRef0417.IfceRef0425;
+#endif
 
 namespace InFalsusChartExt;
 
@@ -277,7 +291,7 @@ internal sealed class LayerSettingsInput : IDisposable
             group.collisionRect = new Rect(0, 0, hit.width, hit.height);
             var button = item.AddComponent<Button>();
             const int press = 4, hover = 32, wheel = 256;
-            button.flags = (IfceRef0417.IfceRef0425)(press | hover | wheel);
+            button.flags = (ButtonFlags)(press | hover | wheel);
             button.button = (InputReceiverMouseButton)0;
             button.useVisualGroups = false;
             if (filter)

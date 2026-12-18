@@ -1,7 +1,7 @@
 # SpecialScreenResources.cs
 
 > 源码：`InFalsusChartExt/Features/SceneControl/SpecialScreenResources.cs`
-> SHA256：`624864CD63AD4740F337417B2A6F1E8EA24309581F08938A4165116D290A9BEF`
+> SHA256：`4C393DB0CE254F2604E33507A5D787C1323B25BC7584982DC384DA82D0EEB812`
 > 代码行数：522
 
 ## 2026-12-14 启动映射
@@ -29,3 +29,7 @@ PrepareFamilies 按歌取得异步校验，按来源独立加载和 Poll。失�
 ## 2026-12-18 Steam 1.5.0b 五项修订
 
 移除提交前的临时 TraceMaterial。底图取得、资源代次、参数和关键词设置沿用上轮已验收路径。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 Il2Cppifapp 共用命名空间别名，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

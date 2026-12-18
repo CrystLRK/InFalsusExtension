@@ -7,11 +7,19 @@ using InFalsusChartExt.CustomSong.Install;
 #if MELONLOADER
 using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
+#if LAYER_CANVAS
+using UiSettingsLayer = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasSettingsLayer;
+#else
 using Il2Cppifapp.Game.UI.Settings;
+#endif
 using IfceRef0090;
 using IfceRef0063;
 using SceneNotice = IfceRef0187.IfceRef0188;
+#if LAYER_CANVAS
+using Triangle = Il2Cpp.GenericLayerCanvasTriangleTransition;
+#else
 using Triangle = Il2Cpp.GenericTriangleTransition;
+#endif
 #elif BEPINEX
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;

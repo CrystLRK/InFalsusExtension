@@ -1,8 +1,8 @@
 # OwnedCustomSongSelectFlow.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Launch/OwnedCustomSongSelectFlow.cs`
-> SHA256：`F46C2C6FE11340CBAFCCFBCDA6B1B9195F6A2CDB6DCC5A59B54E9E6902CFA7D5`
-> 代码行数：269
+> SHA256：`D0C3EC9B8F2078DEE11F7C6837E2884A9EF87A1C2C353221F51DDF08471630F7`
+> 代码行数：278
 
 ## 1.0.0 自制谱异象片头
 
@@ -27,3 +27,7 @@
 ## 2026-12-17 曲目列表、场景身份与失败提示
 
 场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 UiSettingsLayer, UiModal, SceneFlags，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

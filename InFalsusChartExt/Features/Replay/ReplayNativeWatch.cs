@@ -15,10 +15,22 @@ using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.Scenes.Game.UI;
+#if LAYER_CANVAS
+using UiSettingsLayer = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasSettingsLayer;
+#else
 using Il2Cppifapp.Game.UI.Settings;
+#endif
 using Il2Cppifapp.Game;
+#if LAYER_CANVAS
+using SceneFlags = IfceRef0008.IfceRef0402;
+#else
 using SceneFlags = Il2Cpp.IfceRef0013;
+#endif
+#if LAYER_CANVAS
+using TransitionLayer = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
+#endif
 #elif BEPINEX
 using IfceRef0009;
 #if LAYER_CANVAS

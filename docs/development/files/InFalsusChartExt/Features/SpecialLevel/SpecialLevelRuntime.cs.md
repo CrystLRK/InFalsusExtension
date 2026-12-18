@@ -1,8 +1,8 @@
 # SpecialLevelRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SpecialLevel/SpecialLevelRuntime.cs`
-> SHA256：`D2C0104F496C5519FAE439EBFA7FB7CEB5020ED9CCE809E272303425D3965D78`
-> 代码行数：1396
+> SHA256：`D110CDC359339379CA4CC26495DA4D73938E414180A412FD2EF01E80CD6FB22C`
+> 代码行数：1400
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -83,3 +83,7 @@ OnWillRenderCanvases 撤掉临时采样。TickHud 在确认归属后由 CanSkipO
 ## 2026-12-17 1.5 进谱闪退修复
 
 在 1.5 撤去 _zLA 的 Harmony 注册，避免含引用的原生 SongInfo 按对象指针槽倒送。LoadingSpecial 只接受调用方手中已有的歌曲和难度。过场只在禁用、销毁时按实例释放。验证旧版危险入口能检出，新版两入口无回调。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 TransitionLayer，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

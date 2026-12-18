@@ -1,8 +1,8 @@
 # OwnedCustomLibraryMenuFlow.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/CustomSong/Reload/OwnedCustomLibraryMenuFlow.cs`
-> SHA256：`6B5D12D4BA82BE90AFB0A1603D3049DDBB38BCD8E34FA3BACE95ABA6BF4AAD32`
-> 代码行数：485
+> SHA256：`3D0EB6B7375907C27AC7AD1A77B83E4176D95749545BA13A0E1E0FFB984C860D`
+> 代码行数：493
 
 ## 目标完整流程
 
@@ -55,3 +55,7 @@ BeginRecovery只允许一次；等待或拒绝未收束的原生加载，卸载�
 ## 2026-12-17 1.5 包内列表、界面与加载页
 
 按设置页面、来源场景全宽键及原代次接收重载。准备可取消，关页等待有效输入后才转场。按 1.5 的提示、模态与三角过渡交接，失败保留旧库或走既有恢复。检查 LinkPlay、重试与失败提示。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 UiSettingsLayer, Triangle，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

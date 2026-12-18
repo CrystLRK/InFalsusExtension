@@ -1,8 +1,8 @@
 # latest-150b.json
 
 > 源码：`InFalsusChartExt/Profiles/profiles/latest-150b.json`
-> SHA256：`B19C21BCED5074E2D789D357D4DD12EDC0DC1EB13B9DDB086D07C25DF60F713C`
-> 代码行数：4723
+> SHA256：`FFB5247D3D578967AC078072EAC9874482BFED64FC2334FDFE9B3020CDBFA6A6`
+> 代码行数：5391
 
 ## 2026-12-18 Steam 1.5.0b 与 SCREEN 复测
 
@@ -15,3 +15,7 @@ Steam 构建 27494335 使用 LayerCanvas 和 BepInEx 的 663 个绑定。按声�
 ## 2026-12-18 判定字和界面输入
 
 按当前包装器为界面注册补充限制组方法、滚轮委托和属性共三项映射。保留所有已有绑定和地址，验证模板精确匹配。判定字临时采样已结束。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+增加从实装包装生成的 Melon 666 项绑定。保留 BepInEx 数据、原生布局、资源和方法地址。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

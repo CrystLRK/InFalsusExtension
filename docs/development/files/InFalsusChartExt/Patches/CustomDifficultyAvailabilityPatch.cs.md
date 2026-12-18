@@ -1,7 +1,7 @@
 # CustomDifficultyAvailabilityPatch.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/CustomDifficultyAvailabilityPatch.cs`
-> SHA256：`F4CABD130DCC734FF79305B89739B9B6BB040C752F465AACB966BC938D641443`
+> SHA256：`AB9A7CD666888A8E288C30AD453A64F8A6D31DA04C3B454CA7F0F3FC38C0AD8B`
 > 代码行数：175
 
 ## 当前职责与入口
@@ -19,3 +19,7 @@
 ## 2026-12-17 1.5 包内列表、界面与加载页
 
 预览和进入、换包各用独立委托，当前线程和相同数据源内以真实档回答自制最低档探测。finally 恢复上层，真实选档、官谱和剧情原样。实测夹具涵盖重入、异常和失配。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 Il2Cppifapp 共用命名空间别名，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

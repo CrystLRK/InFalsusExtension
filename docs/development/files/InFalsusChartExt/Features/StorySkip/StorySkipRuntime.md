@@ -1,8 +1,8 @@
 # StorySkipRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/StorySkip/StorySkipRuntime.cs`
-> SHA256：`0335E1BB16E47C26A9C187D90AC5F3A346497689E2BD8D75D7D72667F625CDBC`
-> 代码行数：286
+> SHA256：`5C76F19653851445416C3519EF9CB2FC4857594040E4B7E19D75A347866D54EE`
+> 代码行数：289
 
 ## 2026-12-17 Steam 1.5 首轮
 
@@ -15,3 +15,7 @@
 ## 2026-12-17 1.5 包内列表、界面与加载页
 
 在原生展开菜单保留未读和视频跳过。按 LayerCanvas 双按钮确认，再等同一剧情、视频和接收者恢复才执行。选项、取消、超时、自然结束均撤销。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 UiModal，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

@@ -9,7 +9,11 @@ using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
 using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
+#if LAYER_CANVAS
+using UiSettingsLayer = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasSettingsLayer;
+#else
 using Il2Cppifapp.Game.UI.Settings;
+#endif
 #elif BEPINEX
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;

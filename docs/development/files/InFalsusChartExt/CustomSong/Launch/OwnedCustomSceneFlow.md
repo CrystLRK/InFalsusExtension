@@ -1,8 +1,8 @@
 # OwnedCustomSceneFlow.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/OwnedCustomSceneFlow.cs`
-> SHA256：`D9625DD222EB80C02E6A3493C80E74D05E30A4C1F9069D7008092348C9AD0DD5`
-> 代码行数：268
+> SHA256：`CB2F000CB2E83A2703762E6D04DDCD26759D0A7D35C8E66CF46C62F877B7F8C5`
+> 代码行数：276
 
 ## 当前难度主题色
 
@@ -85,3 +85,7 @@ F02：仅自有开始/重开在原_qk返回后确认所需Skynote完整绑定就
 ## 2026-12-17 1.5 进谱闪退修复
 
 1.5 PrepareLoad 先撤上次自有显示，普通和遭遇互斥赋值后共用 Begin，已有歌、难度和请求直接传入 LayerLoadingView。自制回放共用这段。Complete/Abort 按 ID 回收，旧回调不影响新歌。旧版 Begin 保留。验证两个分支、失败和重试。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 TransitionLayer, SceneFlags，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

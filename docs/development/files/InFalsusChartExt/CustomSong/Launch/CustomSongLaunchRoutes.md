@@ -1,8 +1,8 @@
 # CustomSongLaunchRoutes.cs
 
 > 源码：`InFalsusChartExt/CustomSong/Launch/CustomSongLaunchRoutes.cs`
-> SHA256：`6FDA3D088FD9FED3B84B64A074BC60D5CF78FBC8647C56DAECFFE8EE35D90CC5`
-> 代码行数：456
+> SHA256：`225A0CA72C9B1285573FA07021EC0B2D8416B908E4B22F0F4CC67DF55CD0B7D7`
+> 代码行数：460
 
 ## 自制谱原生重演接入
 
@@ -77,3 +77,7 @@
 ## 2026-12-17 轨道池、HUD 与回放版本提示
 
 自制进谱与两项 HUD 统一引用 NativeLayoutCatalog 的模板尺寸。旧 440、新 456，原生校验与栈缓冲同长，HUD 复核静态字段类型，保留快照、场景和恢复逻辑。手动和普通 Auto 分别开关并检查终局。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 SceneFlags，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。

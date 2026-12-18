@@ -466,7 +466,7 @@ namespace InFalsusChartExt
 #if LAYER_CANVAS
             // Standard gameplay assigns its background directly to the scene's
             // Constrained2D. Read the published material, never the pending tuple.
-            var scene = ifapp.Game.Scenes.GameScene.IfceRef0034;
+            var scene = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0034;
             if (scene == null || scene.gameObject.scene.IdentityKey() != SceneHandle) return null;
             var track = scene.track;
             if (track == null || track.Pointer != _owner.Pointer) return null;

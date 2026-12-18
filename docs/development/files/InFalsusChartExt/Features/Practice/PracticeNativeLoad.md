@@ -1,8 +1,8 @@
 # PracticeNativeLoad.cs
 
 > 源码：`InFalsusChartExt/Features/Practice/PracticeNativeLoad.cs`
-> SHA256：`940024EC6AD8D7F7665B7D777E105A2B1E30ADC314934DB7A3418C4CA37BEF1A`
-> 代码行数：258
+> SHA256：`FA5835124E23BA0A50198B8E37EEB2A155B313C50E1CDA50E4F9DFBA412B94C0`
+> 代码行数：266
 
 练习模式按当前会话与谱面身份接线，详细状态见本轮实施记录。
 
@@ -37,3 +37,7 @@
 ## 2026-12-18 免判组首方括号
 
 每次请求由 PrepareModel 同步传出 _skyHeads，OnLoaded 交给相同目标 Install。取消、完成沿 ReleaseModel 清理。无跨请求静态数据，不改原生调用和每帧逻辑。核对裁首、重启及退出。
+
+## 2026-12-18 MelonLoader 0.7.4.2708 和 1.5.0b
+
+Melon LayerCanvas 绑定 SceneFlags, TransitionLayer，保持原先业务路径及旧版类型。 只在构建时或启动时选取对应模板和绑定。对象仍由原有场景或会话管理，无额外帧循环。核对旧模板、Melon 666 项、BepInEx 模板及对应入口的实机表现。
