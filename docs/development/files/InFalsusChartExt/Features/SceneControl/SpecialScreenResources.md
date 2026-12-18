@@ -1,8 +1,8 @@
 # SpecialScreenResources.cs
 
 > 源码：`InFalsusChartExt/Features/SceneControl/SpecialScreenResources.cs`
-> SHA256：`4EA1A1D89A0C7D9F374DB86314C9BB530C66B4F4A07371019C7D51B0692A3B72`
-> 代码行数：400
+> SHA256：`51F8B79DEDC4357BEF9FDA8F02BCAA20949F0FD14264CCE22A011D1322ED24C1`
+> 代码行数：489
 
 ## 2026-12-14 启动映射
 
@@ -15,3 +15,9 @@
 ## 2026-12-17 曲目列表、场景身份与失败提示
 
 场景身份按模板统一为 SceneKey。LayerCanvas 读取 SceneHandle.m_Value.m_rawData 全部 64 位，旧版保留 int。创建时记录、使用时比对、退出按所属场景释放，实例 ID 保持独立。字段读取无额外分配。测试覆盖进谱、重试和选曲重进，关闭的界面只核编译与身份传递。
+
+## 2026-12-18 天空区底色与 SCREEN
+
+PrepareFamilies 按歌取得异步校验，按来源独立加载和 Poll。失败释放本组并汇报，Accepts 阻止失效来源参与互斥。按代注销，原素材只读。 复测 PRISM 四档、倒退、切谱和关闭。
+
+仅有背景时不申请图，材质初始化失败立即释放未交付副本。

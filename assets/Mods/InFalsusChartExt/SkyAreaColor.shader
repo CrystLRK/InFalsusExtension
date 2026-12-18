@@ -122,6 +122,30 @@ Shader "IFCE/SkyAreaColor"
                 return output;
             }
 
+            // Native base coverage before arches, dots and luminous borders.
+            float2 IF_BaseDirection(int2 cell)
+            {
+                uint h = (uint)cell.y ^ 0x41c64e6du;
+                h *= h + (uint)cell.x;
+                h ^= h >> 5;
+                h *= 0x27d4eb2du;
+                float v = (float)(h >> 8) * asfloat(0x33800001u);
+                return normalize(float2(v - floor(v + 0.5), v - 0.5));
+            }
+
+            float IF_BaseCoverage(float2 uv)
+            {
+                float2 p = uv * 1.78;
+                int2 i = (int2)floor(p);
+                float2 f = frac(p);
+                float2 w = f*f*f * (f*(f*6.0 - 15.0) + 10.0);
+                float left = lerp(dot(IF_BaseDirection(i), f),
+                    dot(IF_BaseDirection(i + int2(0,1)), f - float2(0,1)), w.y);
+                float right = lerp(dot(IF_BaseDirection(i + int2(1,0)), f - float2(1,0)),
+                    dot(IF_BaseDirection(i + int2(1,1)), f - float2(1,1)), w.y);
+                return max(0.2, (lerp(left, right, w.x) + 0.5) * 0.4);
+            }
+
             uint IF_SkyAreaHash(uint x, uint y)
             {
                 uint h = y ^ 0x41c64e6du;
@@ -286,7 +310,11 @@ Shader "IFCE/SkyAreaColor"
 
                 // Keep original geometric seam/cut masks, not decorative textures.
                 if (_IFFlatColor > 0.5)
-                    return float4(_Color.rgb, edgeAlpha * saturate(_Color.a) * _IFGroupAlpha);
+                {
+                    float fill = _IFSetColor > 0.5 ? _Color.a
+                        : IF_BaseCoverage(float2(u, textureOffset.y)) * _Color.a;
+                    return float4(_Color.rgb, edgeAlpha * saturate(fill) * _IFGroupAlpha);
+                }
 
                 float depthNoise = IF_SkyAreaGradientNoise(
                     float2(worldZ, worldZ));

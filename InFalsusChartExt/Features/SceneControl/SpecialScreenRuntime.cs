@@ -28,9 +28,6 @@ namespace InFalsusChartExt
             _sourceCount = ChartExtState.SceneControls.Count;
             // Shared chart entries also protect gameplay's authored tail. Only gate our renderer input.
             if (CustomPreparedBindingScope.SuppressOwnedScreen) return;
-#if LAYER_CANVAS
-            bool notified = false;
-#endif
             foreach (var entry in ChartExtState.SceneControls)
             {
                 if (entry.Mode != ChartExtState.SceneScreen) continue;
@@ -39,15 +36,6 @@ namespace InFalsusChartExt
                     Fail(new InvalidOperationException("旧screen已暂时弃用，请迁移源谱后重新导入；旧编号不会解释为新效果"));
                     return;
                 }
-#if LAYER_CANVAS
-                if (entry.ScreenEffect >= 1000)
-                {
-                    if (!notified)
-                        ScreenResourceNotice.Report("SCREEN unavailable for this renderer and asset catalog. Chart playback continues.");
-                    notified = true;
-                    continue;
-                }
-#endif
                 Events.Add(entry);
                 if (entry.ScreenEffect >= 1000 && entry.ScreenOperation == 0) _hasSet = true;
             }
@@ -92,18 +80,52 @@ namespace InFalsusChartExt
                 {
                     _timeline.Clear(); _cursor = 0;
                 }
+                if (_resources != null && !_resources.Active) DropOutputs();
+#if !LAYER_CANVAS
                 while (_cursor < Events.Count && Events[_cursor].TimeMs <= nowMs) _timeline.Apply(Events[_cursor++]);
                 _timeline.Evaluate(nowMs); _lastNow = nowMs;
-                if (_resources != null && !_resources.Active) DropOutputs();
+#endif
                 if (_resources == null)
                 {
                     Camera camera = Camera.main;
                     if (camera == null) return;
                     _resources = new SpecialScreenResources(_timeline, Events, camera, _owner);
+#if LAYER_CANVAS
+                    _timeline.Clear(); _cursor = 0;
+                    if (_resources.NeedsPost)
+                    {
+                        try { _graph = new SpecialScreenRenderGraph(_resources, _timeline); }
+                        catch (Exception error) { ScreenResourceNotice.Report("post / " + error.Message); }
+                    }
+#else
                     _graph = new SpecialScreenRenderGraph(_resources, _timeline);
+#endif
                 }
+#if LAYER_CANVAS
+                if (_resources.PrepareFamilies())
+                {
+                    // Replay without unavailable sources before applying cross-family exclusivity.
+                    _timeline.Clear(); _cursor = 0;
+                }
+                while (_cursor < Events.Count && Events[_cursor].TimeMs <= nowMs)
+                {
+                    var entry = Events[_cursor++];
+                    if (_resources.Accepts(entry.ScreenEffect)) _timeline.Apply(entry);
+                }
+                _timeline.Evaluate(nowMs); _lastNow = nowMs;
+#endif
                 _resources.Tick(nowMs);
+#if LAYER_CANVAS
+                if (_graph != null && _graph.Failed)
+                {
+                    var failed = _graph; _graph = null;
+                    ScreenResourceNotice.Report("post / render graph unavailable");
+                    try { failed.Dispose(); }
+                    catch (Exception error) { ChartExtMod.Log.Warning("[ChartExt] SCREEN cleanup: " + error.Message); }
+                }
+#else
                 if (_graph != null && _graph.Failed) Fail(new InvalidOperationException("本谱PP桥已停用，详见渲染错误；已保留原版画面"));
+#endif
             }
             catch (Exception error) { Fail(error); }
         }

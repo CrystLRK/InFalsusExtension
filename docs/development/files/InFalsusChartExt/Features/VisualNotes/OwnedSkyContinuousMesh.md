@@ -68,7 +68,7 @@ Track 的自有 SkyBlock 在同一作者时刻求值时间组透明度。本体�
 
 - `InFalsusChartExt/Features/VisualNotes/OwnedSkyContinuousMesh.cs`，SHA256 `24595C5EDA6E938D0CC9B5FA8E6C7BDC2CE360796C61170B48F2609A025BB2C6`，392 行。
 - `InFalsusChartExt/Features/SkyArea/SkyColorMaterials.cs`，SHA256 `5380A2B7799221834B50925A1A03B3FCCDE54CFBE6159687C73E6BE163E08A2D`，406 行。
-- `assets/Mods/InFalsusChartExt/SkyAreaSigned.shader`，SHA256 `A0DD74B81A7B00282C222C5489CE8AACA631C7222852442E75D0741C58D43090`，379 行。
+- `assets/Mods/InFalsusChartExt/SkyAreaSigned.shader`，SHA256 `6AC32981E2B2CC0A88592262C79592CFB33AD9579217BF092900E205001B5B18`，407 行。
 - `assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle`，SHA256 `B74688D838BE9CB3FFF6A91D6C301C82AF8BAC271E5320FA6D6F2624723C246A`，0 行。
 
 ## 2026-12-08 分组透明度
@@ -93,5 +93,9 @@ UpdateMaterial 仅在普通独占材质上按最终数值精确去重，进度�
 
 普通顶点布局保留 UV0–2，Forward 在纯色分支保留几何裁剪，输出乘一次组透明度。两种材质均包含 DepthNormalsOnly。正速与折返通过组件切换用例，实机以 PRISM 第一档 16、20、24 秒为准。
 
-- 资源 assets/Mods/InFalsusChartExt/SkyAreaColor.shader · 364 行 · SHA256 48F75370BB80CA583155BA0D4B9B5756CFF25DBF001020C4E6E332ACFB606878
-- 资源 assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle · 0 行 · SHA256 A52A170DDDB4743EE102F5A21CD5DB53E8416C5419E74FA48A2BB646E015B33E
+- 资源 assets/Mods/InFalsusChartExt/SkyAreaColor.shader · 392 行 · SHA256 4445A505EF617741C47F7F450766D29F8158CB754A5D32C2673125B12C675AD4
+- 资源 assets/Mods/InFalsusChartExt/ifce-skyarea-color.bundle · 0 行 · SHA256 99A7D3366FAA39F8C370BDCC22A9199062458B02475C36705A006D46F93EB40B
+
+## 2026-12-18 天空区底色与 SCREEN
+
+SkyAreaColor 和 SkyAreaSigned 的纯色分支通过 IF_BaseCoverage 复制底色噪声。六位继承输入，八位显式覆盖，最终再乘裁剪及组透明度。两个 shader 与内嵌 bundle 同步。无新对象。WARP 对照原版去装饰输出及开光纹回归。 复测 PRISM 四档、倒退、切谱和关闭。

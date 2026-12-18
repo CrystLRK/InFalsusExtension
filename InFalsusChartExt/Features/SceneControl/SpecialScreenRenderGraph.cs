@@ -31,9 +31,7 @@ namespace InFalsusChartExt
         private readonly HubFeature.Hub.Handle _handle;
         private bool _disposed;
         private int _errors;
-#if !LAYER_CANVAS
         private readonly CommonScreenRenderGraph _common;
-#endif
         private readonly SpecialScreenTimeline _timeline;
         internal bool Failed { get; private set; }
 
@@ -52,6 +50,13 @@ namespace InFalsusChartExt
             _record = (Action<RenderGraph, ContextContainer>)Record;
             // Original special-scene registration uses MainCamera and literal event 600.
             _handle = HubFeature.Hub.AddRenderGraph(resources.Camera, (RenderPassEvent)600, _record);
+#if LAYER_CANVAS
+            if (resources.NeedsCommon && timeline != null)
+            {
+                try { _common = new CommonScreenRenderGraph(resources, timeline); }
+                catch (Exception error) { ScreenResourceNotice.Report("common.* / " + error.Message); }
+            }
+#endif
         }
 
         private BaseRenderFunc<NativePassData, RasterGraphContext> BindNativeDraw(string fieldName)
@@ -109,12 +114,10 @@ namespace InFalsusChartExt
 
         private void RecordCommon(RenderGraph graph, ContextContainer context, UniversalCameraData camera, TextureHandle color)
         {
-#if !LAYER_CANVAS
             if (_common != null && _common.TryRecord(graph, context, camera, color, out var output))
             {
                 AddPass(graph, color, output, _common.Material, _copyDraw, "Ifce.Common.Copy", true);
             }
-#endif
         }
 
         private static void AddPass(RenderGraph graph, TextureHandle source, TextureHandle temporary, Material material,
@@ -147,12 +150,8 @@ namespace InFalsusChartExt
         {
             if (_disposed) return;
             _disposed = true;
-#if LAYER_CANVAS
-            HubFeature.Hub.Remove(_handle);
-#else
             try { HubFeature.Hub.Remove(_handle); }
             finally { _common?.Dispose(); }
-#endif
         }
     }
 }

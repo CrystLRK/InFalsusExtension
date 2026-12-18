@@ -16,7 +16,11 @@ namespace InFalsusChartExt
         private readonly MaterialPropertyBlock _properties = new();
         internal ScreenMaterialBlit()
         {
+#if LAYER_CANVAS
+            _draw = Bind<NativeBlit.BlitMaterialPassData, UnsafeGraphContext>(_target, "b__20_0");
+#else
             _draw = Bind<NativeBlit.BlitMaterialPassData, UnsafeGraphContext>(_target, "b__21_0");
+#endif
         }
 
         internal static BaseRenderFunc<T, TContext> Bind<T, TContext>(Il2CppSystem.Object target, string marker)

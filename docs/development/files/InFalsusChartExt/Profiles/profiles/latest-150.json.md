@@ -1,8 +1,8 @@
 # latest-150.json
 
 > 源码：`InFalsusChartExt/Profiles/profiles/latest-150.json`
-> SHA256：`7788A58ED9B6AB151544BA97CE3B99B44723BBBC322D437C952D4834CA00E9BF`
-> 代码行数：4323
+> SHA256：`F014E7A626F38536369BC7A22BB2CEDE3A429DAAC01AC54FA5A6FF46BDEE6D36`
+> 代码行数：4720
 
 ## 2026-12-17 Steam 1.5 首轮
 
@@ -27,3 +27,7 @@ visibleSongList 指定 Game.Data 的实例集合写入入口，Availability.list
 ## 2026-12-17 轨道池、HUD 与回放版本提示
 
 Track 提供普通和左右 Hold、天空括号、预览两池的字段原名、位置和声明类型。必须匹配该游戏的字段大小写、偏移与闭合类，不允许用全局差值替换。测试确认字段类型、错位拒绝、练习进退和重新预览。
+
+## 2026-12-18 天空区底色与 SCREEN
+
+按 1.5 本机目录映射 12 个来源和 30 份去重依赖，声明 CommonScreenRenderGraph。公共资源另验，旧 Profile 不变。 复测 PRISM 四档、倒退、切谱和关闭。

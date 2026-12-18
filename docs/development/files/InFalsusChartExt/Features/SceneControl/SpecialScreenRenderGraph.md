@@ -1,8 +1,8 @@
 # SpecialScreenRenderGraph.cs
 
 > 源码：`InFalsusChartExt/Features/SceneControl/SpecialScreenRenderGraph.cs`
-> SHA256：`7DBCC88B8C017FE459A4F10AACABB928DEAB22E9F48398CB7D6609077D0211DA`
-> 代码行数：158
+> SHA256：`0EC4055A762BFB5B2B48132ED1E5DEA2D9DC419C6817D1B063635EDC474704A2`
+> 代码行数：157
 
 ## 2026-12-14 启动映射
 
@@ -15,3 +15,9 @@
 ## 2026-12-17 Steam 1.5 首轮
 
 新管线移除旧后处理入口。本轮仅在绘制输入处跳过未验证效果并提示，保留谱面事件、时长及音符。空素材列表不能通过文件校验，退出仍清理提示和资源。
+
+## 2026-12-18 天空区底色与 SCREEN
+
+自有主相机图在 1.5 也按原序插入公共块，沿用专属双阶段回写和相机身份检查，注销时释放公共块。 复测 PRISM 四档、倒退、切谱和关闭。
+
+1.5 在图注册成功后才按需建立公共块，避免注册失败遗留校验任务。
