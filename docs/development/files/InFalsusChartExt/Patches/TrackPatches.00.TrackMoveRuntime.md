@@ -1,8 +1,8 @@
 # TrackPatches.00.TrackMoveRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Patches/TrackPatches.00.TrackMoveRuntime.cs`
-> SHA256：`B89CC41144FFB089CB66E928089DA2DB3CCDCFD59B34AC12D0A7D4253FC966B3`
-> 代码行数：470
+> SHA256：`BC635F89D9D587CDBA169D4B2B5E344EB5FDDA79FC05C6E6421A4A7BD956FB40`
+> 代码行数：342
 
 ## 职责与拆分性质
 
@@ -60,10 +60,6 @@ output/analysis/code_split_20261129中的Roslyn源码token双条件比对、双�
 
 按新包装器映射判定时钟，读取秒值并保留调用方的毫秒换算，原有状态和退出清理不变。
 
-## 2026-12-18 失效选曲与 TRACKMOVE 临时诊断
+## 2026-12-18 判定字首轮取证结束
 
-1.5 临时诊断 BeforeMove 和 FinishSample 记录有效自制谱的轨道变换前后及 LateTick 同帧相机投影。Snapshot 对照判定线、游标、附件位置与每本地单位像素值，限查末 48 个直接子项、3 个活动判定字。每代最多 12 组，CancelSample 在切歌或失效时取消，不保存原生引用。SampleError 首错停采。验证过渡、回正、重试、无判定字、旧模板不含采样，定位后撤除。
-
-## 2026-12-18 LayerCanvas 字形阴影与判定文字取证
-
-1.5 仅自制谱含 TRACKMOVE 时，在同帧同谱的 SampleLate 由 Snapshot 顺序检查 c2dSceneContainer 最多 128 个直属节点，按 JudgementText 实例计数，最多详记三个活动项的序号、父级、asset 与 burstAsset 变换及状态。记录截断和空通道，不读写判定池，变换尺寸不代表最终像素。每局最多 12 组，失效取消、异常停止。首轮取证后撤除。验证大 EXACT 在前、重排、缺通道、超限与切谱，不改游标和文字跟随。
+保留原有时间线推进、轨道应用、回跳和切谱重置。删除三阶段投影、判定字子项扫描、临时引用与计数。任意谱面和重试均不再输出 TrackSample。没有改变游标或判定字的变换。验证含 TRACKMOVE 的自制谱、普通谱、暂停恢复及切谱。

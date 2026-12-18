@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`CDE55817193163B6084CDA337032AD8F340CF5510CEF8A5C6BE5C3B8DCBD103E`
-> 代码行数：334
+> SHA256：`09F105AADEFAAA782C7366210E88D36D49AF0FC51472AA035050E598A0EA180E`
+> 代码行数：331
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -160,6 +160,6 @@ Tick 与 LateTick 在回放帧末前独立调用 ObserveFrameEnd，只有已建�
 
 1.5 主线程更新扩展重载提示、自动计分警告和非交互结算角标。仅显示时建 Canvas，恢复或退出释放。关停时先撤加载视图再释放字族。检查重复进出与正常结算。
 
-## 2026-12-18 失效选曲与 TRACKMOVE 临时诊断
+## 2026-12-18 判定字首轮取证结束
 
-仅 LayerCanvas 模板 LateTick 在原 HUD 更新后调用 TrackMoveRuntime.SampleLate。无待采样时立即返回，不接管原生判定或 UI。核对同帧归属和换谱取消，TRACKMOVE 定位后撤除。
+LateTick 不再调度 TRACKMOVE 的投影采样。保留 HUD 和其它更新顺序，重进和切歌无待处理的采样回调。验证含 TRACKMOVE 的自制谱、普通谱、暂停恢复及切谱。

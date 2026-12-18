@@ -331,8 +331,8 @@
   },
   {
     "source": "InFalsusChartExt/Patches/TrackPatches.00.TrackMoveRuntime.cs",
-    "sha256": "B89CC41144FFB089CB66E928089DA2DB3CCDCFD59B34AC12D0A7D4253FC966B3",
-    "lines": 470,
+    "sha256": "BC635F89D9D587CDBA169D4B2B5E344EB5FDDA79FC05C6E6421A4A7BD956FB40",
+    "lines": 342,
     "document": "files/InFalsusChartExt/Patches/TrackPatches.00.TrackMoveRuntime.md"
   },
   {
@@ -506,8 +506,8 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "CDE55817193163B6084CDA337032AD8F340CF5510CEF8A5C6BE5C3B8DCBD103E",
-    "lines": 334
+    "sha256": "09F105AADEFAAA782C7366210E88D36D49AF0FC51472AA035050E598A0EA180E",
+    "lines": 331
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
