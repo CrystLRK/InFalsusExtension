@@ -122,9 +122,9 @@ namespace InFalsusChartExt
                 return;
             var group = value.transform.parent;
             var parent = group == null ? null : group.parent;
-            int handle = _scene.gameObject.scene.handle;
-            if (parent == null || group.childCount != 3 || parent.gameObject.scene.handle != handle ||
-                value.gameObject.scene.handle != handle)
+            SceneKey handle = _scene.gameObject.scene.IdentityKey();
+            if (parent == null || group.childCount != 3 || parent.gameObject.scene.IdentityKey() != handle ||
+                value.gameObject.scene.IdentityKey() != handle)
                 return;
             var donor = group.GetComponent<Constrained2D>();
             Constrained2D label = null;

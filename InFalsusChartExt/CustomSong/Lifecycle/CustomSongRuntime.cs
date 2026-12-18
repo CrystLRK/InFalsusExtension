@@ -354,6 +354,9 @@ namespace InFalsusChartExt.CustomSong.Lifecycle
             CustomSongLaunchRoutes.Tick();
             SongLibraryInstaller.Tick();
             CustomLibraryReloadCoordinator.Tick();
+#if LAYER_CANVAS
+            JacketAddressablesNativeHook.CollectReleased();
+#endif
             DifficultyPageAppearance.TickLocalization();
             DifficultyFrameMaterials.Flush();
             if (_installed is not null && _installed.Plan.Packs.Count>0)

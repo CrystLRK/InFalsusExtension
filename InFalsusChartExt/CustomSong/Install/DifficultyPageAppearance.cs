@@ -34,7 +34,7 @@ namespace InFalsusChartExt
         private static readonly DifficultyFrameMaterials GameplayMaterials = new();
         private static readonly List<GameplayLabel> GameplayLabels = new();
         private static DifficultyFrameMaterials.Binding _gameplayBadge;
-        private static int _gameplayScene;
+        private static SceneKey _gameplayScene;
         private static UnityAction<Scene> _unloaded;
         private static double _nextLanguageRead;
         private static int _pageLanguage = -1;
@@ -204,10 +204,10 @@ namespace InFalsusChartExt
                 if (target == null || !IsSupported()) return;
                 var hud = target.songInfoContainer;
                 var scene = target.gameObject.scene;
-                if (hud == null || !scene.IsValid() || hud.gameObject.scene.handle != scene.handle) return;
+                if (hud == null || !scene.IsValid() || hud.gameObject.scene.IdentityKey() != scene.IdentityKey()) return;
 
                 EnsureUnload();
-                _gameplayScene = scene.handle;
+                _gameplayScene = scene.IdentityKey();
                 var labels = hud.difficultyNameText;
                 if (style.HasShortName && labels != null)
                 {
@@ -216,7 +216,7 @@ namespace InFalsusChartExt
                     for (int i = 0; shortName != null && i < labels.Length; i++)
                     {
                         var label = labels[i];
-                        if (label == null || label.gameObject.scene.handle != scene.handle) continue;
+                        if (label == null || label.gameObject.scene.IdentityKey() != scene.IdentityKey()) continue;
                         var fallback = SongTitleFontFallback.SelectForText(label, shortName);
                         GameplayLabels.Add(new GameplayLabel(label, label.textParameters,
                             label.FontFamilyAsset, fallback, shortName));
@@ -229,7 +229,7 @@ namespace InFalsusChartExt
                 if (style.TitleColor is not DifficultyTitleRgb rgb) return;
                 var badge = hud.difficultyBacking;
                 var bases = hud.difficultyBackingMaterials;
-                if (badge == null || badge.gameObject.scene.handle != scene.handle ||
+                if (badge == null || badge.gameObject.scene.IdentityKey() != scene.IdentityKey() ||
                     bases == null || (uint)chart.Slot >= bases.Length) return;
 
                 _gameplayBadge = GameplayMaterials.BindLayer(badge, bases[chart.Slot], chart.Slot, rgb, neutral: true);
@@ -319,7 +319,7 @@ namespace InFalsusChartExt
                 Scene scene = rating.gameObject.scene;
                 if (!scene.IsValid()) return;
                 EnsureUnload();
-                Decorations[id] = owned = new Decoration(rating, scene.handle, results);
+                Decorations[id] = owned = new Decoration(rating, scene.IdentityKey(), results);
             }
             owned.Source = source;
             if (!results && rgb.HasValue && owned.RatingColor.Node == null)
@@ -341,9 +341,9 @@ namespace InFalsusChartExt
 
         private static void OnUnloaded(Scene scene)
         {
-            if (_gameplayScene == scene.handle) ClearGameplay();
+            if (_gameplayScene == scene.IdentityKey()) ClearGameplay();
             foreach (var pair in Decorations)
-                if (pair.Value.Scene == scene.handle) ClearDecoration(pair.Key);
+                if (pair.Value.Scene == scene.IdentityKey()) ClearDecoration(pair.Key);
             if (Decorations.Count == 0) Frames.ClearSources();
         }
 
@@ -372,14 +372,14 @@ namespace InFalsusChartExt
         private sealed class Decoration
         {
             internal readonly Constrained2D Rating;
-            internal readonly int Scene;
+            internal readonly SceneKey Scene;
             private readonly bool _results;
             internal CaptionSource Source;
             internal DifficultyPageLabel Label;
             internal DifficultyFrameMaterials.Binding Frame;
             internal DifficultyFrameMaterials.ColorBinding RatingColor;
 
-            internal Decoration(Constrained2D rating, int scene, bool results)
+            internal Decoration(Constrained2D rating, SceneKey scene, bool results)
             {
                 Rating = rating;
                 Scene = scene;

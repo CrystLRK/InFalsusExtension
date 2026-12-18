@@ -125,6 +125,9 @@ namespace InFalsusChartExt
 
         internal Controls ReadControls(bool ownsInput, bool keyboardPlayback = true)
         {
+#if LAYER_CANVAS
+            ownsInput &= Application.isFocused;
+#endif
             SetInputAvailable(ownsInput);
             if (!ownsInput || _pointer == null)
                 return default;
@@ -400,6 +403,12 @@ namespace InFalsusChartExt
         {
             if (_panel == null || !_panel.gameObject.activeInHierarchy)
                 return ReplayWatchPointer.Control.None;
+#if LAYER_CANVAS
+            // An outside click belongs to the open popup, even above exit or expand.
+            if (_rangeOpen) return HitRange(position);
+            if (_speedOpen) return HitSpeed(position);
+            if (_popup != Control.None) return HitPopup(position);
+#endif
             if (RuntimeCanvasUi.Contains(_exit, position))
                 return ReplayWatchPointer.Control.Exit;
             if (RuntimeCanvasUi.Contains(_expand, position))

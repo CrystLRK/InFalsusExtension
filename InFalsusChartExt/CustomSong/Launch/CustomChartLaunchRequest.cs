@@ -15,7 +15,8 @@ namespace InFalsusChartExt
         internal readonly bool AnomalyEnabled;
         internal CustomChartPlan Chart { get; private set; }
         internal ValidatedCustomChartBlueprint Blueprint { get; private set; }
-        internal readonly int SourceInstanceId, SourceSceneHandle;
+        internal readonly int SourceInstanceId;
+        internal readonly SceneKey SourceSceneHandle;
         internal readonly string SourceSceneName;
         private Component _source;
         private OwnedNativeChartModel _model;
@@ -38,7 +39,7 @@ namespace InFalsusChartExt
             Id=Interlocked.Increment(ref _nextId); LibraryGeneration=blueprint.LibraryGeneration;
             Chart=chart; Blueprint=blueprint; _source=source; AnomalyEnabled=anomalyEnabled;
             SourceInstanceId=source.GetInstanceID();
-            var scene=source.gameObject.scene; SourceSceneHandle=scene.handle; SourceSceneName=scene.name;
+            var scene=source.gameObject.scene; SourceSceneHandle=scene.IdentityKey(); SourceSceneName=scene.name;
             if (!scene.IsValid() || !scene.isLoaded) throw new InvalidOperationException("Custom source scene is not loaded");
         }
         internal static CustomChartLaunchRequest Instantiate(Component source, CustomChartPlan chart, ValidatedCustomChartBlueprint blueprint,
@@ -69,7 +70,7 @@ namespace InFalsusChartExt
             try
             {
                 var scene=_source.gameObject.scene;
-                return _source.GetInstanceID()==SourceInstanceId && scene.handle==SourceSceneHandle &&
+                return _source.GetInstanceID()==SourceInstanceId && scene.IdentityKey()==SourceSceneHandle &&
                     string.Equals(scene.name,SourceSceneName,StringComparison.Ordinal) && scene.IsValid() && scene.isLoaded;
             }
             catch { return false; }

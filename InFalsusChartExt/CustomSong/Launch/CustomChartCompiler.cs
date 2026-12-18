@@ -707,6 +707,16 @@ namespace InFalsusChartExt
                         key, source, keptNotes, keptEvents, nativeT2,
                         bombPlan);
                 transformedIngress.Skynotes = skynotes;
+                // Snapshot all visual descriptors while note.Group still carries the
+                // authored color group. Only the native payload needs aliases.
+                for (int i = 0; i < visualNotes.Count; i++)
+                    transformedIngress.VisualChart.Add(
+                        visualNotes[i]);
+                transformedIngress.SkyBlocks?.ExcludeVisualMembers(
+                    _state.IndependentNativeVisualIds);
+                List<long> negativeSkyIds =
+                    AddNegativeSkyVisuals(
+                        keptNotes, transformedIngress.VisualChart);
                 int extensionRuntimeGroupAliases =
                     new OwnedSkyBlockBuilder(_state).ApplyRuntimeGroups(keptNotes);
                 if (extensionRuntimeGroupAliases > 0)
@@ -716,14 +726,6 @@ namespace InFalsusChartExt
                         $"{extensionRuntimeGroupAliases} note(s) aliased " +
                         $"monotonically");
                 }
-                for (int i = 0; i < visualNotes.Count; i++)
-                    transformedIngress.VisualChart.Add(
-                        visualNotes[i]);
-                transformedIngress.SkyBlocks?.ExcludeVisualMembers(
-                    _state.IndependentNativeVisualIds);
-                List<long> negativeSkyIds =
-                    AddNegativeSkyVisuals(
-                        keptNotes, transformedIngress.VisualChart);
                 transformedIngress.SkyBlocks
                     ?.ExcludeVisualMembers(negativeSkyIds);
                 chart.Notes.Clear();

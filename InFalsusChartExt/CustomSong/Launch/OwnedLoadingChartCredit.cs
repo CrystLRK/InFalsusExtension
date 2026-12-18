@@ -17,7 +17,11 @@ using ifapp.Game.UI.Common;
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
 using Str;
+#if LAYER_CANVAS
+using TransitionLayer = global::ifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using TransitionLayer = global::SongTransitionLayer;
+#endif
 using Text = FastText.FastText;
 #endif
 
@@ -87,6 +91,15 @@ namespace InFalsusChartExt
             _valuePadding = Math.Abs(value.constrained2DTransform.offset.x);
         }
 
+#if LAYER_CANVAS
+        internal static void Begin(TransitionLayer layer, CustomChartLaunchRequest request,
+            SongInfo song, ChartDifficultyFlag difficulty)
+        { LayerLoadingView.Begin(layer, song, difficulty, request); }
+
+        private static OwnedLoadingChartCredit Create(TransitionLayer layer, long requestId,
+            ushort songId, ChartDifficultyFlag difficulty, string baseName, string caption, string author)
+        { return null; }
+#else
         internal static void Begin(TransitionLayer layer, CustomChartLaunchRequest request)
         {
             Clear();
@@ -221,6 +234,7 @@ namespace InFalsusChartExt
                 Object.Destroy(staging);
             }
         }
+#endif
 
         internal static Texture2D MirrorTexture(Texture2D source)
         {
@@ -316,7 +330,11 @@ namespace InFalsusChartExt
                 var chart = charts[i];
                 if (!chart.Available || chart.Difficulty != difficulty)
                     continue;
+#if LAYER_CANVAS
+                string author = chart.DisplayChartDesigners == null ? null : string.Join(" / ", (string[])chart.DisplayChartDesigners).Trim();
+#else
                 string author = chart.DisplayChartDesigner?.Trim();
+#endif
                 if (string.IsNullOrEmpty(author))
                     return null;
                 const string placeholder = "ChartDesigner";
@@ -330,6 +348,9 @@ namespace InFalsusChartExt
         }
 
         internal static void Tick()
+#if LAYER_CANVAS
+        { LayerLoadingView.Tick(); }
+#else
         {
             if (!IsSupportedBuild())
                 return;
@@ -369,6 +390,7 @@ namespace InFalsusChartExt
                 Report(error);
             }
         }
+#endif
 
         private bool Update()
         {
@@ -485,18 +507,29 @@ namespace InFalsusChartExt
 
         // CoreScene can call its completion while the exit animation is still running.
         internal static void Complete(long requestId)
+#if LAYER_CANVAS
+        { LayerLoadingView.Finish(requestId, false); }
+#else
         {
             if (_current?._requestId == requestId)
                 _current._completed = true;
         }
+#endif
 
         internal static void Abort(long requestId)
+#if LAYER_CANVAS
+        { LayerLoadingView.Finish(requestId, true); }
+#else
         {
             if (_current?._requestId == requestId)
                 Clear();
         }
+#endif
 
         internal static void Clear()
+#if LAYER_CANVAS
+        { LayerLoadingView.Clear(); }
+#else
         {
             var previous = _current;
             _current = null;
@@ -518,6 +551,7 @@ namespace InFalsusChartExt
                 if (previous?._backingTexture != null) Object.Destroy(previous._backingTexture);
             }
         }
+#endif
 
         private static void Report(Exception error)
         {

@@ -40,7 +40,11 @@ namespace InFalsusChartExt
         private ReplaySeekAudio _seekClock;
         private ReplayRateAudio _rateClock;
 
+#if LAYER_CANVAS
+        internal double ChartTimeMs => _judge.IfceRef0405 * 1000d;
+#else
         internal double ChartTimeMs => _judge.IfceRef0084 * 1000d;
+#endif
         internal bool IsRestoring => _restoring;
         internal bool UsesLocatedClock => _seekClock != null || _rateClock != null;
         internal bool HasCompleted => _next == _recording.Events.Length;
@@ -146,13 +150,21 @@ namespace InFalsusChartExt
                 return true;
             if (reachedTime && (_next >= entries.Length || entries[_next].ChartTimeMs >= pauseAtMs.Value))
             {
+#if LAYER_CANVAS
+                _judge.IfceRef0405 = pauseAtMs.Value / 1000.0;
+#else
                 _judge.IfceRef0084 = pauseAtMs.Value / 1000.0;
+#endif
                 reachedBoundary = true;
                 return false;
             }
             // Render against the audio horizon once all due judgment phases have run.
             if (_next < entries.Length && entries[_next].ChartTimeMs > horizon)
+#if LAYER_CANVAS
+                _judge.IfceRef0405 = horizon / 1000.0;
+#else
                 _judge.IfceRef0084 = horizon / 1000.0;
+#endif
             return false;
         }
 
@@ -179,7 +191,11 @@ namespace InFalsusChartExt
                     PublishScore();
                 if (_next != endExclusive)
                     return false;
+#if LAYER_CANVAS
+                _judge.IfceRef0405 = target / 1000d;
+#else
                 _judge.IfceRef0084 = target / 1000d;
+#endif
                 return true;
             }
             finally { _restoring = false; }
@@ -230,7 +246,11 @@ namespace InFalsusChartExt
             if (_next < _recording.Events.Length - 1)
                 throw new InvalidOperationException("Replay completion preceded recorded input.");
             _next = _recording.Events.Length;
+#if LAYER_CANVAS
+            _judge.IfceRef0405 = chartTimeMs / 1000d;
+#else
             _judge.IfceRef0084 = chartTimeMs / 1000d;
+#endif
             _sustainMask = 0;
             FreezeDrawInput();
         }
@@ -298,7 +318,11 @@ namespace InFalsusChartExt
         {
             IntPtr array = ReadInputArray();
 
+#if LAYER_CANVAS
+            _judge.IfceRef0405 = entry.ChartTimeMs / 1000.0;
+#else
             _judge.IfceRef0084 = entry.ChartTimeMs / 1000.0;
+#endif
             var feedback = _scene.IfceRef0285;
             if (feedback == null)
                 throw new InvalidOperationException("The replay scene lost its feedback queue.");

@@ -575,7 +575,11 @@ namespace InFalsusChartExt
         {
             IfceRef0010.IfceRef0026 judge = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
             if (judge == null || judge.Pointer == IntPtr.Zero) return double.NaN;
+#if LAYER_CANVAS
+            return judge.IfceRef0405 * 1000.0;
+#else
             return judge.IfceRef0084 * 1000.0;
+#endif
         }
     }
 

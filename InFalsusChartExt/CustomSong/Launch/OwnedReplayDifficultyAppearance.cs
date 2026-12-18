@@ -49,13 +49,13 @@ namespace InFalsusChartExt
             var owned = new OwnedReplayDifficultyAppearance(scene, song);
             try
             {
-                int handle = scene.gameObject.scene.handle;
+                SceneKey handle = scene.gameObject.scene.IdentityKey();
                 foreach (var chart in song.Charts)
                 {
                     int slot = chart.Slot;
                     if ((uint)slot >= Slots || (int)chart.Difficulty != 1 << slot) continue;
                     var button = buttons[slot];
-                    if (button == null || button.gameObject.scene.handle != handle) continue;
+                    if (button == null || button.gameObject.scene.IdentityKey() != handle) continue;
                     owned.BindRating(button, chart, handle);
                     if (chart.Appearance?.TitleColor is DifficultyTitleRgb theme)
                     {
@@ -64,7 +64,7 @@ namespace InFalsusChartExt
                     }
                 }
                 var action = scene.mainActionButton;
-                if (action != null && action.gameObject.scene.handle == handle)
+                if (action != null && action.gameObject.scene.IdentityKey() == handle)
                     owned.BindAction(action, colors);
                 if (owned._restore.Count == 0 && owned._ratingLabels.Count == 0)
                 {
@@ -82,14 +82,14 @@ namespace InFalsusChartExt
             }
         }
 
-        private void BindRating(SongTransitionDifficultyButton button, CustomChartPlan chart, int sceneHandle)
+        private void BindRating(SongTransitionDifficultyButton button, CustomChartPlan chart, SceneKey sceneHandle)
         {
             string value = chart.LevelSectionIndicator;
             if (string.IsNullOrWhiteSpace(value) || value == chart.Rating.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
                 button.ratingText == null) return;
             foreach (var node in button.ratingText)
             {
-                if (node == null || node.gameObject.scene.handle != sceneHandle ||
+                if (node == null || node.gameObject.scene.IdentityKey() != sceneHandle ||
                     !node.transform.IsChildOf(button.transform)) continue;
                 var text = node.GetComponent<Text>();
                 if (text != null) _ratingLabels.Add(new RatingLabel(text, node, chart.Rating, value));

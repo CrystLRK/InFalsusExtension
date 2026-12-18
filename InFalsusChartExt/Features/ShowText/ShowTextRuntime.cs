@@ -86,6 +86,11 @@ namespace InFalsusChartExt
             public Color LastColor;
             public Color LastColor2;
             public GameObject Shadow;
+#if LAYER_CANVAS
+            public FastEntry ShadowGlyph;
+            public int EmptyFrames;
+            public int LastEmptyFrame = -1;
+#endif
             public MeshRenderer ShadowRenderer;
             public Material ShadowMaterial;
             public Vector3 BaseScale;
@@ -99,7 +104,9 @@ namespace InFalsusChartExt
         private static bool _fastTried;
         private static bool _fastFailed;
         private static bool _fastDisabled;
+#if !LAYER_CANVAS
         private static int _zeroBoundsCount;
+#endif
         private static Il2CppFastText.FastText _fastTemplate;
         private static Il2CppFastText.Data.FastTextFontFamily _customFamily;
         private static bool _fontsTried;
@@ -317,7 +324,9 @@ namespace InFalsusChartExt
             ResetFastSchedule();
             ResetFast();
             _fastDisabled = false;
+#if !LAYER_CANVAS
             _zeroBoundsCount = 0;
+#endif
         }
 
         internal static void ReportFatal(string title, string detail)
@@ -388,11 +397,36 @@ namespace InFalsusChartExt
                 if (Sorted.Count == 0 || Styles.Count == 0) return;
                 double nowMs = NowMs();
                 if (double.IsNaN(nowMs)) return;
+#if LAYER_CANVAS
+                if (!_fastDisabled)
+                {
+                    try
+                    {
+                        if (!EnsureFastRenderer())
+                            throw new InvalidOperationException("FastText template unavailable");
+                        DrawFast(nowMs);
+                        return;
+                    }
+                    catch (Exception failure)
+                    {
+                        // Drop only visuals. IMGUI reads the same event keys and clock below.
+                        _fastDisabled = true;
+                        ActiveFastIds.Clear();
+                        ActiveFastOrder.Clear();
+                        ResetFast();
+                        ChartExtMod.Log.Warning("[ChartExt] showtext: switching to IMGUI: " + failure.Message);
+                    }
+                }
+#else
                 if (!_fastDisabled && EnsureFastRenderer())
                 {
                     DrawFast(nowMs);
                     return;
                 }
+#endif
+#if LAYER_CANVAS
+                if (Event.current == null || Event.current.type != EventType.Repaint) return;
+#endif
                 if (_font == null && !_fontFailed)
                 {
                     _font = RuntimeCanvasUi.SharedFont;
@@ -415,24 +449,39 @@ namespace InFalsusChartExt
                 }
 
                 int oldDepth = GUI.depth;
-                GUI.depth = -1000;
-                for (int i = 0; i < Sorted.Count; i++)
+#if LAYER_CANVAS
+                int oldSize = _style.fontSize;
+                var oldColor = _style.normal.textColor;
+#endif
+                try
                 {
-                    (double time, int sourceOrder, long id) =
-                        Sorted[i];
-                    _ = sourceOrder;
-                    if (!EventStyles.TryGetValue(id, out Style st)) continue;
-                    double duration = st.Duration <= 0 ? 1e12 : st.Duration;
-                    double rel = nowMs - time;
-                    if (rel < 0 || rel > duration) continue;
-                    float alpha = 1f;
-                    if (st.FadeIn > 0 && rel < st.FadeIn) alpha = (float)(rel / st.FadeIn);
-                    if (st.FadeOut > 0 && duration - rel < st.FadeOut)
-                        alpha = Math.Min(alpha, (float)((duration - rel) / st.FadeOut));
-                    alpha = Math.Clamp(alpha, 0f, 1f);
-                    DrawImGuiLine(st, rel, duration, alpha, nowMs);
+                    GUI.depth = -1000;
+                    for (int i = 0; i < Sorted.Count; i++)
+                    {
+                        (double time, int sourceOrder, long id) =
+                            Sorted[i];
+                        _ = sourceOrder;
+                        if (!EventStyles.TryGetValue(id, out Style st)) continue;
+                        double duration = st.Duration <= 0 ? 1e12 : st.Duration;
+                        double rel = nowMs - time;
+                        if (rel < 0 || rel > duration) continue;
+                        float alpha = 1f;
+                        if (st.FadeIn > 0 && rel < st.FadeIn) alpha = (float)(rel / st.FadeIn);
+                        if (st.FadeOut > 0 && duration - rel < st.FadeOut)
+                            alpha = Math.Min(alpha, (float)((duration - rel) / st.FadeOut));
+                        alpha = Math.Clamp(alpha, 0f, 1f);
+                        DrawImGuiLine(st, rel, duration, alpha, nowMs);
+                    }
                 }
-                GUI.depth = oldDepth;
+                finally
+                {
+                    GUI.depth = oldDepth;
+#if LAYER_CANVAS
+                    _style.fontSize = oldSize;
+                    _style.normal.textColor = oldColor;
+                    GlyphBatch.Clear();
+#endif
+                }
             }
             catch (Exception e)
             {
@@ -440,6 +489,75 @@ namespace InFalsusChartExt
                 if (_drawErrors < 3) { _drawErrors++; ChartExtMod.Log.Error("[ChartExt] showtext draw failed: " + e); }
             }
         }
+
+        private static void DrawTextLabel(Rect rect, string text, GUIStyle style)
+        {
+#if LAYER_CANVAS
+            // GUI.DoLabel is a throwing stub in the current IL2CPP wrapper.
+            style.Draw(rect, text, false, false, false, false);
+#else
+            GUI.Label(rect, text, style);
+#endif
+        }
+
+#if LAYER_CANVAS
+        private static bool HasShadow(Style st) =>
+            st.Shadow && st.ShadowScaleX != 0f && st.ShadowScaleY != 0f &&
+            st.ShadowAlpha > 0f && st.ShadowColor.a > 0f;
+
+        private static Color ShadowTint(Style st, float fade)
+        {
+            if (!HasShadow(st)) return Color.clear;
+            Color color = st.ShadowColor;
+            color.a *= st.ShadowAlpha * fade;
+            return color;
+        }
+
+        // Keep the line layout and animated glyphs identical for both passes.
+        private readonly struct GlyphPose
+        {
+            public readonly string Text;
+            public readonly float X, Y, Size, Width, Rotation, Alpha;
+            public GlyphPose(string text, float x, float y, float size, float width, float rotation, float alpha)
+            {
+                Text = text; X = x; Y = y; Size = size;
+                Width = width; Rotation = rotation; Alpha = alpha;
+            }
+        }
+        private static readonly List<GlyphPose> GlyphBatch = new List<GlyphPose>();
+
+        private static void DrawLayerLabel(Style st, string text, Rect rect, float x, float y,
+            float rotation, float size, float fade, bool shadow)
+        {
+            Color color = shadow ? ShadowTint(st, fade) : st.Color;
+            if (!shadow) color.a *= fade;
+            if (color.a <= 0f) return;
+
+            Matrix4x4 old = GUI.matrix;
+            try
+            {
+                var scale = shadow ? new Vector3(st.ShadowScaleX, st.ShadowScaleY, 1f) : Vector3.one;
+                float offset = shadow ? st.ShadowOffsetY : 0f;
+                GUI.matrix = old * Matrix4x4.TRS(new Vector3(x, y + offset, 0f),
+                    Quaternion.Euler(0f, 0f, rotation), scale);
+                _style.fontSize = Mathf.Max(1, Mathf.RoundToInt(size));
+                _style.normal.textColor = color;
+                DrawTextLabel(rect, text, _style);
+            }
+            finally { GUI.matrix = old; }
+        }
+
+        private static void DrawGlyphBatch(Style st, bool shadow)
+        {
+            foreach (GlyphPose item in GlyphBatch)
+            {
+                float width = Mathf.Max(item.Size * 1.5f, item.Width);
+                Rect rect = new Rect(-width * 0.5f, -item.Size * 0.62f, width, item.Size * 1.24f);
+                DrawLayerLabel(st, item.Text, rect, item.X, item.Y, item.Rotation,
+                    item.Size, item.Alpha, shadow);
+            }
+        }
+#endif
 
         private static void DrawImGuiLine(
             Style st,
@@ -450,18 +568,33 @@ namespace InFalsusChartExt
         {
             string text = st.Text ?? string.Empty;
             if (text.Length == 0) return;
+#if LAYER_CANVAS
+            if (alpha <= 0f || st.Scale == 0f || string.IsNullOrWhiteSpace(text)) return;
+#endif
             bool perGlyph = st.Stagger > 0f ||
                             st.Amp > 0.001f ||
                             Math.Abs(st.Rot) > 0.001f ||
                             st.Pop > 1.001f;
             if (!perGlyph)
             {
+#if LAYER_CANVAS
+                float lineWidth = Screen.width * 0.9f, height = st.Size * 1.8f;
+                float x = st.X * Screen.width, y = st.Y * Screen.height + height * 0.5f;
+                Rect line = new Rect(-lineWidth * 0.5f, -height * 0.5f, lineWidth, height);
+                if (HasShadow(st)) DrawLayerLabel(st, text, line, x, y, 0f, st.Size, alpha, true);
+                // The untransformed foreground keeps the original screen rectangle.
+                Color foreground = st.Color;
+                foreground.a *= alpha;
+                _style.fontSize = st.Size;
+                _style.normal.textColor = foreground;
+                DrawTextLabel(new Rect(x - lineWidth * 0.5f, st.Y * Screen.height, lineWidth, height), text, _style);
+#else
                 Color color = st.Color;
                 color.a *= alpha;
                 _style.fontSize = st.Size;
                 _style.normal.textColor = color;
                 float width = Screen.width * 0.9f;
-                GUI.Label(
+                DrawTextLabel(
                     new Rect(
                         st.X * Screen.width - width * 0.5f,
                         st.Y * Screen.height,
@@ -469,6 +602,7 @@ namespace InFalsusChartExt
                         st.Size * 1.8f),
                     text,
                     _style);
+#endif
                 return;
             }
 
@@ -515,6 +649,9 @@ namespace InFalsusChartExt
             float lineHeight = st.Size * 1.18f;
             float centerX = st.X * Screen.width;
             float centerY = st.Y * Screen.height;
+#if LAYER_CANVAS
+            GlyphBatch.Clear();
+#endif
             int sourceIndex = 0;
             for (int row = 0; row < lines.Count; row++)
             {
@@ -559,6 +696,10 @@ namespace InFalsusChartExt
                         st.Amp * 0.62f;
                     float rotation = Mathf.Sin(
                         phase * 0.9f + sourceIndex * 0.6f) * st.Rot;
+#if LAYER_CANVAS
+                    GlyphBatch.Add(new GlyphPose(glyph, x + advance * 0.5f + dx,
+                        y + dy, st.Size * pop, advance, rotation, glyphAlpha));
+#else
                     Color color = st.Color;
                     color.a *= glyphAlpha;
                     Color shadow = st.ShadowColor;
@@ -573,11 +714,18 @@ namespace InFalsusChartExt
                         color,
                         st.Shadow ? shadow : Color.clear,
                         st.ShadowOffsetY);
+#endif
                     x += advance + st.Spacing;
                 }
             }
+#if LAYER_CANVAS
+            if (HasShadow(st)) DrawGlyphBatch(st, true);
+            DrawGlyphBatch(st, false);
+            GlyphBatch.Clear();
+#endif
         }
 
+#if !LAYER_CANVAS
         private static void DrawImGuiGlyph(
             string glyph,
             float centerX,
@@ -607,7 +755,7 @@ namespace InFalsusChartExt
                 if (shadow.a > 0.001f)
                 {
                     _style.normal.textColor = shadow;
-                    GUI.Label(
+                    DrawTextLabel(
                         new Rect(
                             rect.x,
                             rect.y - shadowOffsetY,
@@ -617,7 +765,7 @@ namespace InFalsusChartExt
                         _style);
                 }
                 _style.normal.textColor = color;
-                GUI.Label(rect, glyph, _style);
+                DrawTextLabel(rect, glyph, _style);
             }
             catch (Exception e)
             {
@@ -635,6 +783,7 @@ namespace InFalsusChartExt
             }
         }
 
+#endif
         private static float GlyphAdvance(string glyph, float size)
         {
             if (string.IsNullOrEmpty(glyph)) return 0f;
@@ -692,30 +841,41 @@ namespace InFalsusChartExt
         private static void DrawFatalError()
         {
             int oldDepth = GUI.depth;
-            GUI.depth = -2000;
-            var panel = new Rect(
-                Math.Max(30f, Screen.width * 0.16f),
-                Math.Max(30f, Screen.height * 0.18f),
-                Screen.width * 0.68f,
-                Screen.height * 0.64f);
-            GUI.Box(panel, _fatalTitle);
-            GUI.Label(
-                new Rect(panel.x + 32f, panel.y + 52f, panel.width - 64f, panel.height - 150f),
-                _fatalDetail);
-            if (GUI.Button(
-                    new Rect(panel.center.x - 120f, panel.yMax - 78f, 240f, 42f),
-                    "退出游戏"))
+            try
             {
-                Application.Quit();
+                GUI.depth = -2000;
+                var panel = new Rect(
+                    Math.Max(30f, Screen.width * 0.16f),
+                    Math.Max(30f, Screen.height * 0.18f),
+                    Screen.width * 0.68f,
+                    Screen.height * 0.64f);
+                GUI.Box(panel, _fatalTitle);
+                var detail = new Rect(panel.x + 32f, panel.y + 52f, panel.width - 64f, panel.height - 150f);
+#if LAYER_CANVAS
+                if (Event.current != null && Event.current.type == EventType.Repaint)
+                    DrawTextLabel(detail, _fatalDetail, GUI.skin.label);
+#else
+                GUI.Label(detail, _fatalDetail);
+#endif
+                if (GUI.Button(
+                        new Rect(panel.center.x - 120f, panel.yMax - 78f, 240f, 42f),
+                        "退出游戏"))
+                {
+                    Application.Quit();
+                }
             }
-            GUI.depth = oldDepth;
+            finally { GUI.depth = oldDepth; }
         }
 
         private static double NowMs()
         {
             var judge = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
             if (judge == null || judge.Pointer == IntPtr.Zero) return double.NaN;
+#if LAYER_CANVAS
+            return PracticeRuntime.DisplayedPreviewTime() ?? ReplayNativeWatch.DisplayedPreviewTime() ?? judge.IfceRef0405 * 1000.0;
+#else
             return PracticeRuntime.DisplayedPreviewTime() ?? ReplayNativeWatch.DisplayedPreviewTime() ?? judge.IfceRef0084 * 1000.0;
+#endif
         }
 
         private static bool EnsureFastRenderer()
@@ -790,6 +950,9 @@ namespace InFalsusChartExt
                     }
                 }
                 _fastTemplate = best;
+#if LAYER_CANVAS
+                if (best == null) return false;
+#endif
                 if (!_fontsTried)
                 {
                     _fontsTried = true;
@@ -869,12 +1032,21 @@ namespace InFalsusChartExt
                 _ = sourceOrder;
                 if (!EventStyles.TryGetValue(id, out Style st))
                     continue;
+#if LAYER_CANVAS
+                if (string.IsNullOrWhiteSpace(st.Text) || st.Scale == 0f) continue;
+                if (st.Color.a <= 0f && st.Color2.a <= 0f && !HasShadow(st)) continue;
+                if (st.Duration > 0 && nowMs - time > st.Duration) continue;
+#endif
                 double duration = st.Duration <= 0 ? 1e12 : st.Duration;
                 if (!Fast.TryGetValue(id, out FastEntry entry) ||
                     entry.Go == null || entry.Text == null)
                 {
                     entry = CreateFast(id, st);
+#if LAYER_CANVAS
+                    if (entry == null) throw new InvalidOperationException("FastText body unavailable");
+#else
                     if (entry == null) continue;
+#endif
                     Fast[id] = entry;
                 }
                 entry.StartMs = time;
@@ -900,10 +1072,17 @@ namespace InFalsusChartExt
             for (int i = 0; i < ActiveFastOrder.Count; i++)
             {
                 long id = ActiveFastOrder[i];
+#if LAYER_CANVAS
+                Style st = EventStyles[id];
+                FastEntry entry = Fast[id];
+                if (entry.Go == null || entry.Text == null)
+                    throw new InvalidOperationException("FastText body lost");
+#else
                 if (!EventStyles.TryGetValue(id, out Style st) ||
                     !Fast.TryGetValue(id, out FastEntry entry) ||
                     entry.Go == null || entry.Text == null)
                     continue;
+#endif
                 double rel = nowMs - entry.StartMs;
                 float alpha = 1f;
                 if (st.FadeIn > 0 && rel < st.FadeIn) alpha = (float)(rel / st.FadeIn);
@@ -921,6 +1100,9 @@ namespace InFalsusChartExt
                     Mathf.Max(1f, st.Pop), 1f,
                     appear * appear * (3f - 2f * appear));
 
+#if LAYER_CANVAS
+                DrawLayerFast(entry, st, nowMs, rel, alpha, pop);
+#else
                 if (!entry.Go.activeSelf)
                     entry.Go.SetActive(true);
                 entry.Go.transform.localScale = new Vector3(
@@ -1078,8 +1260,191 @@ namespace InFalsusChartExt
                         }
                     }
                 }
+#endif
             }
         }
+
+#if LAYER_CANVAS
+        private static void ResetBounds(FastEntry entry)
+        {
+            entry.EmptyFrames = 0;
+            entry.LastEmptyFrame = -1;
+        }
+
+        private static bool CheckBounds(FastEntry entry, Vector3 size, int frame, bool shadow)
+        {
+            if (!float.IsFinite(size.x) || !float.IsFinite(size.y))
+                throw new InvalidOperationException("non-finite FastText bounds");
+            if (size.x > 0.0001f && size.y > 0.0001f)
+            {
+                ResetBounds(entry);
+                return true;
+            }
+            if (entry.LastEmptyFrame != frame)
+            {
+                entry.LastEmptyFrame = frame;
+                if (++entry.EmptyFrames > 12)
+                    throw new InvalidOperationException(shadow ? "empty shadow bounds" : "empty body bounds");
+            }
+            return false;
+        }
+
+        private static void HideLayerText(FastEntry entry)
+        {
+            if (entry == null) return;
+            ResetBounds(entry);
+            if (entry.Go != null && entry.Go.activeSelf) entry.Go.SetActive(false);
+        }
+
+        private static void DrawLayerFast(FastEntry entry, Style st, double nowMs, double rel,
+            float alpha, float pop)
+        {
+            string visible = st.Text;
+            if (st.Stagger > 0f)
+            {
+                int count = Mathf.Clamp(Mathf.FloorToInt((float)rel / st.Stagger) + 1, 0, visible.Length);
+                if (count > 0 && count < visible.Length && char.IsHighSurrogate(visible[count - 1]))
+                    --count;
+                if (count != visible.Length)
+                    visible = entry.LastText?.Length == count ? entry.LastText : visible.Substring(0, count);
+            }
+            FastEntry shadow = entry.ShadowGlyph;
+            if (alpha <= 0f || string.IsNullOrWhiteSpace(visible))
+            {
+                HideLayerText(entry);
+                HideLayerText(shadow);
+                return;
+            }
+            var front = st.Color;
+            var bottom = st.Color2;
+            front.a *= alpha;
+            bottom.a *= alpha;
+            Color tint = ShadowTint(st, alpha);
+            bool drawShadow = tint.a > 0f;
+            if (front.a <= 0f && bottom.a <= 0f && !drawShadow)
+            {
+                HideLayerText(entry);
+                HideLayerText(shadow);
+                return;
+            }
+
+            float phase = (float)(nowMs / 1000.0) * 2f * Mathf.PI * st.Hz;
+            float dx = Mathf.Sin(phase) * st.Amp;
+            float dy = Mathf.Sin(phase * 1.31f + 0.7f) * st.Amp * 0.62f;
+            var rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(phase * 0.9f) * st.Rot);
+            Vector3 scale = entry.BaseScale;
+            scale.x *= st.Scale * pop;
+            scale.y *= st.Scale * pop;
+            if (scale.x == 0f || scale.y == 0f)
+            {
+                HideLayerText(entry);
+                HideLayerText(shadow);
+                return;
+            }
+
+            bool canvas = entry.Rect != null && _fastCanvas != null;
+            var camera = canvas
+                ? (_fastCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _fastCanvas.worldCamera)
+                : _fastCamera;
+            if (camera == null && (!canvas || _fastCanvas.renderMode != RenderMode.ScreenSpaceOverlay))
+                throw new InvalidOperationException("no FastText projection camera");
+            if (!canvas) rotation = camera.transform.rotation * rotation;
+            var screen = new Vector2(st.X * Screen.width, (1f - st.Y) * Screen.height);
+            var parent = canvas ? _fastCanvas.GetComponent<RectTransform>() : null;
+            Vector3 center;
+            if (canvas)
+            {
+                if (parent == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                        parent, screen, camera, out Vector2 local))
+                    throw new InvalidOperationException("no FastText canvas projection");
+                center = parent.TransformPoint(new Vector3(local.x + dx, local.y - dy, 0f));
+            }
+            else
+            {
+                center = camera.ViewportToWorldPoint(new Vector3(st.X, 1f - st.Y, _fastDepth)) +
+                         camera.transform.right * dx + camera.transform.up * dy;
+            }
+
+            if (!DrawLayerPart(entry, st, visible, front, bottom, scale, rotation, center, canvas, false))
+            {
+                HideLayerText(shadow);
+                return;
+            }
+            if (!drawShadow)
+            {
+                HideLayerText(shadow);
+                return;
+            }
+            if (shadow == null || shadow.Go == null || shadow.Text == null)
+                throw new InvalidOperationException("FastText shadow lost");
+
+            if (st.ShadowOffsetY != 0f)
+            {
+                if (canvas)
+                {
+                    var offset = screen - new Vector2(0f, st.ShadowOffsetY);
+                    if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, offset, camera, out Vector2 local))
+                        throw new InvalidOperationException("no shadow canvas projection");
+                    center = parent.TransformPoint(new Vector3(local.x + dx, local.y - dy, 0f));
+                }
+                else
+                {
+                    Vector3 projected = camera.WorldToScreenPoint(center);
+                    if (projected.z <= 0f) throw new InvalidOperationException("invalid shadow depth");
+                    projected.y -= st.ShadowOffsetY;
+                    center = camera.ScreenToWorldPoint(projected);
+                }
+            }
+            scale.x *= st.ShadowScaleX;
+            scale.y *= st.ShadowScaleY;
+            DrawLayerPart(shadow, st, visible, tint, tint, scale, rotation, center, canvas, true);
+        }
+
+        private static bool DrawLayerPart(FastEntry entry, Style st, string visible, Color top,
+            Color bottom, Vector3 scale, Quaternion rotation, Vector3 center, bool canvas, bool shadow)
+        {
+            if (!float.IsFinite(center.x) || !float.IsFinite(center.y) || !float.IsFinite(center.z))
+                throw new InvalidOperationException("invalid FastText projection");
+            if (!entry.Go.activeSelf) entry.Go.SetActive(true);
+            if (!entry.Text.isActiveAndEnabled)
+                throw new InvalidOperationException("inactive FastText component");
+            Transform node = entry.Go.transform;
+            if (entry.Rect != null)
+            {
+                var area = new Vector2(Screen.width * 0.9f, st.Size * 1.8f);
+                if (entry.Rect.sizeDelta != area) entry.Rect.sizeDelta = area;
+            }
+            node.localScale = scale;
+            if (canvas) node.localRotation = rotation;
+            else node.rotation = rotation;
+            if (entry.LastText != visible)
+            {
+                SetFastText(entry.Text, visible);
+                entry.LastText = visible;
+            }
+            if (Math.Abs(entry.Text.characterSpacingAdjustment - st.Spacing) > 0.01f)
+                entry.Text.characterSpacingAdjustment = st.Spacing;
+            if (entry.LastColor != top || entry.LastColor2 != bottom)
+            {
+                entry.Text.SetTextColor(top, bottom, Il2CppFastText.FastText.UpdateType.Default);
+                entry.LastColor = top;
+                entry.LastColor2 = bottom;
+            }
+            entry.Text.EnsureDirtyFlagsProcessed();
+            var renderer = entry.Text.meshRenderer;
+            if (renderer == null)
+                throw new InvalidOperationException("FastText renderer unavailable");
+            Bounds bounds = renderer.bounds;
+            if (!CheckBounds(entry, bounds.size, Time.frameCount, shadow)) return false;
+            if (!renderer.enabled)
+                throw new InvalidOperationException("disabled FastText renderer");
+            Vector3 delta = center - bounds.center;
+            if (!float.IsFinite(delta.x) || !float.IsFinite(delta.y) || !float.IsFinite(delta.z))
+                throw new InvalidOperationException("invalid FastText center");
+            node.position += delta;
+            return true;
+        }
+#endif
 
         private static void ResetFastSchedule()
         {
@@ -1089,6 +1454,10 @@ namespace InFalsusChartExt
             ActiveFastOrder.Clear();
             foreach (FastEntry entry in Fast.Values)
             {
+#if LAYER_CANVAS
+                ResetBounds(entry);
+                if (entry.ShadowGlyph != null) ResetBounds(entry.ShadowGlyph);
+#endif
                 if (entry.Go != null)
                     entry.Go.SetActive(false);
                 if (entry.Shadow != null)
@@ -1096,7 +1465,11 @@ namespace InFalsusChartExt
             }
         }
 
+#if LAYER_CANVAS
+        private static FastEntry CreateFast(long id, Style st, FastEntry body = null)
+#else
         private static FastEntry CreateFast(long id, Style st)
+#endif
         {
             GameObject go = null;
             try
@@ -1135,17 +1508,27 @@ namespace InFalsusChartExt
                     return null;
                 }
                 text.alignment = Il2CppFastText.Data.AlignmentOptions.Center;
-                if (_customFamily != null)
-                    FastTextFontSupport.Apply(text, _customFamily);
-                // Select once from the whole phrase, never from the staggered substring.
-                try
+#if LAYER_CANVAS
+                if (body != null)
                 {
-                    var face = SongTitleFontFallback.SelectForText(text, st.Text);
-                    if (face != null) text.SetFontFamilyAsset(face);
+                    go.name = "IFCE_ShowTextShadow_" + id;
+                    text.SetFontFamilyAsset(body.Text.fontFamilyAsset);
                 }
-                catch (Exception error)
+                else
+#endif
                 {
-                    if (_errors++ < 3) ChartExtMod.Log.Warning("[Fonts] SHOWTEXT: " + error.Message);
+                    if (_customFamily != null)
+                        FastTextFontSupport.Apply(text, _customFamily);
+                    // Select once from the whole phrase, never from the staggered substring.
+                    try
+                    {
+                        var face = SongTitleFontFallback.SelectForText(text, st.Text);
+                        if (face != null) text.SetFontFamilyAsset(face);
+                    }
+                    catch (Exception error)
+                    {
+                        if (_errors++ < 3) ChartExtMod.Log.Warning("[Fonts] SHOWTEXT: " + error.Message);
+                    }
                 }
                 go.SetActive(true);
                 text.SetFontSize(st.Size, Il2CppFastText.FastText.UpdateType.Default);
@@ -1169,11 +1552,34 @@ namespace InFalsusChartExt
                         $"[ChartExt] showtext clone id={id} size={st.Size} " +
                         $"scale={st.Scale:F2} baseScale={entry.BaseScale}");
                 }
+#if LAYER_CANVAS
+                if (body == null && HasShadow(st))
+                {
+                    FastEntry glyph = CreateFast(id, st, entry);
+                    if (glyph == null) throw new InvalidOperationException("FastText shadow unavailable");
+                    entry.ShadowGlyph = glyph;
+                    entry.Shadow = glyph.Go;
+                    var front = entry.Text.meshRenderer;
+                    var back = glyph.Text.meshRenderer;
+                    if (front == null || back == null || front.sortingOrder <= short.MinValue)
+                        throw new InvalidOperationException("invalid FastText shadow order");
+                    back.sortingLayerID = front.sortingLayerID;
+                    back.sortingOrder = front.sortingOrder - 1;
+                    glyph.Go.transform.SetSiblingIndex(go.transform.GetSiblingIndex());
+                    glyph.Go.SetActive(false);
+                }
+#else
                 if (st.Shadow) CreateShadow(entry, id);
+#endif
                 return entry;
             }
             catch (Exception e)
             {
+#if LAYER_CANVAS
+                // Registered copies are retired together by ResetFast.
+                if (go != null && !AllFastObjects.Contains(go)) DestroyFastOwned(go, null);
+                throw new InvalidOperationException((body == null ? "body: " : "shadow: ") + e.Message, e);
+#else
                 DestroyFastOwned(go, null);
                 if (_errors < 5)
                 {
@@ -1181,9 +1587,11 @@ namespace InFalsusChartExt
                     ChartExtMod.Log.Error("[ChartExt] showtext FastText create failed: " + e.Message);
                 }
                 return null;
+#endif
             }
         }
 
+#if !LAYER_CANVAS
         private static void PlaceFastText(FastEntry entry, Style st)
         {
             try
@@ -1230,10 +1638,15 @@ namespace InFalsusChartExt
             catch { }
         }
 
+#endif
         private static void SetFastText(
             Il2CppFastText.FastText text,
             string value)
         {
+#if LAYER_CANVAS
+            text.SetTextNonLocalized(value ?? string.Empty, Il2CppFastText.FastText.UpdateType.Default);
+            text.EnsureDirtyFlagsProcessed();
+#else
             try
             {
                 Il2CppStr.TextParameters parameters =
@@ -1253,6 +1666,7 @@ namespace InFalsusChartExt
                 }
                 catch { }
             }
+#endif
         }
 
         private static Camera FindFastCamera()

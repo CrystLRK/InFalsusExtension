@@ -184,6 +184,10 @@ namespace InFalsusChartExt
             var current = Event.current;
             if (!_inputOwned || _display == null || !_display.activeInHierarchy || Volatile.Read(ref _signal) != 0 ||
                 current == null || current.type != EventType.MouseDown || current.button != 0) return;
+#if LAYER_CANVAS
+            if (!Application.isFocused || !IsCurrent || !OwnedCustomLibraryMenuFlow.InputHeadIs(_source) ||
+                !_source.DisableInputEvents) return;
+#endif
             var point = new Vector2(current.mousePosition.x, Screen.height - current.mousePosition.y);
             if (_playing && RectTransformUtility.RectangleContainsScreenPoint(_skip.Rect, point))
                 _skip.OnClick();
@@ -227,7 +231,7 @@ namespace InFalsusChartExt
         {
             if (_source == null || _source.GetInstanceID() != Request.SourceInstanceId) return false;
             var scene = _source.gameObject.scene;
-            return scene.handle == Request.SourceSceneHandle && scene.name == Request.SourceSceneName &&
+            return scene.IdentityKey() == Request.SourceSceneHandle && scene.name == Request.SourceSceneName &&
                 scene.IsValid() && scene.isLoaded;
         }
 

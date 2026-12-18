@@ -24,7 +24,13 @@ namespace InFalsusChartExt
         private static GameObject _canvas;
         private static RuntimeCanvasUi.CanvasButton _practiceButton;
         private static Text _noticeText;
+#if LAYER_CANVAS
+        private static AutoplaySettingsPointer _pauseInput;
+        private static RectTransform _practicePanel;
+        private static bool _pauseFailed;
+#else
         private static ReplayWatchPointer _practicePointer;
+#endif
 
         internal static bool NativeAvailable =>
             ReplayNativeGroundReceipt.SupportsCurrentProfile() && CustomSongLaunchRoutes.IsReady;
@@ -88,11 +94,15 @@ namespace InFalsusChartExt
 
                 var paused = CurrentPausedGame();
                 Offer(paused != null);
+#if LAYER_CANVAS
+                _pauseInput?.Dispatch();
+#else
                 if (_practicePointer?.Read().Click == ReplayWatchPointer.Control.Play)
                 {
                     if (!TryOpenPaused(paused))
                         Notice("当前曲目暂时无法进入练习。");
                 }
+#endif
             }
             catch (Exception failure)
             {
@@ -103,7 +113,11 @@ namespace InFalsusChartExt
         private static GameScene CurrentPausedGame()
         {
             var scene = GameScene.IfceRef0034;
+#if LAYER_CANVAS
+            return ReadyPause(scene) && InputManager.Instance?.GetCurrentInputReceiverHead(true)?.Pointer ==
+#else
             return ReadyPause(scene) && InputManager.Instance?.GetCurrentInputReceiverHead()?.Pointer ==
+#endif
                 scene.pauseLayer.Pointer ? scene : null;
         }
 
@@ -111,7 +125,11 @@ namespace InFalsusChartExt
         {
             if (scene == null || !scene.enabled || !scene.gameObject.scene.isLoaded ||
                 GameScene.IfceRef0034?.Pointer != scene.Pointer || (int)GameScene.IfceRef0275() != 3 ||
+#if LAYER_CANVAS
+                CoreScene.IfceRef0404 || StoryTransitionLaunchRuntime.StoryReplayMode ||
+#else
                 CoreScene.IfceRef0184 || StoryTransitionLaunchRuntime.StoryReplayMode ||
+#endif
                 !PracticeNativeTarget.IsFreePlay(GameScene.IfceRef0088))
                 return false;
             var pause = scene.pauseLayer;
@@ -167,7 +185,11 @@ namespace InFalsusChartExt
         private static bool TryOpenNative(SongSelectScene selection)
         {
             if (!NativeAvailable || _visit != null || _native != null || selection == null || !TutorialFinished(selection) ||
+#if LAYER_CANVAS
+                ReplayNativeWatch.BlocksHotReload || CustomSongLaunchRoutes.HasPendingChartLaunch || CoreScene.IfceRef0404 ||
+#else
                 ReplayNativeWatch.BlocksHotReload || CustomSongLaunchRoutes.HasPendingChartLaunch || CoreScene.IfceRef0184 ||
+#endif
                 !PracticeCustomSelection.TryReadSelectedSlot(selection, out _, out _, out _))
                 return false;
             var payload = OwnedCustomSongSelectFlow.PreparePayload(selection);
@@ -191,10 +213,22 @@ namespace InFalsusChartExt
         private static bool TutorialFinished(SongSelectScene selection)
         {
             if (selection == null || IfceRef0012.IfceRef0043.IfceRef0044 is not { } settings ||
+#if LAYER_CANVAS
+                !settings.IfceRef0150(TutorialFlagsV2.ShownQuickSettingsInGame))
+                return false;
+            return (byte)selection.IfceRef0057 switch
+            {
+                2 => settings.IfceRef0150(TutorialFlagsV2.EvoGameplayTutorialSeen),
+                4 => settings.IfceRef0150(TutorialFlagsV2.UltGameplayTutorialSeen),
+                8 => settings.IfceRef0150(TutorialFlagsV2.FbdGameplayTutorialSeen),
+                _ => true
+            };
+#else
                 !settings.IfceRef0150((TutorialFlags)256))
                 return false;
             int difficultyTutorial = (byte)selection.IfceRef0057 switch { 2 => 4, 4 => 32, 8 => 64, _ => 0 };
             return difficultyTutorial == 0 || settings.IfceRef0150((TutorialFlags)difficultyTutorial);
+#endif
         }
 
         private static void Offer(bool allowed)
@@ -210,11 +244,27 @@ namespace InFalsusChartExt
                 var textPanel = RuntimeCanvasUi.CreatePanel(canvas.transform, new Vector2(414, 50),
                     new Vector2(0, 144), new Color(0, 0, 0, .84f), new Vector2(.5f, 0), new Vector2(.5f, 0));
                 _noticeText = RuntimeCanvasUi.CreateText(textPanel, "", 16, new Vector2(390, 42), new Vector2(12, -4));
+#if LAYER_CANVAS
+                _practicePanel = panel;
+                _practiceButton.OnClick = () =>
+                {
+                    var paused = CurrentPausedGame();
+                    if (paused != null && _pauseInput?.Matches(paused.pauseLayer) == true && !TryOpenPaused(paused))
+                        Notice("当前曲目暂时无法进入练习。");
+                };
+#else
                 _practicePointer = new ReplayWatchPointer(position => RuntimeCanvasUi.Contains(_practiceButton, position)
                     ? ReplayWatchPointer.Control.Play : ReplayWatchPointer.Control.None);
+#endif
             }
             if (_canvas == null)
                 return;
+#if LAYER_CANVAS
+            var pause = allowed && Application.isFocused ? CurrentPausedGame()?.pauseLayer : null;
+            if (_pauseInput != null && !_pauseInput.Matches(pause)) ReleasePause();
+            if (pause == null) _pauseFailed = false;
+            allowed = pause != null && !_pauseFailed;
+#endif
             if (_practiceButton.Rect.parent.gameObject.activeSelf != allowed)
                 _practiceButton.Rect.parent.gameObject.SetActive(allowed);
             var backdrop = _noticeText.transform.parent.gameObject;
@@ -222,7 +272,26 @@ namespace InFalsusChartExt
                 backdrop.SetActive(showNotice);
             if (showNotice && _noticeText.text != _notice)
                 _noticeText.text = _notice;
+#if LAYER_CANVAS
+            if (allowed)
+            {
+                try
+                {
+                    _pauseInput ??= AutoplaySettingsPointer.ForPause(pause, pause.resumeButton, _practiceButton, _practicePanel)
+                        ?? throw new InvalidOperationException("Pause button input unavailable");
+                    _pauseInput.RefreshProjection();
+                }
+                catch (Exception error)
+                {
+                    _pauseFailed = true;
+                    ReleasePause();
+                    _practicePanel.gameObject.SetActive(false);
+                    ChartExtMod.Log.Warning("[Practice] pause input: " + error);
+                }
+            }
+#else
             _practicePointer.SetAvailable(allowed && Application.isFocused);
+#endif
         }
 
         // A replay launcher may use this after matching its target in TryPrepare.
@@ -298,12 +367,24 @@ namespace InFalsusChartExt
             }
         }
 
+#if LAYER_CANVAS
+        private static void ReleasePause()
+        {
+            var input = _pauseInput;
+            _pauseInput = null;
+            input?.Dispose();
+        }
+#endif
+
         internal static void OnApplicationFocus(bool focus)
         {
             if (focus)
                 return;
             try
             {
+#if LAYER_CANVAS
+                ReleasePause();
+#endif
                 _visit?.OnFocusLost();
                 _native?.FocusLost();
             }
@@ -316,8 +397,14 @@ namespace InFalsusChartExt
         internal static void Close()
         {
             CloseNative();
+#if LAYER_CANVAS
+            ReleasePause();
+            _practicePanel = null;
+            _pauseFailed = false;
+#else
             _practicePointer?.Dispose();
             _practicePointer = null;
+#endif
             if (_canvas != null)
                 UnityEngine.Object.Destroy(_canvas);
             _canvas = null;

@@ -34,7 +34,11 @@ using ifapp.Game.Data;
 using ifapp.Game.Scenes;
 using ifapp.Game.Scenes.Game.UI;
 using ifapp.Game.UI.Common;
+#if LAYER_CANVAS
+using TransitionLayer = global::ifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using TransitionLayer = global::SongTransitionLayer;
+#endif
 using Asset = FastText.Data.FastTextAsset;
 using Family = FastText.Data.FastTextFontFamily;
 using Selection = GameData::IfceRef0013.IfceRef0259;
@@ -49,7 +53,7 @@ using ifapp.Game.Scenes.SongSelect;
 
 namespace InFalsusChartExt
 {
-    internal static class SongTitleFontFallback
+    internal static partial class SongTitleFontFallback
     {
         private const string FallbackFile = "font.otf";
         private const int FaceCount = 6;
@@ -339,6 +343,9 @@ namespace InFalsusChartExt
                 ? Strings.GetDynamic(DynamicStringTypeFlags.JacketIllustratorName, song).CreateString() : null;
 
         private static void ReleaseLoading()
+#if LAYER_CANVAS
+        { return; }
+#else
         {
             var binding = _loading;
             _loading = null;
@@ -352,6 +359,7 @@ namespace InFalsusChartExt
             }
             catch (Exception error) { Report(error); }
         }
+#endif
 
         internal static void EndLoading(object request, bool completed = false)
         {
@@ -366,6 +374,9 @@ namespace InFalsusChartExt
         }
 
         internal static void TickLoadingArtist(TransitionLayer entering = null)
+#if LAYER_CANVAS
+        { return; }
+#else
         {
             var binding = _loading;
             if (binding == null) return;
@@ -401,6 +412,7 @@ namespace InFalsusChartExt
             }
             catch (Exception error) { ReleaseLoading(); Report(error); }
         }
+#endif
 
         private static bool Enabled()
         {
@@ -487,7 +499,11 @@ namespace InFalsusChartExt
 
             var fallback = ScriptableObject.CreateInstance<Asset>();
             fallback.Identifier = face == 0 ? "IFCE.SongTitle.ExternalFallback" : "IFCE.Local." + face;
+#if LAYER_CANVAS
+            fallback.rawByteCache = bytesForFace;
+#else
             fallback.RawBytes = bytesForFace;
+#endif
             fallback.PointSizeMultiplier = multiplier;
             var faces = new Il2CppReferenceArray<Asset>(FaceCount);
             for (int i = 0; i < faces.Length; i++)
@@ -651,6 +667,9 @@ namespace InFalsusChartExt
 
         internal static TitleFamilies PrepareLoadingTitle(TransitionLayer layer, SongInfo info,
             ChartDifficultyFlag difficulty, object request)
+#if LAYER_CANVAS
+        { return null; }
+#else
         {
             ReleaseLoading();
             var song = info.Id;
@@ -671,6 +690,7 @@ namespace InFalsusChartExt
             return TitleFamilies.Begin(song, layer.songTitle, layer.defaultSongFontFamily, layer.tokonagiFontFamily,
                 family => layer.defaultSongFontFamily = family, family => layer.tokonagiFontFamily = family);
         }
+#endif
 
         internal static TitleFamilies PrepareGameplayTitle(GameScene scene, SongId song)
         {

@@ -67,7 +67,11 @@ namespace InFalsusChartExt
             var id = new SongId { Value = RuntimeSongId };
             var settings = IfceRef0012.IfceRef0043.IfceRef0044;
             return settings != null &&
+#if LAYER_CANVAS
+                (byte)settings.IfceRef0045(access, ref song, Difficulty, (IfceRef0012.IfceRef0046)(settings.IfceRef0418() ? 16 : 255)) == 2 &&
+#else
                 (byte)settings.IfceRef0045(access, ref song, Difficulty, (IfceRef0012.IfceRef0046)255) == 2 &&
+#endif
                 access.PackData.IfceRef0154(ref id);
         }
 

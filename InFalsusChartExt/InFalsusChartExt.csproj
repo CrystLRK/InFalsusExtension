@@ -175,11 +175,13 @@
     <Wrappers Condition="'$(Loader)' == 'BepInEx'">$(BepInExInteropDir)</Wrappers>
     <Wrappers Condition="'$(Loader)' != 'BepInEx'">$(Il2CppDir)</Wrappers>
     <TemplateDir>$([System.IO.Path]::GetFullPath('$(BuildRoot)/binding/$(Loader)/$(Configuration)'))</TemplateDir>
+    <LayerDir>$(TemplateDir)/layer</LayerDir>
     <Tool>dotnet &quot;$(TemplateDir)/tool/ProfileTool.dll&quot;</Tool>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Binding/*.cs"/>
     <RuntimeSource Include="**/*.cs" Exclude="Binding/**;obj/**;bin/**"/>
+    <EmbeddedResource Condition="'$(LayerCanvasInteropDir)' != ''" Include="$(LayerDir)/runtime.bin" LogicalName="IFCE.LayerCanvas"/>
     <EmbeddedResource Include="$(TemplateDir)/runtime.bin" LogicalName="IFCE.Runtime"/>
     <Reference Include="Mono.Cecil" Condition="'$(Loader)' == 'BepInEx'"><HintPath>$(CecilDir)\Mono.Cecil.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
@@ -198,6 +200,24 @@
     <Exec Command="$(Tool) pack Binding/CompilerNames.json &quot;$(TemplateDir)&quot; &quot;$(TemplateDir)/InFalsusChartExt.Runtime.dll&quot; &quot;$(Wrappers)&quot;" />
   </Target>
 
+  <Target Name="CreateLayerTemplate" AfterTargets="CreateRuntimeTemplate" Condition="'$(LayerCanvasInteropDir)' != ''">
+    <Error Condition="!Exists('$(LayerCanvasInteropDir)/Game.dll') or '$(Loader)' != 'BepInEx'" Text="LayerCanvas requires matching BepInEx wrappers."/>
+    <Exec Command="$(Tool) expand Binding/LayerCanvasNames.json &quot;$(LayerDir)&quot; &quot;$(TemplateDir)/input.txt&quot;" />
+    <ReadLinesFromFile File="$(LayerDir)/sources.txt">
+      <Output TaskParameter="Lines" ItemName="LayerSource"/>
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <LayerRef Include="@(ReferencePath)" Condition="!Exists('$(LayerCanvasInteropDir)/%(Filename)%(Extension)')"/>
+      <LayerRef Include="$(LayerCanvasInteropDir)/*.dll" Exclude="$(LayerCanvasInteropDir)/Game.dll;$(LayerCanvasInteropDir)/Game.Data.dll" />
+      <LayerRef Include="$(LayerCanvasInteropDir)/Game.dll" Aliases="global,GameCore" />
+      <LayerRef Include="$(LayerCanvasInteropDir)/Game.Data.dll" Aliases="global,GameData" />
+    </ItemGroup>
+    <Csc Sources="@(LayerSource)" References="@(LayerRef)" Resources="@(RuntimeAsset)"
+         AllowUnsafeBlocks="true" NoStandardLib="true" LangVersion="latest" DefineConstants="$(DefineConstants);LAYER_CANVAS"
+         TargetType="Library" Optimize="true" Deterministic="true" DisabledWarnings="$(NoWarn)"
+         UseSharedCompilation="false" OutputAssembly="$(LayerDir)/InFalsusChartExt.Runtime.dll" />
+    <Exec Command="$(Tool) pack Binding/LayerCanvasNames.json &quot;$(LayerDir)&quot; &quot;$(LayerDir)/InFalsusChartExt.Runtime.dll&quot; &quot;$(LayerCanvasInteropDir)&quot;" />
+  </Target>
   <Target Name="CopyNativeProfiles" AfterTargets="Build">
     <ItemGroup>
       <NativeProfileFile Include="Profiles\profiles\*.json" />

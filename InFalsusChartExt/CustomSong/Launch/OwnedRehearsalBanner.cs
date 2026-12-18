@@ -221,7 +221,11 @@ namespace InFalsusChartExt
                 PrepareVariant(transition);
                 PrepareReveal(transition);
                 _root.SetActive(true);
+#if LAYER_CANVAS
+                _director.IfceRef0407(false);
+#else
                 _director.IfceRef0172(false);
+#endif
                 _preparedFrame = Time.frameCount;
             }
             catch (Exception error) { Warn(error); Dispose(); }

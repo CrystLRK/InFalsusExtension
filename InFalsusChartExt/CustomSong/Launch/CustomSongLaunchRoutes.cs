@@ -18,12 +18,21 @@ using Il2CppStr;
 using SceneFlags=Il2Cpp.IfceRef0013;
 #elif BEPINEX
 using IfceRef0009;
+#if LAYER_CANVAS
+using IfceRef0401;
+using ifapp.Game.Data;
+using ifapp.Game.Input;
+using ifapp.Game.Scenes;
+using Str;
+using SceneFlags=GameCore::IfceRef0009.IfceRef0402;
+#else
 using IfceRef0035;
 using ifapp.Game.Data;
 using ifapp.Game.Input;
 using ifapp.Game.Scenes;
 using Str;
 using SceneFlags=GameCore::IfceRef0013;
+#endif
 #endif
 
 namespace InFalsusChartExt
@@ -160,6 +169,9 @@ namespace InFalsusChartExt
             }
             _pending?.Dispose(); _pending=null; _songSelect=null; _preparedLoad=null;
             _storyScene=null; _storyLoaded=false; _gameSubmitted=false; _expectedSource=0;
+#if LAYER_CANVAS
+            CustomSongLaunchNotice.Clear();
+#endif
             _owner=++_nextOwner; _label="custom chart";
             return true;
         }
@@ -226,7 +238,11 @@ namespace InFalsusChartExt
             if(story)
             {
                 StorySongTransitionScene.IfceRef0083(ref payload,0);
+#if LAYER_CANVAS
+                CoreScene.IfceRef0403.IfceRef0085<StorySongTransitionScene>((IfceRef0086)2,null,loaded,null,null);
+#else
                 CoreScene.IfceRef0084.IfceRef0085<StorySongTransitionScene>((IfceRef0086)2,null,loaded,null,null);
+#endif
             }
             else IfceRef0065.IfceRef0087<ResultsScene>(source.dataAccess,IfceRef0012.IfceRef0043.IfceRef0044,ref payload,(SceneFlags)0);
         }
@@ -292,9 +308,9 @@ namespace InFalsusChartExt
         private static void CheckPayloadLayout()
         {
             IntPtr klass=Il2CppClassPointerStore<IfceRef0064>.NativeClassPtr; uint alignment=0;
-            if(klass==IntPtr.Zero || IL2CPP.il2cpp_class_value_size(klass,ref alignment)!=440 ||
+            if(klass==IntPtr.Zero || IL2CPP.il2cpp_class_value_size(klass,ref alignment)!=NativeLayoutCatalog.LaunchPayloadSize ||
                 InteropUtil.FieldOffset(klass,"IfceLookup0079")-NativeLayoutCatalog.BoxedValueHeader!=360 ||
-                InteropUtil.FieldOffset(klass,"IfceLookup0080")-NativeLayoutCatalog.BoxedValueHeader!=432)
+                InteropUtil.FieldOffset(klass,"IfceLookup0080")-NativeLayoutCatalog.BoxedValueHeader!=NativeLayoutCatalog.LaunchDifficultyOffset)
                 throw new InvalidOperationException("custom final target layout mismatch");
             IntPtr song=Il2CppClassPointerStore<SongInfo>.NativeClassPtr;
             if(InteropUtil.FieldOffset(song,"Id")-NativeLayoutCatalog.BoxedValueHeader!=0)
@@ -302,9 +318,8 @@ namespace InFalsusChartExt
         }
         private static bool OwnsStaticPayload(IntPtr field)
         {
-            // Read the verified 440-byte native value into a short-lived stack
-            // buffer just to inspect its primitive id. No boxed graph/GC handle.
-            byte* value=stackalloc byte[440];
+            // Only inspect the primitive id, without boxing the payload.
+            byte* value=stackalloc byte[NativeLayoutCatalog.LaunchPayloadSize];
             IL2CPP.il2cpp_field_static_get_value(field,value);
             return CustomSongRuntime.TryGetSongByRuntimeId(*(ushort*)(value+360),out _);
         }
@@ -409,6 +424,9 @@ namespace InFalsusChartExt
             CancelAnomaly();
             OwnedLoadingChartCredit.Clear();
             OwnedLoadingDifficultyAppearance.Clear();
+#if LAYER_CANVAS
+            CustomSongLaunchNotice.Clear();
+#endif
             ++_owner;
             _pending?.Dispose(); _pending=null; _songSelect=null; _preparedLoad=null; _storyScene=null;
             try { _loadHook?.Detach(); } catch { } try { _restartHook?.Detach(); } catch { } try { _resultsHook?.Detach(); } catch { }
@@ -419,6 +437,12 @@ namespace InFalsusChartExt
     }
     internal static class CustomSongLaunchNotice
     {
+#if LAYER_CANVAS
+        private static readonly PlaybackNotice View = new("IFCE.LaunchNotice", 20);
+        internal static void Report(string message) => View.Report("自制谱无法开始\n" + message, 10);
+        internal static void Tick() => View.Tick();
+        internal static void Clear() => View.Clear();
+#else
         private static string _message; private static float _until;
         internal static void Report(string message) { _message="自制谱无法开始\n"+message; _until=Time.realtimeSinceStartup+10; }
         internal static void OnGUI()
@@ -427,5 +451,6 @@ namespace InFalsusChartExt
             if(Time.realtimeSinceStartup>=_until) { _message=null; return; }
             GUI.Box(new Rect(20,20,Math.Min(Screen.width-40,1100),90),_message);
         }
+#endif
     }
 }

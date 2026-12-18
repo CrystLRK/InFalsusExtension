@@ -17,12 +17,21 @@ using TransitionLayer = Il2Cpp.SongTransitionLayer;
 using SceneFlags = Il2Cpp.IfceRef0013;
 #elif BEPINEX
 using IfceRef0009;
+#if LAYER_CANVAS
+using IfceRef0401;
+using ifapp.Game;
+using ifapp.Game.Data;
+using ifapp.Game.Scenes;
+using TransitionLayer = global::ifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+using SceneFlags = GameCore::IfceRef0009.IfceRef0402;
+#else
 using IfceRef0035;
 using ifapp.Game;
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
 using TransitionLayer = global::SongTransitionLayer;
 using SceneFlags = GameCore::IfceRef0013;
+#endif
 #endif
 
 namespace InFalsusChartExt
@@ -33,7 +42,11 @@ namespace InFalsusChartExt
         internal static IfceRef0064 CopyPayload(IfceRef0064 source)
         {
             if (source==null) throw new ArgumentNullException(nameof(source));
+#if LAYER_CANVAS
+            // Complete 456-byte value inventory, copied through typed fields.
+#else
             // Complete 440-byte value inventory, copied through typed fields.
+#endif
             // These are original request values, not startup graph objects.
             return new IfceRef0064 {
                 IfceRef0073=source.IfceRef0073, IfceRef0075=source.IfceRef0075, IfceRef0116=source.IfceRef0116,
@@ -41,6 +54,9 @@ namespace InFalsusChartExt
                 IfceRef0121=source.IfceRef0121, IfceRef0122=source.IfceRef0122, IfceRef0123=source.IfceRef0123,
                 IfceRef0070=source.IfceRef0070, IfceRef0071=source.IfceRef0071, IfceRef0124=source.IfceRef0124,
                 IfceRef0125=source.IfceRef0125, IfceRef0126=source.IfceRef0126,
+#if LAYER_CANVAS
+                IfceRef0411=source.IfceRef0411, IfceRef0412=source.IfceRef0412,
+#endif
             };
         }
         private static void RefreshPayload(IfceRef0064 target,IfceRef0064 source)
@@ -49,6 +65,9 @@ namespace InFalsusChartExt
             target.IfceRef0117=source.IfceRef0117; target.IfceRef0118=source.IfceRef0118; target.IfceRef0119=source.IfceRef0119; target.IfceRef0120=source.IfceRef0120;
             target.IfceRef0121=source.IfceRef0121; target.IfceRef0122=source.IfceRef0122; target.IfceRef0123=source.IfceRef0123; target.IfceRef0070=source.IfceRef0070;
             target.IfceRef0071=source.IfceRef0071; target.IfceRef0124=source.IfceRef0124; target.IfceRef0125=source.IfceRef0125; target.IfceRef0126=source.IfceRef0126;
+#if LAYER_CANVAS
+            target.IfceRef0411=source.IfceRef0411; target.IfceRef0412=source.IfceRef0412;
+#endif
         }
 
         internal static bool Matches(CustomChartLaunchRequest request, IfceRef0064 payload)
@@ -68,7 +87,11 @@ namespace InFalsusChartExt
         {
             if (!Matches(request,initialPayload))
                 throw new InvalidOperationException("Custom final target/blueprint generation mismatch");
+#if LAYER_CANVAS
+            if (access==null || settings==null || CoreScene.IfceRef0403==null || TransitionLayer.IfceRef0127==null)
+#else
             if (access==null || settings==null || CoreScene.IfceRef0084==null || TransitionLayer.IfceRef0127==null)
+#endif
                 throw new InvalidOperationException("Custom original loading context is unavailable");
             long installedGeneration=request.LibraryGeneration;
             IfceRef0064 snapshot=CopyPayload(initialPayload);
@@ -136,6 +159,9 @@ namespace InFalsusChartExt
             settings.IfceRef0130().TryGetResult(ref song,difficulty,out GameResultV4 best);
             var layer = TransitionLayer.IfceRef0127;
             OwnedLoadingDifficultyAppearance.Clear();
+#if LAYER_CANVAS
+            OwnedLoadingChartCredit.Clear();
+#endif
             if (bindReplay != null)
                 ReplayNativeWatch.BindCustomLoadingDifficulty(request, layer);
             using (SongTitleFontFallback.PrepareLoadingTitle(layer, song, difficulty, request))
@@ -147,14 +173,26 @@ namespace InFalsusChartExt
                     EncounterDetail encounter=access.EncounterDetails.IfceRef0132(snapshot.IfceRef0116);
                     settings.IfceRef0133().TryGetResult(snapshot.IfceRef0116,out EncounterResult previous);
                     var hand=snapshot.IfceRef0126;
+#if LAYER_CANVAS
+                    layer.IfceRef0406(ref hand,ref song,difficulty,ref best,ref encounter,ref previous,flags);
+#else
                     layer.IfceRef0023(ref hand,ref song,difficulty,ref best,ref encounter,ref previous,flags);
+#endif
                 }
             }
             OwnedLoadingDifficultyAppearance.Apply(layer, request.Chart.Appearance, request.Chart.Slot);
+#if LAYER_CANVAS
+            OwnedLoadingChartCredit.Begin(layer, request, song, difficulty);
+#else
             OwnedLoadingChartCredit.Begin(layer, request);
+#endif
             try
             {
+#if LAYER_CANVAS
+                CoreScene.IfceRef0403.IfceRef0134<TFromScene,GameScene>((IfceRef0086)6,null,loaded,completed,null);
+#else
                 CoreScene.IfceRef0084.IfceRef0134<TFromScene,GameScene>((IfceRef0086)6,null,loaded,completed,null);
+#endif
                 payload.IfceRef0135();
             }
             catch
@@ -171,7 +209,11 @@ namespace InFalsusChartExt
             long installedGeneration, Action<Exception> failure)
         {
             IfceRef0064 snapshot=CopyPayload(GameScene.IfceRef0088);
+#if LAYER_CANVAS
+            if (!Matches(request,snapshot) || installedGeneration!=request.LibraryGeneration || source.IfceRef0136==null || CoreScene.IfceRef0403==null)
+#else
             if (!Matches(request,snapshot) || installedGeneration!=request.LibraryGeneration || source.IfceRef0136==null || CoreScene.IfceRef0084==null)
+#endif
                 throw new InvalidOperationException("Custom restart source/target changed");
             string key=snapshot.IfceRef0070.BaseName+request.Chart.Slot+".spc";
             var loaded=request.RetainCallback(DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameScene>>(
@@ -214,7 +256,11 @@ namespace InFalsusChartExt
             request.Submit(installedGeneration);
             source.IfceRef0136.IfceRef0139(0);
             IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0080((IfceRef0002.IfceRef0081)6,(IfceRef0002.IfceRef0033.IfceRef0082)8);
+#if LAYER_CANVAS
+            CoreScene.IfceRef0403.IfceRef0134<GameScene,GameScene>((IfceRef0086)65,null,loaded,completed,null);
+#else
             CoreScene.IfceRef0084.IfceRef0134<GameScene,GameScene>((IfceRef0086)65,null,loaded,completed,null);
+#endif
         }
         private static void Notify(Action<Exception> notify,Exception error)
         { try { notify?.Invoke(error); } catch { } }

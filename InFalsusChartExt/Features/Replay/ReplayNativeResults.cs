@@ -19,7 +19,7 @@ namespace InFalsusChartExt
 
         private static ReplayNativeResults _active;
         private readonly GameScene _source;
-        private readonly int _sourceHandle;
+        private readonly SceneKey _sourceHandle;
         private readonly IntPtr _resultOwner;
         private readonly SongInfo _song;
         private readonly ChartDifficultyFlag _difficulty;
@@ -29,14 +29,14 @@ namespace InFalsusChartExt
         private UnityAction<Scene> _unloaded;
         private ResultsScene _scene;
         private IntPtr _jacketOwner;
-        private int? _sceneHandle;
+        private SceneKey? _sceneHandle;
         private bool _submitted, _disposed, _validPresentation;
 
         internal bool Failed { get; private set; }
         internal bool FinishedStart { get; private set; }
         internal bool Unloaded { get; private set; }
         internal ResultsScene LiveScene => _scene != null && _scene.gameObject.scene.isLoaded &&
-            _scene.gameObject.scene.handle == _sceneHandle ? _scene : null;
+            _scene.gameObject.scene.IdentityKey() == _sceneHandle ? _scene : null;
         internal bool HasCurrentResult => _validPresentation && !Failed;
         internal static ReplayNativeResults ReadyOwner(ResultsScene scene) =>
             _active is { FinishedStart: true, Failed: false } request &&
@@ -46,7 +46,7 @@ namespace InFalsusChartExt
             ReplayResultSummary summary, ReplayResultWrites writes)
         {
             _source = source;
-            _sourceHandle = source.gameObject.scene.handle;
+            _sourceHandle = source.gameObject.scene.IdentityKey();
             _resultOwner = source.IfceRef0272?.Pointer ?? IntPtr.Zero;
             _song = song;
             _difficulty = difficulty;
@@ -84,6 +84,9 @@ namespace InFalsusChartExt
         {
             if (!ReferenceEquals(_active, this) || _submitted || !MatchesSource() || (int)GameScene.IfceRef0275() != 3)
                 throw new InvalidOperationException("Replay GameScene is not ready for native completion.");
+#if LAYER_CANVAS
+            if (!ReplayNativeWatch.CanWatch(out var reason)) throw new InvalidOperationException(reason);
+#endif
             _submitted = true;
             _source.IfceRef0331(early);
             if ((int)GameScene.IfceRef0275() == 3)
@@ -91,7 +94,7 @@ namespace InFalsusChartExt
         }
 
         private bool MatchesSource() => _source != null && _source.gameObject.scene.isLoaded &&
-            _source.gameObject.scene.handle == _sourceHandle && GameScene.IfceRef0034?.Pointer == _source.Pointer &&
+            _source.gameObject.scene.IdentityKey() == _sourceHandle && GameScene.IfceRef0034?.Pointer == _source.Pointer &&
             _source.IfceRef0272?.Pointer == _resultOwner && MatchesPayload(GameScene.IfceRef0088);
 
         private bool MatchesPayload(
@@ -114,7 +117,7 @@ namespace InFalsusChartExt
 
         private bool IsTargetScene(Scene scene) => _submitted && !_disposed && !Unloaded &&
             string.Equals(scene.name, SceneId, StringComparison.OrdinalIgnoreCase) &&
-            (_sceneHandle == scene.handle ||
+            (_sceneHandle == scene.IdentityKey() ||
                 (!_sceneHandle.HasValue && (ResultsScene.IfceRef0332?.Pointer == _resultOwner ||
                     (MatchesSource() && (int)GameScene.IfceRef0275() == 4))));
 
@@ -124,7 +127,7 @@ namespace InFalsusChartExt
             {
                 if (!IsTargetScene(scene) || _sceneHandle.HasValue)
                     return;
-                _sceneHandle = scene.handle;
+                _sceneHandle = scene.IdentityKey();
                 var roots = new Il2CppSystem.Collections.Generic.List<GameObject>();
                 scene.GetRootGameObjects(roots);
                 for (int i = 0; i < roots.Count; i++)
@@ -133,7 +136,7 @@ namespace InFalsusChartExt
                     if (root == null || !root.activeInHierarchy)
                         continue;
                     var candidate = root.GetComponent<ResultsScene>();
-                    if (candidate == null || candidate.gameObject.scene.handle != scene.handle)
+                    if (candidate == null || candidate.gameObject.scene.IdentityKey() != scene.IdentityKey())
                         continue;
                     if (_scene != null)
                         throw new InvalidOperationException("Native replay result controller is not unique.");
@@ -152,7 +155,7 @@ namespace InFalsusChartExt
 
         private void OnUnloaded(Scene scene)
         {
-            if (_sceneHandle == scene.handle)
+            if (_sceneHandle == scene.IdentityKey())
             {
                 Unloaded = true;
                 Dispose();
@@ -163,11 +166,11 @@ namespace InFalsusChartExt
 
         private bool OwnsTarget(ResultsScene scene) => _submitted && !_disposed && !Unloaded &&
             scene != null && _scene != null && scene.Pointer == _scene.Pointer &&
-            scene.gameObject.scene.handle == _sceneHandle;
+            scene.gameObject.scene.IdentityKey() == _sceneHandle;
 
         internal bool OwnsJacket(ResultsJacketContainer jacket) => jacket != null &&
             _submitted && !_disposed && !Unloaded && _jacketOwner == jacket.Pointer &&
-            jacket.gameObject.scene.handle == _sceneHandle;
+            jacket.gameObject.scene.IdentityKey() == _sceneHandle;
 
         // False means that only the verified playback result must skip Start.
         // An unrelated ResultsScene never enters the save protection scope.
@@ -184,7 +187,7 @@ namespace InFalsusChartExt
                 if (!active.OwnsTarget(scene) || active.Failed || active.FinishedStart || !active.MatchesPublishedResult())
                 {
                     // Preserve the verified target for recovery even if sceneLoaded could not bind it.
-                    active._sceneHandle ??= scene.gameObject.scene.handle;
+                    active._sceneHandle ??= scene.gameObject.scene.IdentityKey();
                     active._scene ??= scene;
                     throw new InvalidOperationException("Replay ResultsScene.Start rejected: target binding is incomplete.");
                 }

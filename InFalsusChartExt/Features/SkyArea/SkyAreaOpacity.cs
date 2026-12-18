@@ -22,6 +22,12 @@ namespace InFalsusChartExt
             if (source == null || source.shader == null) return false;
             if (layer == NativeLayer.Body)
             {
+                // The SETCOLOR copy already implements group opacity. Never wrap it twice.
+                if (SkyColorMaterials.IsFlat(source))
+                {
+                    properties.SetFloat(BodyProperty, opacity);
+                    return true;
+                }
                 if (source.shader.name != "Shader Graphs/SkyArea" || !source.HasProperty("_MissingRange"))
                     return false;
                 if (ownedBody == null)

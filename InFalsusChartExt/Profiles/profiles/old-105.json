@@ -167,6 +167,20 @@
     "HoldBusRunning": 20
   },
   "Track": {
+    "HoldPoolClass": "_k._Lg`1",
+    "PlainPoolClass": "_k._Mg",
+    "HoldCenterPoolField": "_pMA",
+    "HoldCenterPoolOffset": 624,
+    "HoldLeftPoolField": "_PMA",
+    "HoldLeftPoolOffset": 632,
+    "HoldRightPoolField": "_qMA",
+    "HoldRightPoolOffset": 640,
+    "SkyBracketPoolField": "_sMA",
+    "SkyBracketPoolOffset": 672,
+    "MeasureFloorPoolField": "_SMA",
+    "MeasureFloorPoolOffset": 680,
+    "MeasureSidePoolField": "_tMA",
+    "MeasureSidePoolOffset": 688,
     "RightLaneElements": 32,
     "RightLaneAnchor": 40,
     "RightLaneRenderer": 48,
@@ -3893,6 +3907,13 @@
     "primaryHash": "51B280F15EEE8EE0DCD8B35929896F85390471D5ABFDAA573C7A474343552011",
     "secondary": "8719fa86ae7f9dbe9b11654f9dc69197.bundle",
     "secondaryHash": "BCCB8D367E702CA7544BC327BF9B6DF77B81435E48167BF1AA16FBE62A6BD297"
+  },
+  "ChartMethods": {
+    "modelToken": 100663486,
+    "modelName": ".ctor",
+    "readToken": 100663401,
+    "readName": "_zjA",
+    "readResult": "_eG"
   },
   "bindingStatus": "verified",
   "bindings": {

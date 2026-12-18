@@ -474,6 +474,23 @@ namespace InFalsusChartExt
             return true;
         }
 
+#if LAYER_CANVAS
+        internal static IntPtr TextureLoadMethod(IntPtr expectedEntry)
+        {
+            var target = ResolveNativeTarget("addressablesMaterialByKey");
+            if (!target.Success || target.NativeMethod == IntPtr.Zero) return IntPtr.Zero;
+            var definition = target.NativeMethod;
+            var reflection = IL2CPP.il2cpp_method_get_object(definition, IL2CPP.il2cpp_method_get_class(definition));
+            if (reflection == IntPtr.Zero) return IntPtr.Zero;
+            var method = new Il2CppSystem.Reflection.MethodInfo(reflection);
+            var types = new Il2CppReferenceArray<Il2CppSystem.Type>(1);
+            types[0] = Il2CppType.Of<Texture2D>();
+            var inflated = method.MakeGenericMethod(types);
+            if (inflated == null) return IntPtr.Zero;
+            var pointer = IL2CPP.il2cpp_method_get_from_reflection(inflated.Pointer);
+            return pointer != IntPtr.Zero && Marshal.ReadIntPtr(pointer) == expectedEntry ? pointer : IntPtr.Zero;
+        }
+#endif
         private static IntPtr InflateNativeMethod(
             IntPtr method,
             IntPtr ownerClass,

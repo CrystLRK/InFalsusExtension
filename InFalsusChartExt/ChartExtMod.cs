@@ -146,6 +146,12 @@ namespace InFalsusChartExt
 
         internal static void Tick()
         {
+#if LAYER_CANVAS
+            CustomSongLaunchNotice.Tick();
+            ScreenResourceNotice.Tick();
+            CustomLibraryReloadCoordinator.TickNotice();
+            AutoplayScoreGuard.TickMarker();
+#endif
             StaticPortraitRuntime.Tick();
             StartupLoadingScreen.Tick();
             ChartRuntimeLifecycle.Tick();
@@ -178,16 +184,23 @@ namespace InFalsusChartExt
             StandardScoreHud.LateTick();
             JudgmentDetailsHud.LateTick();
             HudDisplay.LateTick();
+#if LAYER_CANVAS
+            TrackMoveFeedbackRuntime.LateTick();
+#endif
         }
 
         internal static void OnGUI()
         {
             ShowTextRuntime.OnGUI();
+#if !LAYER_CANVAS
             ScreenResourceNotice.OnGUI();
             CustomSongLaunchNotice.OnGUI();
+#endif
+#if !LAYER_CANVAS
             CustomLibraryReloadCoordinator.OnGUI();
-            SpecialLevelRuntime.OnGUI();
             AutoplayScoreGuard.OnGUI();
+#endif
+            SpecialLevelRuntime.OnGUI();
             DisplayModeRuntime.DrawWarning();
             StartupLoadingScreen.OnGUI();
             AutoplaySettingsOverlay.OnGUI();
@@ -225,6 +238,9 @@ namespace InFalsusChartExt
             JudgmentDetailsHud.Dispose();
             StoryTransitionLaunchRuntime.OnSceneUnloaded(sceneName);
             StorySkipRuntime.SceneChanged();
+#if LAYER_CANVAS
+            CustomSongLaunchNotice.Clear();
+#endif
             ModPackCardCapacity.Prune();
             ChartRuntimeLifecycle.OnSceneUnloaded(
                 buildIndex, sceneName);
@@ -251,11 +267,20 @@ namespace InFalsusChartExt
             DifficultyPageAppearance.Dispose();
             StaticPortraitRuntime.Dispose();
             OwnedLoadingChartCredit.Clear();
+#if LAYER_CANVAS
+            AutoplayScoreGuard.ClearView();
+            SongTitleFontFallback.ReleaseLayerFamilies();
+#endif
             CustomSongAudioController.PrepareForShutdown();
         }
 
         internal static void Dispose()
         {
+#if LAYER_CANVAS
+            AutoplayScoreGuard.ClearView();
+            LayerLoadingView.Clear();
+            SongTitleFontFallback.ReleaseLayerFamilies();
+#endif
             StorySkipRuntime.Shutdown();
             PracticeRuntime.Close();
             ReplayLibraryOverlay.Shutdown();

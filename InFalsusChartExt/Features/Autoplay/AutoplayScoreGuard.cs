@@ -167,6 +167,49 @@ namespace InFalsusChartExt
             _resultSuppression = false;
         }
 
+#if LAYER_CANVAS
+        private static Canvas _marker;
+        private static readonly PlaybackNotice GuardNotice = new("IFCE.ScoreWarning", 70);
+
+        internal static void TickMarker()
+        {
+            GuardNotice.Tick();
+            if (!_showResultMarker)
+            {
+                ClearMarker();
+                return;
+            }
+            if (_marker != null) return;
+            try
+            {
+                _marker = RuntimeCanvasUi.CreateCanvas("IFCE.ResultMode", 31999);
+                _marker.GetComponent<CanvasGroup>().blocksRaycasts = false;
+                var label = RuntimeCanvasUi.CreateText(_marker.transform, _resultLabel, 30,
+                    new Vector2(520, 50), Vector2.zero, TextAnchor.UpperRight);
+                var rect = label.rectTransform;
+                rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+                rect.anchoredPosition = new Vector2(-24, -18);
+                label.color = new Color(1f, .86f, .25f, 1f);
+                label.raycastTarget = false;
+            }
+            catch (Exception e)
+            {
+                _showResultMarker = false;
+                ClearMarker();
+                LogError(e);
+            }
+        }
+
+        private static void ClearMarker()
+        {
+            if (ReferenceEquals(_marker, null)) return;
+            var canvas = _marker;
+            _marker = null;
+            if (canvas != null) UnityEngine.Object.Destroy(canvas.gameObject);
+        }
+
+        internal static void ClearView() { ClearMarker(); GuardNotice.Clear(); }
+#else
         internal static void OnGUI()
         {
             try
@@ -225,6 +268,7 @@ namespace InFalsusChartExt
             }
         }
 
+#endif
         private static void MarkGuardUnavailable(string reason)
         {
             _usedThisChart = true;
@@ -236,6 +280,9 @@ namespace InFalsusChartExt
                     "suppression is unavailable: " + reason);
             }
             _guardUnavailable = true;
+#if LAYER_CANVAS
+            GuardNotice.Report("AUTOPLAY DISABLED: SCORE GUARD UNAVAILABLE", 8f);
+#endif
             _guardWarningUntil =
                 Time.realtimeSinceStartup + 8f;
         }

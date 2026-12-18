@@ -12,7 +12,8 @@ namespace InFalsusChartExt
     internal sealed class PracticeOfficialSelection
     {
 
-        private readonly int _instance, _sceneHandle;
+        private readonly int _instance;
+        private readonly SceneKey _sceneHandle;
         private readonly ushort _songId;
         private readonly string _baseName;
         private readonly int _slot;
@@ -21,7 +22,7 @@ namespace InFalsusChartExt
         {
             SourceScene = scene;
             _instance = scene.GetInstanceID();
-            _sceneHandle = scene.gameObject.scene.handle;
+            _sceneHandle = scene.gameObject.scene.IdentityKey();
             _songId = songId;
             _baseName = baseName;
             _slot = slot;
@@ -62,7 +63,7 @@ namespace InFalsusChartExt
 
         private bool IsCurrent() =>
             TryRead(SourceScene, out ushort songId, out string baseName, out int slot) &&
-            SourceScene.GetInstanceID() == _instance && SourceScene.gameObject.scene.handle == _sceneHandle &&
+            SourceScene.GetInstanceID() == _instance && SourceScene.gameObject.scene.IdentityKey() == _sceneHandle &&
             songId == _songId && slot == _slot && string.Equals(baseName, _baseName, StringComparison.Ordinal);
 
         private static bool TryRead(SongSelectScene scene, out ushort songId, out string baseName, out int slot)

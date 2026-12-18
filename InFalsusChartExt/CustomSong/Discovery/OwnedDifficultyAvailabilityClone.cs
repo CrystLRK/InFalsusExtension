@@ -12,7 +12,11 @@ namespace InFalsusChartExt.CustomSong.Discovery
         private IntPtr _allocation;
         private IntPtr _table;
         internal IntPtr Entry => _allocation;
+#if LAYER_CANVAS
+        internal static int BodySize => NativeAbiProfileStore.Selected.Int("Availability","bodySize");
+#else
         internal const int BodySize = 1132;
+#endif
         internal static string BodySha256 => NativeAbiProfileStore.Selected.String("Availability","bodyHash");
 
         [DllImport("kernel32")] private static extern IntPtr VirtualAlloc(IntPtr address, UIntPtr size, uint allocationType, uint protect);
@@ -41,9 +45,16 @@ namespace InFalsusChartExt.CustomSong.Discovery
             var bytes = (byte[])original.Clone();
             // Only in this complete private copy: skip the character-stage/rating
             // gate after the original identity, flags and chart-presence stages.
+#if LAYER_CANVAS
+            int gate = NativeAbiProfileStore.Selected.Int("Availability","gateOffset");
+            if (gate < 0 || gate >= bytes.Length - 1 || bytes[gate] != 0x76 || bytes[gate+1] != 0x4A)
+                throw new InvalidOperationException("Custom availability branch contract failed");
+            bytes[gate] = 0xEB;
+#else
             if (bytes[0x3E5] != 0x74 || bytes[0x3E6] != 0x4A)
                 throw new InvalidOperationException("Custom availability branch contract failed");
             bytes[0x3E5] = 0xEB;
+#endif
             var decoder = Decoder.Create(64, new ByteArrayCodeReader(bytes));
             decoder.IP = from;
             // Keep every original prefix and instruction offset. Re-encoding

@@ -31,6 +31,17 @@ namespace InFalsusChartExt
         private static readonly HashSet<long> TrackRendererPtrs = new HashSet<long>();
         private static readonly Dictionary<long, Material> FadeMaterialBySource =
             new Dictionary<long, Material>();
+#if LAYER_CANVAS
+        // Several renderers can share one source. Only its copy receives the fade state.
+        private sealed class FadeSync
+        {
+            internal bool TransparentKeyword;
+            internal int Frame;
+            internal float Alpha = -1f;
+            internal bool Failed;
+        }
+        private static readonly Dictionary<long, FadeSync> FadeSyncBySource = new();
+#endif
         private static readonly HashSet<long> FadeMaterialPointers =
             new HashSet<long>();
         private static readonly HashSet<long> RejectedFadeSources = new HashSet<long>();
@@ -571,11 +582,13 @@ namespace InFalsusChartExt
                 bool alreadyFaded =
                     FadeMaterialPointers.Contains(
                         observed.Pointer.ToInt64());
+#if !LAYER_CANVAS
                 if (alreadyFaded &&
                     AppliedRendererAlpha.TryGetValue(
                         rendererId, out float previousAlpha) &&
                     Math.Abs(previousAlpha - alpha) < 0.0001f)
                     return;
+#endif
                 Material source;
                 if (alreadyFaded)
                 {
@@ -588,14 +601,62 @@ namespace InFalsusChartExt
                     OriginalMaterialByRenderer[rendererId] = source;
                 }
                 Material faded = GetFadeMaterial(source, renderer, alpha);
+#if LAYER_CANVAS
+                if (!faded || !SyncFadeMaterial(source, faded, alpha))
+                {
+                    RestoreRendererMaterial(renderer);
+                    return;
+                }
+#else
                 if (faded == null) return;
                 ApplyMaterialAlpha(source, faded, alpha);
+#endif
                 if (renderer.sharedMaterial.Pointer != faded.Pointer)
                     renderer.sharedMaterial = faded;
+#if !LAYER_CANVAS
                 AppliedRendererAlpha[rendererId] = alpha;
+#endif
             }
+#if LAYER_CANVAS
+            catch { RestoreRendererMaterial(renderer); }
+#else
             catch { }
+#endif
         }
+
+#if LAYER_CANVAS
+        private static bool SyncFadeMaterial(Material source, Material faded, float alpha)
+        {
+            if (!source || !FadeSyncBySource.TryGetValue(source.Pointer.ToInt64(), out var sync))
+                return false;
+            int frame = Time.frameCount;
+            if (sync.Frame == frame && sync.Failed) return false;
+            try
+            {
+                if (sync.Frame != frame)
+                {
+                    // Track.Update changes texture offsets and lane intensities even at constant alpha.
+                    sync.Frame = frame;
+                    sync.Failed = false;
+                    faded.CopyPropertiesFromMaterial(source);
+                    TrackFadeShaderPolicy.Prepare(faded, sync.TransparentKeyword);
+                    sync.Alpha = -1f;
+                }
+                if (sync.Alpha != alpha)
+                {
+                    ApplyMaterialAlpha(source, faded, alpha);
+                    sync.Alpha = alpha;
+                }
+                return true;
+            }
+            catch (Exception error)
+            {
+                sync.Failed = true;
+                if (_errors++ < 3) ChartExtMod.Log.Warning("[ChartExt] trackdisplay sync: " + error.Message);
+                return false;
+            }
+        }
+#endif
 
         private static void RestoreRendererMaterial(MeshRenderer renderer)
         {
@@ -644,6 +705,12 @@ namespace InFalsusChartExt
                 FadeMaterialBySource[ptr] = material;
                 try
                 {
+#if LAYER_CANVAS
+                    FadeSyncBySource[ptr] = new FadeSync
+                    {
+                        Frame = Time.frameCount, TransparentKeyword = transparentKeyword
+                    };
+#endif
                     FadeMaterialPointers.Add(material.Pointer.ToInt64());
                     Material result = material;
                     material = null;
@@ -651,6 +718,9 @@ namespace InFalsusChartExt
                 }
                 catch
                 {
+#if LAYER_CANVAS
+                    FadeSyncBySource.Remove(ptr);
+#endif
                     FadeMaterialBySource.Remove(ptr);
                     throw;
                 }
@@ -717,8 +787,10 @@ namespace InFalsusChartExt
                         if (observed != null && FadeMaterialPointers.Contains(observed.Pointer.ToInt64()))
                         {
                             if (item.Value != null) r.sharedMaterial = item.Value;
+#if !LAYER_CANVAS
                             r.SetPropertyBlock(_clearBlock);
                             r.forceRenderingOff = false;
+#endif
                         }
                     }
                     catch { }
@@ -1143,6 +1215,9 @@ namespace InFalsusChartExt
                 }
                 catch { }
             }
+#if LAYER_CANVAS
+            FadeSyncBySource.Clear();
+#endif
             FadeMaterialBySource.Clear();
             FadeMaterialPointers.Clear();
             OriginalMaterialByRenderer.Clear();

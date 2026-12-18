@@ -16,7 +16,8 @@ namespace InFalsusChartExt
     internal sealed class PracticeCustomSelection
     {
         private readonly SongSelectScene _source;
-        private readonly int _instance, _sceneHandle;
+        private readonly int _instance;
+        private readonly SceneKey _sceneHandle;
         private readonly ushort _songId;
         private readonly ChartDifficultyFlag _difficulty;
         private readonly CustomLibraryGeneration _generation;
@@ -28,7 +29,7 @@ namespace InFalsusChartExt
         {
             _source = source;
             _instance = source.GetInstanceID();
-            _sceneHandle = source.gameObject.scene.handle;
+            _sceneHandle = source.gameObject.scene.IdentityKey();
             _songId = songId;
             _difficulty = difficulty;
             _generation = generation;
@@ -92,7 +93,7 @@ namespace InFalsusChartExt
         }
 
         private bool IsCurrent() => TryReadSelection(_source, out var song, out var difficulty) &&
-            _source.GetInstanceID() == _instance && _source.gameObject.scene.handle == _sceneHandle &&
+            _source.GetInstanceID() == _instance && _source.gameObject.scene.IdentityKey() == _sceneHandle &&
             song.RuntimeSongId == _songId && difficulty == _difficulty && ReferenceEquals(song, _chart.Song) &&
             ReferenceEquals(CustomSongRuntime.Generations.Active, _generation) && !_generation.Retired &&
             CustomSongRuntime.TryGetValidatedChart(_chart, out var blueprint) && ReferenceEquals(blueprint, _blueprint);

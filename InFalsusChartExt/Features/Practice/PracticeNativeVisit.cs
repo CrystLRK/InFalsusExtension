@@ -175,7 +175,11 @@ namespace InFalsusChartExt
                     return false;
                 if (_failed)
                 {
+#if LAYER_CANVAS
+                    if (_load?.IsPending == true || CoreScene.IfceRef0404)
+#else
                     if (_load?.IsPending == true || CoreScene.IfceRef0184)
+#endif
                         return true;
                     if (_phase != Phase.Returning)
                     {
@@ -192,7 +196,11 @@ namespace InFalsusChartExt
                     AdvanceLoad();
                 else if (_phase == Phase.Returning)
                 {
+#if LAYER_CANVAS
+                    if (!OwnsScene() && !CoreScene.IfceRef0404)
+#else
                     if (!OwnsScene() && !CoreScene.IfceRef0184)
+#endif
                         _phase = Phase.Closed;
                     else
                         RequireTime("leave practice");
@@ -348,7 +356,11 @@ namespace InFalsusChartExt
                 throw new InvalidOperationException("Cannot load the selected practice chart.", _load.Failure);
             if (!_loadSubmitted)
             {
+#if LAYER_CANVAS
+                if (CoreScene.IfceRef0404 || !_load.Prepare())
+#else
                 if (CoreScene.IfceRef0184 || !_load.Prepare())
+#endif
                     return;
                 if (_selection != null)
                 {

@@ -247,10 +247,17 @@ namespace InFalsusChartExt
         {
             if (ids == null || ids.Count == 0) return;
             var excluded = new HashSet<long>(ids);
-            VisualMembers.RemoveAll(
-                member => excluded.Contains(member.Id));
-            foreach (long id in excluded)
-                VisualMemberIds.Remove(id);
+            int removed = VisualMembers.RemoveAll(member =>
+            {
+                if (!excluded.Contains(member.Id)) return false;
+                member.VisualIndex = -1;
+                VisualMemberIds.Remove(member.Id);
+                return true;
+            });
+            // Entries, paths and the rolling window share this dense order.
+            if (removed != 0)
+                for (int i = 0; i < VisualMembers.Count; i++)
+                    VisualMembers[i].VisualIndex = i;
         }
 
         /// <summary>

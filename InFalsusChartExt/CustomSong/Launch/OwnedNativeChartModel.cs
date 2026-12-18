@@ -86,7 +86,7 @@ namespace InFalsusChartExt
                 if (pair.Value.IgnoreMirror) { selective = true; break; }
             var frame = ChartRuntimeContext.Current;
             if (!selective && (frame == null || (frame.SkyBlocks == null && frame.Skynotes == null &&
-                frame.VisualChart == null))) { load(); return; }
+                frame.Bombs == null && frame.VisualChart == null && ChartExtState.LineEntries.Count == 0))) { load(); return; }
             if (_loading != null || !IsComplete || !ChartRuntimeContext.IsActive)
                 throw new InvalidOperationException("Invalid custom mirror scope");
             _loadingFrame = frame;
@@ -119,7 +119,8 @@ namespace InFalsusChartExt
             // Keep the native compiler responsible for the unfiltered mirror branch.
             if (!owner._selective)
             {
-                MirrorSky(frame);
+                MirrorSkyAndLines(frame);
+                MirrorBombs(frame);
                 return;
             }
             owner._transformed = true;
@@ -176,7 +177,7 @@ namespace InFalsusChartExt
             ranges.Reverse();
         }
 
-        private static void MirrorSky(ChartRuntimeFrame frame)
+        private static void MirrorSkyAndLines(ChartRuntimeFrame frame)
         {
             if (frame.SkyMirrored) return;
             if (frame.SkyBlocks != null)
@@ -198,26 +199,43 @@ namespace InFalsusChartExt
                         d.StartCenter = 1 - d.StartCenter; d.EndCenter = 1 - d.EndCenter;
                         d.Flags = Edges(d.Flags);
                     }
+            foreach (var line in ChartExtState.LineEntries)
+                if (!ChartExtState.IgnoreMirror(line.TimingGroup))
+                { line.StartX = 1 - line.StartX; line.EndX = 1 - line.EndX; }
             frame.SkyGeometry = null;
             frame.SkyMirrored = true;
         }
 
-        private static void MirrorVisuals(ChartRuntimeFrame frame)
+        // Compiled lanes already drive judgement. Reflect only the private draw data.
+        private static void MirrorBombs(ChartRuntimeFrame frame)
         {
-            MirrorSky(frame);
-            if (frame.SelectiveVisualsMirrored) return;
-            frame.SelectiveVisualsMirrored = true;
+            if (frame.BombsMirrored) return;
+            frame.BombsMirrored = true;
             if (frame.Bombs != null)
-                foreach (var b in frame.Bombs.Descriptors)
-                    if (!ChartExtState.IgnoreMirror(b.TimingGroup))
+                foreach (var b in frame.Bombs.NativeMembers)
+                    if (!ChartExtState.IndependentNativeVisualIds.Contains(b.NativeId) &&
+                        !ChartExtState.IgnoreMirror(b.TimingGroup))
                     {
                         b.Lane = Ground(b.Lane, b.Width);
                         b.Side = Side(b.Side);
                         b.StartCenter = b.EndCenter = b.Lane / 4d;
                     }
-            foreach (var line in ChartExtState.LineEntries)
-                if (!ChartExtState.IgnoreMirror(line.TimingGroup))
-                { line.StartX = 1 - line.StartX; line.EndX = 1 - line.EndX; }
+            if (frame.VisualChart == null) return;
+            foreach (var d in frame.VisualChart.Notes)
+            {
+                if (d.Kind != VisualNoteKind.Bomb || FreeGround.IsFree(d) ||
+                    ChartExtState.IgnoreMirror(d.TimingGroup)) continue;
+                d.StartCenter = d.EndCenter = Ground(VisualNoteObjectUtil.Lane(d), VisualNoteObjectUtil.Width(d)) / 4d;
+                d.Side = Side(d.Side);
+            }
+        }
+
+        private static void MirrorVisuals(ChartRuntimeFrame frame)
+        {
+            MirrorSkyAndLines(frame);
+            MirrorBombs(frame);
+            if (frame.SelectiveVisualsMirrored) return;
+            frame.SelectiveVisualsMirrored = true;
             foreach (var arc in ChartExtState.ArcEntries)
                 if (!ChartExtState.IgnoreMirror(arc.TimingGroup))
                 { arc.StartX = 1 - arc.StartX; arc.EndX = 1 - arc.EndX; }
@@ -227,8 +245,8 @@ namespace InFalsusChartExt
             if (frame.VisualChart == null) return;
             foreach (var d in frame.VisualChart.Notes)
             {
-                if (d.Kind == VisualNoteKind.SkyArea || ChartExtState.IgnoreMirror(d.TimingGroup) || FreeGround.IsFree(d)) continue;
-                if (d.Kind is VisualNoteKind.Tap or VisualNoteKind.Hold or VisualNoteKind.Bomb)
+                if (d.Kind is VisualNoteKind.SkyArea or VisualNoteKind.Bomb || ChartExtState.IgnoreMirror(d.TimingGroup) || FreeGround.IsFree(d)) continue;
+                if (d.Kind is VisualNoteKind.Tap or VisualNoteKind.Hold)
                 {
                     d.StartCenter = d.EndCenter = Ground(VisualNoteObjectUtil.Lane(d), VisualNoteObjectUtil.Width(d)) / 4d;
                     d.Side = Side(d.Side);
@@ -288,8 +306,10 @@ namespace InFalsusChartExt
             CheckValue<IfceRef0008.IfceRef0062>(40, new[] { "IfceLookup0095","IfceLookup0096" }, new[] { 0,32 });
             IntPtr tuple = Il2CppClassPointerStore<Il2CppSystem.ValueTuple<IfceRef0008.IfceRef0170, List<IfceRef0008.IfceRef0022>, List<IfceRef0008.IfceRef0169>>>.NativeClassPtr;
             CheckValue(tuple,32,new[] { "Item1","Item2","Item3" },new[] {0,16,24});
-            _constructor=IL2CPP.GetIl2CppMethodByToken(Il2CppClassPointerStore<IfceRef0008.IfceRef0062>.NativeClassPtr,100663486);
-            if (_constructor==IntPtr.Zero) throw new MissingMethodException("validated custom IfceLookup0097 constructor");
+            IntPtr owner = Il2CppClassPointerStore<IfceRef0008.IfceRef0062>.NativeClassPtr;
+            if (Marshal.PtrToStringAnsi(IL2CPP.il2cpp_class_get_name(owner)) != "IfceLookup0097")
+                throw new MissingMethodException("Unexpected custom chart model class");
+            _constructor = NativeChartMethods.Constructor(owner, tuple);
             _layoutsValidated=true;
         }
         private static void CheckValue<T>(int size, string[] names, int[] offsets)

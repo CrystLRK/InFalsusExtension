@@ -96,7 +96,7 @@ namespace InFalsusChartExt
                         BackgroundRoot.SetActive(false);
                         if (!ownerScene.IsValid() || !ownerScene.isLoaded)
                             throw new InvalidOperationException("背景所属谱面场景已失效");
-                        if (BackgroundRoot.scene.handle != ownerScene.handle)
+                        if (BackgroundRoot.scene.IdentityKey() != ownerScene.IdentityKey())
                             SceneManager.MoveGameObjectToScene(BackgroundRoot, ownerScene);
                         BackgroundRoot.name = "Ifce.SpecialScreen.Background";
                         Background = BackgroundRoot.GetComponentInChildren<NativeBackground>(true);
@@ -129,10 +129,28 @@ namespace InFalsusChartExt
                 Material original = property.GetValue(assets) as Material;
                 if (original == null || original.shader == null || original.shader.name != source.Shader)
                     throw new InvalidDataException("专属screen材质或shader身份不符");
+#if LAYER_CANVAS
+                if (!original.shader.isSupported || original.passCount < 1)
+                    throw new InvalidDataException("Unsupported SCREEN material: " + source.Member);
+#endif
                 Material copy = new Material(original);
+#if LAYER_CANVAS
+                try
+                {
+                    copy.name = "Ifce.SpecialScreen." + source.Member;
+                    foreach (string keyword in source.Keywords) copy.DisableKeyword(keyword);
+                    return copy;
+                }
+                catch
+                {
+                    TryRelease(() => UnityEngine.Object.Destroy(copy));
+                    throw;
+                }
+#else
                 copy.name = "Ifce.SpecialScreen." + source.Member;
                 foreach (string keyword in source.Keywords) copy.DisableKeyword(keyword);
                 return copy;
+#endif
             }
 
             internal void ShowBackground(bool active)
@@ -171,24 +189,35 @@ namespace InFalsusChartExt
         private readonly SpecialScreenTimeline _timeline;
         private readonly CancellationTokenSource _cancellation = new CancellationTokenSource();
         private readonly Dictionary<string, int> _requirements;
+#if LAYER_CANVAS
+        private readonly Task<Dictionary<string, string>> _verification;
+        private readonly HashSet<string> _disabled = new(StringComparer.Ordinal);
+        private readonly List<string> _notices = new(12);
+#else
         private readonly Task<string> _verification;
+#endif
         private bool _loadsStarted;
         private readonly int _generation;
         private bool _disposed, _missingBackgroundLogged;
         private NativeBackground _sourceBackground;
         private readonly Component _owner;
-        private readonly int _ownerId, _cameraScene;
+        private readonly int _ownerId;
+        private readonly SceneKey _cameraScene;
         private int _sourceSearches;
         private int _nextSourceSearchFrame;
         private double _nowMs;
         private ScreenImageResources _images;
         internal ScreenImageResources Images => _images ??= new ScreenImageResources();
+#if LAYER_CANVAS
+        internal bool NeedsCommon { get; }
+        internal bool NeedsPost { get; }
+#endif
         internal Camera Camera { get; }
         internal int CameraId { get; }
-        internal int SceneHandle { get; }
+        internal SceneKey SceneHandle { get; }
         internal bool Active => !_disposed && ChartExtState.ChartGeneration == _generation && Camera != null &&
-            Camera.GetInstanceID() == CameraId && Camera.gameObject.scene.handle == _cameraScene &&
-            _owner != null && _owner.GetInstanceID() == _ownerId && _owner.gameObject.scene.handle == SceneHandle;
+            Camera.GetInstanceID() == CameraId && Camera.gameObject.scene.IdentityKey() == _cameraScene &&
+            _owner != null && _owner.GetInstanceID() == _ownerId && _owner.gameObject.scene.IdentityKey() == SceneHandle;
 
         internal SpecialScreenResources(SpecialScreenTimeline timeline, List<ChartExtState.SceneControlEntry> events, Camera camera, Component owner)
         {
@@ -197,13 +226,22 @@ namespace InFalsusChartExt
             if (!string.Equals(BuildProfile.Current.GameAssemblyHash, SpecialScreenCatalog.GameAssemblySha256, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("本机游戏版本与专属screen资源契约不匹配");
             _generation = ChartExtState.ChartGeneration; _timeline = timeline;
-            Camera = camera; CameraId = camera.GetInstanceID(); _cameraScene = camera.gameObject.scene.handle;
-            _owner = owner; _ownerId = owner.GetInstanceID(); SceneHandle = owner.gameObject.scene.handle;
+            Camera = camera; CameraId = camera.GetInstanceID(); _cameraScene = camera.gameObject.scene.IdentityKey();
+            _owner = owner; _ownerId = owner.GetInstanceID(); SceneHandle = owner.gameObject.scene.IdentityKey();
             var requirements = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var entry in events)
             {
                 if (entry.ScreenOperation != 0 || !SpecialScreenCatalog.Effects.TryGetValue(entry.ScreenEffect, out var spec)) continue;
-                if (spec.Family == "common") continue;
+                if (spec.Family == "common")
+                {
+#if LAYER_CANVAS
+                    NeedsCommon = true; NeedsPost = true;
+#endif
+                    continue;
+                }
+#if LAYER_CANVAS
+                if (spec.Channel == "post") NeedsPost = true;
+#endif
                 requirements.TryGetValue(spec.Family, out int flags);
                 requirements[spec.Family] = flags | (spec.UsesBackground ? 1 : 0) | (spec.Channel == "post" ? 2 : 0);
             }
@@ -214,7 +252,11 @@ namespace InFalsusChartExt
                 foreach (string name in requirements.Keys) sources.Add(SpecialScreenCatalog.Families[name]);
                 CancellationToken cancellation = _cancellation.Token;
                 string gameRoot = PluginEnvironment.GameRoot;
+#if LAYER_CANVAS
+                _verification = Task.Run(() => SpecialScreenBundleVerifier.VerifyGroups(gameRoot, sources, cancellation));
+#else
                 _verification = Task.Run(() => SpecialScreenBundleVerifier.Verify(gameRoot, sources, cancellation));
+#endif
                 foreach (var spec in SpecialScreenCatalog.Effects.Values)
                 {
                     if (!requirements.ContainsKey(spec.Family)) continue;
@@ -232,10 +274,55 @@ namespace InFalsusChartExt
             return id;
         }
 
+#if LAYER_CANVAS
+        internal bool Accepts(int effect) => effect == 10 || _disabled.Count == 0 ||
+            !SpecialScreenCatalog.Effects.TryGetValue(effect, out var spec) || !_disabled.Contains(spec.Family);
+
+        private void Reject(string name, string reason)
+        {
+            if (!_disabled.Add(name)) return;
+            if (Families.TryGetValue(name, out var failed)) failed.Dispose();
+            _notices.Add(name);
+            ChartExtMod.Log.Warning("[ChartExt] SCREEN " + name + ": " + reason);
+        }
+
+        internal bool PrepareFamilies()
+        {
+            if (!Active || !_verification.IsCompleted) return false;
+            if (!_loadsStarted)
+            {
+                var failures = _verification.GetAwaiter().GetResult();
+                foreach (var item in _requirements)
+                {
+                    string name = item.Key;
+                    if (failures.TryGetValue(name, out string reason)) { Reject(name, reason); continue; }
+                    try
+                    {
+                        Families.Add(name, new Family(SpecialScreenCatalog.Families[name],
+                            (item.Value & 1) != 0, (item.Value & 2) != 0));
+                    }
+                    catch (Exception error) { Reject(name, error.Message); }
+                }
+                _loadsStarted = true;
+            }
+            foreach (Family family in Families.Values)
+            {
+                if (family.Ready || _disabled.Contains(family.Spec.Name)) continue;
+                try { family.Poll(_owner.gameObject.scene); }
+                catch (Exception error) { Reject(family.Spec.Name, error.Message); }
+            }
+            if (_notices.Count == 0) return false;
+            ScreenResourceNotice.Report(string.Join(", ", _notices));
+            _notices.Clear();
+            return true;
+        }
+#endif
+
         internal void Tick(double nowMs)
         {
             if (!Active) return;
             _nowMs = nowMs;
+#if !LAYER_CANVAS
             if (!_loadsStarted)
             {
                 if (!_verification.IsCompleted) return;
@@ -246,16 +333,33 @@ namespace InFalsusChartExt
                         (requirement.Value & 1) != 0, (requirement.Value & 2) != 0));
                 _loadsStarted = true;
             }
+#endif
             OrderedPost.Clear();
             foreach (Family family in Families.Values)
             {
+#if !LAYER_CANVAS
                 try { family.Poll(_owner.gameObject.scene); }
                 catch (Exception error) { ChartExtMod.Log.Error("[ChartExt] Screen resource " + family.Spec.Name + " failed: " + error.Message); }
+#endif
                 family.PostOrder = long.MaxValue; family.BackgroundActive = false;
             }
             Texture source = null;
             foreach (var state in _timeline.States.Values)
-                if (state.Active && state.Effect.UsesBackground && Families.TryGetValue(state.Effect.Family, out var ready) && ready.Ready) { source = CurrentBackground(); break; }
+                if (state.Active && state.Effect.UsesBackground && Families.TryGetValue(state.Effect.Family, out var ready) && ready.Ready)
+                {
+#if LAYER_CANVAS
+                    try { source = CurrentBackground(); }
+                    catch (Exception error)
+                    {
+                        if (!_missingBackgroundLogged)
+                            ChartExtMod.Log.Warning("[ChartExt] SCREEN background read failed: " + error.Message);
+                        _missingBackgroundLogged = true;
+                    }
+#else
+                    source = CurrentBackground();
+#endif
+                    break;
+                }
             foreach (var state in _timeline.States.Values)
             {
                 if (!state.Active || !Families.TryGetValue(state.Effect.Family, out var family) || !family.Ready) continue;
@@ -359,8 +463,27 @@ namespace InFalsusChartExt
         {
             Texture current = BackgroundSkin.ScreenSourceTexture;
             if (current != null) return current;
+#if LAYER_CANVAS
+            // Standard gameplay assigns its background directly to the scene's
+            // Constrained2D. Read the published material, never the pending tuple.
+            var scene = ifapp.Game.Scenes.GameScene.IfceRef0034;
+            if (scene == null || scene.gameObject.scene.IdentityKey() != SceneHandle) return null;
+            var track = scene.track;
+            if (track == null || track.Pointer != _owner.Pointer) return null;
+            var quad = scene.backgroundObject;
+            if (quad != null && quad.gameObject.activeInHierarchy &&
+                quad.gameObject.scene.IdentityKey() == SceneHandle)
+            {
+                var material = quad.IfceRef0038;
+                if (material != null && material.HasProperty(Id("_MainTex")))
+                {
+                    current = material.GetTexture(Id("_MainTex"));
+                    if (current != null) return current;
+                }
+            }
+#endif
             if (_sourceBackground != null && _sourceBackground.gameObject.activeInHierarchy &&
-                _sourceBackground.gameObject.scene.handle == SceneHandle && _sourceBackground.outputQuad != null)
+                _sourceBackground.gameObject.scene.IdentityKey() == SceneHandle && _sourceBackground.outputQuad != null)
                 return ReadTexture(_sourceBackground.outputQuad.IfceRef0038);
             _sourceBackground = null;
             if (_sourceSearches >= 6 || Time.frameCount < _nextSourceSearchFrame) return null;
@@ -373,7 +496,7 @@ namespace InFalsusChartExt
                 bool owned = false;
                 foreach (Family family in Families.Values)
                     if (family.Background != null && family.Background.Pointer == background.Pointer) { owned = true; break; }
-                if (owned || !background.gameObject.activeInHierarchy || background.gameObject.scene.handle != SceneHandle || background.outputQuad == null) continue;
+                if (owned || !background.gameObject.activeInHierarchy || background.gameObject.scene.IdentityKey() != SceneHandle || background.outputQuad == null) continue;
                 Material material = background.outputQuad.IfceRef0038;
                 if (ReadTexture(material) == null) continue;
                 if (candidate != null && candidate.Pointer != material.Pointer) return null;

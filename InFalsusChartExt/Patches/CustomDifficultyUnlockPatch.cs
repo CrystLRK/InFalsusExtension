@@ -110,15 +110,28 @@ namespace InFalsusChartExt
 
         internal static bool TryGetOwnedDifficulty(IntPtr songInfo, byte difficulty, out bool available)
         {
-            available = false;
+            bool owned = TryResolveChart(songInfo, difficulty, false, out byte resolved);
+            available = resolved != 0;
+            return owned;
+        }
+
+        internal static bool TryResolveChart(IntPtr songInfo, byte difficulty, bool forList, out byte resolved)
+        {
+            resolved = 0;
             if (songInfo == IntPtr.Zero || CustomSongRuntime.ValidatedGeneration == 0 ||
                 !CustomSongRuntime.TryGetSongByRuntimeId((ushort)Marshal.ReadInt16(songInfo), out var song)) return false;
             IntPtr basePointer = Marshal.ReadIntPtr(songInfo + SongInfoBaseNameOffset);
             if (basePointer == IntPtr.Zero || !string.Equals(IL2CPP.Il2CppStringToManaged(basePointer),
                 song.BaseName, StringComparison.Ordinal)) return false;
             for (int i = 0; i < song.Charts.Count; i++)
-                if ((byte)song.Charts[i].Difficulty == difficulty &&
-                    CustomSongRuntime.TryGetValidatedChart(song.Charts[i], out _)) { available = true; break; }
+            {
+                var chart = song.Charts[i];
+                byte candidate = (byte)chart.Difficulty;
+                if ((!forList && candidate != difficulty) ||
+                    !CustomSongRuntime.TryGetValidatedChart(chart, out _)) continue;
+                resolved = candidate;
+                break;
+            }
             return true;
         }
 

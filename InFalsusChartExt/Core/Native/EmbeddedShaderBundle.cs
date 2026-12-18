@@ -34,7 +34,11 @@ namespace InFalsusChartExt
                 var span = Describe(data, bytes.Length);
                 IntPtr handle = AssetBundle.LoadFromMemory_Internal_Injected(ref span, 0);
                 if (handle == IntPtr.Zero) throw new InvalidDataException("Could not load " + resourceName);
+#if LAYER_CANVAS
+                bundle = UnityEngine.Object.MarshalledUnityObject.Unmarshal<AssetBundle>(handle);
+#else
                 bundle = Unmarshal.UnmarshalUnityObject<AssetBundle>(handle);
+#endif
             }
             if (bundle == null) throw new InvalidDataException("Bundle is unavailable: " + resourceName);
 
@@ -46,7 +50,11 @@ namespace InFalsusChartExt
                 var span = Describe(name, assetName.Length);
                 IntPtr handle = AssetBundle.LoadAsset_Internal_Injected(native, ref span, type);
                 if (handle == IntPtr.Zero) throw new InvalidDataException("Missing asset: " + assetName);
+#if LAYER_CANVAS
+                Shader shader = UnityEngine.Object.MarshalledUnityObject.Unmarshal<UnityEngine.Object>(handle)?.TryCast<Shader>();
+#else
                 Shader shader = Unmarshal.UnmarshalUnityObject<UnityEngine.Object>(handle)?.TryCast<Shader>();
+#endif
                 if (shader == null || shader.name != shaderName || !shader.isSupported)
                     throw new InvalidDataException("Unsupported shader: " + shaderName);
                 return shader;

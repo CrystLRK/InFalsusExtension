@@ -19,7 +19,11 @@ using ifapp.Game.Scenes;
 using ifapp.Game.Scenes.Game.UI;
 using ifapp.Game.Scenes.SongSelect;
 using C2D = ifapp.Game.UI.Common.Constrained2D;
+#if LAYER_CANVAS
+using TransitionLayer = global::ifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using TransitionLayer = global::SongTransitionLayer;
+#endif
 using PackSongCardMember = ifapp.Game.PackSongCardMember;
 #endif
 
@@ -106,9 +110,9 @@ namespace InFalsusChartExt
         private static void ResetForScene(bool preserveActiveSelection)
         {
             SongTitleFontFallback.ClearArtists(preserveActiveSelection);
-            int? selectionHandle = preserveActiveSelection && _selectionScene != null &&
+            SceneKey? selectionHandle = preserveActiveSelection && _selectionScene != null &&
                 _selectionScene.gameObject.activeInHierarchy && _selectionScene.gameObject.scene.isLoaded
-                ? _selectionScene.gameObject.scene.handle : null;
+                ? _selectionScene.gameObject.scene.IdentityKey() : null;
             if (!selectionHandle.HasValue)
                 _selectionScene = null;
             foreach (var entry in new List<KeyValuePair<IntPtr, FontState>>(Originals))
@@ -144,8 +148,8 @@ namespace InFalsusChartExt
             // scene transition; the next selection overwrites it.
         }
 
-        private static bool InSelectionScene(Component owner, int? selectionHandle) =>
-            selectionHandle.HasValue && owner != null && owner.gameObject.scene.handle == selectionHandle;
+        private static bool InSelectionScene(Component owner, SceneKey? selectionHandle) =>
+            selectionHandle.HasValue && owner != null && owner.gameObject.scene.IdentityKey() == selectionHandle;
 
         internal static void Tick()
         {
@@ -276,6 +280,9 @@ namespace InFalsusChartExt
         }
 
         private static void TickTransition(bool discover)
+#if LAYER_CANVAS
+        { return; }
+#else
         {
             try
             {
@@ -314,6 +321,7 @@ namespace InFalsusChartExt
                 Guard("transition tick", e);
             }
         }
+#endif
 
         private static void TickResults(bool discover)
         {
@@ -784,6 +792,9 @@ namespace InFalsusChartExt
 
         private static Il2CppFastText.FastText DonorFromTransition(
             TransitionLayer layer)
+#if LAYER_CANVAS
+        { return null; }
+#else
         {
             if (layer == null) return null;
             try
@@ -806,6 +817,7 @@ namespace InFalsusChartExt
             catch { }
             return null;
         }
+#endif
 
         private static Il2CppFastText.FastText DonorFromSmall(
             SmallSongCard card)
@@ -1116,6 +1128,23 @@ namespace InFalsusChartExt
             }
         }
 
+#if LAYER_CANVAS
+        // SongInfo is a boxed native struct. Never marshal its by-ref argument through a reverse patch.
+        internal static string LoadingSpecial(SongInfo song, ChartDifficultyFlag difficulty) =>
+            SpecialOf(song, SlotOf(difficulty));
+
+        [HarmonyPatch(typeof(TransitionLayer), "OnDisable")]
+        private static class LayerDisabled
+        {
+            [HarmonyPrefix] private static void Release(TransitionLayer __instance) => LayerLoadingView.Release(__instance);
+        }
+
+        [HarmonyPatch(typeof(TransitionLayer), "OnDestroy")]
+        private static class LayerDestroyed
+        {
+            [HarmonyPrefix] private static void Release(TransitionLayer __instance) => LayerLoadingView.Release(__instance);
+        }
+#else
         [HarmonyPatch(typeof(TransitionLayer), "IfceLookup0157")]
         private static class TransitionPatch
         {
@@ -1162,6 +1191,7 @@ namespace InFalsusChartExt
                 }
             }
         }
+#endif
 
         [HarmonyPatch(typeof(ResultsJacketContainer), "IfceLookup0144")]
         private static class ResultsPatch

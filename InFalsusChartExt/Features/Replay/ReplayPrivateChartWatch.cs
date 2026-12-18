@@ -40,6 +40,9 @@ namespace InFalsusChartExt
 
         public bool TryStart(ReplayWatchTarget target, ReplayPlayback<ReplayConsumedInput> playback, out string error)
         {
+#if LAYER_CANVAS
+            if (!ReplayNativeWatch.CanWatch(out error)) return false;
+#endif
             if (!ReplayLibraryOverlay.CanOpen || target?.Selection is not PracticeCustomSelection selection)
             {
                 error = "选曲页已关闭，请重新选择谱面。";

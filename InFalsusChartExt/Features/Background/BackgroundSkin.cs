@@ -766,11 +766,11 @@ namespace InFalsusChartExt
         {
             var track = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
             if (track == null) return;
-            int sceneHandle = track.gameObject.scene.handle;
+            SceneKey sceneHandle = track.gameObject.scene.IdentityKey();
             C2D owner = null;
             foreach (var background in UnityEngine.Object.FindObjectsOfType<IFCEGenericGameplayBackground>())
             {
-                if (background == null || background.gameObject.scene.handle != sceneHandle ||
+                if (background == null || background.gameObject.scene.IdentityKey() != sceneHandle ||
                     !background.gameObject.activeInHierarchy ||
                     background.transform.root.name == "Ifce.SpecialScreen.Background")
                     continue;

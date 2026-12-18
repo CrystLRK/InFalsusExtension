@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Text.Json;
 using System.Security.Cryptography;
 using System.Text;
 using InFalsusChartExt.CustomSong.Config;
@@ -18,6 +20,52 @@ namespace InFalsusChartExt
         // The two loaders ship the same v2 replay rules.
         internal static string VersionTwoRulesSha256 { get; } = Convert.ToHexString(
             SHA256.HashData("IFCE replay input judgment v2 revision 1"u8));
+
+        // Labels are advisory only. A missing/ambiguous label never permits playback.
+        private static readonly Lazy<Dictionary<string, string>> BuildLabels = new(LoadBuildLabels);
+
+        private static Dictionary<string, string> LoadBuildLabels()
+        {
+            try
+            {
+                string path = Path.Combine(PluginEnvironment.SharedDataDirectory, "native-profiles.json");
+                using var index = JsonDocument.Parse(File.ReadAllBytes(path));
+                var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (index.RootElement.GetProperty("schemaVersion").GetInt32() != 2) return labels;
+                foreach (var row in index.RootElement.GetProperty("profiles").EnumerateArray())
+                {
+                    if (!row.TryGetProperty("gameVersion", out var version)) continue;
+                    string label = version.GetString();
+                    if (string.IsNullOrWhiteSpace(label) || label.Length > 20 ||
+                        !System.Text.RegularExpressions.Regex.IsMatch(label, @"\A[0-9][0-9A-Za-z.-]*\z"))
+                        continue;
+                    string key = WithJudgmentVersion(string.Empty,
+                        row.GetProperty("gameAssemblySha256").GetString(),
+                        row.GetProperty("metadataSha256").GetString(), VersionTwoRulesSha256).JudgmentSha256;
+                    if (!labels.TryAdd(key, label)) labels[key] = null;
+                }
+                return labels;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or
+                JsonException or FormatException or InvalidOperationException or KeyNotFoundException)
+            {
+                return new Dictionary<string, string>();
+            }
+        }
+
+        internal static bool KnownBuildMismatch(string recorded, string gameHash, string metadataHash, out string reason)
+        {
+            reason = null;
+            if (string.IsNullOrEmpty(recorded) || string.IsNullOrEmpty(gameHash) || string.IsNullOrEmpty(metadataHash))
+                return false;
+            string current = WithJudgmentVersion(string.Empty, gameHash, metadataHash, VersionTwoRulesSha256).JudgmentSha256;
+            if (string.Equals(recorded, current, StringComparison.OrdinalIgnoreCase) ||
+                !BuildLabels.Value.TryGetValue(recorded, out var from) || from == null ||
+                !BuildLabels.Value.TryGetValue(current, out var to) || to == null || from == to)
+                return false;
+            reason = $"录制于 {from}，当前 {to}。判定版本不同，无法跨版本播放。";
+            return true;
+        }
 
         // Resolve the selected difficulty from the caller's frozen generation.
         // Startup fallback without a frozen audio identity cannot certify a match.

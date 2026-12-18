@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 #if MELONLOADER
 using Il2Cppifapp.Game;
@@ -20,7 +21,7 @@ namespace InFalsusChartExt
     /// </summary>
     internal static class OrdinaryHoldVisualRuntime
     {
-        // Steam 1.0.7: Track._pMA/_PMA/_qMA and _Lg<T>._EIA (active leases).
+        // Active queue of a validated four-element Hold lease pool.
         private const int ActiveQueue = 0x28;
         private const int QueueItems = 0x10;
         private const int QueueHead = 0x18;
@@ -31,7 +32,7 @@ namespace InFalsusChartExt
         private const int LeaseTransform = 0x10;
         private const int LeaseHold = 0x18;
 
-        private static readonly Pool[] Pools = { new Pool(0x270), new Pool(0x278), new Pool(0x280) };
+        private static readonly Pool[] Pools = { new Pool("HoldCenter"), new Pool("HoldLeft"), new Pool("HoldRight") };
         private static IntPtr _track;
         private static int _generation, _compileGeneration, _errors;
 
@@ -39,7 +40,7 @@ namespace InFalsusChartExt
 
         private sealed class Pool
         {
-            internal readonly int Offset;
+            internal readonly NativeLayoutCatalog.TrackPool Field;
             internal readonly List<Target> Targets = new();
             internal readonly List<HoldNoteV2> Leases = new();
             internal readonly HashSet<IntPtr> Seen = new();
@@ -48,7 +49,7 @@ namespace InFalsusChartExt
             internal IntPtr Queue;
             internal int Version;
 
-            internal Pool(int offset) { Offset = offset; }
+            internal Pool(string role) { Field = new NativeLayoutCatalog.TrackPool(role, hold: true); }
 
             internal void EndPresentation()
             {
@@ -108,7 +109,7 @@ namespace InFalsusChartExt
 
                 foreach (Pool pool in Pools)
                 {
-                    pool.Queue = ReadActiveQueue(currentTrack, pool.Offset);
+                    pool.Queue = ReadActiveQueue(currentTrack, pool.Field);
                     if (pool.Queue != IntPtr.Zero)
                         pool.Version = Marshal.ReadInt32(pool.Queue + QueueVersion);
                 }
@@ -157,7 +158,7 @@ namespace InFalsusChartExt
             bool groups, float rate)
         {
             if ((groups && pool.Targets.Count == 0) || pool.Queue == IntPtr.Zero ||
-                ReadActiveQueue(_track, pool.Offset) != pool.Queue ||
+                ReadActiveQueue(_track, pool.Field) != pool.Queue ||
                 Marshal.ReadInt32(pool.Queue + QueueVersion) == pool.Version ||
                 !ReadLeases(pool, groups))
                 return;
@@ -248,9 +249,9 @@ namespace InFalsusChartExt
         private static float ReadZ(int offset) =>
             BitConverter.Int32BitsToSingle(Marshal.ReadInt32(_track + offset + 8));
 
-        private static IntPtr ReadActiveQueue(IntPtr track, int poolOffset)
+        private static IntPtr ReadActiveQueue(IntPtr track, NativeLayoutCatalog.TrackPool field)
         {
-            IntPtr pool = Marshal.ReadIntPtr(track + poolOffset);
+            IntPtr pool = field.Read(track);
             return pool == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(pool + ActiveQueue);
         }
 
@@ -271,7 +272,8 @@ namespace InFalsusChartExt
             {
                 IntPtr item = array + NativeLayoutCatalog.ArrayDataOffset + index * LeaseStride;
                 IntPtr component = Marshal.ReadIntPtr(item + LeaseHold);
-                if (component == IntPtr.Zero || !pool.Seen.Add(component))
+                if (component == IntPtr.Zero || !pool.Seen.Add(component) ||
+                    IL2CPP.il2cpp_object_get_class(component) != Il2CppClassPointerStore<HoldNoteV2>.NativeClassPtr)
                     return false;
                 var prior = !groups && i < pool.Presentations.Count ? pool.Presentations[i].Bound?.Hold : null;
                 var hold = prior != null && prior.Pointer == component ? prior : new HoldNoteV2(component);

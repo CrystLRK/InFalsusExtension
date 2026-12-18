@@ -14,11 +14,19 @@ using SceneFlags = Il2Cpp.IfceRef0013;
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
 #elif BEPINEX
 using IfceRef0009;
+#if LAYER_CANVAS
+using IfceRef0401;
+using ifapp.Game.Data;
+using ifapp.Game.Scenes;
+using SceneFlags = GameCore::IfceRef0009.IfceRef0402;
+using TransitionLayer = global::ifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using IfceRef0035;
 using ifapp.Game.Data;
 using ifapp.Game.Scenes;
 using SceneFlags = GameCore::IfceRef0013;
 using TransitionLayer = global::SongTransitionLayer;
+#endif
 #endif
 
 namespace InFalsusChartExt
@@ -92,14 +100,24 @@ namespace InFalsusChartExt
             IfceRef0012.IfceRef0043.IfceRef0044.IfceRef0130().TryGetResult(ref song, _payload.IfceRef0071, out GameResultV4 best);
             var layer = TransitionLayer.IfceRef0127;
             OwnedLoadingDifficultyAppearance.Clear();
+#if LAYER_CANVAS
+            LayerLoadingView.Clear();
+#endif
             try
             {
                 using (SongTitleFontFallback.PrepareLoadingTitle(layer, song, _payload.IfceRef0071, this))
                     layer.IfceRef0131(ref song, _payload.IfceRef0071, ref best, (SceneFlags)0);
+#if LAYER_CANVAS
+                LayerLoadingView.Begin(layer, song, _payload.IfceRef0071, this);
+#endif
             }
             catch { SongTitleFontFallback.EndLoading(this); throw; }
             _submitted = true;
+#if LAYER_CANVAS
+            try { CoreScene.IfceRef0403.IfceRef0134<SongSelectScene, GameScene>((IfceRef0086)6, null, _loaded, _completed, null); }
+#else
             try { CoreScene.IfceRef0084.IfceRef0134<SongSelectScene, GameScene>((IfceRef0086)6, null, _loaded, _completed, null); }
+#endif
             catch { ClearUnsubmittedTransfer(); throw; }
         }
 
@@ -114,20 +132,35 @@ namespace InFalsusChartExt
             source.IfceRef0136.IfceRef0139(0);
             IfceRef0002.IfceRef0076.IfceRef0077.IfceRef0080((IfceRef0002.IfceRef0081)6, (IfceRef0002.IfceRef0033.IfceRef0082)8);
             _submitted = true;
+#if LAYER_CANVAS
+            try { CoreScene.IfceRef0403.IfceRef0134<GameScene, GameScene>((IfceRef0086)65, null, _loaded, _completed, null); }
+#else
             try { CoreScene.IfceRef0084.IfceRef0134<GameScene, GameScene>((IfceRef0086)65, null, _loaded, _completed, null); }
+#endif
             catch { ClearUnsubmittedTransfer(); throw; }
         }
 
         private void ClearUnsubmittedTransfer()
         {
+#if LAYER_CANVAS
+            LayerLoadingView.Finish(this, true);
+#endif
             SongTitleFontFallback.EndLoading(this);
+#if LAYER_CANVAS
+            if (!CoreScene.IfceRef0404 && Scene == null)
+#else
             if (!CoreScene.IfceRef0184 && Scene == null)
+#endif
                 _submitted = false;
         }
 
         private void AssertCanSubmit()
         {
+#if LAYER_CANVAS
+            if (_submitted || _canceled || !_target.Matches(_payload) || CoreScene.IfceRef0403 == null || CoreScene.IfceRef0404 ||
+#else
             if (_submitted || _canceled || !_target.Matches(_payload) || CoreScene.IfceRef0084 == null || CoreScene.IfceRef0184 ||
+#endif
                 (_model != null && !_model.IsComplete))
                 throw new InvalidOperationException("This native practice scene cannot start.");
         }
@@ -159,7 +192,14 @@ namespace InFalsusChartExt
                     scene.enabled = false;
                 }
             }
-            catch (Exception error) { SongTitleFontFallback.EndLoading(this); Failure ??= error; }
+            catch (Exception error)
+            {
+#if LAYER_CANVAS
+                LayerLoadingView.Finish(this, true);
+#endif
+                SongTitleFontFallback.EndLoading(this);
+                Failure ??= error;
+            }
         }
 
         private void OnCompleted(GameScene scene)
@@ -186,6 +226,9 @@ namespace InFalsusChartExt
             }
             finally
             {
+#if LAYER_CANVAS
+                LayerLoadingView.Finish(this, _canceled || Failure != null);
+#endif
                 SongTitleFontFallback.EndLoading(this, !_canceled && Failure == null);
                 _completedNative = true;
                 ReleaseModel();
@@ -201,6 +244,9 @@ namespace InFalsusChartExt
 
         public void Dispose()
         {
+#if LAYER_CANVAS
+            LayerLoadingView.Finish(this, true);
+#endif
             SongTitleFontFallback.EndLoading(this);
             _canceled = true;
             if (!IsPending)

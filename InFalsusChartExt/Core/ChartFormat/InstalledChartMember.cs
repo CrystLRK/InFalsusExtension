@@ -12,7 +12,24 @@ namespace InFalsusChartExt
 {
     internal static class InstalledChartMember
     {
-        private const int ChartReadToken = 100663401;
+        private static readonly Lazy<IntPtr> Reader = new(ResolveReader);
+
+        private static IntPtr ResolveReader()
+        {
+            try
+            {
+                return NativeChartMethods.Reader(
+                    Il2CppClassPointerStore<IfceRef0018>.NativeClassPtr,
+                    Il2CppClassPointerStore<IfceRef0014>.NativeClassPtr,
+                    Il2CppClassPointerStore<Il2CppSystem.Span<byte>>.NativeClassPtr);
+            }
+            catch (Exception error)
+            {
+                ChartExtMod.Log.Warning("[ChartExt] Official chart reader unavailable: " + error.Message);
+                return IntPtr.Zero;
+            }
+        }
+
         private const int MaximumChartBytes = Icp1Codec.HeaderSize +
             1_000_000 * Icp1Codec.NoteSize + 100_000 * OwnedNativeValueCodec.EventSize;
 
@@ -26,7 +43,7 @@ namespace InFalsusChartExt
             if (length < Icp1Codec.HeaderSize || length > MaximumChartBytes)
                 return false;
 
-            IntPtr read = IL2CPP.GetIl2CppMethodByToken(Il2CppClassPointerStore<IfceRef0018>.NativeClassPtr, ChartReadToken);
+            IntPtr read = Reader.Value;
             if (read == IntPtr.Zero)
                 return false;
 

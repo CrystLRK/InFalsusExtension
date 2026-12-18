@@ -17,6 +17,47 @@ namespace InFalsusChartExt
         }
         private static readonly ConcurrentDictionary<string, Stamp> Cache = new ConcurrentDictionary<string, Stamp>(StringComparer.OrdinalIgnoreCase);
 
+#if LAYER_CANVAS
+        // Immutable after publication to the chart owner. Shared failures reach every dependent family.
+        internal static Dictionary<string, string> VerifyGroups(string gameRoot,
+            List<SpecialScreenCatalog.Family> sources, CancellationToken token)
+        {
+            var failures = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (sources.Count == 0) return failures;
+            string aa = Path.Combine(gameRoot, "infalsus_Data", "StreamingAssets", "aa");
+            try { VerifyFile(Path.Combine(aa, "catalog.bin"), SpecialScreenCatalog.AddressablesCatalogSha256, token); }
+            catch (OperationCanceledException) { return failures; }
+            catch (Exception error)
+            {
+                foreach (var source in sources) failures[source.Name] = error.Message;
+                return failures;
+            }
+            var checkedFiles = new Dictionary<(string, string), string>();
+            foreach (var source in sources)
+            {
+                if (source.Bundles == null || source.Bundles.Length == 0)
+                {
+                    failures[source.Name] = "Missing bundle list";
+                    continue;
+                }
+                foreach (var bundle in source.Bundles)
+                {
+                    if (token.IsCancellationRequested) return failures;
+                    var key = (bundle.File, bundle.Hash);
+                    if (!checkedFiles.TryGetValue(key, out string reason))
+                    {
+                        try { VerifyFile(Path.Combine(aa, "StandaloneWindows64", bundle.File), bundle.Hash, token); }
+                        catch (OperationCanceledException) { return failures; }
+                        catch (Exception error) { reason = error.Message; }
+                        checkedFiles.Add(key, reason);
+                    }
+                    if (reason != null) { failures[source.Name] = reason; break; }
+                }
+            }
+            return failures;
+        }
+#endif
+
         internal static string Verify(string gameRoot, IEnumerable<SpecialScreenCatalog.Family> families, CancellationToken token)
         {
             try
@@ -25,9 +66,13 @@ namespace InFalsusChartExt
                 VerifyFile(Path.Combine(aa, "catalog.bin"), SpecialScreenCatalog.AddressablesCatalogSha256, token);
                 var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var family in families)
+                {
+                    if (family.Bundles == null || family.Bundles.Length == 0)
+                        return "Missing verified SCREEN bundles for " + family.Name;
                     foreach (var bundle in family.Bundles)
                         if (visited.Add(bundle.File))
                             VerifyFile(Path.Combine(aa, "StandaloneWindows64", bundle.File), bundle.Hash, token);
+                }
                 return null;
             }
             catch (OperationCanceledException) { return "专属screen准备已取消"; }

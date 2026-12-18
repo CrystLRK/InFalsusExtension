@@ -43,10 +43,15 @@ namespace InFalsusChartExt
     {
         private const int GroundLanes = 6;
 
+#if LAYER_CANVAS
+        private const int PositiveDirectionOffset = 0x90;
+        private const int NegativeDirectionOffset = 0x88;
+#else
         // Same-generation dump and _Mz/_Oz: _sEA receives positive motion,
         // _SEA receives negative motion, each _TD caps its accumulated window.
         private const int PositiveDirectionOffset = 0x88;
         private const int NegativeDirectionOffset = 0x90;
+#endif
         private const int DirectionSumOffset = 0x18;
 
         internal readonly record struct Probe(ReplayPlayerCapture Owner, IntPtr InputArray,
@@ -70,7 +75,11 @@ namespace InFalsusChartExt
                     out capture, out var sink))
                     return default;
 
+#if LAYER_CANVAS
+                double chartTimeMs = judge.IfceRef0405 * 1000.0;
+#else
                 double chartTimeMs = judge.IfceRef0084 * 1000.0;
+#endif
                 double groundClockSeconds = IfceRef0004.IfceRef0203.IfceRef0041;
                 if (!double.IsFinite(evaluationTimeSeconds) || !double.IsFinite(chartTimeMs) ||
                     !double.IsFinite(groundClockSeconds) ||

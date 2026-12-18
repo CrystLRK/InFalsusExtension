@@ -15,7 +15,11 @@ using ifapp.Game.UI.Common;
 using Str;
 using Family = FastText.Data.FastTextFontFamily;
 using Text = FastText.FastText;
+#if LAYER_CANVAS
+using TransitionLayer = global::ifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using TransitionLayer = global::SongTransitionLayer;
+#endif
 #endif
 
 namespace InFalsusChartExt
@@ -47,6 +51,9 @@ namespace InFalsusChartExt
         }
 
         internal static void Apply(TransitionLayer layer, DifficultyAppearance style, int slot)
+#if LAYER_CANVAS
+        { return; }
+#else
         {
             if (layer == null || style == null) return;
             _layer = layer;
@@ -92,6 +99,7 @@ namespace InFalsusChartExt
                 ChartExtMod.Log.Warning("[CustomSong] loading difficulty appearance: " + error.Message);
             }
         }
+#endif
 
         private static void ApplyTitleColor(ref TitleColorBinding binding, Constrained2D node, string name,
             DifficultyTitleRgb theme, bool shadow)

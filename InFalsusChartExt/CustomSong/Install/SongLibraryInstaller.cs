@@ -463,7 +463,11 @@ namespace InFalsusChartExt.CustomSong.Install
                     Id = string.Empty,
                     Available = false,
                     Difficulty = DifficultyForSlot(slot),
+#if LAYER_CANVAS
+                    DisplayChartDesigners = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray(0),
+#else
                     DisplayChartDesigner = string.Empty,
+#endif
                     DisplayJacketDesigner = string.Empty,
                     Rating = 0,
                     LevelSectionIndicator = "?",
@@ -484,9 +488,15 @@ namespace InFalsusChartExt.CustomSong.Install
                     Id = chartPlan.LogicalChartKey,
                     Available = true,
                     Difficulty = chartPlan.Difficulty,
+#if LAYER_CANVAS
+                    DisplayChartDesigners = string.IsNullOrWhiteSpace(chartPlan.ChartDesigner(0))
+                        ? templateChart.DisplayChartDesigners
+                        : new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray(new[] { chartPlan.ChartDesigner(0) }),
+#else
                     DisplayChartDesigner = NonEmpty(
                         chartPlan.ChartDesigner(0),
                         templateChart.DisplayChartDesigner),
+#endif
                     DisplayJacketDesigner = NonEmpty(
                         chartPlan.JacketDesigner(0),
                         templateChart.DisplayJacketDesigner),

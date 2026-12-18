@@ -13,12 +13,10 @@ namespace InFalsusChartExt
     /// <summary>Reissues the three measure-line transforms for an owned preview frame.</summary>
     internal sealed unsafe class ReplayMeasureLines
     {
-        // Steam GameAssembly 0314ADAE… / metadata 6232B6F5…:
-        // Track.Update, LogicalNotePlayer._gb, _Rg._ab and Track._fBA.
         private readonly int MeasureSpanRva, IntegrateRva, BeginPoolRva, TakePoolRva, EndPoolRva;
-        private const int FloorPool = 0x2A8, SidePool = 0x2B0;
-        private const int LeftPosition = 0x3B8, LeftRotation = 0x3C4;
-        private const int RightPosition = 0x3D4, RightRotation = 0x3E0;
+        private static readonly NativeLayoutCatalog.TrackPool FloorPool = new("MeasureFloor");
+        private static readonly NativeLayoutCatalog.TrackPool SidePool = new("MeasureSide");
+        private IntPtr _floor, _side;
         private const int NativeEvents = 0x50, NativeEventIndex = 0x58, NativeEventLength = 0x5C;
         private const int UsedNativeEvents = 0xE0, NativeEventStride = 32;
 
@@ -70,18 +68,25 @@ namespace InFalsusChartExt
                 _positions ??= ReadPositions(player.Pointer);
                 double now = ReadClock(compiled, timeMs);
                 IntPtr owner = track.Pointer;
-                IntPtr floor = Marshal.ReadIntPtr(owner, FloorPool);
-                IntPtr side = Marshal.ReadIntPtr(owner, SidePool);
+                IntPtr floor = FloorPool.Read(owner);
+                IntPtr side = SidePool.Read(owner);
+                if (floor == IntPtr.Zero || side == IntPtr.Zero || floor == side) return;
+                if (_floor != floor || _side != side)
+                {
+                    _transforms.Clear();
+                    _floor = floor;
+                    _side = side;
+                }
                 double speed = ReadDouble(owner, NativeLayoutCatalog.Track.BaseSpeed);
                 double factor = speed / 3.333333334 * ReadDouble(owner, NativeLayoutCatalog.Track.DepthFactor);
-                if (floor == IntPtr.Zero || side == IntPtr.Zero || !double.IsFinite(now) ||
+                if (!double.IsFinite(now) ||
                     !double.IsFinite(factor) || factor == 0.0 || speed <= 0.0)
                     return;
 
-                Vector3 leftPosition = *(Vector3*)(owner + LeftPosition);
-                Vector3 rightPosition = *(Vector3*)(owner + RightPosition);
-                Quaternion leftRotation = *(Quaternion*)(owner + LeftRotation);
-                Quaternion rightRotation = *(Quaternion*)(owner + RightRotation);
+                Vector3 leftPosition = *(Vector3*)(owner + NativeLayoutCatalog.Track.SideLeftPosition);
+                Vector3 rightPosition = *(Vector3*)(owner + NativeLayoutCatalog.Track.SideRightPosition);
+                Quaternion leftRotation = *(Quaternion*)(owner + NativeLayoutCatalog.Track.SideLeftRotation);
+                Quaternion rightRotation = *(Quaternion*)(owner + NativeLayoutCatalog.Track.SideRightRotation);
                 double radius = speed / Math.Abs(factor);
                 int first = LowerBound(now - radius);
                 var begin = (delegate* unmanaged<IntPtr, IntPtr, IntPtr>)(_module + BeginPoolRva);
@@ -89,9 +94,11 @@ namespace InFalsusChartExt
                 // Both native pool scopes have already closed at the end of Track.Update.
                 // Open a second scope for these two dedicated pools and retire any unused lines.
                 begin(floor, IntPtr.Zero);
-                begin(side, IntPtr.Zero);
+                bool sideOpen = false;
                 try
                 {
+                    begin(side, IntPtr.Zero);
+                    sideOpen = true;
                     for (int i = first; i < _positions.Length && _positions[i] <= now + radius; i++)
                     {
                         double depth = (_positions[i] - now) * factor;
@@ -111,8 +118,8 @@ namespace InFalsusChartExt
                 }
                 finally
                 {
-                    end(side, IntPtr.Zero);
-                    end(floor, IntPtr.Zero);
+                    try { if (sideOpen) end(side, IntPtr.Zero); }
+                    finally { end(floor, IntPtr.Zero); }
                 }
             }
             catch (Exception error)
