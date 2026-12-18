@@ -102,12 +102,10 @@ namespace InFalsusChartExt
 #endif
                 }
 #if LAYER_CANVAS
-                int traceCursor = _cursor;
                 if (_resources.PrepareFamilies())
                 {
                     // Replay without unavailable sources before applying cross-family exclusivity.
                     _timeline.Clear(); _cursor = 0;
-                    traceCursor = 0;
                 }
                 while (_cursor < Events.Count && Events[_cursor].TimeMs <= nowMs)
                 {
@@ -115,13 +113,6 @@ namespace InFalsusChartExt
                     if (_resources.Accepts(entry.ScreenEffect)) _timeline.Apply(entry);
                 }
                 _timeline.Evaluate(nowMs); _lastNow = nowMs;
-                if (_cursor != traceCursor)
-                    foreach (var state in _timeline.States.Values)
-                    {
-                        var trace = Trace(state.Effect.Name);
-                        if (state.Active) trace?.Observe(state);
-                        else trace?.Finish(false);
-                    }
 #endif
                 _resources.Tick(nowMs);
 #if LAYER_CANVAS
@@ -153,84 +144,6 @@ namespace InFalsusChartExt
                 ChartExtMod.Log.Error("[ChartExt] Legacy external screen projection disabled; special effects require chart statements");
         }
 
-#if LAYER_CANVAS
-        // Temporary acceptance trace. Never hold a Unity object across frames.
-        private sealed class CrashTrace
-        {
-            private readonly string _name;
-            private int _chart = -1;
-            private bool _pending, _done, _sampled;
-            private float _requested, _actual;
-            private bool _keyword;
-            private string _stage;
-
-            internal CrashTrace(string name) => _name = name;
-
-            internal void Observe(SpecialScreenTimeline.State state)
-            {
-                if (_chart != _generation)
-                {
-                    _chart = _generation;
-                    _pending = _done = _sampled = _keyword = false;
-                    _requested = _actual = 0;
-                }
-                if (_done || _pending || !state.Active ||
-                    !CustomPreparedBindingScope.TryGet(ChartExtState.LastChartName, out _)) return;
-                _pending = true;
-                _stage = "timeline";
-                _requested = state.Value[0];
-            }
-
-            internal void Sample(Material material, SpecialScreenTimeline.State state)
-            {
-                if (!_pending || _sampled) return;
-                _sampled = true;
-                try
-                {
-                    _actual = material.GetFloat(state.Effect.Parameters[0].Property);
-                    _keyword = material.IsKeywordEnabled(state.Effect.Keyword);
-                    _stage = "material";
-                }
-                catch { _stage = "read-failed"; }
-            }
-
-            internal void Finish(bool submitted)
-            {
-                if (!_pending || (submitted && !_sampled)) return;
-                _done = true;
-                _pending = false;
-                try
-                {
-                    ChartExtMod.Log.Msg($"[ScreenCrash] generation={_chart} effect={_name} stage={_stage} " +
-                        $"requested={_requested} material={_actual} keyword={_keyword} submitted={submitted}");
-                }
-                catch { /* Diagnostics must not affect rendering. */ }
-            }
-        }
-
-        private static readonly CrashTrace Chrono = new("chronophobia.crash"), Memoire = new("memoire.crash");
-        private static CrashTrace Trace(string name) => name switch
-        {
-            "chronophobia.crash" => Chrono,
-            "memoire.crash" => Memoire,
-            _ => null
-        };
-
-        internal static void TraceMaterial(SpecialScreenTimeline.State state, Material material) =>
-            Trace(state.Effect.Name)?.Sample(material, state);
-
-        internal static void TraceSubmitted(string family)
-        {
-            if (family == "chronophobia") Chrono.Finish(true);
-            if (family == "memoire") Memoire.Finish(true);
-        }
-
-        private static void TraceEnd()
-        {
-            Chrono.Finish(false);
-            Memoire.Finish(false);
-        }
-#endif
 
         private static void Fail(Exception error)
         {
@@ -253,9 +166,6 @@ namespace InFalsusChartExt
 
         internal static void Reset()
         {
-#if LAYER_CANVAS
-            TraceEnd();
-#endif
             ScreenResourceNotice.Clear();
             DropOutputs(); Events.Clear(); _timeline = null; _owner = null;
             _generation = -1; _sourceCount = -1; _ownerId = 0; _ownerScene = 0;

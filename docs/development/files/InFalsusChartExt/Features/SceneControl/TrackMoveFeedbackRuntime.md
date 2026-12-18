@@ -1,8 +1,8 @@
 # TrackMoveFeedbackRuntime.cs
 
 > 源码：`InFalsusChartExt/Features/SceneControl/TrackMoveFeedbackRuntime.cs`
-> SHA256：`B6DF0DE6CB01479986804600AC50F23F65EE3E351091EFCA42E2E3FDDE26E4C3`
-> 代码行数：518
+> SHA256：`3215DB5285D37EC628D6361CD3B91007124BA671A9E0F6A3950C9532FDA64943`
+> 代码行数：685
 
 ## 2026-12-18 TRACKMOVE 反馈跟随
 
@@ -13,3 +13,7 @@ Plane 从轨道判定线取得法向、基准及各轨高度。Projection 把判
 Session 按轨道、谱、代次和帧管理。最多识别容器 128 个直属项，缓存实际 JudgementText，按活动项准备单材质绘制副本。Group 对全部有效通道准备成功后才交接，Part 复用共享网格、材质与属性块，不修改共享资源。回正、回跳、挂起时释放自有显示占用，退场销毁自有节点。原先已隐藏的源不主动开启。
 
 局部验证覆盖 PRISM 第一档 40–55 秒远移、回正、旋转、异常、同帧多反馈与切谱。组件验证不能替代实机的动画时序、实际帧耗和显示验收。
+
+## 2026-12-18 Steam 1.5.0b 五项修订
+
+临时 FeedbackTrace 仅在 Profile 标记、当前自制谱和变换会话有效时从 Session.Draw 观察活跃池，LateUpdate 与 WaitForEndOfFrame 比较 Group/Part 的原图和副本状态。按谱代共用 12 组预算，每组最多连续 3 帧，失配、释放和换池提前结束。异常仅停诊断，保留原显示、判定和输入。复测后撤除。

@@ -1,8 +1,8 @@
 # SceneControlRuntime.cs
 
 > 源码：`InFalsusExtension/InFalsusChartExt/Features/SceneControl/SceneControlRuntime.cs`
-> SHA256：`F4AB1A24A0DC7D4B74FC591EDC2CD7D6690EE27B50FCFE69AD5F7AE936CEF8D2`
-> 代码行数：1153
+> SHA256：`B1D8065EC57FF13B491B191B77D8B8209D699AAE22D60A789338B0E8AEB8F442`
+> 代码行数：1228
 
 ## 现行职责（2026-12-01）
 
@@ -95,3 +95,7 @@ HIDEGROUP 预处理只收合法非主组，所有隐藏查询对 0 返回 false�
 本文件涉及的标识为 `IfceRef0008`, `IfceRef0030`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-18 Steam 1.5.0b 五项修订
+
+新模板在 Track.Update 之后按源材质复用 FadeSync。ApplyRenderer 首次复制，SyncFadeMaterial 每帧同步源属性并重建透明状态，应用本次源色与透明度。恒定淡出仍同步，换材质重新识别。失败或回正仅归还仍由模组持有的副本，不清原生属性块。DestroyFadeMaterials 随轨道或谱代结束清空缓存。旧模板不变。

@@ -1,8 +1,8 @@
 # SpecialScreenResources.cs
 
 > 源码：`InFalsusChartExt/Features/SceneControl/SpecialScreenResources.cs`
-> SHA256：`D61CA469A03DF2DC3277148F2C222FA37B667C6193AE35C52939189FDE96EB66`
-> 代码行数：525
+> SHA256：`624864CD63AD4740F337417B2A6F1E8EA24309581F08938A4165116D290A9BEF`
+> 代码行数：522
 
 ## 2026-12-14 启动映射
 
@@ -25,3 +25,7 @@ PrepareFamilies 按歌取得异步校验，按来源独立加载和 Poll。失�
 ## 2026-12-18 Steam 1.5.0b 与 SCREEN 复测
 
 自制谱先读当代自有图或视频。普通进谱按当前场景和 Track 身份读取已发布的 backgroundObject 主图，再保留原专属组件回退。读取异常仅跳过依赖底图的输出，随帧重试，原版材质与纹理只读。
+
+## 2026-12-18 Steam 1.5.0b 五项修订
+
+移除提交前的临时 TraceMaterial。底图取得、资源代次、参数和关键词设置沿用上轮已验收路径。

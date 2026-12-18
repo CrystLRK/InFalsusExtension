@@ -380,9 +380,6 @@ namespace InFalsusChartExt
                 Material target = state.Effect.Channel == "background" ? family.BackgroundMaterial : family.PostMaterial;
                 if (state.Effect.Keyword != null) target.EnableKeyword(state.Effect.Keyword);
                 ApplyParameters(target, state);
-#if LAYER_CANVAS
-                SpecialScreenRuntime.TraceMaterial(state, target);
-#endif
                 if (state.Effect.Name == "latentduality.blur") target.SetTexture(Id("_SpecialMap"), source);
                 else if (state.Effect.Name == "latentduality.hacker_transition" && Images.TryGet(state.Effect.Name, out var targetImage))
                     target.SetTexture(Id("_SpecialMap"), targetImage);

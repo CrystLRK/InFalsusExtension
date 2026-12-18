@@ -1,8 +1,8 @@
 # SpecialScreenRenderGraph.cs
 
 > 源码：`InFalsusChartExt/Features/SceneControl/SpecialScreenRenderGraph.cs`
-> SHA256：`A357535E1142CE9A141559705D3F8C0C5C047409B91B08B4ECCDA086CF24CFE3`
-> 代码行数：160
+> SHA256：`0EC4055A762BFB5B2B48132ED1E5DEA2D9DC419C6817D1B063635EDC474704A2`
+> 代码行数：157
 
 ## 2026-12-14 启动映射
 
@@ -25,3 +25,7 @@
 ## 2026-12-18 Steam 1.5.0b 与 SCREEN 复测
 
 两次 AddPass 返回后通知当前来源已提交。只表示当前相机效果与回写已登记，实际像素需用户核对。
+
+## 2026-12-18 Steam 1.5.0b 五项修订
+
+撤掉临时 TraceSubmitted 调用。效果、回写和公共后处理的原有提交顺序不变。

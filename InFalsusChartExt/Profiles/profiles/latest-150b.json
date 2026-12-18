@@ -1,5 +1,6 @@
 {
   "schemaVersion": 2,
+  "traceTrackMoveFeedback": true,
   "id": "latest-150b",
   "kind": "new",
   "gameAssemblySha256": "972E0BB6A121B1719F759BBC19741EFE84026E81EEB108EFC13C09B67E347B7A",
@@ -1014,13 +1015,13 @@
     }
   },
   "Replay": {
-    "measure": 4540032,
-    "integrate": 3810256,
-    "begin": 3687056,
-    "take": 3687248,
-    "end": 3688128,
-    "sort": 4031744,
-    "loot": 4042304,
+    "measure": 4540352,
+    "integrate": 3810576,
+    "begin": 3687376,
+    "take": 3687568,
+    "end": 3688448,
+    "sort": 4032064,
+    "loot": 4042624,
     "sortPrefix": "80792800740733D2E943120000C3",
     "lootPrefix": "48895C24084889742410574883EC2080",
     "save": 3375104
@@ -1029,7 +1030,7 @@
     "bodySize": 1124,
     "gateOffset": 982,
     "listAccessOffset": 32,
-    "bodyHash": "F9C31BCED2C67D70802761C3BABF0CDC5EB99362D9EF09A7B0895D2AA32B8793"
+    "bodyHash": "0936BC0D385CBACD50B2B32C02AD3E285C0CF315A631025BB41129DFBC62DB30"
   },
   "SpecialScreen": {
     "schema": "ifce.special-screen.1",

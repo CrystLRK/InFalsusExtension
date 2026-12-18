@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 #if BEPINEX
+using BepInEx.Unity.IL2CPP.Utils.Collections;
 using ifapp.Game.Scenes;
 using ifapp.Game.Scenes.Game;
 #else
@@ -207,6 +208,7 @@ namespace InFalsusChartExt
             private Transform _ghost, _container;
             internal Group Cursors;
             private int _childCount = -1;
+            private FeedbackTrace _trace;
             private readonly List<Group> _texts = new();
             private readonly GameObject _drawRoot;
 
@@ -311,10 +313,30 @@ namespace InFalsusChartExt
                     }
                     group.Draw(camera, Motion);
                 }
+                // Diagnostics are isolated from presentation, including coroutine startup.
+                try
+                {
+                    if (FeedbackTrace.Enabled(_generation))
+                    {
+                        _trace ??= new FeedbackTrace();
+                        _trace.Late(this, _texts);
+                    }
+                }
+                catch (Exception error) { FeedbackTrace.Fail(error); }
+            }
+
+            internal void EndSnapshot(FeedbackTrace trace, int frame) => trace.Snapshot(_texts, frame, true);
+
+            private void EndTrace()
+            {
+                try { _trace?.Stop("released"); }
+                catch (Exception error) { FeedbackTrace.Fail(error); }
+                _trace = null;
             }
 
             private void ClearTexts()
             {
+                EndTrace();
                 foreach (var group in _texts) group.Dispose();
                 _texts.Clear();
                 _container = null;
@@ -325,6 +347,7 @@ namespace InFalsusChartExt
             {
                 if (Frame < 0) return;
                 Frame = -1;
+                EndTrace();
                 Cursors?.Release();
                 foreach (var group in _texts) group.Release();
             }
@@ -335,6 +358,121 @@ namespace InFalsusChartExt
                 ClearTexts();
                 Cursors?.Dispose();
                 if (_drawRoot) Object.Destroy(_drawRoot);
+            }
+        }
+
+        // Temporary diagnostic. Only value snapshots survive a yield. No renderer writes.
+        private sealed class FeedbackTrace
+        {
+            private static int _generation = -1, _used;
+            private static bool _enabled;
+            private readonly System.Text.StringBuilder _log = new(2048);
+            private readonly HashSet<int> _seen = new();
+            private readonly HashSet<int> _active = new();
+            private int _start = -1, _late = -1, _sample, _anchor;
+            private bool _running;
+
+            internal static bool Enabled(int generation)
+            {
+                if (_generation != generation)
+                {
+                    _generation = generation;
+                    _used = 0;
+                    _enabled = NativeAbiProfileStore.Selected.Root.TryGetProperty("traceTrackMoveFeedback", out var flag)
+                        && flag.ValueKind == System.Text.Json.JsonValueKind.True;
+                }
+                return _enabled;
+            }
+
+            internal static void Fail(Exception error)
+            {
+                if (!_enabled) return;
+                _enabled = false;
+                try { ChartExtMod.Log.Warning("[MovePair] unavailable: " + error.Message); } catch { }
+            }
+
+            internal void Late(Session owner, List<Group> groups)
+            {
+                int frame = owner.Frame;
+                if (_late == frame || (_used >= 12 && _start < 0)) return;
+                if (_late >= 0 && frame != _late + 1) Finish("gap");
+                _late = frame;
+                if (!_running)
+                {
+                    _running = true;
+#if BEPINEX
+                    owner.Track.StartCoroutine(Observe(owner).WrapToIl2Cpp());
+#elif MELONLOADER
+                    MelonLoader.MelonCoroutines.Start(Observe(owner));
+#endif
+                }
+                Snapshot(groups, frame, false);
+            }
+
+            private System.Collections.IEnumerator Observe(Session owner)
+            {
+                var wait = new WaitForEndOfFrame();
+                while (_running && _enabled)
+                {
+                    yield return wait;
+                    if (!_running || !_enabled) yield break;
+                    try
+                    {
+                        if (_current != owner || owner.Frame != _late || Time.frameCount != _late ||
+                            ChartExtState.ChartGeneration != _generation || !ChartRuntimeContext.IsActive ||
+                            !CustomSong.Lifecycle.CustomSongRuntime.SelectionCurrent ||
+                            !owner.Track || !owner.Track.isActiveAndEnabled)
+                            Stop("owner/frame changed");
+                        else
+                        {
+                            owner.EndSnapshot(this, _late);
+                            if (_start >= 0 && _late - _start == 2) Finish("complete");
+                            if (_used >= 12 && _start < 0) _running = false;
+                        }
+                    }
+                    catch (Exception error) { Fail(error); }
+                }
+            }
+
+            internal void Snapshot(List<Group> groups, int frame, bool end)
+            {
+                _active.Clear();
+                int first = 0;
+                foreach (var group in groups)
+                {
+                    if (!group.Text || !group.Text.isActiveAndEnabled) continue;
+                    int id = group.Text.GetInstanceID();
+                    _active.Add(id);
+                    if (first == 0 && !_seen.Contains(id)) first = id;
+                }
+                if (_start >= 0 && !_active.Contains(_anchor)) Finish("pool release");
+                if (_start < 0 && first != 0 && _used < 12)
+                {
+                    _start = frame;
+                    _sample = ++_used;
+                    _anchor = first;
+                    if (end) _log.Append(" late=inactive/new");
+                }
+                _seen.Clear();
+                foreach (int id in _active) _seen.Add(id);
+                if (_start < 0) return;
+                _log.Append(' ').Append(frame).Append(end ? " end" : " late").Append(" pool=").Append(groups.Count);
+                foreach (var group in groups)
+                    if (group.Text && group.Text.isActiveAndEnabled) group.Describe(_log);
+            }
+
+            private void Finish(string reason)
+            {
+                if (_start < 0) return;
+                _start = -1;
+                ChartExtMod.Log.Msg($"[MovePair] g={_generation} n={_sample} anchor={_anchor} {reason}{_log}");
+                _log.Clear();
+            }
+
+            internal void Stop(string reason)
+            {
+                _running = false;
+                Finish(reason);
             }
         }
 
@@ -359,6 +497,12 @@ namespace InFalsusChartExt
                     foreach (var part in _parts) if (!part.Valid) return false;
                     return true;
                 }
+            }
+
+            internal void Describe(System.Text.StringBuilder output)
+            {
+                output.Append(" id=").Append(Text.GetInstanceID()).Append(_presented ? "+" : "-");
+                foreach (var part in _parts) part.Describe(output, Text);
             }
 
             internal void Draw(Camera camera, Pose pose)
@@ -484,6 +628,29 @@ namespace InFalsusChartExt
                 _view.SetPropertyBlock(_properties);
                 _ready = true;
                 return true;
+            }
+
+            internal void Describe(System.Text.StringBuilder output, JudgementText text)
+            {
+                if (!_source) { output.Append(" missing"); return; }
+                var node = _source.gameObject;
+                output.Append(node == text.asset?.gameObject ? " body" : node == text.burstAsset?.gameObject ?
+                    " burst" : node == text.earlyAsset?.gameObject ? " early" : " lateMark");
+                output.Append(_ready ? "R" : "-").Append(_owned ? "O" : "-");
+                Read(_source);
+                Read(_view);
+                void Read(MeshRenderer r)
+                {
+                    if (!r) { output.Append("/none"); return; }
+                    var t = r.transform;
+                    var p = t.position;
+                    var z = t.lossyScale;
+                    output.Append('/').Append(r.GetInstanceID()).Append(':')
+                        .Append(r.gameObject.activeInHierarchy ? 'A' : '-').Append(r.enabled ? 'E' : '-')
+                        .Append(r.forceRenderingOff ? 'X' : '-').Append('@')
+                        .Append(p.x).Append(',').Append(p.y).Append(',').Append(p.z)
+                        .Append('*').Append(z.x).Append(',').Append(z.y);
+                }
             }
 
             internal void Commit()
