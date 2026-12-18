@@ -1,8 +1,8 @@
 # ChartExtMod.cs
 
 > 源码：`InFalsusChartExt/ChartExtMod.cs`
-> SHA256：`20940B835439ED01BCE03FDF5FBA3E35EC49997C221598957BAD0BA0730ABD7B`
-> 代码行数：334
+> SHA256：`B95707AD58CFE7D35EBC7A0809182D87C2DCFBA5E811B3FE73A84B61E75AFA30`
+> 代码行数：658
 
 ## 1.0.0 曲包与成绩难度外观
 
@@ -167,3 +167,7 @@ LateTick 不再调度 TRACKMOVE 的投影采样。保留 HUD 和其它更新顺�
 ## 2026-12-18 TRACKMOVE 反馈跟随
 
 在现有 LateTick 的 HUD 更新后提交 TRACKMOVE 反馈。仅 1.5 模板调用，运行时无当帧姿态不绘制。避免将位移写回原动画源。
+
+## 2026-12-18 本机临时性能诊断（仅 IFCE_LOCAL_PROBE + BEPINEX + LAYER_CANVAS，复测后撤下）
+
+FrameProbe 按两项 150b 哈希、特制 be.999 核心和根路径一致的一次性标记启用。首个 Update 开始，连续入口计间隔。记录 Update、LateUpdate、GUI、场景、焦点、生命周期、槽表、回放、Auto、设置、练习、曲库、分数与判定 HUD。按最近仍加载场景和切换、焦点分类。Capture/Scope 仅在主线程记录托管字节和互斥时间，GC 计数属运行时全局。固定 64 桶与全程 32 慢帧。满 300 秒或退出关闭，输出单份 JSON，失败停采。核对冷启动、失焦、多场景、提前退出、完整限时与无标记禁用。

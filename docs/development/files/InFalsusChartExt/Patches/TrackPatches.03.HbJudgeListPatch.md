@@ -1,8 +1,8 @@
 # TrackPatches.03.HbJudgeListPatch.cs
 
 > 源码：`InFalsusChartExt/Patches/TrackPatches.03.HbJudgeListPatch.cs`
-> SHA256：`38BB77F1AFCFBE8926754A5A546600AEE31C6923B74C7DF0790746CA95C651FC`
-> 代码行数：192
+> SHA256：`7DF24FD9C28EB6C2E5381D1B72020484A2FFE12D0CDB453B7A944A9BB51513EA`
+> 代码行数：198
 
 ## Skynote 当前实现（2026-11-29）
 
@@ -31,3 +31,7 @@ _hb 判定相即使只有无轨键也会过滤。生成相仍由独立视觉持�
 本文件涉及的标识为 `IfceRef0001`, `IfceRef0008`, `IfceRef0030`, `IfceRef0333`。编译对照见 Binding/CompilerNames.json。实际成员按所属程序集与签名独立映射，逐帧沿用强类型调用。
 
 验证覆盖两版 Melon 与 Steam Bep 的离线绑定。用户实机按同一 DLL 验收流程执行，离线结果不代表游戏通过。
+
+## 2026-12-18 本机临时性能诊断（仅 IFCE_LOCAL_PROBE + BEPINEX + LAYER_CANVAS，复测后撤下）
+
+Prefix 与 Postfix 各有独立作用域，包含提前返回，不覆盖中间的原版方法，不改原有列表或阶段。核对游玩时两路计数和耗时。

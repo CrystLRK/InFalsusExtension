@@ -337,8 +337,8 @@
   },
   {
     "source": "InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.cs",
-    "sha256": "A91B87D05617C80FEC8259FAEA00D8260B620789615F88D1058B7922CC7E472B",
-    "lines": 116,
+    "sha256": "BC488A5399181E5AA9C6FB60FF03FE1096616E57E89363FE3ED9CF60F0867CDB",
+    "lines": 131,
     "document": "files/InFalsusChartExt/Patches/TrackPatches.01.TrackTickPatch.md"
   },
   {
@@ -349,8 +349,8 @@
   },
   {
     "source": "InFalsusChartExt/Patches/TrackPatches.03.HbJudgeListPatch.cs",
-    "sha256": "38BB77F1AFCFBE8926754A5A546600AEE31C6923B74C7DF0790746CA95C651FC",
-    "lines": 192,
+    "sha256": "7DF24FD9C28EB6C2E5381D1B72020484A2FFE12D0CDB453B7A944A9BB51513EA",
+    "lines": 198,
     "document": "files/InFalsusChartExt/Patches/TrackPatches.03.HbJudgeListPatch.md"
   },
   {
@@ -506,8 +506,8 @@
   {
     "source": "InFalsusChartExt/ChartExtMod.cs",
     "document": "files/InFalsusChartExt/ChartExtMod.md",
-    "sha256": "20940B835439ED01BCE03FDF5FBA3E35EC49997C221598957BAD0BA0730ABD7B",
-    "lines": 334
+    "sha256": "B95707AD58CFE7D35EBC7A0809182D87C2DCFBA5E811B3FE73A84B61E75AFA30",
+    "lines": 658
   },
   {
     "source": "InFalsusChartExt/Compatibility/LinkPlayVersionCompatibility.cs",
@@ -1003,8 +1003,8 @@
   },
   {
     "source": "InFalsusChartExt/Features/Autoplay/AutoplayRuntime.cs",
-    "sha256": "B033C65D8CE9D2C7460DC30445179DC6AF9E94476851B95BE96E87CB7A0B1120",
-    "lines": 586,
+    "sha256": "44C44FCF82F252949D7A3C2ECEB26A828C2A587697863D4F4CDB6D52F501ED60",
+    "lines": 589,
     "document": "files/InFalsusChartExt/Features/Autoplay/AutoplayRuntime.md"
   },
   {
@@ -1370,8 +1370,8 @@
   {
     "source": "InFalsusChartExt/CustomSong/Audio/CustomSongAudioController.cs",
     "document": "files/InFalsusChartExt/CustomSong/Audio/CustomSongAudioController.md",
-    "sha256": "E1016F4AF885A6EA493390139C8ECF1C287448247B1CB6B2B1985A52921C36AF",
-    "lines": 1232
+    "sha256": "43EDC9CAECD21637C072918E4021D0677981C2D548201E139C96DDBD285BDA2A",
+    "lines": 1238
   },
   {
     "source": "InFalsusChartExt/Features/Replay/ReplayNativeWatch.Rate.cs",

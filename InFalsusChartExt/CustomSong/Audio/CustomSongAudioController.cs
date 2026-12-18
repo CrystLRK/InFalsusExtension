@@ -68,6 +68,9 @@ namespace InFalsusChartExt.CustomSong.Audio
 
         internal static void Tick()
         {
+#if IFCE_LOCAL_PROBE && BEPINEX && LAYER_CANVAS
+            using var probeScope = new FrameProbe.Scope(FrameProbe.Part.AudioTick);
+#endif
             if (_shutdownRequested)
                 return;
             PollDetached();
@@ -433,6 +436,9 @@ namespace InFalsusChartExt.CustomSong.Audio
 
         private static void Replace(Pending pending)
         {
+#if IFCE_LOCAL_PROBE && BEPINEX && LAYER_CANVAS
+            using var probeScope = new FrameProbe.Scope(FrameProbe.Part.AudioReplace);
+#endif
             IfceRef0027 controller = pending.Controller;
             FmodExports.PrepareSoundLifecycle();
             if (!TryGetNativeSound(
