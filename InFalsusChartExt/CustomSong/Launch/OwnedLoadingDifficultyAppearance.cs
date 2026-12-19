@@ -9,7 +9,11 @@ using Il2Cppifapp.Game.UI.Common;
 using Il2CppStr;
 using Family = Il2CppFastText.Data.FastTextFontFamily;
 using Text = Il2CppFastText.FastText;
+#if LAYER_CANVAS
+using TransitionLayer = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
+#endif
 #elif BEPINEX
 using ifapp.Game.UI.Common;
 using Str;

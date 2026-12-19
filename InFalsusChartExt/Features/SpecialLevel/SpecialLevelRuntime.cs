@@ -11,7 +11,11 @@ using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.Scenes.Game.UI;
 using Il2Cppifapp.Game.Scenes.SongSelect;
 using C2D = Il2Cppifapp.Game.UI.Common.Constrained2D;
+#if LAYER_CANVAS
+using TransitionLayer = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
+#endif
 using PackSongCardMember = Il2Cppifapp.Game.PackSongCardMember;
 #elif BEPINEX
 using ifapp.Game.Data;

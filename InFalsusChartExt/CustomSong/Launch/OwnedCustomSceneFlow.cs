@@ -13,8 +13,16 @@ using IfceRef0063;
 using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
+#if LAYER_CANVAS
+using TransitionLayer = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
+#endif
+#if LAYER_CANVAS
+using SceneFlags = IfceRef0008.IfceRef0402;
+#else
 using SceneFlags = Il2Cpp.IfceRef0013;
+#endif
 #elif BEPINEX
 using IfceRef0009;
 #if LAYER_CANVAS

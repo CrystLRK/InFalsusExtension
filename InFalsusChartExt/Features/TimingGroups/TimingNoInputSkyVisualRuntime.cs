@@ -435,6 +435,15 @@ namespace InFalsusChartExt
                 group.Clock, wind[0], wind[wind.Length - 1], out var motion)) return false;
             double progress = info.Lifetime == VisualNoteLifetime.NoClip ? 0d : motion.AuthoredProgress;
             UpdateEntry(track, entry, info, now, motion.LeadMs, progress, view, group);
+            if (info.SkipDrawing)
+            {
+                // Sub-2 ms noinput/noclip strips have no native body or projection,
+                // but their independent group-head brackets remain visible.
+                if (entry.Band != null && entry.Band.activeSelf)
+                    entry.Band.SetActive(false);
+                if (entry.Shadow != null && entry.Shadow.activeSelf)
+                    entry.Shadow.SetActive(false);
+            }
             UpdateBrackets(track, entry, info, now, view, motion.LeadMs, maxLead);
             if (entry.HasGroupOpacity) ApplyOpacity(entry, group.Opacity);
             return group.Opacity != 0f;
@@ -485,11 +494,80 @@ namespace InFalsusChartExt
         internal static IReadOnlyDictionary<long, RangeInfo> CapturePreviewRanges(ChartRuntimeFrame frame) =>
             GetGeometry(frame).ById;
 
+        // Select by the compiler's authored order, never by the moving visual window.
+        // Even a hidden, off-track or sub-2ms first strip consumes the group's entry.
+        internal sealed class DecorationHeads
+        {
+            private readonly Dictionary<(VisualNoteLifetime, int, long), (uint Start, uint End, long Id)> _first = new();
+            private readonly Dictionary<(VisualNoteLifetime, int, uint), List<VisualNoteDescriptor>> _cutTails = new();
+
+            internal void Include(VisualNoteDescriptor note)
+            {
+                var key = (note.Lifetime, note.TimingGroup, note.Group & 0xFFFFFFFFL);
+                var order = (note.StartMs, note.EndMs, note.VisualId);
+                if (!_first.TryGetValue(key, out var prior) || order.CompareTo(prior) < 0)
+                    _first[key] = order;
+            }
+
+            // A slice can omit both a group's owner and another group's connecting tail.
+            // Keep only omitted tails that could meet an included head at the cut.
+            internal static DecorationHeads BeforeSlice(CustomSnapshotRoot root, PlaybackRange range)
+            {
+                var chart = root.Ingress?.VisualChart;
+                if (chart == null || chart.Count == 0) return null;
+                var playable = root.NegativeSkyIds?.Count > 0 ? new HashSet<long>(root.NegativeSkyIds) : null;
+                var heads = new DecorationHeads();
+                foreach (var note in chart.Notes)
+                {
+                    if (note.Kind != VisualNoteKind.SkyArea ||
+                        (note.Lifetime == VisualNoteLifetime.NoInput && playable?.Contains(note.SourceId) == true))
+                        continue;
+                    heads.Include(note);
+                    if (note.StartMs >= range.EndMs || note.EndMs < range.StartMs - JoinTimeToleranceMs ||
+                        note.EndMs > range.EndMs + JoinTimeToleranceMs ||
+                        range.IncludesWhole(note.StartMs, note.EndMs)) continue;
+                    var key = (note.Lifetime, note.TimingGroup, note.EndMs);
+                    if (!heads._cutTails.TryGetValue(key, out var tails))
+                        heads._cutTails.Add(key, tails = new List<VisualNoteDescriptor>());
+                    tails.Add(note);
+                }
+                return heads;
+            }
+
+            internal bool Owns(RangeInfo head, bool mirrored)
+            {
+                if (!_first.TryGetValue((head.Lifetime, head.TimingGroup, head.Group), out var first) ||
+                    first.Id != head.Id) return false;
+                if (_cutTails.Count == 0 || head.SkipDrawing) return true;
+                // Match the same spatial test and visual ordering as BuildRanges. Omitted
+                // descriptors did not participate in the current frame's mirror transform.
+                for (long t = Math.Max(0L, head.StartMs - (long)JoinTimeToleranceMs);
+                     t <= (long)head.StartMs + (long)JoinTimeToleranceMs; ++t)
+                {
+                    if (!_cutTails.TryGetValue((head.Lifetime, head.TimingGroup, (uint)t), out var tails)) continue;
+                    foreach (var tail in tails)
+                    {
+                        if (tail.StartMs >= head.StartMs) continue;
+                        double x = mirrored && !ChartExtState.IgnoreMirror(head.TimingGroup)
+                            ? 1 - tail.EndCenter : tail.EndCenter;
+                        float lo = Math.Max((float)(x - tail.EndWidth * 0.5), head.StartLo);
+                        float hi = Math.Min((float)(x + tail.EndWidth * 0.5), head.StartHi);
+                        if (lo > hi + JoinSpaceTolerance) continue;
+                        var path = ContinuousVisualPath.ForGroup(head.TimingGroup, tail.StartMs, tail.EndMs);
+                        if ((path.Minimum, Math.Max(path.Maximum, path.Minimum + 1e-6), tail.VisualId)
+                            .CompareTo((head.VisualStartMs, head.VisualEndMs, head.Id)) < 0) return false;
+                    }
+                }
+                return true;
+            }
+        }
+
         private static void BuildRanges(ChartRuntimeFrame frame,
             Dictionary<long, RangeInfo> ranges, List<RangeInfo> ordered,
             List<GroupRangeIndex> indexes)
         {
             if (frame?.VisualChart == null) return;
+            var heads = frame.PracticeSkyHeads ?? new DecorationHeads();
 
             for (int i = 0; i < frame.VisualChart.Notes.Count; i++)
             {
@@ -538,6 +616,7 @@ namespace InFalsusChartExt
                     (descriptor.Lifetime == VisualNoteLifetime.NoClip ||
                      ChartExtState.NoInputTimingGroups.Contains(info.TimingGroup) ||
                      !NegativeSpeedVisualRuntime.IsIndependentSky(descriptor.SourceId));
+                if (info.Decoration && frame.PracticeSkyHeads == null) heads.Include(descriptor);
                 info.Path = ContinuousVisualPath.ForGroup(info.TimingGroup, info.StartMs, info.EndMs);
                 info.VisualStartMs = info.Path.Minimum;
                 info.VisualEndMs = Math.Max(info.Path.Maximum, info.Path.Minimum + 1e-6);
@@ -559,8 +638,9 @@ namespace InFalsusChartExt
                 for (int i = 0; i < ordered.Count; i++)
                 {
                     RangeInfo info = ordered[i];
-                    // Preserve ordered and ById for both connection passes and preview lookup.
-                    if (info.SkipDrawing) continue;
+                    // Keep short decoration strips in the runtime index so their
+                    // group-head brackets can still follow the original timing.
+                    // PresentSky disables only the strip body and shadow above.
                     if (!byTimingGroup.TryGetValue(info.TimingGroup, out var group))
                         byTimingGroup[info.TimingGroup] = group = new List<RangeInfo>();
                     group.Add(info);
@@ -656,10 +736,7 @@ namespace InFalsusChartExt
                     current.IsHead = false;
             }
 
-            // A same-authored-group continuation still suppresses the next
-            // head even when its geometry is disconnected. It remains a
-            // separate runtime block and therefore gets an independent head.
-            var priorDecoration = new Dictionary<(VisualNoteLifetime, int, long), RangeInfo>();
+            // The intersection pass can veto a group's first bracket, never promote a later one.
             var lastByAuthoredGroup =
                 new Dictionary<(VisualNoteLifetime, long),
                     RangeInfo>();
@@ -667,15 +744,8 @@ namespace InFalsusChartExt
             {
                 RangeInfo current = ordered[i];
                 // Keep mesh adjacency independent from the bracket policy.
-                if (!current.JudgedSky)
-                {
-                    var localKey = (current.Lifetime, current.TimingGroup, current.Group);
-                    if (priorDecoration.TryGetValue(localKey, out var prior) &&
-                        prior.StartMs < current.StartMs &&
-                        Math.Abs((long)current.StartMs - prior.EndMs) <= JoinTimeToleranceMs)
-                        current.IsHead = false;
-                    priorDecoration[localKey] = current;
-                }
+                if (current.Decoration && current.IsHead)
+                    current.IsHead = heads.Owns(current, frame.SkyMirrored);
                 var key = (current.Lifetime, current.Group);
                 if (lastByAuthoredGroup.TryGetValue(
                         key, out RangeInfo previous) &&
@@ -878,7 +948,11 @@ namespace InFalsusChartExt
             // Re-evaluate on seek. Signed distance alone can grow again after the hit.
             bool visible = (info.Lifetime == VisualNoteLifetime.NoClip || now < info.StartMs) &&
                            entry.IsHead &&
-                           (entry.JudgedSky || (!HideBrackets && entry.HeadInBounds)) &&
+                           // The original game draws the group-head brackets for no-input and no-clip
+                           // SkyAreas even when the authored head extends beyond the normalized track
+                           // bounds. HeadInBounds is retained as diagnostic state, but it must not
+                           // suppress this independent decorative bracket path.
+                        (entry.JudgedSky || !HideBrackets) &&
                            distance > BracketLeadMinMs && distance <= maxLeadMs;
             if (!visible)
             {

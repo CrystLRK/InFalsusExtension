@@ -12,7 +12,8 @@ namespace InFalsusChartExt
         private readonly bool _anomalyEnabled;
         private readonly double _initialLineSpeed;
         private readonly double _initialVisualSpeed;
-        internal PreparedCustomChartState(CustomSnapshotRoot root, bool anomalyEnabled)
+        internal PreparedCustomChartState(CustomSnapshotRoot root, bool anomalyEnabled,
+            TimingNoInputSkyVisualRuntime.DecorationHeads practiceSkyHeads = null)
         {
             if (root == null || root.State == null || root.Ingress == null) throw new ArgumentNullException(nameof(root));
             _state=root.State; _negativeSkyIds=root.NegativeSkyIds;
@@ -41,6 +42,7 @@ namespace InFalsusChartExt
             ChartExtState.GroupOrigins.EnsureCapacity(_state.GroupOrigins.Count);
             ChartExtState.BombAreaIds.EnsureCapacity(_state.BombAreaIds.Count);
             _frame=ChartRuntimeContext.Prepare(root.Ingress) ?? throw new InvalidOperationException("custom frame not prepared");
+            _frame.PracticeSkyHeads = practiceSkyHeads;
         }
         internal void Install(ValidatedCustomChartBlueprint blueprint)
         {

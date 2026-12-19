@@ -20,6 +20,7 @@ namespace InFalsusChartExt
         internal ChartRuntimeRules Rules;
         internal SkyBlockPlan SkyBlocks;
         internal TimingNoInputSkyVisualRuntime.Geometry SkyGeometry;
+        internal TimingNoInputSkyVisualRuntime.DecorationHeads PracticeSkyHeads;
         // Per-attempt views. Never serialize these or share them with a sliced plan.
         internal SkyBlock[] BombBlocks = Array.Empty<SkyBlock>();
         internal SkyBlockMember[] BombMembers = Array.Empty<SkyBlockMember>();
@@ -75,6 +76,7 @@ namespace InFalsusChartExt
             Rules = null;
             SkyBlocks = null;
             SkyGeometry = null;
+            PracticeSkyHeads = null;
             _bracketHeads = null;
             SkyMirrored = BombsMirrored = SelectiveVisualsMirrored = false;
             Bombs = null;

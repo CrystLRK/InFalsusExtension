@@ -6,7 +6,11 @@ using System.IO;
 using System.Security.Cryptography;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
+#if MELONLOADER
+using Il2CppLowiro.LayerCanvas;
+#else
 using Lowiro.LayerCanvas;
+#endif
 using UnityEngine;
 
 namespace InFalsusChartExt

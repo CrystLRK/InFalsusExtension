@@ -10,6 +10,16 @@ string destination = args[2];
 Directory.CreateDirectory(destination);
 if (args[0] == "expand")
 {
+    // Loader-specific compiler names are only used by the second (LayerCanvas) template.
+    if (args.Length == 5 && args[4] == "Melon")
+    {
+        foreach (var pair in names.Where(p => p.Key.StartsWith("MelonRef", StringComparison.Ordinal)).ToArray())
+        {
+            string key = "IfceRef" + pair.Key["MelonRef".Length..];
+            if (!names.ContainsKey(key)) throw new InvalidDataException("Unknown Melon slot: " + key);
+            names[key] = pair.Value;
+        }
+    }
     var identifiers = new Regex(@"\bIfceRef\d{4}\b");
     var files = new List<string>();
     foreach (var path in File.ReadLines(args[3]))

@@ -135,16 +135,23 @@ namespace InFalsusChartExt
             }
         }
 
-        internal CustomSnapshotRoot PrepareModel(PlaybackRange? slice)
+        internal CustomSnapshotRoot PrepareModel(PlaybackRange? slice,
+            out TimingNoInputSkyVisualRuntime.DecorationHeads skyHeads)
         {
             RequireSource();
             var root = _blueprint != null ? _blueprint.Instantiate() : _officialSource.Instantiate();
+            skyHeads = null;
             if (slice is { } range)
+            {
+                if (_blueprint != null)
+                    skyHeads = TimingNoInputSkyVisualRuntime.DecorationHeads.BeforeSlice(root, range);
                 PracticeNativeChart.RetainRange(root, range);
+            }
             return root;
         }
 
-        internal void Install(GameScene scene, CustomSnapshotRoot root, OwnedNativeChartModel model)
+        internal void Install(GameScene scene, CustomSnapshotRoot root, OwnedNativeChartModel model,
+            TimingNoInputSkyVisualRuntime.DecorationHeads skyHeads)
         {
             RequireSource();
             if (scene == null || GameScene.IfceRef0034?.Pointer != scene.Pointer || !Matches(GameScene.IfceRef0088))
@@ -158,7 +165,7 @@ namespace InFalsusChartExt
 
             if (root == null || model?.Model == null)
                 throw new InvalidOperationException("Missing prepared custom practice chart.");
-            using var prepared = new PreparedCustomChartState(root, anomalyEnabled: false);
+            using var prepared = new PreparedCustomChartState(root, anomalyEnabled: false, practiceSkyHeads: skyHeads);
             CustomSongRuntime.Select(_chart);
             prepared.Install(_blueprint);
             SkynoteRuntime.InstallOwnedSource(model.Model, Key);

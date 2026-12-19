@@ -17,7 +17,11 @@ using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.Scenes.Game.UI;
 using Il2Cppifapp.Game.UI.Common;
+#if LAYER_CANVAS
+using TransitionLayer = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasSongTransitionLayer;
+#else
 using TransitionLayer = Il2Cpp.SongTransitionLayer;
+#endif
 using Asset = Il2CppFastText.Data.FastTextAsset;
 using Family = Il2CppFastText.Data.FastTextFontFamily;
 using Selection = IfceRef0012.IfceRef0259;

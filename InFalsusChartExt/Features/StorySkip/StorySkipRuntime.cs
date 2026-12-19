@@ -6,6 +6,9 @@ using Il2Cppifapp.Game.Input;
 using Il2Cppifapp.Game.Scenes;
 using Il2Cppifapp.Game.UI;
 using Il2Cppifapp.Game.UI.Common;
+#if LAYER_CANVAS
+using UiModal = Il2Cppifapp.Game.UI.LayerCanvas.LayerCanvasModal;
+#endif
 using Il2CppStr;
 using ModalIcon = IfceRef0140.IfceRef0141;
 #else

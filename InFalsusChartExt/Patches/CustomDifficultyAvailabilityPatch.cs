@@ -139,7 +139,7 @@ namespace InFalsusChartExt
                 // The list probes Minimal even for songs with only higher charts.
                 // Selection can use the very same flags, but outside this scope.
                 bool forList = access != IntPtr.Zero && access == _listAccess && flags == byte.MaxValue &&
-                    difficulty == (byte)ifapp.Game.Data.ChartDifficultyFlag.Minimal;
+                    difficulty == (byte)Il2Cppifapp.Game.Data.ChartDifficultyFlag.Minimal;
                 if (CustomDifficultyUnlockPatch.TryResolveChart(song, difficulty, forList, out byte resolved))
                     return resolved == 0 ? (byte)0 : _owned(owner, access, song, resolved, flags, method);
 #else
