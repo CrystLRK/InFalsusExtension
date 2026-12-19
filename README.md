@@ -79,34 +79,33 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
   
   - 以上语句的具体使用方法及语义请查看 [扩展谱面语句总览](docs/SYNTAX.md)。
   
-- 在显示设置中新增了独占全屏模式选项。
 
 ## 配置项
 
 配置文件位于对应加载器的配置目录中：
 
-- `EnableNegativeSpeedModify`：是否启用负流速 SkyArea / Hold 的视觉修正，默认 `true`；
-- `HideNoInputBrackets`：是否隐藏 NoInput / NoClip SkyArea 的方括号，默认 `false`。首次升级到本版或后续版本时，两种加载器各自重置此项一次，之后保留手动选择。时长不足 2 ms 的 NoInput / NoClip 天空区不显示本体、投影和方括号。
-- 同一种免判模式下，每个时间组内的同一作者组只有首条天空区有资格显示方括号。首条过短、在轨外、被隐藏、接在另一段末尾或被练习选段裁掉时，后面的条带不会补上方括号。
+- `EnableNegativeSpeedModify`：是否启用负流速 SkyArea / Hold 的视觉修正，默认 `true`。
+- `HideNoInputBrackets`：是否隐藏 NoInput / NoClip SkyArea 的方括号，默认 `false`。
 - `EnableCustomRating` 控制自制谱评级，默认 `false`，修改后重启游戏生效。
 - `AutoplaySaveScores`：自动游玩时是否保存成绩，默认 `false`。
 
 ## 安装及更新
 
-**先确认游戏版本，再选一个加载器。** 两种模组包都不含加载器。下文的游戏根目录是 `infalsus.exe` 所在的文件夹。
+#### **Steam 版需要安装特殊版本模组加载器，其他渠道的旧版本请在对应官方发布渠道正常安装加载器。**
+两种模组包都不含加载器。下文的游戏根目录是 `infalsus.exe` 所在的文件夹。
 
 | Windows 游戏版本 | MelonLoader | BepInEx 6 IL2CPP x64 |
 | --- | --- | --- |
-| 1.5.0b | 0.7.4-ci.2708（Windows x64） | 特制版 be.999 v108 |
-| 1.5 | 请使用 BepInEx 版 | 特制版 be.999 v108 |
+| **1.5.0b（当前游戏版本）** | **0.7.4-ci.2708（Windows x64）及以上** | **特制版 be.999 v108** |
+| 1.5 | 请更新游戏或使用 BepInEx 版 | 特制版 be.999 v108 |
 | 1.0.7b、1.0.5 | 0.7.3 | be.793 |
 
 ### 第一次安装
 
 1. 完全退出游戏。若已安装表中对应的加载器，直接跳到第 3 步。
-2. 只安装所选的加载器。切换加载器时，先按原加载器的说明卸载，避免两个加载器同时启动。MelonLoader 0.7.4-ci.2708 与 BepInEx 都使用 `winhttp.dll`，请勿混用两套文件。
+2. 只安装所选的加载器。切换加载器时，先按原加载器的说明卸载，避免两个加载器同时启动。**MelonLoader 0.7.4-ci.2708 与 BepInEx 都使用 `winhttp.dll`，请勿混用两套文件。**
    - **MelonLoader**　从 [MelonLoader](https://github.com/LavaGang/MelonLoader) 获取对应的 Windows x64 包。游戏 1.5.0b 请使用表中的开发构建。将包内文件完整解压到游戏根目录。
-   - **BepInEx**　游戏 1.5 和 1.5.0b 请使用特制版 `BepInEx-6.0.0-be.999-v108-win-x64.zip`。完整解压到游戏根目录，确认 `BepInEx/`、`dotnet/`、`doorstop_config.ini` 和 `winhttp.dll` 与 `infalsus.exe` 同级。旧版游戏可使用表中的常规 IL2CPP x64 包。
+   - **BepInEx**　游戏 1.5 和 1.5.0b 请使用[特制版 BepInEx be.999 v108](https://github.com/REDDRAGON-HL/InFalsus-BepInEx/releases/tag/v6.0.0-be.999-v108)，下载 `BepInEx-6.0.0-be.999-v108-win-x64.zip`。完整解压到游戏根目录，确认 `BepInEx/`、`dotnet/`、`doorstop_config.ini` 和 `winhttp.dll` 与 `infalsus.exe` 同级。旧版游戏可使用表中的常规 IL2CPP x64 包。
 3. 从 [模组发布页](https://github.com/CrystLRK/InFalsusExtension/releases) 下载与加载器同名的 ZIP，将**全部内容**解压到游戏根目录。检查下面两处路径，避免多套一层文件夹。
 
    | 模组包 | 插件位置 | 共用资源目录 |
@@ -119,7 +118,7 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 ### 从旧版更新
 
 1. 退出游戏，备份自制曲库、加载器配置、成绩和回放。保留游戏根目录下已有的 `InFalsusChartExt/` 文件夹。
-2. 如果游戏也升级了，先按表格核对加载器。使用 BepInEx 的玩家从 be.793 升至特制版时，完整解压特制加载器包到游戏根目录并覆盖同名文件。只更新模组无法升级加载器。
+2. **如果游戏也升级了，先按表格核对加载器。使用 BepInEx 的玩家从 be.793 升至特制版时，完整解压特制加载器包到游戏根目录并覆盖同名文件。只更新模组无法升级加载器。**
 3. 将对应的模组 ZIP 完整解压到游戏根目录，合并文件夹并覆盖同名文件，保留个人数据。若旧版 DLL 直接放在 `BepInEx/plugins/`，请将那份旧 DLL 移出插件目录，只保留上表所列的一份。
 4. 重启游戏并在设置中检查扩展入口。仅更新模组无需重新导入已有歌曲。
 
@@ -132,16 +131,6 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 明文谱面（SPC V0）需先用 SPCConverter 转换为 SPC V1。生成后请勿手动修改 `.spc` 文件名，否则游戏可能无法读取。
 
 歌曲 `if` 顶层可写 `"copyright": "© 2026 Example Records"`。选曲页大卡片右下角显示该行，各难度共用。请自行填写 © 等符号。省略或填入非字符串时不显示，原版也会隐藏长度不足两个 UTF-16 代码单元的文本。
-
-## 自制 B30
-
-在加载器配置的 `[InFalsusChartExt]` 下将 `EnableCustomRating` 改为 `true`，重启游戏后在设置的「本地回放」旁打开「自制 B30」。无需安装 InFalsusRating。
-
-- 只收录开启后完整打到结算的自制谱手打成绩。未通关但打完全曲也计入。提前失败、中退、重开前的对局、练习、回放、Auto 和 ENGINE 都不计入。关闭回放录制不影响评级。
-- 在 SPCConverter NEW 的「难度」页填写定数。歌曲 `if` 也可写 `"constant": [null, null, null, 12.5]`，依次对应 MIN、EVO、ULT、FBD。定数须为正数，最多一位小数。留空仍可游玩，不从等级或角标推算。
-- 同一谱面分别保留最高分、最高 Pace 和最高 Clear。总评取单曲评级最高的 30 项加权平均，第 1 名权重为 4，第 2 至 6 名为 2，其余为 1。不足 30 项按实际入选项计算。定数由谱师填写，排名仅供个人参考。
-- 仅修改定数后，重载自制谱即可按新定数重算。替换谱面内容不会继承旧谱评级。备份时请保留 `InFalsusChartExt/custom-rating-v1.json`。
-- 关闭开关会隐藏榜单、停止计算和记录，保留已有评级成绩。再次开启不补录历史成绩或关闭期间的对局。
 
 ## 练习模式
 
@@ -162,21 +151,6 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
 - 启动游戏时，模组会将缺少的原版静态立绘导出到 `InFalsusChartExt/portraits/`。直接编辑同名 PNG，建议保留原尺寸和透明背景，最高支持 4096 × 4096。删除对应 PNG 后重新启动即可恢复原图。
 - 可将备用字体放在 `InFalsusChartExt/resources/fonts/font.otf`。游戏原字体缺字时才尝试替换，备用字体需能显示整段文字。仍有缺字时会尝试本机已安装的字体。
-
-## 歌曲配置中的难度外观
-
-歌曲目录的 if 可写 difficulty_style。数组依次对应 MIN、EVO、ULT、FBD。每槽用 null 沿用原样，也可单独设置 name、short_name、color。name 与 short_name 接受单行文本或使用 sc、tc、en、ja、ko 的多语对象。color 使用 #RRGGBB，适用于该谱档的难度主题装饰，保留原界面透明度动画。自制档同时设置 `short_name` 和 `color` 时，选曲页右上角各交互状态的难度短名使用主题浅色。歌曲卡片左上角梯形内的等级数字也按各自档位的主题色计算浅色。省略的字段沿用游戏原值。
-
-~~~json
-{
-  "difficulty_style": [
-    null, null, null,
-    {"name": {"en": "INSCRIBED", "sc": "铭刻"}, "short_name": "INS", "color": "#CE747F"}
-  ]
-}
-~~~
-
-选曲和曲包逐曲卡显示缩写，成绩页显示全名。显示字段不参与谱面难度索引、解锁或计分。
 
 ## 注意事项
 
