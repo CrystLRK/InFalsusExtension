@@ -435,6 +435,15 @@ namespace InFalsusChartExt
                 group.Clock, wind[0], wind[wind.Length - 1], out var motion)) return false;
             double progress = info.Lifetime == VisualNoteLifetime.NoClip ? 0d : motion.AuthoredProgress;
             UpdateEntry(track, entry, info, now, motion.LeadMs, progress, view, group);
+            if (info.SkipDrawing)
+            {
+                // Sub-2 ms noinput/noclip strips have no native body or projection,
+                // but their independent group-head brackets remain visible.
+                if (entry.Band != null && entry.Band.activeSelf)
+                    entry.Band.SetActive(false);
+                if (entry.Shadow != null && entry.Shadow.activeSelf)
+                    entry.Shadow.SetActive(false);
+            }
             UpdateBrackets(track, entry, info, now, view, motion.LeadMs, maxLead);
             if (entry.HasGroupOpacity) ApplyOpacity(entry, group.Opacity);
             return group.Opacity != 0f;
@@ -629,8 +638,9 @@ namespace InFalsusChartExt
                 for (int i = 0; i < ordered.Count; i++)
                 {
                     RangeInfo info = ordered[i];
-                    // Preserve ordered and ById for both connection passes and preview lookup.
-                    if (info.SkipDrawing) continue;
+                    // Keep short decoration strips in the runtime index so their
+                    // group-head brackets can still follow the original timing.
+                    // PresentSky disables only the strip body and shadow above.
                     if (!byTimingGroup.TryGetValue(info.TimingGroup, out var group))
                         byTimingGroup[info.TimingGroup] = group = new List<RangeInfo>();
                     group.Add(info);
