@@ -103,9 +103,9 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 ### 第一次安装
 
 1. 完全退出游戏。若已安装表中对应的加载器，直接跳到第 3 步。
-2. 只安装所选的加载器。切换加载器时，先按原加载器的说明卸载，避免两个加载器同时启动。**MelonLoader 使用 `version.dll`，BepInEx be.999 v108 使用 `winhttp.dll`，请勿同时安装两种加载器。**
-   - **MelonLoader**　从本项目 Release 下载 `MelonLoader-0.7.4-ci.2708-versiondll-win-x64.zip`，完整解压到游戏根目录。该包基于官方 CI 构建，仅将代理文件固定为 `version.dll`，其他文件保持原样。
-   - **BepInEx**　游戏 1.5 和 1.5.0b 请使用[特制版 BepInEx be.999 v108](https://github.com/REDDRAGON-HL/InFalsus-BepInEx/releases/tag/v6.0.0-be.999-v108)，下载 `BepInEx-6.0.0-be.999-v108-win-x64.zip`。完整解压到游戏根目录，确认 `BepInEx/`、`dotnet/`、`doorstop_config.ini` 和 `winhttp.dll` 与 `infalsus.exe` 同级。旧版游戏可使用表中的常规 IL2CPP x64 包。
+2. 只安装所选的加载器。切换加载器时，先按原加载器的说明卸载或禁用对应加载器，避免两个加载器同时启动。**MelonLoader 使用 `version.dll`，BepInEx  使用 `winhttp.dll`，请勿同时安装两种加载器。**
+   - **MelonLoader**　从本项目 1.0.0 Release 下载本 Mod 提供的**非官方构建包** `MelonLoader-0.7.4-ci.2708-versiondll-win-x64.zip`，完整解压到游戏根目录。
+   - **BepInEx**　从 [BepInEx v108 非官方构建](https://github.com/REDDRAGON-HL/InFalsus-BepInEx/releases/tag/v6.0.0-be.999-v108) 下载，下载 Release 中的 `BepInEx-6.0.0-be.999-v108-win-x64.zip`。完整解压到游戏根目录。
 3. 从 [模组发布页](https://github.com/CrystLRK/InFalsusExtension/releases) 下载与加载器同名的 ZIP，将**全部内容**解压到游戏根目录。检查下面两处路径，避免多套一层文件夹。
 
    | 模组包 | 插件位置 | 共用资源目录 |
@@ -118,21 +118,16 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 ### 从旧版更新
 
 1. 完全退出游戏，备份自制曲库、加载器配置、成绩和回放。保留游戏根目录下已有的 `InFalsusChartExt/`、`Mods/`、`UserData/` 和 `MelonLoader/` 文件夹。
-2. 按上表下载与游戏版本匹配的加载器包，完整解压到游戏根目录并覆盖同名文件。不要把新包解压到额外的子目录，也不要同时保留两套加载器入口。
-   - 从 MelonLoader 0.7.3 更新到 1.5.0b 使用 `MelonLoader-0.7.4-ci.2708-versiondll-win-x64.zip`。新旧入口都使用 `version.dll`，完整解压并覆盖即可，不需要另行改名或移动 DLL。
-   - BepInEx 更新同样完整覆盖对应包。BepInEx 仍使用 `winhttp.dll`，请只选择一种加载器。
-3. 将对应的模组 ZIP 完整解压到游戏根目录并覆盖同名文件。若旧版 DLL 直接放在 `BepInEx/plugins/`，请移出旧 DLL，只保留上表所列的一份。个人配置、成绩和曲库文件不要删除。
-4. 重启游戏并在设置中检查扩展入口。仅更新模组无需重新导入已有歌曲。
+2. 按上表下载与游戏版本匹配的加载器包，完整解压到游戏根目录并覆盖同名文件。
+   - **第一次更新至 1.5.0 以上游戏版本时，请参考第一次安装提供的步骤进行模组加载器更新！**
+3. 将对应的模组 ZIP 完整解压到游戏根目录并覆盖同名文件。
+4. 重启游戏并在设置中检查扩展入口。
 
 ## 导入自制谱
 
 建议使用 [SPCConverter](https://github.com/CrystLRK/SPCConverter) 项目一键导入In Falsus Studio 工程或 Falsum 歌曲包。
 
 导入后需**重启游戏**或在设置中手动点击**重载自制谱**才可以正常游玩导入的自制谱面。
-
-明文谱面（SPC V0）需先用 SPCConverter 转换为 SPC V1。生成后请勿手动修改 `.spc` 文件名，否则游戏可能无法读取。
-
-歌曲 `if` 顶层可写 `"copyright": "© 2026 Example Records"`。选曲页大卡片右下角显示该行，各难度共用。请自行填写 © 等符号。省略或填入非字符串时不显示，原版也会隐藏长度不足两个 UTF-16 代码单元的文本。
 
 ## 练习模式
 
@@ -161,6 +156,7 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 - MelonLoader 日志位于 `MelonLoader/Latest.log`。
 - BepInEx 日志位于 `BepInEx/LogOutput.log`。
 
+- 本模组的 BepInEx 版已确认兼容  [InFalsusPerfPatch](https://github.com/Nanagokyuu/InFalsusPerfPatch) 与 [InFalsusRating](https://github.com/ATres001/InFalsusRating) ，可同时加载并推荐加载以上 Mod。
 ## 许可证
 
 本项目使用 **GNU General Public License v3.0（GPL-3.0）**。

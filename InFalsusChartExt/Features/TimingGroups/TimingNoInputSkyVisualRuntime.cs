@@ -938,7 +938,11 @@ namespace InFalsusChartExt
             // Re-evaluate on seek. Signed distance alone can grow again after the hit.
             bool visible = (info.Lifetime == VisualNoteLifetime.NoClip || now < info.StartMs) &&
                            entry.IsHead &&
-                           (entry.JudgedSky || (!HideBrackets && entry.HeadInBounds)) &&
+                           // The original game draws the group-head brackets for no-input and no-clip
+                           // SkyAreas even when the authored head extends beyond the normalized track
+                           // bounds. HeadInBounds is retained as diagnostic state, but it must not
+                           // suppress this independent decorative bracket path.
+                        (entry.JudgedSky || !HideBrackets) &&
                            distance > BracketLeadMinMs && distance <= maxLeadMs;
             if (!visible)
             {
