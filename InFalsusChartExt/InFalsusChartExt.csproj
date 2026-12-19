@@ -23,7 +23,12 @@
   <PropertyGroup>
     <GameDir Condition="'$(GameDir)' == ''"></GameDir>
     <MlDir>$(GameDir)\MelonLoader\net6</MlDir>
-    <Il2CppDir>$(GameDir)\MelonLoader\Il2CppAssemblies</Il2CppDir>
+    <!-- The Melon source templates use the stable compatibility wrapper set.
+         The loader's freshly generated obfuscated wrappers are a different
+         compiler namespace and cannot compile these templates. Override this
+         path explicitly when regenerating a matching wrapper snapshot. -->
+    <Il2CppDir Condition="'$(Il2CppDir)' == '' and '$(Loader)' != 'BepInEx'">$(MSBuildProjectDirectory)\..\..\references\games\In Falsus 1.0.5\MelonLoader\Il2CppAssemblies</Il2CppDir>
+    <Il2CppDir Condition="'$(Il2CppDir)' == '' and '$(Loader)' == 'BepInEx'">$(GameDir)\MelonLoader\Il2CppAssemblies</Il2CppDir>
     <StagedDir>$(GameDir)\MelonLoader\Dependencies\Il2CppAssemblyGenerator\Il2CppInterop\Il2CppAssemblies</StagedDir>
     <BepInExDir Condition="'$(BepInExDir)' == ''">..\..\references\sdk\bepinex-6.0.0-be.793</BepInExDir>
     <BepInExCoreDir>$(BepInExDir)\BepInEx\core</BepInExCoreDir>
