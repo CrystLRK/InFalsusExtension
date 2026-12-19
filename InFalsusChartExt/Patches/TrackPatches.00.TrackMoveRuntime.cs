@@ -67,6 +67,10 @@ namespace InFalsusChartExt
         private const float PitchSign = 1f;  // yoz plane, about +X
         private const float RollSign = 1f;   // xoy plane, about +Z
 
+#if LAYER_CANVAS
+        private static TrackMoveFeedbackRuntime.Plane _feedbackPlane;
+        private static IntPtr _feedbackTrack;
+#endif
         private static bool _captured;
         private static IntPtr _chartPointer;
         private static V3 _baseMasterPos, _baseNotesPos, _pivot;
@@ -95,8 +99,8 @@ namespace InFalsusChartExt
                 if (moves.Count == 0)
                 {
                     Il2Cppifapp.Game.LogicalNotePlayer currentPlayer =
-                        Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                    Il2Cpp_b._T currentChart = currentPlayer?._ve;
+                        Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                    IfceRef0008.IfceRef0024 currentChart = currentPlayer?.IfceRef0222;
                     if (_captured && currentChart != null &&
                         currentChart.Pointer == _chartPointer)
                         Restore(track);
@@ -105,20 +109,28 @@ namespace InFalsusChartExt
                     return;
                 }
 
-                Il2Cppifapp.Game.LogicalNotePlayer player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                Il2Cppifapp.Game.LogicalNotePlayer player = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null || player.Pointer == IntPtr.Zero) return;
-                Il2Cpp_b._T chart = player._ve;
+                IfceRef0008.IfceRef0024 chart = player.IfceRef0222;
                 if (chart == null || chart.Pointer == IntPtr.Zero)
                 {
                     DiscardCapture();
                     return;
                 }
 
-                Il2Cpp_E._VD judge = Il2Cppifapp.Game.Scenes.GameScene._DN;
+                IfceRef0010.IfceRef0026 judge = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
                 if (judge == null || judge.Pointer == IntPtr.Zero) return;
-                double nowMs = judge._c * 1000.0;
+#if LAYER_CANVAS
+                double nowMs = TimingGroupRuntime.RawPresentationTime(judge.IfceRef0405 * 1000.0);
+#else
+                double nowMs = TimingGroupRuntime.RawPresentationTime(judge.IfceRef0084 * 1000.0);
+#endif
 
-                if (!_captured || _chartPointer != chart.Pointer)
+                if (!_captured || _chartPointer != chart.Pointer
+#if LAYER_CANVAS
+                    || _feedbackTrack != track.Pointer
+#endif
+                    )
                 {
                     Capture(track);
                     _chartPointer = chart.Pointer;
@@ -133,9 +145,19 @@ namespace InFalsusChartExt
                 UpdateTimeline(nowMs);
 
                 Apply(track);
+#if LAYER_CANVAS
+                if (_applied)
+                    TrackMoveFeedbackRuntime.Publish(track, _chartPointer, _feedbackPlane,
+                        new Vector3(_offsetPos.x, _offsetPos.y, _offsetPos.z),
+                        new Quaternion(_offsetRot.x, _offsetRot.y, _offsetRot.z, _offsetRot.w));
+                else TrackMoveFeedbackRuntime.Release();
+#endif
             }
             catch (Exception e)
             {
+#if LAYER_CANVAS
+                TrackMoveFeedbackRuntime.Release();
+#endif
                 if (_errorLogs < 20) { _errorLogs++; ChartExtMod.Log.Error("[ChartExt] trackmove tick failed: " + e); }
             }
         }
@@ -145,6 +167,9 @@ namespace InFalsusChartExt
             List<ChartExtState.TrackMoveEntry> moves = ChartExtState.TrackMoves;
             if (!double.IsNaN(_lastMoveNow) && nowMs < _lastMoveNow)
             {
+#if LAYER_CANVAS
+                TrackMoveFeedbackRuntime.Release();
+#endif
                 _cursor = 0;
                 _offsetPos = new V3();
                 _offsetRot = Qt.Identity;
@@ -208,10 +233,10 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.Scenes.Game.Track track =
-                    Il2Cppifapp.Game.Scenes.Game.Track._a;
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                Il2Cpp_b._T chart = player?._ve;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                IfceRef0008.IfceRef0024 chart = player?.IfceRef0222;
                 if (_captured && track != null &&
                     track.Pointer != IntPtr.Zero &&
                     chart != null && chart.Pointer == _chartPointer)
@@ -227,6 +252,11 @@ namespace InFalsusChartExt
 
         private static void DiscardCapture()
         {
+#if LAYER_CANVAS
+            TrackMoveFeedbackRuntime.Reset();
+            _feedbackPlane = default;
+            _feedbackTrack = IntPtr.Zero;
+#endif
             _captured = false;
             _applied = false;
             _animActive = false;
@@ -239,6 +269,11 @@ namespace InFalsusChartExt
 
         private static void Capture(Il2Cppifapp.Game.Scenes.Game.Track track)
         {
+#if LAYER_CANVAS
+            TrackMoveFeedbackRuntime.Reset();
+            _feedbackPlane = default;
+            _feedbackTrack = track.Pointer;
+#endif
             Transform master = track.masterScene;
             Transform notes = track.notesContainer;
             _baseMasterPos = Read(master.position);
@@ -249,7 +284,14 @@ namespace InFalsusChartExt
             try
             {
                 Transform line = master.Find("JUDGEMENT_LINE");
-                if (line != null && line.Pointer != IntPtr.Zero) _pivot = Read(line.position);
+                if (line != null && line.Pointer != IntPtr.Zero)
+                {
+                    _pivot = Read(line.position);
+#if LAYER_CANVAS
+                    if (ChartRuntimeContext.IsActive && CustomSong.Lifecycle.CustomSongRuntime.SelectionCurrent)
+                        _feedbackPlane = TrackMoveFeedbackRuntime.Plane.Capture(line);
+#endif
+                }
             }
             catch
             {
@@ -261,6 +303,11 @@ namespace InFalsusChartExt
 
         private static void Restore(Il2Cppifapp.Game.Scenes.Game.Track track)
         {
+#if LAYER_CANVAS
+            TrackMoveFeedbackRuntime.Reset();
+            _feedbackPlane = default;
+            _feedbackTrack = IntPtr.Zero;
+#endif
             try
             {
                 if (_applied)

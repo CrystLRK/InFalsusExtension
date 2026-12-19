@@ -12,6 +12,13 @@ namespace InFalsusChartExt
         Engine = 2,
     }
 
+    internal enum AutoplayRange
+    {
+        All,
+        Ground,
+        Sky,
+    }
+
     /// <summary>
     /// autoplay：把每个可判定音符自动判为最高 EXACT（大 EXACT / Shiny，记录字节 6），
     /// 覆盖原版与扩展音符；**noinput 跳过**（其记录被 park，不参与任何判定与计分），
@@ -28,7 +35,7 @@ namespace InFalsusChartExt
     {
         private static bool _enabled;
         private static AutoplayMode _mode;
-        private static bool _groundOnly;
+        private static AutoplayRange _range;
         private static int _cursor;
         private static int _continuousCursor;
         private static double _lastOutcomeNow = double.NaN;
@@ -48,18 +55,17 @@ namespace InFalsusChartExt
 
         internal static bool Enabled
         {
-            get => _enabled;
+            get => PracticeRuntime.OwnsNativeGame ? PracticeRuntime.PracticeAutoplayActive : _enabled;
             set
             {
                 if (_enabled == value) return;
+                bool engineOwnedSkyInput = EngineOwnsSkyInput;
                 _enabled = value;
+                if (value) CustomRatingRun.Cancel();
                 if (!_enabled)
                 {
                     _mode = AutoplayMode.Off;
-                    _groundOnly = false;
-                    AutoplayEngineInput.Enabled = false;
-                    AutoplayEngineInput.ReleaseAll();
-                    RdAutoplayRuntime.ReleaseAll();
+                    DisableInputs();
                 }
                 else if (_mode == AutoplayMode.Off)
                 {
@@ -67,6 +73,7 @@ namespace InFalsusChartExt
                         ? AutoplayMode.Engine
                         : AutoplayMode.Auto;
                 }
+                SyncSkyInputOwner(engineOwnedSkyInput);
                 ResetCursors();
                 try { ChartExtMod.Log.Msg($"[ChartExt] autoplay {(_enabled ? "ON" : "OFF")}"); } catch { }
             }
@@ -83,21 +90,21 @@ namespace InFalsusChartExt
             set
             {
                 if (_mode == value) return;
+                bool engineOwnedSkyInput = EngineOwnsSkyInput;
                 _mode = value;
                 if (_mode == AutoplayMode.Off)
                 {
                     _enabled = false;
-                    _groundOnly = false;
-                    AutoplayEngineInput.Enabled = false;
-                    AutoplayEngineInput.ReleaseAll();
-                    RdAutoplayRuntime.ReleaseAll();
+                    DisableInputs();
                 }
                 else
                 {
                     AutoplayEngineInput.Enabled =
                         _mode == AutoplayMode.Engine;
                     _enabled = true;
+                    CustomRatingRun.Cancel();
                 }
+                SyncSkyInputOwner(engineOwnedSkyInput);
                 ResetCursors();
                 try
                 {
@@ -108,40 +115,97 @@ namespace InFalsusChartExt
             }
         }
 
-        /// <summary>
-        /// When enabled together with Enabled, only ground notes (tap/hold,
-        /// types 1/2) receive automatic judgments. Flick and SkyArea remain
-        /// manual while still participating in native scoring normally.
-        /// </summary>
-        internal static bool GroundOnly
+        internal static bool GroundOnly => _range == AutoplayRange.Ground;
+        internal static bool SkyOnly => _range == AutoplayRange.Sky;
+        internal static bool EngineOwnsSkyInput => Enabled && _mode == AutoplayMode.Engine && !GroundOnly;
+        private static bool CanApplyInputs => Enabled &&
+            (!EngineOwnsSkyInput || PracticeRuntime.PracticeAutoplayActive || EngineMouseInputLease.OwnsCurrentInput);
+        internal static bool CanAutomateSky => !GroundOnly && !ReplayNativeWatch.OwnsActiveGame && CanApplyInputs;
+
+        internal static bool HasPendingGroundInput =>
+            RdAutoplayRuntime.HasPendingGroundInput ||
+            AutoplayEngineInput.HasPendingGroundInput;
+
+        internal static bool TryToggleRange(AutoplayRange option)
         {
-            get => _groundOnly;
-            set
+            AutoplayRange next = _range == option ? AutoplayRange.All : option;
+            bool changesSkyOnly = SkyOnly || next == AutoplayRange.Sky;
+
+            // The native lane slot does not identify the input source. An
+            // existing hold can retire in its owner; switching may not clear it.
+            if (changesSkyOnly && HasPendingGroundInput)
+                return false;
+            if (next != AutoplayRange.All && _mode == AutoplayMode.Off)
+                Mode = AutoplayMode.Auto;
+
+            bool wasGroundOnly = GroundOnly;
+            bool engineOwnedSkyInput = EngineOwnsSkyInput;
+            _range = next;
+            SyncSkyInputOwner(engineOwnedSkyInput);
+            if (changesSkyOnly)
             {
-                if (_groundOnly == value) return;
-                if (value && _mode == AutoplayMode.Off)
-                    Mode = AutoplayMode.Auto;
-                _groundOnly = value;
+                AutoplayEngineInput.DiscardGroundSchedule();
+                if (wasGroundOnly || GroundOnly)
+                    AutoplayEngineInput.CancelSkyGesture();
+                if (GroundOnly)
+                    SkyBlockFeedbackRuntime.SetAutoplaySkyHoldActive(false);
+            }
+            else
+            {
                 AutoplayEngineInput.ReleaseAll();
                 RdAutoplayRuntime.ReleaseAll();
                 ResetCursors();
-                try
-                {
-                    ChartExtMod.Log.Msg(
-                        $"[ChartExt] autoplay mode {(_groundOnly ? "GROUND_ONLY" : "ALL")}");
-                }
-                catch { }
             }
+
+            try { ChartExtMod.Log.Msg("[ChartExt] autoplay range " + _range); }
+            catch { }
+            return true;
         }
+
+        private static void DisableInputs()
+        {
+            bool wasSkyOnly = SkyOnly;
+            _range = AutoplayRange.All;
+            AutoplayEngineInput.Enabled = false;
+            if (wasSkyOnly)
+            {
+                AutoplayEngineInput.CancelSkyGesture();
+                return;
+            }
+            AutoplayEngineInput.ReleaseAll();
+            RdAutoplayRuntime.ReleaseAll();
+        }
+
+        private static void SyncSkyInputOwner(bool engineOwnedSkyInput)
+        {
+            if (engineOwnedSkyInput == EngineOwnsSkyInput)
+                return;
+            SkynoteInput.Suppress();
+            if (engineOwnedSkyInput)
+                EngineMouseInputLease.Release();
+        }
+
+        internal static bool AllowsOutcomeType(int type) => _range switch
+        {
+            AutoplayRange.Ground => type == 1 || type == 2,
+            AutoplayRange.Sky => type == 4 || type == 5,
+            _ => true,
+        };
 
         /// <summary>每帧维护时间游标（跳过已远离的条目；时钟回退时归零自愈）。</summary>
         internal static void Tick()
         {
-            if (!BuildProfile.Supports(NativeCapability.Autoplay))
-                return;
-            if (!_enabled) return;
             try
             {
+                if (PracticeRuntime.OwnsNativeGame)
+                    return;
+                if (!BuildProfile.Supports(NativeCapability.Autoplay))
+                {
+                    EngineMouseInputLease.Release();
+                    return;
+                }
+                if (!_enabled) return;
+                EngineMouseInputLease.Sync();
                 if (!AutoplayScoreGuard.EnsureRunGuard())
                 {
                     Enabled = false;
@@ -150,12 +214,15 @@ namespace InFalsusChartExt
             }
             catch (Exception e)
             {
+                if (EngineOwnsSkyInput)
+                    Enabled = false;
                 if (_errors < 10) { _errors++; ChartExtMod.Log.Error("[ChartExt] autoplay tick failed: " + e); }
             }
         }
 
         internal static void ResetForChartSwitch()
         {
+            EngineMouseInputLease.Release();
             ResetCursors();
             AutoplayEngineInput.ResetForChartSwitch();
             RdAutoplayRuntime.ResetForChartSwitch();
@@ -165,11 +232,11 @@ namespace InFalsusChartExt
         /// Runs immediately before the native judge consumes input states.
         /// Auto mode rewrites records; Engine mode injects native input.
         /// </summary>
-        internal static void ApplyInputs(bool judgePass)
+        internal static void ApplyInputs(bool judgePass, double gestureClock = double.NaN)
         {
             if (!BuildProfile.Supports(NativeCapability.Autoplay))
                 return;
-            if (!_enabled)
+            if (!CanApplyInputs)
                 return;
             try
             {
@@ -184,10 +251,10 @@ namespace InFalsusChartExt
                     return;
                 if (!AutoplayEngineInput.Enabled)
                 {
-                    RdAutoplayRuntime.Tick(now, judgePass);
+                    RdAutoplayRuntime.Tick(now, judgePass, gestureClock);
                     return;
                 }
-                AutoplayEngineInput.Tick(now, judgePass);
+                AutoplayEngineInput.Tick(now, judgePass, gestureClock);
                 if (AutoplayEngineInput.HasActed)
                     AutoplayScoreGuard.MarkUsed();
             }
@@ -267,7 +334,8 @@ namespace InFalsusChartExt
         {
             if (!BuildProfile.Supports(NativeCapability.Autoplay))
                 return;
-            if (!_enabled) return;
+            if (!CanApplyInputs)
+                return;
             try
             {
                 if (!AutoplayScoreGuard.EnsureRunGuard())
@@ -280,11 +348,11 @@ namespace InFalsusChartExt
                 if (double.IsNaN(now)) return;
                 List<ChartExtState.AutoplayDue> dues = ChartExtState.AutoplayDues;
                 if (dues.Count == 0) return;
-                Il2Cppifapp.Game.LogicalNotePlayer player = Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                Il2Cppifapp.Game.LogicalNotePlayer player = Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null || player.Pointer == IntPtr.Zero) return;
-                Il2Cpp_b._T compiled = player._ve;
+                IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
                 if (compiled == null || compiled.Pointer == IntPtr.Zero) return;
-                var records = compiled._XC;
+                var records = compiled.IfceRef0223;
                 if (records == null || records.Pointer == IntPtr.Zero) return;
                 if (AutoplayEngineInput.Enabled)
                 {
@@ -296,7 +364,7 @@ namespace InFalsusChartExt
                 for (int i = 0; i < candidates.Count; i++)
                 {
                     ChartExtState.AutoplayDue due = candidates[i];
-                    bool sky = due.Type == 5 && !_groundOnly &&
+                    bool sky = due.Type == 5 && !GroundOnly &&
                         !SkyBlockJudgeRuntime.IsManagedMember(due.Id);
                     if (sky && now >= due.StartMs && now < due.EndMs)
                         skyHoldActive = true;
@@ -314,7 +382,7 @@ namespace InFalsusChartExt
 
         private static void RewriteCandidate(ChartExtState.AutoplayDue due,
             Il2CppSystem.Collections.Generic.Dictionary<long,
-                Il2CppSystem.Memory<Il2Cpp_K._cH>> records, double now, bool sky)
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021>> records, double now, bool sky)
         {
                         ChangedSkyRecords.Clear();
                         bool changed = RewriteDue(
@@ -324,8 +392,8 @@ namespace InFalsusChartExt
                         if (sky &&
                             ChangedSkyRecords.Count > 0)
                         {
-                            Il2Cpp_E._VD judge =
-                                Il2Cppifapp.Game.Scenes.GameScene._DN;
+                            IfceRef0010.IfceRef0026 judge =
+                                Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
                             if (SkyBlockJudgeRuntime
                                     .EnsureNativePresentationQueue(judge))
                             {
@@ -361,13 +429,12 @@ namespace InFalsusChartExt
             ChartExtState.AutoplayDue due,
             Il2CppSystem.Collections.Generic.Dictionary<
                 long,
-                Il2CppSystem.Memory<Il2Cpp_K._cH>> records,
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021>> records,
             List<(long GlobalIndex, double Relative)> changedRecords = null)
         {
             if (SkyBlockJudgeRuntime.IsManagedMember(due.Id))
                 return false;
-            if (_groundOnly &&
-                due.Type != 1 && due.Type != 2)
+            if (!AllowsOutcomeType(due.Type))
                 return false;
             IntPtr basePtr = NativeNoteSlotTable.SlotBase(due.Side);
             if (basePtr == IntPtr.Zero) return false;
@@ -380,7 +447,7 @@ namespace InFalsusChartExt
                 Marshal.ReadInt64(
                     note + NativeLayoutCatalog.Note.RuntimeLead));
             if (!records.ContainsKey(due.Id)) return false;
-            Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+            Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                 records[due.Id];
             if (memory._object == null ||
                 memory._object.Pointer == IntPtr.Zero)
@@ -497,18 +564,22 @@ namespace InFalsusChartExt
                 startCenter +
                 (endCenter - startCenter) * t);
             Il2Cppifapp.Game.Scenes.Game.Track track =
-                Il2Cppifapp.Game.Scenes.Game.Track._a;
+                Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
             return track is null ||
                    track.Pointer == IntPtr.Zero
                 ? default
-                : track._dBA(center);
+                : track.IfceRef0233(center);
         }
 
         private static double NowMs()
         {
-            Il2Cpp_E._VD judge = Il2Cppifapp.Game.Scenes.GameScene._DN;
+            IfceRef0010.IfceRef0026 judge = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
             if (judge == null || judge.Pointer == IntPtr.Zero) return double.NaN;
-            return judge._c * 1000.0;
+#if LAYER_CANVAS
+            return judge.IfceRef0405 * 1000.0;
+#else
+            return judge.IfceRef0084 * 1000.0;
+#endif
         }
     }
 

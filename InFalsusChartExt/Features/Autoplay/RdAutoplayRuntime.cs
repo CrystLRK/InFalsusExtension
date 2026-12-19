@@ -12,6 +12,7 @@ namespace InFalsusChartExt
     internal static class RdAutoplayRuntime
     {
         private const int LaneCount = 6;
+        private const double NoGroundInput = double.NegativeInfinity;
         private const double GroundEarlyMs = 20.0;
         private const double TapHoldMs = 50.0;
         private const double HoldSlackMs = 40.0;
@@ -26,23 +27,34 @@ namespace InFalsusChartExt
         static RdAutoplayRuntime()
         {
             for (int i = 0; i < LaneCount; i++)
-                ReleaseAtMs[i] = -1.0;
+                ReleaseAtMs[i] = NoGroundInput;
         }
 
         internal static bool Active =>
             AutoplayRuntime.Enabled &&
             !AutoplayEngineInput.Enabled;
 
+        internal static bool HasPendingGroundInput
+        {
+            get
+            {
+                foreach (double releaseAt in ReleaseAtMs)
+                    if (releaseAt != NoGroundInput)
+                        return true;
+                return false;
+            }
+        }
+
         internal static void ResetForChartSwitch()
         {
             Pressed.Clear();
             for (int i = 0; i < LaneCount; i++)
-                ReleaseAtMs[i] = -1.0;
+                ReleaseAtMs[i] = NoGroundInput;
             _lastLane = -1;
             _cursor = 0;
         }
 
-        internal static void Tick(double nowMs, bool judgePass)
+        internal static void Tick(double nowMs, bool judgePass, double gestureClock)
         {
             if (!Active)
                 return;
@@ -53,11 +65,14 @@ namespace InFalsusChartExt
             {
                 if (!AutoplayRuntime.GroundOnly &&
                     judgePass)
-                    AutoplayEngineInput.TickCursorOnly(nowMs);
+                    AutoplayEngineInput.TickCursorOnly(nowMs, gestureClock);
                 PinSkyBar(judge);
-                ReleaseLanes(judge, nowMs);
-                if (!judgePass)
-                    PressGround(judge, nowMs);
+                if (!AutoplayRuntime.SkyOnly)
+                {
+                    ReleaseLanes(judge, nowMs);
+                    if (!judgePass)
+                        PressGround(judge, nowMs);
+                }
             }
             catch (Exception exception)
             {
@@ -161,11 +176,11 @@ namespace InFalsusChartExt
             for (int lane = 0; lane < LaneCount &&
                  lane < length; lane++)
             {
-                if (ReleaseAtMs[lane] < 0.0 ||
+                if (ReleaseAtMs[lane] == NoGroundInput ||
                     nowMs < ReleaseAtMs[lane])
                     continue;
                 ClearLane(data, lane);
-                ReleaseAtMs[lane] = -1.0;
+                ReleaseAtMs[lane] = NoGroundInput;
             }
         }
 
@@ -188,7 +203,7 @@ namespace InFalsusChartExt
                     if (fallback < 0) fallback = lane;
                     continue;
                 }
-                if (ReleaseAtMs[lane] >= 0.0)
+                if (ReleaseAtMs[lane] != NoGroundInput)
                 {
                     if (fallback < 0) fallback = lane;
                     continue;

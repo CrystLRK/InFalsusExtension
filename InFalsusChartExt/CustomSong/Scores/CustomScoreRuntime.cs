@@ -164,7 +164,7 @@ namespace InFalsusChartExt.CustomSong.Scores
             try
             {
                 GameResultV4 final =
-                    Il2Cppifapp.Game.Scenes.ResultsScene._gq;
+                    Il2Cppifapp.Game.Scenes.ResultsScene.IfceRef0047;
                 ushort songId = final.SongId.Value;
                 if (!_index.TryGetSong(
                         songId, out CustomSongPlan song))
@@ -229,17 +229,16 @@ namespace InFalsusChartExt.CustomSong.Scores
         }
 
         /// <summary>
-        /// Read-only record probe. Dumps only records that are still not
-        /// finalized or are not Shiny at results time, plus a compact summary.
+        /// Summarize all records. Only unfinished judgments need per-record diagnostics.
         /// </summary>
         private static void LogRecordProbe()
         {
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
-                Il2Cpp_b._T compiled = player?._ve;
-                var records = compiled?._XC;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                IfceRef0008.IfceRef0024 compiled = player?.IfceRef0222;
+                var records = compiled?.IfceRef0223;
                 if (records == null ||
                     records.Pointer == IntPtr.Zero)
                 {
@@ -255,7 +254,7 @@ namespace InFalsusChartExt.CustomSong.Scores
                 foreach (var pair in records)
                 {
                     notes++;
-                    Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                    Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                         pair.Value;
                     if (memory._object == null ||
                         memory._object.Pointer == IntPtr.Zero)
@@ -282,11 +281,12 @@ namespace InFalsusChartExt.CustomSong.Scores
                                 *(record + InteropUtil.JudgmentOffset);
                             byte final =
                                 *(record + InteropUtil.FinalOffset);
-                            if (final != 0 &&
-                                judgment == ChartExtState.JudgeShiny)
+                            if (final != 0)
+                            {
+                                if (judgment != ChartExtState.JudgeShiny) nonShiny++;
                                 continue;
-                            if (final == 0) unjudged++;
-                            else nonShiny++;
+                            }
+                            unjudged++;
                             if (logged++ >= 80) continue;
                             double relative =
                                 BitConverter.Int64BitsToDouble(

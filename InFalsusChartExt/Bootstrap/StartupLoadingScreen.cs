@@ -50,7 +50,11 @@ namespace InFalsusChartExt
         internal static void ShowLibraryReadyStatus()
         { SetStatus(_jacketsReady ? (_validationSummary ?? "READY") : "LOADING JACKETS..."); }
 
+        private static string _portraitStatus;
+        private static string DisplayStatus => _portraitStatus ?? _status;
         internal static bool Visible => !_hidden;
+        internal static void ShowPortraitProgress(string message) => _portraitStatus = message;
+        internal static void EndPortraitProgress() => _portraitStatus = null;
 
         internal static void Begin()
         {
@@ -104,14 +108,18 @@ namespace InFalsusChartExt
                 _mainMenuSeen = true;
             if (!string.Equals(
                     sceneName,
+#if LAYER_CANVAS
+                    "StartUpSceneV2",
+#else
                     "StartUpScene",
+#endif
                     StringComparison.OrdinalIgnoreCase))
                 _nonStartupSceneSeen = true;
         }
 
         internal static void Tick()
         {
-            if (_hidden)
+            if (!Visible)
             {
                 DestroyCanvas();
                 return;
@@ -123,8 +131,9 @@ namespace InFalsusChartExt
                 if (_visibleSince < 0f)
                     _visibleSince = now;
                 if (_canvasStatus is not null)
-                    _canvasStatus.text = _status;
+                    _canvasStatus.text = DisplayStatus;
             }
+            if (_hidden) return;
             float since = _canvasRoot is not null
                 ? _visibleSince
                 : _firstGuiAt;
@@ -133,6 +142,7 @@ namespace InFalsusChartExt
             float elapsed = now - since;
             if (elapsed >= SafetySeconds)
             {
+                StaticPortraitRuntime.CancelStartup();
                 _hidden = true;
                 try
                 {
@@ -145,11 +155,16 @@ namespace InFalsusChartExt
                 }
                 return;
             }
+            if (StaticPortraitRuntime.Pending) return;
             if (_mainMenuSeen &&
                 _migrationDone &&
                 _libraryReady &&
                 _jacketsReady &&
+#if LAYER_CANVAS
+                !IsStartUpSceneV2Active() &&
+#else
                 !IsStartUpSceneActive() &&
+#endif
                 elapsed >= MinimumSeconds)
             {
                 _hidden = true;
@@ -158,7 +173,11 @@ namespace InFalsusChartExt
                      _migrationDone &&
                      _libraryReady &&
                      _jacketsReady &&
+#if LAYER_CANVAS
+                     !IsStartUpSceneV2Active() &&
+#else
                      !IsStartUpSceneActive() &&
+#endif
                      elapsed >= MinimumSeconds)
             {
                 _hidden = true;
@@ -167,7 +186,7 @@ namespace InFalsusChartExt
 
         internal static void OnGUI()
         {
-            if (_hidden)
+            if (!Visible)
                 return;
             if (_canvasRoot is not null)
             {
@@ -247,7 +266,7 @@ namespace InFalsusChartExt
                         center - 24f,
                         width,
                         36f),
-                    _status ?? "LOADING...",
+                    DisplayStatus ?? "LOADING...",
                     _statusStyle);
                 GUI.Label(
                     new Rect(
@@ -324,7 +343,7 @@ namespace InFalsusChartExt
                     104f);
                 _canvasStatus = RuntimeCanvasUi.CreateCenteredText(
                     canvas.transform,
-                    _status,
+                    DisplayStatus,
                     20,
                     new Vector2(1400f, 40f),
                     34f);
@@ -384,18 +403,31 @@ namespace InFalsusChartExt
                        StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+#if LAYER_CANVAS
+        private static bool IsStartUpSceneV2Active()
+#else
         private static bool IsStartUpSceneActive()
+#endif
         {
             try
             {
                 var scenes =
                     UnityEngine.Resources
+#if LAYER_CANVAS
+                        .FindObjectsOfTypeAll<StartUpSceneV2>();
+                if (scenes is null)
+                    return false;
+                for (int i = 0; i < scenes.Length; i++)
+                {
+                    StartUpSceneV2 scene = scenes[i];
+#else
                         .FindObjectsOfTypeAll<StartUpScene>();
                 if (scenes is null)
                     return false;
                 for (int i = 0; i < scenes.Length; i++)
                 {
                     StartUpScene scene = scenes[i];
+#endif
                     if (scene is null)
                         continue;
                     GameObject target = scene.gameObject;
@@ -426,6 +458,7 @@ namespace InFalsusChartExt
             {
                 _titleStyle = new GUIStyle
                 {
+                    font = RuntimeCanvasUi.SharedFont,
                     alignment = TextAnchor.MiddleCenter,
                     fontSize = 30,
                     fontStyle = FontStyle.Bold,
@@ -437,6 +470,7 @@ namespace InFalsusChartExt
             {
                 _statusStyle = new GUIStyle
                 {
+                    font = RuntimeCanvasUi.SharedFont,
                     alignment = TextAnchor.MiddleCenter,
                     fontSize = 18,
                     fontStyle = FontStyle.Normal,
@@ -448,6 +482,7 @@ namespace InFalsusChartExt
             {
                 _hintStyle = new GUIStyle
                 {
+                    font = RuntimeCanvasUi.SharedFont,
                     alignment = TextAnchor.MiddleCenter,
                     fontSize = 13,
                 };

@@ -111,7 +111,7 @@ namespace InFalsusChartExt.CustomSong.Install
 #endif
                 mapping.IdStr?.Add(english);
             }
-            mapping._TZA();
+            mapping.IfceRef0052();
         }
 
         private static string Language(

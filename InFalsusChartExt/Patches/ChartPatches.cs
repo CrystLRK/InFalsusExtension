@@ -151,7 +151,7 @@ namespace InFalsusChartExt
                         markerNotes++;
                     // bomb / noinput 标记位（同一 bit）：原版 303 张谱里 type1 的 flags 恒为 0、
                     // type5 从无 0x8000，因此该位可作为"本 Mod 扩展谱面"的安全入口判据。
-                    else if (SkynotePlan.IsCarrier(n) ||
+                    else if (FreeGround.IsFree(n) || SkynotePlan.IsCarrier(n) ||
                              ((n.Type == 1 || n.Type == 5) && (n.Flags & ChartExtState.NoInputFlag) != 0))
                         markerNotes++;
                     // timinggroup：组号存在 group 的高 32 位（官谱从未使用；trackmove 的 group
@@ -271,6 +271,20 @@ namespace InFalsusChartExt
                     if (note.Type == 3 && containerMagic == ChartExtState.SceneControlMagic)
                     {
                         int mode = (int)(note.Flags & 0xFF);
+                        if (ChartExtState.SceneControlTargetsGroup(mode) &&
+                            !ChartExtState.IsSceneControlGroupTarget(note.Group))
+                            continue;
+                        if (mode == ChartExtState.SceneHudDisplay)
+                        {
+                            ChartExtState.SceneControls.Add(HudDisplay.Read(note, currentNoteOrder));
+                            continue;
+                        }
+                        if (mode == ChartExtState.SceneGroupAlpha)
+                        {
+                            if (GroupAlphaTimeline.TryReadControl(note, currentNoteOrder, out var groupAlpha))
+                                ChartExtState.SceneControls.Add(groupAlpha);
+                            continue;
+                        }
                         ChartExtState.SceneControlEntry scene =
                             new ChartExtState.SceneControlEntry
                         {
@@ -307,15 +321,7 @@ namespace InFalsusChartExt
 
                     if (note.Type == 3 && containerMagic == ChartExtState.SetColorMagic)
                     {
-                        ChartExtState.SkyColorEvents.Add(new ChartExtState.SkyColorEntry
-                        {
-                            TimeMs = (int)note.StartMs,
-                            SkyGroupId = (long)((ulong)note.Group & 0xFFFFFFFF),
-                            Rgba = note.EndMs,
-                            EdgeGlow = note.Pairs.Length > 0 && note.Pairs[0] != 0,
-                            Mode = (int)(note.Flags & 0xFF),
-                            SourceOrder = currentNoteOrder,
-                        });
+                        ChartExtState.SkyColorEvents.Add(ChartExtState.SkyColorEntry.Decode(note, currentNoteOrder));
                         continue;
                     }
 
@@ -428,6 +434,8 @@ namespace InFalsusChartExt
                             {
                                 AngleX = (int)ReadLineFraction(note, 0),
                                 AngleY = (int)ReadLineFraction(note, 1),
+                                NoShadow = ReadLineFraction(note, 2) == 1,
+                                IgnoreMirror = ReadLineFraction(note, 3) == 1,
                             };
                         continue;
                     }
@@ -514,7 +522,8 @@ namespace InFalsusChartExt
                 foreach (ChartExtState.SceneControlEntry entry
                          in ChartExtState.SceneControls)
                 {
-                    if (entry.Mode == ChartExtState.SceneHideGroup)
+                    if (entry.Mode == ChartExtState.SceneHideGroup &&
+                        ChartExtState.IsSceneControlGroupTarget(entry.GroupId))
                         ChartExtState.HideGroupControlledTimingGroups.Add(
                             entry.GroupId);
                 }
@@ -672,6 +681,8 @@ namespace InFalsusChartExt
                 var bombIdsBeforeMigration =
                     new System.Collections.Generic.HashSet<long>(
                         ChartExtState.BombIds);
+                var freeGround = FreeGround.Prepare(keptNotes, noteTimingGroupBeforeMigration,
+                    bombIdsBeforeMigration);
                 SkynotePlan skynotes = SkynotePlan.Extract(keptNotes,
                     noteTimingGroupBeforeMigration, ChartExtState.NoInputTimingGroups,
                     ChartExtState.NoClipTimingGroups);
@@ -735,6 +746,8 @@ namespace InFalsusChartExt
                         ChartExtState.BombAreaIds.Add(i);
                 }
 
+                FreeGround.Bind(freeGround, oldIdByNew, visualNotes, ChartExtState.IndependentNativeVisualIds);
+
                 // L2：组时间线起点 = 组内第一个 note 的 start。
                 ChartExtState.GroupOrigins.Clear();
                 for (int i = 0; i < keptNotes.Count; i++)
@@ -779,6 +792,16 @@ namespace InFalsusChartExt
                         key, source, keptNotes, keptEvents, nativeT2,
                         bombPlan);
                 transformedIngress.Skynotes = skynotes;
+                // Snapshot all visual descriptors while note.Group still carries the
+                // authored color group. Only the native payload needs aliases.
+                for (int i = 0; i < visualNotes.Count; i++)
+                    transformedIngress.VisualChart.Add(
+                        visualNotes[i]);
+                transformedIngress.SkyBlocks?.ExcludeVisualMembers(
+                    ChartExtState.IndependentNativeVisualIds);
+                List<long> negativeSkyIds =
+                    AddNegativeSkyVisuals(
+                        keptNotes, transformedIngress.VisualChart);
                 int extensionRuntimeGroupAliases =
                     transformedIngress.SkyBlocks
                         ?.ApplyRuntimeGroups(keptNotes) ?? 0;
@@ -789,14 +812,6 @@ namespace InFalsusChartExt
                         $"{extensionRuntimeGroupAliases} note(s) aliased " +
                         $"monotonically");
                 }
-                for (int i = 0; i < visualNotes.Count; i++)
-                    transformedIngress.VisualChart.Add(
-                        visualNotes[i]);
-                transformedIngress.SkyBlocks?.ExcludeVisualMembers(
-                    ChartExtState.IndependentNativeVisualIds);
-                List<long> negativeSkyIds =
-                    AddNegativeSkyVisuals(
-                        keptNotes, transformedIngress.VisualChart);
                 transformedIngress.SkyBlocks
                     ?.ExcludeVisualMembers(negativeSkyIds);
                 chart.Notes.Clear();
@@ -809,7 +824,7 @@ namespace InFalsusChartExt
                 if (skynotes == null && ChartExtState.TrackMoves.Count == 0 && noInputGroups.Count == 0 &&
                     ChartExtState.BombIds.Count == 0 &&
                     ChartExtState.BombAreaIds.Count == 0 &&
-                    removedVisualNotes == 0 &&
+                    freeGround == null && removedVisualNotes == 0 &&
                     ChartExtState.ShowTextEntries.Count == 0 && ChartExtState.NoteTimingGroup.Count == 0 &&
                     ChartExtState.GroupSpeeds.Count == 0 &&
                     !ChartExtState.HasAudioOffset && ChartExtState.SceneControls.Count == 0 &&
@@ -1219,7 +1234,7 @@ namespace InFalsusChartExt
         {
             if (_logged >= 60) return;
             _logged++;
-            ChartExtMod.Log.Msg($"[ChartExt] _Gab[{source}] key='{key}' len={length} head={head} -> {status}{(extra == null ? "" : " " + extra)}");
+            ChartExtMod.Log.Msg($"[ChartExt] IfceLookup0150[{source}] key='{key}' len={length} head={head} -> {status}{(extra == null ? "" : " " + extra)}");
         }
     }
 
@@ -1255,13 +1270,13 @@ namespace InFalsusChartExt
                 if (__instance == null || __instance.Pointer == IntPtr.Zero ||
                     !ChartExtState.LastChartIsExtension)
                     return;
-                Il2Cpp_b._T compiled = __instance._ve;
+                IfceRef0008.IfceRef0024 compiled = __instance.IfceRef0222;
                 if (compiled == null || compiled.Pointer == IntPtr.Zero) return;
-                var records = compiled._XC;
+                var records = compiled.IfceRef0223;
                 if (records == null || records.Pointer == IntPtr.Zero) return;
                 foreach (var pair in records)
                 {
-                    Il2CppSystem.Memory<Il2Cpp_K._cH> memory = pair.Value;
+                    Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory = pair.Value;
                     if (memory._object == null || memory._object.Pointer == IntPtr.Zero)
                         continue;
                     _ = memory._index;
@@ -1285,6 +1300,43 @@ namespace InFalsusChartExt
     {
         private static int _logged;
 
+        // Local to this compilation. Never retain a native address across a retry.
+        private readonly record struct LaneUpdate(IntPtr Address, FreeGround.Span Span);
+
+        private static void ApplyCrossings(List<LaneUpdate> updates, int expected,
+            int firstOffset, int lastOffset)
+        {
+            if (updates.Count != expected)
+                throw new InvalidDataException("Missing free ground slots");
+            foreach (var item in updates)
+                if (Marshal.ReadInt32(item.Address, firstOffset) != item.Span.MainFirst ||
+                    Marshal.ReadInt32(item.Address, lastOffset) != item.Span.MainLast)
+                    throw new InvalidDataException("Unexpected free ground initialization span");
+            int touched = 0;
+            try
+            {
+                foreach (var item in updates)
+                {
+                    touched++;
+                    Marshal.WriteInt32(item.Address, firstOffset, item.Span.First);
+                    Marshal.WriteInt32(item.Address, lastOffset, item.Span.Last);
+                    if (Marshal.ReadInt32(item.Address, firstOffset) != item.Span.First ||
+                        Marshal.ReadInt32(item.Address, lastOffset) != item.Span.Last)
+                        throw new InvalidDataException("Free ground lane readback failed");
+                }
+            }
+            catch
+            {
+                while (touched > 0)
+                {
+                    var item = updates[--touched];
+                    Marshal.WriteInt32(item.Address, firstOffset, item.Span.MainFirst);
+                    Marshal.WriteInt32(item.Address, lastOffset, item.Span.MainLast);
+                }
+                throw;
+            }
+        }
+
         [HarmonyPrepare]
         private static bool Prepare() =>
             NativePatchTargetResolver.IsAvailable(
@@ -1296,8 +1348,17 @@ namespace InFalsusChartExt
                 "logicalNotePlayerIb");
 
         [HarmonyPrefix]
-        private static void Prefix(Il2Cppifapp.Game.LogicalNotePlayer __instance)
+        private static void Prefix(Il2Cppifapp.Game.LogicalNotePlayer __instance, string __0, ref bool __4)
         {
+            PracticeNativeLoad.BindMirror(__instance, __0, ref __4);
+            FreeGround.Mirror = __4;
+            OwnedNativeChartModel.BindGroupMirror(__0, ref __4);
+            if (ChartRuntimeContext.IsActive)
+            {
+                ChartRuntimeContext.Current.CrossingsRestored = false;
+                ChartRuntimeContext.Current.Outside = null;
+                ChartRuntimeContext.Current.JudgmentTail = default;
+            }
             if (!BuildProfile.Supports(NativeCapability.ChartIngress) ||
                 !BuildProfile.SupportsNativeRead)
                 return;
@@ -1323,7 +1384,7 @@ namespace InFalsusChartExt
                 {
                     return;
                 }
-                Il2Cpp_b._T compiled = __instance._ve;
+                IfceRef0008.IfceRef0024 compiled = __instance.IfceRef0222;
                 if (compiled == null || compiled.Pointer == IntPtr.Zero)
                 {
                     return;
@@ -1331,7 +1392,7 @@ namespace InFalsusChartExt
                 SkynoteRuntime.OnChartCompiled(__instance);
                 // L4 改在首帧渲染执行（编译 Postfix 时运行期数据尚未定型）。
 
-                var sides = compiled._vC;
+                var sides = compiled.IfceRef0248;
                 if (sides == null)
                 {
                     return;
@@ -1342,23 +1403,51 @@ namespace InFalsusChartExt
                 }
 
                 ChartExtState.AutoplayDues.Clear();
+                var frame = ChartRuntimeContext.Current;
+                var crossings = ChartRuntimeContext.IsActive
+                    ? FreeGround.Crossings(frame.VisualChart, FreeGround.Mirror) : null;
+                var outside = ChartRuntimeContext.IsActive
+                    ? OutsideGround.Create(frame.VisualChart, __instance.Pointer, compiled.Pointer) : null;
+                var updates = crossings == null ? null : new List<LaneUpdate>(crossings.Count);
+                int generation = ChartExtState.CompileGeneration;
+                int lastLongEndMs = 0;
                 bool allowTimingGroup =
                     BuildProfile.Supports(NativeCapability.TimingGroup);
                 bool allowAutoplay =
                     BuildProfile.Supports(NativeCapability.Autoplay);
                 for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
                 {
-                    if (!sides.ContainsKey((Il2Cpp_b._CA)side)) continue;
-                    Il2Cpp_b._hA list = sides[(Il2Cpp_b._CA)side];
+                    if (!sides.ContainsKey((IfceRef0008.IfceRef0030)side)) continue;
+                    IfceRef0008.IfceRef0023 list = sides[(IfceRef0008.IfceRef0030)side];
                     if (list == null || list.Pointer == IntPtr.Zero) continue;
-                    Il2CppStructArray<Il2Cpp_b._fA> notes = list._ye;
-                    int count = list._ze;
+                    Il2CppStructArray<IfceRef0008.IfceRef0022> notes = list.IfceRef0249;
+                    int count = list.IfceRef0250;
                     if (notes == null || count <= 0) continue;
                     IntPtr notesData = notes.Pointer + InteropUtil.ArrayDataOffset;
+                    if (side == 1 && (crossings != null || outside != null))
+                    {
+                        var owner = list.Pointer;
+                        if (!BuildProfile.Current.CoreAbiValidated || count > notes.Length ||
+                            Marshal.ReadIntPtr(owner, NativeLayoutCatalog.CompiledSide.MemoryObject) != notes.Pointer ||
+                            Marshal.ReadInt32(owner, NativeLayoutCatalog.CompiledSide.MemoryIndex) != 0 ||
+                            Marshal.ReadInt32(owner, NativeLayoutCatalog.CompiledSide.MemoryIndex + sizeof(int)) < count)
+                            throw new InvalidDataException("Unsupported free ground slot view");
+                    }
                     for (int i = 0; i < count && i < notes.Length; i++)
                     {
-                        long id = notes[i]._ZD;
-                        if ((int)notes[i]._be == 5)
+                        long id = notes[i].IfceRef0265;
+                        bool isolated = outside != null && outside.Contains(id);
+                        if (isolated)
+                            outside.Bind(id, side, i, (int)notes[i].IfceRef0366, notes[i].IfceRef0375, notes[i].IfceRef0376);
+                        if (side == 1 && crossings != null && crossings.TryGetValue(id, out var span))
+                        {
+                            if ((int)notes[i].IfceRef0366 != span.Type || notes[i].IfceRef0375 != span.Start ||
+                                notes[i].IfceRef0376 != span.End || !ChartExtState.IndependentNativeVisualIds.Contains(id))
+                                throw new InvalidDataException("Mismatched free ground slot " + id);
+                            updates.Add(new LaneUpdate(notesData + checked(i * NativeLayoutCatalog.NoteStride), span));
+                            crossings.Remove(id);
+                        }
+                        if ((int)notes[i].IfceRef0366 == 5)
                             ChartExtState.SkyAreaSlots.Add(
                                 new ChartExtState.SideSlot
                                 {
@@ -1375,14 +1464,14 @@ namespace InFalsusChartExt
                                 Position = i,
                                 Id = id,
                                 Group = timingGroup,
-                                Type = (int)notes[i]._be,
-                                StartMs = notes[i]._Be,
-                                EndMs = notes[i]._ce,
+                                Type = (int)notes[i].IfceRef0366,
+                                StartMs = notes[i].IfceRef0375,
+                                EndMs = notes[i].IfceRef0376,
                                 CompiledOwner = compiled.Pointer,
                                 CompileGeneration =
                                     ChartExtState.CompileGeneration,
                             });
-                        int noteType = (int)notes[i]._be;
+                        int noteType = (int)notes[i].IfceRef0366;
                         if (ChartExtState.IndependentNativeVisualIds.Contains(id) &&
                             (noteType == 4 || noteType == 5))
                         {
@@ -1394,8 +1483,8 @@ namespace InFalsusChartExt
                                     Id = id,
                                     Group = ChartExtState.TimingGroupOf(id),
                                     Type = noteType,
-                                    StartMs = notes[i]._Be,
-                                    EndMs = notes[i]._ce,
+                                    StartMs = notes[i].IfceRef0375,
+                                    EndMs = notes[i].IfceRef0376,
                                     CompiledOwner = compiled.Pointer,
                                     CompileGeneration =
                                         ChartExtState.CompileGeneration,
@@ -1403,27 +1492,29 @@ namespace InFalsusChartExt
                         }
                         if (noteType == 2 || noteType == 5)
                         {
-                            ChartExtState.NegativeSpeedSlots.Add(
-                                new ChartExtState.NegativeSlot
-                                {
-                                    Side = side,
-                                    Position = i,
-                                    Type = noteType,
-                                    Group = ChartExtState.TimingGroupOf(id),
-                                    Id = id,
-                                    StartMs = Marshal.ReadInt32(
-                                        notesData +
-                                        i * NativeLayoutCatalog.NoteStride +
-                                        NativeLayoutCatalog.Note.StartMs),
-                                    EndMs = Marshal.ReadInt32(
-                                        notesData +
-                                        i * NativeLayoutCatalog.NoteStride +
-                                        NativeLayoutCatalog.Note.EndMs),
-                                });
+                            var slot = new ChartExtState.NegativeSlot
+                            {
+                                Side = side,
+                                Position = i,
+                                Type = noteType,
+                                Group = ChartExtState.TimingGroupOf(id),
+                                Id = id,
+                                StartMs = Marshal.ReadInt32(
+                                    notesData +
+                                    i * NativeLayoutCatalog.NoteStride +
+                                    NativeLayoutCatalog.Note.StartMs),
+                                EndMs = Marshal.ReadInt32(
+                                    notesData +
+                                    i * NativeLayoutCatalog.NoteStride +
+                                    NativeLayoutCatalog.Note.EndMs),
+                            };
+                            ChartExtState.NegativeSpeedSlots.Add(slot);
+                            // Density rebuilds can move a final tick up to the authored end.
+                            lastLongEndMs = Math.Max(lastLongEndMs, slot.EndMs);
                         }
-                        // autoplay：锁存所有可判定音符（Bomb 除外）的
-                        // (时间, id, 槽位)。
-                        if (allowAutoplay &&
+                        // Only input targets belong here. OutsideGround owns isolated
+                        // records and neither input driver may press their histogram lane.
+                        if (allowAutoplay && !isolated &&
                             !ChartExtState.BombIds.Contains(id) && !SkynoteRuntime.IsManagedFor(__instance, id))
                         {
                             ChartExtState.AutoplayDues.Add(new ChartExtState.AutoplayDue
@@ -1434,7 +1525,7 @@ namespace InFalsusChartExt
                                 EndMs = Marshal.ReadInt32(
                                     notesData + i * NativeLayoutCatalog.NoteStride +
                                     NativeLayoutCatalog.Note.EndMs),
-                                Type = (int)notes[i]._be,
+                                Type = (int)notes[i].IfceRef0366,
                                 Id = id,
                                 Side = side,
                                 Position = i,
@@ -1442,6 +1533,32 @@ namespace InFalsusChartExt
                                     ChartExtState.AutoplayDues.Count,
                             });
                         }
+                    }
+                }
+                if (outside != null || updates != null)
+                {
+                    if (!ChartRuntimeContext.IsActive || !ReferenceEquals(frame, ChartRuntimeContext.Current) ||
+                        generation != ChartExtState.CompileGeneration || __instance.IfceRef0222?.Pointer != compiled.Pointer)
+                        throw new InvalidDataException("Free ground chart changed during compilation");
+                    outside?.Validate();
+                }
+                if (updates != null)
+                {
+                    ApplyCrossings(updates, updates.Count + crossings.Count,
+                        NativeLayoutCatalog.Note.LaneFirst, NativeLayoutCatalog.Note.LaneLast);
+                }
+                if (frame != null && ChartRuntimeContext.IsActive && ReferenceEquals(frame, ChartRuntimeContext.Current))
+                {
+                    frame.Outside = outside;
+                    frame.CrossingsRestored = true;
+                    if (frame.IsExtension && generation == ChartExtState.CompileGeneration &&
+                        __instance.IfceRef0222?.Pointer == compiled.Pointer)
+                    {
+                        // _Ib sets _xe from the last sorted judgment, before the tail
+                        // guard adjusts it. An empty record pool uses a sentinel.
+                        double end = compiled.IfceRef0267 > 0 ? Math.Max(__instance.IfceRef0226, lastLongEndMs) : 0;
+                        if (double.IsFinite(end))
+                            frame.JudgmentTail = (__instance.Pointer, generation, end);
                     }
                 }
                 ChartExtState.AutoplayDues.Sort((a, b) =>

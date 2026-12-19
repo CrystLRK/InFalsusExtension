@@ -66,6 +66,13 @@ namespace InFalsusChartExt
                    LaneCenter(lane);
         }
 
+        internal float GroundX(VisualNoteDescriptor d, int lane, int width)
+        {
+            if (!FreeGround.IsFree(d)) return LaneX(lane, width);
+            double center = FreeGround.Mirror && !ChartExtState.IgnoreMirror(d.TimingGroup) ? 1d - d.StartCenter : d.StartCenter;
+            return LaneCenter(1) + (float)((center - .125d) * LaneScale);
+        }
+
         internal float VisualYToWorld(float visualY)
         {
             float homeY = ReadFloat(
@@ -329,6 +336,9 @@ namespace InFalsusChartExt
                             holdPath.Path.Intersects(visualNow, descriptor.Lifetime == VisualNoteLifetime.NoClip ? frame.NoClipTailMs : frame.MaxLeadMs, frame.MaxLeadMs)
                         : IsVisualWindowActive(descriptor.Lifetime, descriptor.EndMs, frame.NowMs, startLead, endLead, frame.MaxLeadMs, frame.NoClipTailMs);
 
+                    if (active && FreeGround.IsBound(descriptor) && descriptor.Kind != VisualNoteKind.Hold &&
+                        frame.NowMs >= descriptor.StartMs - 120 && IsFinal(descriptor.SourceId))
+                        active = false;
                     if (!active)
                     {
                         DestroyInstance(descriptor.VisualId);
@@ -363,6 +373,60 @@ namespace InFalsusChartExt
                     ChartExtMod.Log.Error(
                         "[ChartExt] visual-note tick failed: " + e);
             }
+        }
+
+        private static unsafe bool IsFinal(long nativeId)
+        {
+            try
+            {
+                Il2Cppifapp.Game.LogicalNotePlayer player =
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
+                if (player == null || player.Pointer == IntPtr.Zero)
+                    return false;
+                IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
+                if (compiled == null ||
+                    compiled.Pointer == IntPtr.Zero)
+                    return false;
+                var records = compiled.IfceRef0223;
+                if (records == null ||
+                    records.Pointer == IntPtr.Zero ||
+                    !records.ContainsKey(nativeId))
+                    return false;
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
+                    records[nativeId];
+                if (memory._object == null ||
+                    memory._object.Pointer == IntPtr.Zero)
+                    return false;
+                int count = memory._length;
+                if (count <= 0 || count > 100000)
+                    return false;
+                IntPtr arrayObject = memory._object.Pointer;
+                int sliceIndex = memory._index;
+                int arrayLength = Marshal.ReadInt32(
+                    arrayObject +
+                    NativeLayoutCatalog.ArrayLengthOffset);
+                if (sliceIndex < 0 ||
+                    sliceIndex + count > arrayLength)
+                    return false;
+                for (int i = 0; i < count; i++)
+                {
+                    byte* record = InteropUtil.RecordPointer(
+                        arrayObject, sliceIndex, i);
+                    if (record[InteropUtil.FinalOffset] == 0)
+                        return false;
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        internal static void HideReplayOutput()
+        {
+            foreach (var instance in Instances.Values)
+                instance.SetHidden(true);
         }
 
         internal static void ResetForChartSwitch()
@@ -466,7 +530,8 @@ namespace InFalsusChartExt
     {
         internal static void CloneMaterials(
             GameObject root,
-            List<Material> owned)
+            List<Material> owned,
+            MeshRenderer except = null)
         {
             if (root == null || root.Pointer == IntPtr.Zero)
                 return;
@@ -479,7 +544,7 @@ namespace InFalsusChartExt
                      i++)
                 {
                     MeshRenderer renderer = renderers[i];
-                    if (renderer == null ||
+                    if (renderer == null || renderer == except ||
                         renderer.sharedMaterial == null)
                         continue;
                     Material clone =
@@ -499,8 +564,12 @@ namespace InFalsusChartExt
             catch { }
         }
 
+        internal static float GroundScale(VisualNoteDescriptor d) =>
+            FreeGround.IsFree(d) ? (float)(4d * d.StartWidth) : 1f;
+
         internal static int Width(VisualNoteDescriptor descriptor)
         {
+            if (FreeGround.IsFree(descriptor)) return 1;
             return Math.Max(
                 1,
                 (int)Math.Round(
@@ -510,6 +579,7 @@ namespace InFalsusChartExt
 
         internal static int Lane(VisualNoteDescriptor descriptor)
         {
+            if (FreeGround.IsFree(descriptor)) return 1;
             return (int)Math.Round(
                 descriptor.StartCenter * 4.0,
                 MidpointRounding.AwayFromZero);

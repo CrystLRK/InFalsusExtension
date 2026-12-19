@@ -235,14 +235,14 @@ namespace InFalsusChartExt
                 _fullscreenPointer = fullscreen.Pointer;
                 EnsureThirdOption(fullscreen);
                 int desired = DesiredIndex();
-                if (fullscreen._nI == desired)
+                if (fullscreen.IfceRef0256 == desired)
                     return;
 
                 bool ownedGuard = _syncDepth == 0;
                 if (ownedGuard) _syncDepth++;
                 try
                 {
-                    fullscreen._Tg(desired);
+                    fullscreen.IfceRef0257(desired);
                 }
                 finally
                 {
@@ -261,7 +261,7 @@ namespace InFalsusChartExt
             UiSettingMultiselectorArrow control)
         {
             Il2CppReferenceArray<TextParameters> options =
-                control._MI;
+                control.IfceRef0258;
             if (options is not null && options.Length >= 3)
                 return;
             int count = options?.Length ?? 0;
@@ -280,7 +280,7 @@ namespace InFalsusChartExt
             }
             expanded[2] = TextParameters.Create(
                 Strings.Key.Settings_Display_FullScreen);
-            control._MI = expanded;
+            control.IfceRef0258 = expanded;
         }
 
         private static int DesiredIndex()

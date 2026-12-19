@@ -18,7 +18,7 @@ namespace InFalsusChartExt
         private sealed class Owner
         {
             internal PackSelectScrollContainer Container;
-            internal int Scene;
+            internal SceneKey Scene;
             internal GameObject Template;
             internal GameObject Staging;
             internal Transform Parent;
@@ -31,8 +31,8 @@ namespace InFalsusChartExt
             if (container == null || required <= 0) return;
             Prune();
             var initial = container.initialPooledPacks;
-            var free = container._Ir;
-            var active = container._jr;
+            var free = container.IfceRef0031;
+            var active = container.IfceRef0032;
             if (initial == null || free == null || active == null)
                 throw new InvalidOperationException("曲包卡片池尚未构造");
 
@@ -49,7 +49,8 @@ namespace InFalsusChartExt
             for (int i = 0; i < available.Length; i++) Add(available[i]);
             for (int i = 0; i < active.Count; i++) Add(active[i]);
 
-            int id = container.GetInstanceID(), scene = container.gameObject.scene.handle;
+            int id = container.GetInstanceID();
+            SceneKey scene = container.gameObject.scene.IdentityKey();
             if (Owners.TryGetValue(id, out var owner) &&
                 (owner.Container.Pointer != container.Pointer || owner.Scene != scene))
             {
@@ -125,7 +126,7 @@ namespace InFalsusChartExt
             {
                 var owner = entry.Value;
                 if (owner.Container != null && owner.Container.gameObject.scene.isLoaded &&
-                    owner.Container.gameObject.scene.handle == owner.Scene) continue;
+                    owner.Container.gameObject.scene.IdentityKey() == owner.Scene) continue;
                 (stale ??= new List<int>()).Add(entry.Key);
             }
             if (stale == null) return;

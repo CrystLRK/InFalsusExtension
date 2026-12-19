@@ -71,6 +71,8 @@ namespace InFalsusChartExt
                     double range = Math.Max(frame.MaxLeadMs, frame.NoClipTailMs);
                     int first = LowerBound(group.Entries, visualNow - range);
                     int end = LowerBound(group.Entries, visualNow + frame.MaxLeadMs + 0.001);
+                    if (first >= end) continue;
+                    float groupAlpha = ChartExtState.GroupAlphaAt(group.Id, frame.NowMs);
                     for (int i = first; i < end; i++)
                     {
                         Entry entry = group.Entries[i];
@@ -102,12 +104,14 @@ namespace InFalsusChartExt
                         visual.Seen = serial;
                         Transform transform = visual.Object.transform;
                         transform.localPosition = SkynoteVisualPose.LocalPosition(note, frame);
-                        visual.Skin.Update((float)note.Width, frame.Alpha(lead, note.NoClip));
+                        float noteAlpha = frame.Alpha(lead, note.NoClip);
+                        visual.Skin.Update((float)note.Width,
+                            groupAlpha == 1f ? noteAlpha : noteAlpha * groupAlpha);
                         visual.Object.SetActive(true);
                         if (!float.IsNaN(note.VisualY) && !VisualSpawnTiming.IsBoundsVisible(visual.Skin.Bounds))
                             visual.Object.SetActive(false);
                         visual.Pose = default;
-                        if (visual.Object.activeSelf && frame.Alpha(lead, note.NoClip) > 0 &&
+                        if (visual.Object.activeSelf && noteAlpha > 0 &&
                             visual.Skin.TryPresentedPose(parent, out var pose))
                         {
                             pose.Bind(note, track, frame, serial, frame.NowMs);
@@ -234,6 +238,13 @@ namespace InFalsusChartExt
                 Assigned.Clear(); Pool.Clear(); Dead.Clear();
                 InvalidatePresentedPoses();
             }
+        }
+
+        internal static void HideReplayOutput()
+        {
+            foreach (var visual in Assigned.Values)
+                if (visual.Object != null) visual.Object.SetActive(false);
+            InvalidatePresentedPoses();
         }
 
         internal static void ResetForChartSwitch()

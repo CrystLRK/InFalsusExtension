@@ -35,6 +35,15 @@ namespace InFalsusChartExt.CustomSong.Discovery
             }
         }
 
+        internal static int LanguageIndex(int localization) => localization switch
+        {
+            2 => 3,
+            3 => 4,
+            4 => 1,
+            5 => 0,
+            _ => FallbackLanguage,
+        };
+
         internal static string Language(
             string[] values,
             int language)
@@ -103,6 +112,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
         internal SongConfig Config { get; }
         internal string BaseName { get; }
         internal string[] Titles { get; }
+        internal string Copyright { get; }
         internal string[] Composers { get; }
         internal string[] Illustrators { get; }
         internal string[] AudioPaths { get; }
@@ -122,6 +132,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
             SongConfig config,
             string baseName,
             string[] titles,
+            string copyright,
             string[] composers,
             string[] illustrators,
             string[] audioPaths,
@@ -137,6 +148,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
             Config = config;
             BaseName = baseName;
             Titles = titles;
+            Copyright = copyright ?? string.Empty;
             Composers = composers;
             Illustrators = illustrators;
             AudioPaths = audioPaths;
@@ -189,8 +201,41 @@ namespace InFalsusChartExt.CustomSong.Discovery
         }
     }
 
+    internal readonly record struct DifficultyTitleRgb(byte Red, byte Green, byte Blue);
+
+    internal sealed class DifficultyAppearance
+    {
+        internal string LongName { get; init; }
+        internal string ShortName { get; init; }
+        internal DifficultyTitleRgb? TitleColor { get; init; }
+        private string[] LongNames { get; init; }
+        private string[] ShortNames { get; init; }
+
+        internal static DifficultyAppearance FromFaces(string[] names, string[] shorts, DifficultyTitleRgb? color) =>
+            new DifficultyAppearance { LongNames = names, ShortNames = shorts, TitleColor = color };
+
+        internal bool HasShortName => ShortNames != null || IsSingleLine(ShortName);
+
+        internal string ReadName(int language, bool abbreviated)
+        {
+            string value = abbreviated
+                ? ShortName ?? CustomSongSchema.Language(ShortNames, language)
+                : LongName ?? CustomSongSchema.Language(LongNames, language);
+            return IsSingleLine(value) ? value : null;
+        }
+
+        internal static bool IsSingleLine(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return false;
+            foreach (char character in value)
+                if (char.IsControl(character) || character is '\u2028' or '\u2029') return false;
+            return true;
+        }
+    }
+
     internal sealed class CustomChartPlan
     {
+        internal CustomAnomalyMedia AnomalyMedia { get; }
         internal CustomSongPlan Song { get; set; }
         internal string TemplateParserKey { get; set; }
         internal string TemplateChartId { get; set; }
@@ -201,11 +246,13 @@ namespace InFalsusChartExt.CustomSong.Discovery
         internal ChartDifficultyFlag Difficulty { get; }
         internal int Slot { get; }
         internal int Rating { get; }
+        internal decimal? Constant { get; init; }
         internal string LevelSectionIndicator { get; }
         internal string[] ChartDesigners { get; }
         internal string[] JacketDesigners { get; }
         internal string JacketLargePath { get; }
         internal string JacketSmallPath { get; }
+        internal DifficultyAppearance Appearance { get; init; }
 
         internal CustomChartPlan(
             string logicalChartKey,
@@ -219,7 +266,8 @@ namespace InFalsusChartExt.CustomSong.Discovery
             string[] chartDesigners,
             string[] jacketDesigners,
             string jacketLargePath,
-            string jacketSmallPath)
+            string jacketSmallPath,
+            CustomAnomalyMedia anomalyMedia)
         {
             LogicalChartKey = logicalChartKey;
             ParserKey = parserKey;
@@ -235,6 +283,7 @@ namespace InFalsusChartExt.CustomSong.Discovery
                 new string[CustomSongSchema.LanguageCount];
             JacketLargePath = jacketLargePath;
             JacketSmallPath = jacketSmallPath;
+            AnomalyMedia = anomalyMedia;
         }
 
         internal string ChartDesigner(int language) =>

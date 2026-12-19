@@ -7,9 +7,9 @@ using HarmonyLib;
 using InFalsusChartExt.CustomSong.Discovery;
 using InFalsusChartExt.CustomSong.Lifecycle;
 #if MELONLOADER
-using Il2Cpp_J;
+using IfceRef0002;
 #elif BEPINEX
-using _J;
+using IfceRef0003;
 #endif
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes;
@@ -260,7 +260,7 @@ namespace InFalsusChartExt.CustomSong.Audio
             }
 
             [HarmonyPostfix]
-            private static void Postfix(_Cg __result)
+            private static void Postfix(IfceRef0027 __result)
             {
                 Route route =
                     _routes is not null && _routes.Count > 0
@@ -358,7 +358,7 @@ namespace InFalsusChartExt.CustomSong.Audio
         /// controller's Sound. Installing the custom Sound here makes the
         /// worker cache the custom length instead of the template length.
         /// </summary>
-        internal static void PrepareBeforeAudioWorker(_Cg controller)
+        internal static void PrepareBeforeAudioWorker(IfceRef0027 controller)
         {
             if (controller is null ||
                 controller.Pointer == IntPtr.Zero)
@@ -423,9 +423,17 @@ namespace InFalsusChartExt.CustomSong.Audio
             return false;
         }
 
+        internal static bool OwnsGameplaySound(IntPtr sound, IntPtr channel)
+        {
+            foreach (OwnedAudio owned in Owned)
+                if (!owned.Selection && owned.Sound == sound && owned.Channel == channel)
+                    return true;
+            return false;
+        }
+
         private static void Replace(Pending pending)
         {
-            _Cg controller = pending.Controller;
+            IfceRef0027 controller = pending.Controller;
             FmodExports.PrepareSoundLifecycle();
             if (!TryGetNativeSound(
                     controller, out IntPtr oldSoundHandle) ||
@@ -705,7 +713,7 @@ namespace InFalsusChartExt.CustomSong.Audio
         }
 
         private static bool TryGetNativeSound(
-            _Cg controller,
+            IfceRef0027 controller,
             out IntPtr sound)
         {
             sound = IntPtr.Zero;
@@ -722,7 +730,7 @@ namespace InFalsusChartExt.CustomSong.Audio
         }
 
         private static bool TryGetNativeChannel(
-            _Cg controller,
+            IfceRef0027 controller,
             out IntPtr channel)
         {
             channel = IntPtr.Zero;
@@ -738,7 +746,7 @@ namespace InFalsusChartExt.CustomSong.Audio
             return channel != IntPtr.Zero;
         }
 
-        private static bool IsNativeAudioConfigured(_Cg controller)
+        private static bool IsNativeAudioConfigured(IfceRef0027 controller)
         {
             if (controller is null ||
                 controller.Pointer == IntPtr.Zero)
@@ -793,10 +801,10 @@ namespace InFalsusChartExt.CustomSong.Audio
                     BindingFlags.Static |
                     BindingFlags.Public |
                     BindingFlags.NonPublic;
-                Type type = typeof(Il2Cpp_J._IF);
+                Type type = typeof(IfceRef0002.IfceRef0033);
                 object value =
-                    type.GetProperty("_ZSA", flags)?.GetValue(null)
-                    ?? type.GetField("_ZSA", flags)?.GetValue(null);
+                    type.GetProperty("IfceLookup0067", flags)?.GetValue(null)
+                    ?? type.GetField("IfceLookup0067", flags)?.GetValue(null);
                 if (value is Il2CppFMOD.System gameSystem)
                     system = gameSystem.handle;
             }
@@ -808,7 +816,7 @@ namespace InFalsusChartExt.CustomSong.Audio
         }
 
         private static void TrackOwned(
-            _Cg controller,
+            IfceRef0027 controller,
             IntPtr sound,
             IntPtr channel,
             bool selection)
@@ -828,7 +836,7 @@ namespace InFalsusChartExt.CustomSong.Audio
             }
             Owned.Add(new OwnedAudio
             {
-                Controller = new WeakReference<_Cg>(controller),
+                Controller = new WeakReference<IfceRef0027>(controller),
                 ControllerPointer = controllerPointer,
                 Sound = sound,
                 Channel = channel,
@@ -859,7 +867,7 @@ namespace InFalsusChartExt.CustomSong.Audio
             ReleaseSelectionOwned();
             Owned.Add(new OwnedAudio
             {
-                Controller = new WeakReference<_Cg>(null),
+                Controller = new WeakReference<IfceRef0027>(null),
                 ControllerPointer = controllerPointer,
                 Sound = sound,
                 Channel = channel,
@@ -884,7 +892,7 @@ namespace InFalsusChartExt.CustomSong.Audio
         /// preview. Used when the custom replacement cannot be installed, so
         /// the user hears silence instead of the wrong song.
         /// </summary>
-        private static void SilenceTemplateChannel(_Cg controller)
+        private static void SilenceTemplateChannel(IfceRef0027 controller)
         {
             try
             {
@@ -919,7 +927,7 @@ namespace InFalsusChartExt.CustomSong.Audio
             try
             {
                 Il2Cppifapp.Game.Scenes.GameScene scene =
-                    Il2Cppifapp.Game.Scenes.GameScene._xn;
+                    Il2Cppifapp.Game.Scenes.GameScene.IfceRef0034;
                 gameplay =
                     scene != null &&
                     scene.Pointer != IntPtr.Zero &&
@@ -928,7 +936,7 @@ namespace InFalsusChartExt.CustomSong.Audio
                 if (!gameplay)
                 {
                     Il2Cppifapp.Game.Scenes.Game.Track track =
-                        Il2Cppifapp.Game.Scenes.Game.Track._a;
+                        Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                     gameplay =
                         track != null &&
                         track.Pointer != IntPtr.Zero &&
@@ -962,7 +970,7 @@ namespace InFalsusChartExt.CustomSong.Audio
                         continue;
                     if (owned.Controller is null ||
                         !owned.Controller.TryGetTarget(
-                            out _Cg controller) ||
+                            out IfceRef0027 controller) ||
                         controller is null ||
                         controller.Pointer == IntPtr.Zero ||
                         controller.Pointer !=
@@ -1023,7 +1031,7 @@ namespace InFalsusChartExt.CustomSong.Audio
             if (Owned.Count == 0)
                 return;
             bool gameplay =
-                (byte)Il2Cpp_E._VD._a == 2;
+                (byte)IfceRef0010.IfceRef0026.IfceRef0001 == 2;
             // The native chart clock freezes while the pause layer is still
             // visible (including the resume fade). Resuming the Mod-owned
             // channel earlier makes the game seek it back when the clock
@@ -1177,7 +1185,7 @@ namespace InFalsusChartExt.CustomSong.Audio
         private sealed class Pending
         {
             internal Pending(
-                _Cg controller,
+                IfceRef0027 controller,
                 CustomSongPlan song,
                 bool selection)
             {
@@ -1187,7 +1195,7 @@ namespace InFalsusChartExt.CustomSong.Audio
                 Deadline = DateTime.UtcNow.AddSeconds(10);
             }
 
-            internal _Cg Controller { get; }
+            internal IfceRef0027 Controller { get; }
             internal CustomSongPlan Song { get; }
             internal bool Selection { get; }
             internal DateTime Deadline { get; }
@@ -1196,7 +1204,7 @@ namespace InFalsusChartExt.CustomSong.Audio
         private sealed class DeferredRoute
         {
             internal DeferredRoute(
-                _Cg controller,
+                IfceRef0027 controller,
                 string requestedName)
             {
                 Controller = controller;
@@ -1204,14 +1212,14 @@ namespace InFalsusChartExt.CustomSong.Audio
                 Deadline = DateTime.UtcNow.AddSeconds(10);
             }
 
-            internal _Cg Controller { get; }
+            internal IfceRef0027 Controller { get; }
             internal string RequestedName { get; }
             internal DateTime Deadline { get; }
         }
 
         private sealed class OwnedAudio
         {
-            internal WeakReference<_Cg> Controller;
+            internal WeakReference<IfceRef0027> Controller;
             internal IntPtr ControllerPointer;
             internal IntPtr Sound;
             internal IntPtr Channel;

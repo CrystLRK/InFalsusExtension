@@ -1,8 +1,8 @@
 using System;
 #if MELONLOADER
-using Il2Cpp_g;
+using IfceRef0090;
 #elif BEPINEX
-using _g;
+using IfceRef0091;
 #endif
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceProviders;
@@ -12,10 +12,10 @@ namespace InFalsusChartExt
     /// <summary>Keep the native load request intact; observe real completion without unsupported struct callbacks.</summary>
     internal sealed class OwnedCustomLibrarySceneLoad
     {
-        private readonly _YE _manager;
+        private readonly IfceRef0092 _manager;
         private readonly IntPtr _scenes, _inflight;
         private readonly string _key;
-        private readonly _yE _request;
+        private readonly IfceRef0218 _request;
         private readonly CustomLibrarySceneHandleField _slot;
         private readonly AsyncOperationHandle<SceneInstance> _previous;
         private bool _releaseAttempted;
@@ -27,16 +27,16 @@ namespace InFalsusChartExt
 
         internal OwnedCustomLibrarySceneLoad(string key)
         {
-            _manager = _YE._gPA ?? throw new InvalidOperationException("Scene manager is unavailable");
-            if (_manager._GPA == null || _manager._hPA == null)
+            _manager = IfceRef0092.IfceRef0093 ?? throw new InvalidOperationException("Scene manager is unavailable");
+            if (_manager.IfceRef0219 == null || _manager.IfceRef0220 == null)
                 throw new InvalidOperationException("Native scene containers are unavailable");
-            _scenes = _manager._GPA.Pointer; _inflight = _manager._hPA.Pointer; _key = key;
+            _scenes = _manager.IfceRef0219.Pointer; _inflight = _manager.IfceRef0220.Pointer; _key = key;
             CheckVacant();
-            _slot = new CustomLibrarySceneHandleField(_manager, "_iPA");
+            _slot = new CustomLibrarySceneHandleField(_manager, "IfceLookup0105");
             _previous = _slot.Read();
             // _TdA explicitly allows this optional completion delegate to be null.
             // Native _BZA and its own completion still finish the original request.
-            _request = new _yE(key, null);
+            _request = new IfceRef0218(key, null);
         }
 
         internal bool Advance()
@@ -48,14 +48,14 @@ namespace InFalsusChartExt
             if (Phase == CustomSceneOperationPhase.Prepared)
             {
                 CheckVacant(); Phase = CustomSceneOperationPhase.DispatchAttempted;
-                try { _manager._SdA(_request); Phase = CustomSceneOperationPhase.Pending; }
+                try { _manager.IfceRef0221(_request); Phase = CustomSceneOperationPhase.Pending; }
                 catch (Exception error)
                 {
                     Phase = CustomSceneOperationPhase.Unresolved;
                     // A synchronous native failure may already have cleared its
                     // request. Reconcile only an actual new, completed failed handle.
                     var failed = _slot.Read();
-                    if (_manager._HPA == null && failed.IsValid() && !failed.Equals(_previous) &&
+                    if (_manager.IfceRef0094 == null && failed.IsValid() && !failed.Equals(_previous) &&
                         failed.IsDone && failed.Status == AsyncOperationStatus.Failed)
                     { _operation = failed; FinishFailure(error); }
                     throw;
@@ -63,7 +63,7 @@ namespace InFalsusChartExt
             }
             try
             {
-                var current = _manager._HPA;
+                var current = _manager.IfceRef0094;
                 if (current != null && current.Pointer != _request.Pointer)
                     throw new InvalidOperationException("Another native load request took ownership");
                 // _iPA remains the actual load handle after _TdA clears _HPA.
@@ -88,9 +88,9 @@ namespace InFalsusChartExt
                 Result ??= _operation.Result;
                 if (Result == null || !Result.Scene.IsValid() || !Result.Scene.isLoaded)
                     throw new InvalidOperationException("Successful load has no live scene");
-                if (current != null || _manager._hPA.Contains(_key)) return false;
-                if (!_manager._GPA.ContainsKey(_key)) return false;
-                SceneInstance registered = _manager._GPA[_key];
+                if (current != null || _manager.IfceRef0220.Contains(_key)) return false;
+                if (!_manager.IfceRef0219.ContainsKey(_key)) return false;
+                SceneInstance registered = _manager.IfceRef0219[_key];
                 if (registered == null || registered.Scene.handle != Result.Scene.handle)
                     throw new InvalidOperationException("Completed scene load registration differs from its operation");
                 Phase = CustomSceneOperationPhase.Succeeded;
@@ -107,13 +107,13 @@ namespace InFalsusChartExt
             // A failed operation is no longer owned by a native request or a
             // registered scene. Transfer only this abandoned reference, never a
             // successful scene's load handle, to bounded failure cleanup.
-            if (_manager._HPA != null || _manager._GPA.ContainsKey(_key) ||
+            if (_manager.IfceRef0094 != null || _manager.IfceRef0219.ContainsKey(_key) ||
                 !_slot.Read().Equals(_operation) || !_operation.IsDone)
                 throw new AggregateException(original, new InvalidOperationException("Failed native load still has another owner"));
             try
             {
                 _slot.Clear(_operation);
-                if (_manager._hPA.Contains(_key) && !_manager._hPA.Remove(_key))
+                if (_manager.IfceRef0220.Contains(_key) && !_manager.IfceRef0220.Remove(_key))
                     throw new InvalidOperationException("Failed load in-flight removal failed");
                 if (_releaseAttempted) throw new InvalidOperationException("Failed load release already attempted");
                 _releaseAttempted = true; _operation.Release();
@@ -129,13 +129,13 @@ namespace InFalsusChartExt
         private void CheckVacant()
         {
             CheckContainers();
-            if (_manager._HPA != null || _manager._hPA.Contains(_key) || _manager._GPA.ContainsKey(_key))
+            if (_manager.IfceRef0094 != null || _manager.IfceRef0220.Contains(_key) || _manager.IfceRef0219.ContainsKey(_key))
                 throw new InvalidOperationException("Target menu scene already exists or is in flight");
         }
         private void CheckContainers()
         {
-            if (_YE._gPA?.Pointer != _manager.Pointer || _manager._GPA?.Pointer != _scenes ||
-                _manager._hPA?.Pointer != _inflight)
+            if (IfceRef0092.IfceRef0093?.Pointer != _manager.Pointer || _manager.IfceRef0219?.Pointer != _scenes ||
+                _manager.IfceRef0220?.Pointer != _inflight)
                 throw new InvalidOperationException("Native scene manager containers changed");
         }
     }

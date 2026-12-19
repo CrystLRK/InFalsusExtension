@@ -41,7 +41,7 @@ namespace InFalsusChartExt
                 LogError(
                     "presentation",
                     new InvalidOperationException(
-                        "native _PEA.Enqueue raised an exception"));
+                        "native IfceLookup0038.Enqueue raised an exception"));
                 return false;
             }
             return true;
@@ -81,7 +81,7 @@ namespace InFalsusChartExt
         }
 
         internal static bool EnsurePresentationQueue(
-            Il2Cpp_E._VD judge)
+            IfceRef0010.IfceRef0026 judge)
         {
             IntPtr queuePtr = Marshal.ReadIntPtr(
                 judge.Pointer +
@@ -101,7 +101,7 @@ namespace InFalsusChartExt
                     _queueErrorLogged = true;
                     ChartExtMod.Log.Error(
                         "[ChartExt] Skynote judge: " +
-                        "_PEA.Enqueue signature was not found");
+                        "IfceLookup0038.Enqueue signature was not found");
                 }
                 return false;
             }
@@ -176,7 +176,7 @@ namespace InFalsusChartExt
             try
             {
                 if (!BuildProfile.Supports(NativeCapability.SkyFeedback)) return;
-                var scene = Il2Cppifapp.Game.Scenes.GameScene._xn;
+                var scene = Il2Cppifapp.Game.Scenes.GameScene.IfceRef0034;
                 if (scene == null) return;
                 if (_dispatch == null)
                 {

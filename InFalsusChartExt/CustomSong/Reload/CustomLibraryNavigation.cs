@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Il2CppInterop.Runtime;
 using InFalsusChartExt.CustomSong.Discovery;
+using InFalsusChartExt.CustomSong.Install;
 #if MELONLOADER
 using Il2Cppifapp.Game.Data;
 #elif BEPINEX
@@ -13,7 +14,11 @@ namespace InFalsusChartExt
     /// <summary>Rebind only the two navigation fields; never invoke the mutating navigation getter.</summary>
     internal sealed unsafe class CustomLibraryNavigation
     {
+#if LAYER_CANVAS
+        private readonly SingleFileSaveDataV4 _save;
+#else
         private readonly SingleFileSaveDataV2 _save;
+#endif
         private readonly IntPtr _generalField, _selectedField, _mapField, _packClass, _songClass;
         private readonly Il2CppSystem.Object _oldMap, _oldSelected, _nextMap, _nextSelected;
         private bool _published;
@@ -39,18 +44,33 @@ namespace InFalsusChartExt
             if (IL2CPP.il2cpp_class_from_type(IL2CPP.il2cpp_field_get_type(_selectedField)) != _packClass)
                 throw new InvalidOperationException("Navigation selected pack type differs from dictionary key");
             int count = previous.Count;
-            EstimatedBytes = checked(512L * count + 4096);
-            CustomLibraryGenerationStore.CheckMemory(activeBytes, candidateBytes, checked(otherPreparedBytes + 512L * count + 4096));
+            var baseline = SongLibraryInstaller.OfficialBaseline.Packs;
+            EstimatedBytes = checked(512L * count + 4096 + 64L * baseline.Length);
+            CustomLibraryGenerationStore.CheckMemory(activeBytes, candidateBytes, checked(otherPreparedBytes + EstimatedBytes));
+
+            // Current identities, never the candidate's potentially reused numeric slots.
+            ushort special = PackId.Invalid.Value;
+            var official = new HashSet<ushort>();
+            for (int i = 0; i < baseline.Length; ++i)
+            {
+                var item = baseline[i];
+                if (item != null && item.Id.Value != special) official.Add(item.Id.Value);
+            }
 
             var oldPacks = new Dictionary<ushort, CustomPackPlan>();
             var oldSongs = new Dictionary<ushort, CustomSongPlan>();
             var newPacks = new Dictionary<string, CustomPackPlan>(StringComparer.OrdinalIgnoreCase);
             foreach (CustomPackPlan pack in oldPlan.Packs)
             {
+                RequireCustomId(pack.RuntimePackId, special, official);
                 oldPacks.Add(pack.RuntimePackId, pack);
                 foreach (CustomSongPlan song in pack.Songs) oldSongs.Add(song.RuntimeSongId, song);
             }
-            foreach (CustomPackPlan pack in nextPlan.Packs) newPacks.Add(pack.Config.Id, pack);
+            foreach (CustomPackPlan pack in nextPlan.Packs)
+            {
+                RequireCustomId(pack.RuntimePackId, special, official);
+                newPacks.Add(pack.Config.Id, pack);
+            }
             var next = previous.CreateEmpty();
             foreach (var entry in previous.ReadEntries(count))
             {
@@ -58,8 +78,8 @@ namespace InFalsusChartExt
                 ushort songId = ReadId(entry.Value, _songClass);
                 if (!oldPacks.TryGetValue(packId, out CustomPackPlan oldPack))
                 {
-                    if (oldSongs.ContainsKey(songId))
-                        throw new InvalidOperationException("Official navigation references a custom song; ownership is ambiguous");
+                    // The game's fallback list is a real navigation key even without a PackInfo.
+                    if (!KeepOtherSelection(packId, special, official, oldSongs.ContainsKey(songId))) continue;
                     next.Add(entry.Key, entry.Value);
                     continue;
                 }
@@ -78,6 +98,21 @@ namespace InFalsusChartExt
                     ? replacement.RuntimePackId : PackId.Invalid.Value);
             else _nextSelected = _oldSelected;
             GC.KeepAlive(general);
+        }
+
+        private static void RequireCustomId(ushort id, ushort special, HashSet<ushort> official)
+        {
+            if (id == special || official.Contains(id))
+                throw new InvalidOperationException("Custom pack conflicts with a reserved navigation key");
+        }
+
+        private static bool KeepOtherSelection(ushort id, ushort special, HashSet<ushort> official, bool customSong)
+        {
+            if (id == special) return true;
+            if (!official.Contains(id)) return false;
+            if (customSong)
+                throw new InvalidOperationException("Official navigation references a custom song; ownership is ambiguous");
+            return true;
         }
 
         internal void Publish()
@@ -121,7 +156,11 @@ namespace InFalsusChartExt
             GC.KeepAlive(roundtrip); GC.KeepAlive(freshGeneral); GC.KeepAlive(map); GC.KeepAlive(selected); GC.KeepAlive(_save);
         }
 
-        private static SingleFileSaveDataV2 CurrentSave() => Il2Cpp_K._NH._CEb?._DEb?._iEb
+#if LAYER_CANVAS
+        private static SingleFileSaveDataV4 CurrentSave() => IfceRef0012.IfceRef0043.IfceRef0044?.IfceRef0180?.IfceRef0181
+#else
+        private static SingleFileSaveDataV2 CurrentSave() => IfceRef0012.IfceRef0043.IfceRef0044?.IfceRef0180?.IfceRef0181
+#endif
             ?? throw new InvalidOperationException("Current save owner is unavailable for custom reload");
         private static IntPtr Field(IntPtr type, string name)
         {

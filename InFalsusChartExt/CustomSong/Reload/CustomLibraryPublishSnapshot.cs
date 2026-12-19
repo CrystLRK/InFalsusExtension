@@ -29,7 +29,7 @@ namespace InFalsusChartExt
         private readonly CustomSongRuntime.ReloadBinding _runtime;
         private readonly SongLibraryInstaller.ReloadBinding _installed;
         private readonly IEnumerator<int> _preparation;
-        private readonly Il2Cpp_b._nG _oldPayload;
+        private readonly IfceRef0008.IfceRef0064 _oldPayload;
         private CustomLibraryTextMappings _text;
         private CustomLibraryScores _scores;
         private CustomLibraryNavigation _navigation;
@@ -49,12 +49,12 @@ namespace InFalsusChartExt
             _oldJackets = JacketMaterialService.LibraryOwnership;
             _runtime = new CustomSongRuntime.ReloadBinding(previous, next);
             _installed = new SongLibraryInstaller.ReloadBinding(candidate.CustomSongs);
-            _oldPayload = OwnedCustomSceneFlow.CopyPayload(SongSelectScene._xr);
+            _oldPayload = OwnedCustomSceneFlow.CopyPayload(SongSelectScene.IfceRef0146);
             _native.Capture(access.SongData, "allSongInfo", "songIdJacketMaterials", "chartIdJacketMaterials",
-                "_Dfb", "_efb", "_Efb", "_ffb", "_Ffb");
-            _native.Capture(access.PackData, "PackInfo", "_fYA", "_gYA");
+                "IfceLookup0063", "IfceLookup0064", "IfceLookup0098", "IfceLookup0099", "IfceLookup0100");
+            _native.Capture(access.PackData, "PackInfo", "IfceLookup0101", "IfceLookup0102");
             _native.Capture(access.DynamicStringMapping, "packIdTypeMapping", "songIdTitleTypeMapping",
-                "songIdArtistTypeMapping", "jacketIllustratorNameTypeMapping", "_pAb");
+                "songIdArtistTypeMapping", "jacketIllustratorNameTypeMapping", "IfceLookup0103");
             _preparation = Prepare().GetEnumerator();
         }
 
@@ -81,7 +81,7 @@ namespace InFalsusChartExt
             var strings = _access.DynamicStringMapping;
             long textRows = checked((long)strings.packIdTypeMapping.Ids.Count + strings.songIdTitleTypeMapping.Ids.Count +
                 strings.songIdArtistTypeMapping.Ids.Count + strings.jacketIllustratorNameTypeMapping.Ids.Count);
-            var originalAvailability = _native.Original(_access.PackData, "_gYA");
+            var originalAvailability = _native.Original(_access.PackData, "IfceLookup0102");
             _oldAvailability = originalAvailability == null ? null : new CustomLibraryNativeDictionary(originalAvailability);
             _oldAvailabilityVersion = _oldAvailability?.Version ?? 0;
             long preparedBytes = checked(_candidate.EstimatedBytes + 2048L * rows + 1024L * textRows +
@@ -121,7 +121,7 @@ namespace InFalsusChartExt
             SongLibraryInstaller.OfficialBaseline.Validate(_access.SongData, _access.PackData, _previous.Library.Plan);
             if (!ReferenceEquals(CustomSongRuntime.Generations.Active, _previous))
                 throw new InvalidOperationException("Active library changed before custom publication");
-            _native.RequireUnchanged("_Dfb", "_efb");
+            _native.RequireUnchanged("IfceLookup0063", "IfceLookup0064");
             if (!_resourcesRetired || _oldAvailability != null && _oldAvailability.Version != _oldAvailabilityVersion)
                 throw new InvalidOperationException("Pack authorization changed or old resources are still live");
             _published = true;
@@ -129,18 +129,18 @@ namespace InFalsusChartExt
             _native.Write(_access.SongData, "songIdJacketMaterials", _candidate.SongJackets);
             _native.Write(_access.SongData, "chartIdJacketMaterials", _candidate.ChartJackets);
             _native.Write(_access.PackData, "PackInfo", _candidate.Packs);
-            _native.Write(_access.PackData, "_gYA", _availability);
+            _native.Write(_access.PackData, "IfceLookup0102", _availability);
             _text.Publish(_access.DynamicStringMapping, _native);
             _caches.Publish(_access.SongData, _access.PackData, _native);
             _runtime.Publish(); _installed.Publish(); _navigation.Publish(); _scores.Publish();
             // Complete independent reset defaults plus removal of the old song
             // identity, because runtime IDs may refer to different songs now.
-            SongSelectScene._xr = new Il2Cpp_b._nG
+            SongSelectScene.IfceRef0146 = new IfceRef0008.IfceRef0064
             {
-                _iYA = (Il2Cpp_K._wh)3, _NYA = (Il2Cpp_K._tH)(-1),
-                _jYA = CardInstance.MissingCard, _JYA = CardInstance.MissingCard,
-                _kYA = CardInstance.MissingCard, _KYA = CardInstance.MissingCard,
-                _lYA = CardInstance.MissingCard,
+                IfceRef0117 = (IfceRef0012.IfceRef0167)3, IfceRef0126 = (IfceRef0012.IfceRef0182)(-1),
+                IfceRef0119 = CardInstance.MissingCard, IfceRef0120 = CardInstance.MissingCard,
+                IfceRef0121 = CardInstance.MissingCard, IfceRef0122 = CardInstance.MissingCard,
+                IfceRef0123 = CardInstance.MissingCard,
             };
             JacketMaterialService.RegisterLibrary(_access.SongData, _next.Library.Plan, _candidate.JacketOwnership);
         }
@@ -163,9 +163,9 @@ namespace InFalsusChartExt
                 Il2CppSystem.Object authorization = null;
                 bool authorizationReady = false;
                 Attempt(() => { authorization = RestoreAvailability(); authorizationReady = true; });
-                Attempt(() => _native.Restore("_gYA"));
-                if (authorizationReady) Attempt(() => _native.Write(_access.PackData, "_gYA", authorization));
-                Attempt(() => SongSelectScene._xr = _oldPayload);
+                Attempt(() => _native.Restore("IfceLookup0102"));
+                if (authorizationReady) Attempt(() => _native.Write(_access.PackData, "IfceLookup0102", authorization));
+                Attempt(() => SongSelectScene.IfceRef0146 = _oldPayload);
                 // The old arrays have had their original references restored by
                 // retirement; never put destroyed decoded marker objects back.
                 Attempt(() => SongLibraryInstaller.RefreshSongDataCaches(_access.SongData));
@@ -195,11 +195,11 @@ namespace InFalsusChartExt
             foreach (CustomPackPlan pack in oldPlan.Packs)
             {
                 PackId id = new() { Value = pack.RuntimePackId };
-                if (data._TkA(ref id))
+                if (data.IfceRef0183(ref id))
                     throw new InvalidOperationException("Custom pack appears in protected DLC ownership data");
                 oldIds.Add(id.Value);
             }
-            var original = _native.Original(data, "_gYA");
+            var original = _native.Original(data, "IfceLookup0102");
             if (original == null) return null; // Native missing availability entries are allowed.
             var source = new CustomLibraryNativeDictionary(original);
             var next = source.CreateEmpty();
@@ -222,9 +222,9 @@ namespace InFalsusChartExt
         {
             // The normal native writer always updates this actual current table.
             var state = new CustomLibraryNativeState();
-            state.Capture(_access.PackData, "_gYA");
-            var current = state.Original(_access.PackData, "_gYA");
-            var original = _native.Original(_access.PackData, "_gYA");
+            state.Capture(_access.PackData, "IfceLookup0102");
+            var current = state.Original(_access.PackData, "IfceLookup0102");
+            var original = _native.Original(_access.PackData, "IfceLookup0102");
             if (current == null) return original;
             var latest = new CustomLibraryNativeDictionary(current);
             var restored = latest.CreateEmpty();

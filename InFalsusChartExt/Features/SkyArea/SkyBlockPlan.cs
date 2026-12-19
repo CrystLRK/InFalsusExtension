@@ -78,11 +78,8 @@ namespace InFalsusChartExt
         internal double PastEndSinceMs = double.NaN;
         internal long GlowSerial;
 
-        internal bool BombAreaRetained =>
-            Mode == SkyBlockMode.BombArea &&
-            JudgementSettled &&
-            !BombAreaFailed &&
-            BombAreaPassedRecords >= BombAreaTotalRecords;
+        // BombArea belongs to the native renderer. It never pins an owned strip.
+        internal bool BombAreaRetained => false;
 
         internal float BombAreaDarkProgress
         {
@@ -250,10 +247,17 @@ namespace InFalsusChartExt
         {
             if (ids == null || ids.Count == 0) return;
             var excluded = new HashSet<long>(ids);
-            VisualMembers.RemoveAll(
-                member => excluded.Contains(member.Id));
-            foreach (long id in excluded)
-                VisualMemberIds.Remove(id);
+            int removed = VisualMembers.RemoveAll(member =>
+            {
+                if (!excluded.Contains(member.Id)) return false;
+                member.VisualIndex = -1;
+                VisualMemberIds.Remove(member.Id);
+                return true;
+            });
+            // Entries, paths and the rolling window share this dense order.
+            if (removed != 0)
+                for (int i = 0; i < VisualMembers.Count; i++)
+                    VisualMembers[i].VisualIndex = i;
         }
 
         /// <summary>

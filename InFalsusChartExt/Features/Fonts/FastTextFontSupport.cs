@@ -125,7 +125,11 @@ namespace InFalsusChartExt
                     var asset = ScriptableObject.CreateInstance<
                         Il2CppFastText.Data.FastTextAsset>();
                     asset.Identifier = Path.GetFileNameWithoutExtension(files[i]);
+#if LAYER_CANVAS
+                    asset.rawByteCache = new Il2CppStructArray<byte>(bytes);
+#else
                     asset.RawBytes = new Il2CppStructArray<byte>(bytes);
+#endif
                     asset.PointSizeMultiplier = multiplier;
                     assets[i] = asset;
                 }

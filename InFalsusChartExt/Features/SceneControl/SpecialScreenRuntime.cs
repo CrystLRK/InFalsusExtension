@@ -13,7 +13,8 @@ namespace InFalsusChartExt
         private static SpecialScreenResources _resources;
         private static SpecialScreenRenderGraph _graph;
         private static Component _owner;
-        private static int _ownerId, _ownerScene, _generation = -1, _sourceCount = -1, _cursor;
+        private static SceneKey _ownerScene;
+        private static int _ownerId, _generation = -1, _sourceCount = -1, _cursor;
         private static double _lastNow = double.NaN;
         private static bool _failed, _hasSet;
         private static int _errors;
@@ -25,6 +26,8 @@ namespace InFalsusChartExt
             Reset();
             _generation = ChartExtState.ChartGeneration;
             _sourceCount = ChartExtState.SceneControls.Count;
+            // Shared chart entries also protect gameplay's authored tail. Only gate our renderer input.
+            if (CustomPreparedBindingScope.SuppressOwnedScreen) return;
             foreach (var entry in ChartExtState.SceneControls)
             {
                 if (entry.Mode != ChartExtState.SceneScreen) continue;
@@ -53,7 +56,8 @@ namespace InFalsusChartExt
         {
             Ensure();
             if (Events.Count == 0 || _failed || owner == null) return;
-            int id = owner.GetInstanceID(), scene = owner.gameObject.scene.handle;
+            int id = owner.GetInstanceID();
+            SceneKey scene = owner.gameObject.scene.IdentityKey();
             if (_owner != null && (_ownerId != id || _ownerScene != scene))
             {
                 DropOutputs(); _timeline.Clear(); _cursor = 0; _lastNow = double.NaN;
@@ -68,7 +72,7 @@ namespace InFalsusChartExt
             {
                 Ensure();
                 if (_failed || Events.Count == 0 || _owner == null || !_hasSet) return;
-                if (_owner.GetInstanceID() != _ownerId || _owner.gameObject.scene.handle != _ownerScene)
+                if (_owner.GetInstanceID() != _ownerId || _owner.gameObject.scene.IdentityKey() != _ownerScene)
                 {
                     DropOutputs(); return;
                 }
@@ -76,18 +80,52 @@ namespace InFalsusChartExt
                 {
                     _timeline.Clear(); _cursor = 0;
                 }
+                if (_resources != null && !_resources.Active) DropOutputs();
+#if !LAYER_CANVAS
                 while (_cursor < Events.Count && Events[_cursor].TimeMs <= nowMs) _timeline.Apply(Events[_cursor++]);
                 _timeline.Evaluate(nowMs); _lastNow = nowMs;
-                if (_resources != null && !_resources.Active) DropOutputs();
+#endif
                 if (_resources == null)
                 {
                     Camera camera = Camera.main;
                     if (camera == null) return;
                     _resources = new SpecialScreenResources(_timeline, Events, camera, _owner);
+#if LAYER_CANVAS
+                    _timeline.Clear(); _cursor = 0;
+                    if (_resources.NeedsPost)
+                    {
+                        try { _graph = new SpecialScreenRenderGraph(_resources, _timeline); }
+                        catch (Exception error) { ScreenResourceNotice.Report("post / " + error.Message); }
+                    }
+#else
                     _graph = new SpecialScreenRenderGraph(_resources, _timeline);
+#endif
                 }
+#if LAYER_CANVAS
+                if (_resources.PrepareFamilies())
+                {
+                    // Replay without unavailable sources before applying cross-family exclusivity.
+                    _timeline.Clear(); _cursor = 0;
+                }
+                while (_cursor < Events.Count && Events[_cursor].TimeMs <= nowMs)
+                {
+                    var entry = Events[_cursor++];
+                    if (_resources.Accepts(entry.ScreenEffect)) _timeline.Apply(entry);
+                }
+                _timeline.Evaluate(nowMs); _lastNow = nowMs;
+#endif
                 _resources.Tick(nowMs);
+#if LAYER_CANVAS
+                if (_graph != null && _graph.Failed)
+                {
+                    var failed = _graph; _graph = null;
+                    ScreenResourceNotice.Report("post / render graph unavailable");
+                    try { failed.Dispose(); }
+                    catch (Exception error) { ChartExtMod.Log.Warning("[ChartExt] SCREEN cleanup: " + error.Message); }
+                }
+#else
                 if (_graph != null && _graph.Failed) Fail(new InvalidOperationException("本谱PP桥已停用，详见渲染错误；已保留原版画面"));
+#endif
             }
             catch (Exception error) { Fail(error); }
         }
@@ -105,6 +143,7 @@ namespace InFalsusChartExt
             if (_errors++ < 1)
                 ChartExtMod.Log.Error("[ChartExt] Legacy external screen projection disabled; special effects require chart statements");
         }
+
 
         private static void Fail(Exception error)
         {

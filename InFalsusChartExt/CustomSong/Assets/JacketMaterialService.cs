@@ -153,6 +153,10 @@ namespace InFalsusChartExt.CustomSong.Assets
                 if (material.Material is not null)
                     UnityEngine.Object.Destroy(
                         material.Material);
+#if LAYER_CANVAS
+                if (material.Lease != null) material.Lease.Retire();
+                else
+#endif
                 if (material.Texture is not null)
                     UnityEngine.Object.Destroy(
                         material.Texture);
@@ -266,6 +270,12 @@ namespace InFalsusChartExt.CustomSong.Assets
                         undo.Add(new BindingUndo(data, index, chartId, 0,
                             entry.JacketLargeMaterial, entry.JacketSmallMaterial,
                             nextLarge, nextSmall));
+#if LAYER_CANVAS
+                        var largeTexture = (CustomSongRuntime.TryGetValidatedChart(chart, out _)
+                            ? chartLarge?.LoadingTexture() : null) ?? data.FallbackJacketLargeTexture;
+                        undo[undo.Count - 1].Remember(entry.JacketLargeTexture, largeTexture);
+                        entry.JacketLargeTexture = largeTexture;
+#endif
                         entry.JacketLargeMaterial = nextLarge;
                         entry.JacketSmallMaterial = nextSmall;
                         chartEntries[index] = entry;
@@ -382,7 +392,9 @@ namespace InFalsusChartExt.CustomSong.Assets
                 pending.Material,
                 pending.Texture,
                 pending.HandleRoot);
-            ;
+#if LAYER_CANVAS
+            Owned[pending.Material.Pointer].Lease = pending.Lease;
+#endif
         }
 
         private static void UnregisterAndDispose(
@@ -478,6 +490,11 @@ namespace InFalsusChartExt.CustomSong.Assets
             private readonly string _chart;
             private readonly ushort _song;
             private readonly AssetReferenceT<Material> _oldLarge, _oldSmall, _newLarge, _newSmall;
+#if LAYER_CANVAS
+            private AssetReferenceT<Texture2D> _before, _after;
+            internal void Remember(AssetReferenceT<Texture2D> before, AssetReferenceT<Texture2D> after)
+            { _before = before; _after = after; }
+#endif
             internal BindingUndo(SongData data, int index, string chart, ushort song,
                 AssetReferenceT<Material> oldLarge, AssetReferenceT<Material> oldSmall,
                 AssetReferenceT<Material> newLarge, AssetReferenceT<Material> newSmall)
@@ -503,6 +520,9 @@ namespace InFalsusChartExt.CustomSong.Assets
                     if (entries == null || _index >= entries.Length ||
                         !string.Equals(entries[_index].ChartId,_chart,StringComparison.OrdinalIgnoreCase)) return;
                     var entry=entries[_index];
+#if LAYER_CANVAS
+                    if (_after != null && entry.JacketLargeTexture?.Pointer == _after.Pointer) entry.JacketLargeTexture = _before;
+#endif
                     if (Same(entry.JacketLargeMaterial,_newLarge)) entry.JacketLargeMaterial=_oldLarge;
                     if (Same(entry.JacketSmallMaterial,_newSmall)) entry.JacketSmallMaterial=_oldSmall;
                     entries[_index]=entry;
@@ -531,6 +551,9 @@ namespace InFalsusChartExt.CustomSong.Assets
 
         private sealed class OwnedMaterial
         {
+#if LAYER_CANVAS
+            internal JacketAddressablesNativeHook.TextureLease Lease;
+#endif
             internal OwnedMaterial(
                 AssetReferenceT<Material> reference,
                 Material material,
@@ -551,6 +574,19 @@ namespace InFalsusChartExt.CustomSong.Assets
 
         private sealed class PendingReference
         {
+#if LAYER_CANVAS
+            internal JacketAddressablesNativeHook.TextureLease Lease;
+            private bool _attempted;
+            internal AssetReferenceT<Texture2D> LoadingTexture()
+            {
+                if (!_attempted)
+                {
+                    _attempted = true;
+                    Lease = JacketAddressablesNativeHook.TryTexture(Texture);
+                }
+                return Lease?.Reference;
+            }
+#endif
             internal PendingReference(
                 AssetReferenceT<Material> reference,
                 Material material,
@@ -579,6 +615,10 @@ namespace InFalsusChartExt.CustomSong.Assets
                     Reference);
                 if (Material is not null)
                     UnityEngine.Object.Destroy(Material);
+#if LAYER_CANVAS
+                if (Lease != null) Lease.Retire();
+                else
+#endif
                 if (Texture is not null)
                     UnityEngine.Object.Destroy(Texture);
             }

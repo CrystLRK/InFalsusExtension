@@ -9,12 +9,15 @@ namespace InFalsusChartExt
         private ChartRuntimeFrame _frame;
         private System.Collections.Generic.List<long> _negativeSkyIds;
         private bool _installed;
+        private readonly bool _anomalyEnabled;
         private readonly double _initialLineSpeed;
         private readonly double _initialVisualSpeed;
-        internal PreparedCustomChartState(CustomSnapshotRoot root)
+        internal PreparedCustomChartState(CustomSnapshotRoot root, bool anomalyEnabled,
+            TimingNoInputSkyVisualRuntime.DecorationHeads practiceSkyHeads = null)
         {
             if (root == null || root.State == null || root.Ingress == null) throw new ArgumentNullException(nameof(root));
             _state=root.State; _negativeSkyIds=root.NegativeSkyIds;
+            _anomalyEnabled=anomalyEnabled;
             _initialVisualSpeed = IndependentVisualClock.ReadInitialGlobalSpeed(root.Native.Events);
             _initialLineSpeed = _state.LineEntries.Count == 0 ? 1.0 : _initialVisualSpeed;
             NegativeSpeedVisualRuntime.ReserveCustomIndependentSky(_negativeSkyIds?.Count ?? 0);
@@ -39,6 +42,7 @@ namespace InFalsusChartExt
             ChartExtState.GroupOrigins.EnsureCapacity(_state.GroupOrigins.Count);
             ChartExtState.BombAreaIds.EnsureCapacity(_state.BombAreaIds.Count);
             _frame=ChartRuntimeContext.Prepare(root.Ingress) ?? throw new InvalidOperationException("custom frame not prepared");
+            _frame.PracticeSkyHeads = practiceSkyHeads;
         }
         internal void Install(ValidatedCustomChartBlueprint blueprint)
         {
@@ -58,9 +62,14 @@ namespace InFalsusChartExt
             ChartExtState.ShowTextEntries.Clear();
             ChartExtState.ShowTextEntries.AddRange(_state.ShowTextEntries);
             ChartExtState.SceneControls.Clear();
-            ChartExtState.SceneControls.AddRange(_state.SceneControls);
+            foreach (var control in _state.SceneControls)
+                if (!ChartExtState.SceneControlTargetsGroup(control.Mode) ||
+                    ChartExtState.IsSceneControlGroupTarget(control.GroupId))
+                    ChartExtState.SceneControls.Add(control);
             ChartExtState.HideGroupControlledTimingGroups.Clear();
-            ChartExtState.HideGroupControlledTimingGroups.UnionWith(_state.HideGroupControlledTimingGroups);
+            foreach (int groupId in _state.HideGroupControlledTimingGroups)
+                if (ChartExtState.IsSceneControlGroupTarget(groupId))
+                    ChartExtState.HideGroupControlledTimingGroups.Add(groupId);
             ChartExtState.SkyColorEvents.Clear();
             ChartExtState.SkyColorEvents.AddRange(_state.SkyColorEvents);
             ChartExtState.LineEntries.Clear();
@@ -105,8 +114,8 @@ namespace InFalsusChartExt
             if (_negativeSkyIds!=null)
                 foreach(long id in _negativeSkyIds) NegativeSpeedVisualRuntime.RegisterIndependentSky(id);
             ChartRuntimeContext.InstallPrepared(_frame);
-            CustomPreparedBindingScope.Install(blueprint,next);
-            if (ChartExtState.SkyColorEvents.Exists(e => e.Mode == 0)) SkyColorMaterials.Prepare();
+            CustomPreparedBindingScope.Install(blueprint,next,_anomalyEnabled);
+            if (ChartExtState.SkyColorEvents.Exists(e => e.Mode == ChartExtState.SkyColorModeSkyArea && !e.Glow)) SkyColorMaterials.Prepare();
             _installed=true; _frame=null; _state=null; _negativeSkyIds=null;
             ChartRuntimeLifecycle.MarkChartActive();
         }

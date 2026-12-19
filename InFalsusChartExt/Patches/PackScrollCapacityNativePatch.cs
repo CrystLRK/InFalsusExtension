@@ -1,8 +1,8 @@
 #if BEPINEX
 extern alias GameData;
-using PackRow = GameData::_K._iH;
+using PackRow = GameData::IfceRef0013.IfceRef0260;
 #else
-using PackRow = Il2Cpp_K._iH;
+using PackRow = IfceRef0012.IfceRef0260;
 #endif
 using System;
 using System.Runtime.InteropServices;

@@ -108,7 +108,7 @@ namespace InFalsusChartExt
         {
             running = false;
             Il2Cppifapp.Game.Scenes.GameScene scene =
-                Il2Cppifapp.Game.Scenes.GameScene._xn;
+                Il2Cppifapp.Game.Scenes.GameScene.IfceRef0034;
             if (scene is null || scene.Pointer == IntPtr.Zero)
                 return false;
             IntPtr bus = Marshal.ReadIntPtr(
@@ -141,7 +141,7 @@ namespace InFalsusChartExt
                 return false;
 
             Il2Cppifapp.Game.Scenes.GameScene scene =
-                Il2Cppifapp.Game.Scenes.GameScene._xn;
+                Il2Cppifapp.Game.Scenes.GameScene.IfceRef0034;
             if (scene is null || scene.Pointer == IntPtr.Zero)
                 return false;
             if (!TryResolve())

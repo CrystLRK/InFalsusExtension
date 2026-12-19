@@ -69,9 +69,9 @@ namespace InFalsusChartExt
         {
             if (_selectable == null || _hidden == null)
                 throw new InvalidOperationException("Custom library caches are incomplete");
-            state.Write(songs, "_Dfb", _song); state.Write(songs, "_efb", _chart);
-            state.Write(songs, "_Efb", _names); state.Write(songs, "_ffb", _selectable);
-            state.Write(songs, "_Ffb", _hidden); state.Write(packs, "_fYA", _packs);
+            state.Write(songs, "IfceLookup0063", _song); state.Write(songs, "IfceLookup0064", _chart);
+            state.Write(songs, "IfceLookup0098", _names); state.Write(songs, "IfceLookup0099", _selectable);
+            state.Write(songs, "IfceLookup0100", _hidden); state.Write(packs, "IfceLookup0101", _packs);
         }
 
         private static Il2CppSystem.ValueTuple<AssetReferenceT<Material>, AssetReferenceT<Material>> Pair(

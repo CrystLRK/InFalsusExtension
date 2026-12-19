@@ -7,13 +7,13 @@ namespace InFalsusChartExt
     internal static class SkynoteListFilter
     {
         internal static void Strip(Il2CppSystem.Collections.Generic.Dictionary<
-            Il2Cpp_b._CA, Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
+            IfceRef0008.IfceRef0030, Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
             SkynotePlan plan = SkynoteRuntime.OwnedPlan;
             if (plan == null || plan.NativeIds.Count == 0 || lists == null) return;
             for (int side = 0; side < NativeLayoutCatalog.SideCount; side++)
             {
-                var key = (Il2Cpp_b._CA)side;
+                var key = (IfceRef0008.IfceRef0030)side;
                 if (!lists.ContainsKey(key)) continue;
                 var list = lists[key];
                 if (list == null) continue;

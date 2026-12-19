@@ -1,40 +1,33 @@
 # InFalsusExtension 扩展谱面语句总览
 
-> 适用版本：InFalsusExtension 0.5.0
->
-> 转换工具：SPCConverter NEW 2.0.0
->
-> 本文以当前 V0 解析器、ChartIngress 和运行时实现为准。
+> 适用版本：InFalsusExtension 1.0.0 开发候选
 
 ## 语句状态速查
 
 | 语句                       | 当前状态 | 主要作用                                  |
 | -------------------------- | -------- | ----------------------------------------- |
+| `tap_f`、`hold_f`、`bomb_f` | 支持 | 地面自由定位，按实际重叠轨判定 |
 | `bomb(...)`                | 支持     | 独立视觉、独立判定的地雷音符              |
-| `timinggroup(...) { ... }` | 推荐写法 | 独立视觉流速；可附加 `noinput` / `noclip` |
+| `timinggroup(...) { ... }` | 推荐写法 | 独立视觉流速；可附加 `noinput` / `noclip`、`noshadow`、`ignoremirror` |
 | `trackmove(...)`           | 支持     | 移动、旋转或回正游戏轨道                  |
 | `showtext(...)`            | 支持     | 按谱面时间显示文本                        |
-| `setcolor(...)`            | 支持     | 修改指定 authored SkyArea group 的配色    |
+| `setcolor(...)`            | 支持     | 修改指定 SkyArea 或 Line 组的配色    |
 | `line(...)`                | 支持     | 不判定、不计分的装饰线                    |
-| `scenecontrol(...)`        | 支持     | 控制轨道透明度或隐藏 timing group 视觉    |
+| `scenecontrol(...)`        | 支持     | 控制轨道、HUD 和时间组的呈现，触发 SCREEN 效果 |
 | `audiooffset(...)`         | 支持     | 调整 gameplay 音乐起播位置                |
 | `bombarea(...)`            | 支持     | 独立视觉、独立判定的地雷 SkyArea          |
 | `skynote(...)`             | 支持     | 天空点击／滚轮音符，计分和物量归 Tap      |
 
 ## 1. 基本规则
 
-扩展语句写入 SPC V0 明文谱面。SPCConverter 将 V0 转为 SPC V1 后才可导入
-游戏。
+扩展语句写入 SPC V0 明文谱面。
 
 - 时间单位均为毫秒；
 - 小数毫秒按四舍五入处理；
-- 空行、以 `#` 开头的整行、以 `//` 开头的整行会被忽略；
+- 空行、整行注释会被忽略。`#config` 谱头指令按声明解析；
 - 其他行内第一个 `//` 及其后内容作为注释；`#` 只在行首具有注释语义；
 - 语句名大小写不敏感；
-- 未知语句、未知 V1 类型或非法参数会明确报错，不会静默忽略；
-- V1 使用最终文件名作为滚动加密种子，生成后不要手动改名；
-- 扩展 marker 会在送入原版音符、判定和计分系统前被分离；
-- 普通官谱和不含扩展语句的普通音符继续使用原版路径。
+- 未知语句或非法参数会报错。
 
 推荐文本编码为 UTF-8；读取时也兼容 UTF-8 BOM 和 GB18030。
 
@@ -69,6 +62,16 @@ hold(time_ms, lane, width, duration_ms)
 - `time_ms`：头部判定时间；
 - `duration_ms`：持续长度，不能为负数；
 - `lane`：`0..5`。
+
+示例：
+
+```text
+tap_f(5000, 1, 1, 8)
+bomb_f(6000, 2, 4, 8)
+hold_f(6500, 4, 10, 8, 1800)
+```
+
+第一颗 Tap 位于第 1 轨中央，宽半轨。Bomb 以第 2、3 轨接缝为中心，覆盖这两轨。Hold 覆盖全部六轨，持续 1800 毫秒。
 
 ### `flick`
 
@@ -227,6 +230,32 @@ timinggroup()
 - 不判定、不计分、不产生判定反馈；
 - 越过判定线后不立即消失，继续移动直至自然离开可视范围；
 - 可裸写 `timinggroup(id,noclip)`，等价于 `noclip=true`。
+
+### 投影与游玩镜像
+
+```
+timinggroup(7,noshadow=true,ignoremirror=true) {
+    track(0,1)
+    flick(2000,1,4,1,4)
+}
+```
+
+- `noshadow` 关闭组内天空音符的地面投影。适用于 SkyArea、BombArea、Flick、Skynote 和 Line 已有的投影。音符本体、发光及判定保留。
+- `ignoremirror` 让本组音符在系统镜像、练习镜像开启时仍按原方向游玩。轨道事件仍遵循原版规则，编辑器的手动水平镜像仍可用。
+- 两项相互独立，默认关闭。裸写表示开启，也可用 `=true`、`=false`、`=1`、`=0`。同组重复声明应保持配置一致。可与模式和角度同时使用。
+
+示例：
+
+```text
+timinggroup(8, noinput=true, noshadow=true, ignoremirror=true, anglex(150)) {
+    track(0, 1)
+    flick(3000, 1, 4, 1, 4)
+}
+```
+
+上例中的 Flick 不参与判定，不显示投影，开启镜像后仍从原方向飞入。`noinput` 和 `noclip` 只需选用其中一种。
+
+### 飞行角度
 
 `anglex` / `angley`：
 
@@ -412,34 +441,30 @@ showtext(time_ms, id, size)
 ```text
 setcolor(time_ms, skyarea_group, #RRGGBB)
 setcolor(time_ms, skyarea_group, #RRGGBBAA)
-setcolor(time_ms, skyarea_group, #RRGGBB[AA], glow)
+setcolor(time_ms, group, #RRGGBB[AA], edgeGlow=0, glow=1, skyarea)
 setcolor(time_ms, group, #RRGGBB[AA], line)
-setcolor(time_ms, group, #RRGGBB[AA], glow, line)
 ```
 
-- 从 `time_ms` 起修改对应 authored SkyArea group 的默认配色；
+- 负时间设定该组的出场默认色，非负时间从该时刻起替换它。多条指令按时间顺序生效，同刻以文件靠后的指令为准；
 - 默认按 `skyarea(...)` 最后一项 authored group 匹配；几何相连但组号不同的
   SkyArea 不会被这条语句合并；
-- 第四或第五个参数为 `line` 时，`group` 改为匹配 `line(...)` 的 groupId；
-- 六位颜色自动补 `FF` alpha；
-- 八位颜色的 alpha 直接覆写基础填充透明度，不再乘原色 alpha；
-- 多条语句按时间顺序生效，同一时刻以文件靠后的语句为准；
+- 目标类型写在最后。省略或写 `skyarea` 时匹配天空区，写 `line` 时匹配 `line(...)` 的 groupId；
+- 六位颜色继承目标原有透明度，八位颜色的 Alpha 显式覆盖基础填充透明度；
 - 原版离区变红和判定警告继续使用红色插值；
 - 共享判定线光带纹理不随该语句改色。
 
-`glow`：
-
-- `1/true/yes/on`：显示并使用 tint 后的边缘光纹；
-- `0/false/no/off`：移除边光与 Arch/Dot/Noise 表面光纹，仅保留目标色块和原几何边界/裁剪；
-- 省略时为 `1`。
-- 旧参数名 `edgeglow`/`edge_glow` 仅作为原位置参数的兼容称呼，和新 `glow` 采用同一语义；
+- `glow` 是天空区的光纹总开关。`glow=0` 同时关闭表面光纹和边光，即使写了 `edgeGlow=1` 也只显示色块，保留原有几何边界和裁剪。
+- `glow=1` 时，`edgeGlow=0` 只关闭边光，保留表面光纹。两项默认均为 `1`。
+- 第四位裸写 `0` 或 `1` 时表示 `edgeGlow`。开关值也接受 `true/false`、`yes/no`、`on/off`。
 
 示例：
 
 ```text
-setcolor(0, 10, #5FD4FF)
+setcolor(-1, 10, #5FD4FF)
 setcolor(2000, 10, #FF3050)
 setcolor(4000, 10, #3080FF, 0)
+setcolor(6000, 10, #3080FF80, edgeGlow=0, glow=1, skyarea)
+setcolor(8000, 10, #8BF349, glow=0, skyarea)
 setcolor(0, 20, #FF3050, line)
 ```
 
@@ -492,6 +517,28 @@ setcolor(0, 20, #FF3050, line)
 
 ## 9. `scenecontrol`
 
+第二个参数指定子模式。`trackdisplay` 控制轨道，`huddisplay` 控制游玩信息，`hidegroup` 和 `alpha` 控制时间组，`screen` 控制画面效果。
+
+```text
+#config ONLY_ANOMALY=true
+chart(150, 4)
+```
+
+`#config ONLY_ANOMALY=true` 写在 `chart(...)` 之前，作用于整张谱面的 `screen` 和 `huddisplay`。两者仅在异象重演时生效，普通游玩、独立练习和独立回放均不执行。省略或设为 `false` 时不作此限制。其他子模式不受影响。
+
+### HUD 透明度
+
+```text
+scenecontrol(time_ms, huddisplay, duration_ms, alpha[, target])
+scenecontrol(1000, huddisplay, 1500, 0)
+scenecontrol(1000, huddisplay, 0, 255, song)
+scenecontrol(3000, huddisplay, 1500, 255)
+```
+
+省略目标等同于 all。score 为分数，song 为歌曲信息，clear 为通关状态，combo 为连击。仅这四组受控，轨道、判定提示和操作按钮保留。透明度为 0 到 255 的整数，0 隐藏，255 恢复原显示。持续时间为非负毫秒，0 立即切换。每组从当前透明度继续线性过渡，同刻按书写顺序处理。
+
+上例在第 1 秒开始隐藏 HUD，歌曲信息保持显示，第 3 秒起全部恢复。
+
 ### 轨道透明度
 
 ```text
@@ -506,6 +553,8 @@ scenecontrol(time_ms, trackdisplay, duration_ms, alpha)
 - 轨道本体、侧壁、高亮、小节线和轨道阴影一起过渡；
 - 音符、判定线、天空指针、HUD、打击特效和判定文字不隐藏。
 
+带 groupId 的 scenecontrol 子模式只允许显式声明的非主组。主组 0 不能作为目标。
+
 ### 显式隐藏 timing group 视觉
 
 ```text
@@ -514,17 +563,36 @@ scenecontrol(time_ms, hidegroup, groupId, flag)
 
 - `flag=1`：隐藏视觉；
 - `flag=0`：恢复视觉；
-- `groupId` 对应 `timinggroup(id)` 的数字 id；`groupId=0` 表示组外音符；
+- groupId 填明文显式声明的非主组数字编号；
 - 只过滤 spawn/render 列表；
 - 判定列表、record、计分、连击和打击特效保持正常。
+
+### 分组透明度
+
+~~~
+scenecontrol(time_ms, alpha, groupId, duration_ms, alphaByte)
+~~~
+
+- groupId 填明文声明的非主组数字编号或具名组名称。语句所在组与受控组各自独立。
+- alphaByte 为 0–255，作为最终视觉透明度的乘数，默认 255。0 完全透明，255 保留原透明度。原材质、原 Alpha 及 setcolor 先各自生效。
+- duration_ms 为线性过渡时间，单位毫秒。0 立即切换。过渡被打断时，从该组当刻的值继续。同刻的指令按明文顺序生效。
+- 只影响呈现，音符的判定、连击和计分继续运行。
+
+~~~
+scenecontrol(1000, alpha, "verse", 500, 128)
+scenecontrol(2500, alpha, "verse", 300, 255)
+~~~
 
 ### 演出效果
 
 ```text
 scenecontrol(time_ms, screen, source.effect, params..., transition_ms)
+scenecontrol(time_ms, screen, stop, source.effect)
+scenecontrol(time_ms, screen, clear, 0)
 ```
 
-- 由于子效果数量过多，具体用法请查看 `docs/SYNTAX_SCREEN.md`，本处不做过多说明。
+- `stop` 停止指定效果，`clear` 清除全部画面效果。
+- 子效果、过渡参数和自制谱重演开关见 [SCREEN 作者手册](SYNTAX_SCREEN.md)。
 
 ## 10. `audiooffset`
 
@@ -555,12 +623,24 @@ audiooffset(-500)
 
 ## 11. `bombarea`
 
-- 语法与 `skyarea()` 一致，此处不做过多说明。
+```text
+bombarea(time_ms, start_center_num, start_den, start_width_num,
+         end_center_num, end_den, end_width_num,
+         left_ease, right_ease, duration_ms[, groupId])
+```
+
+各参数与 `skyarea(...)` 相同。
 
 判定规则：
 
-- 与正常 Skyarea 相反。
-- 游标在 BombArea 范围内时，每个判定点会出现 BREAK，反之出现大 EXACT。
+- 每个判定点独立判定。游标位于雷区内，或两帧之间扫过雷区，记 BREAK；避开则记大 EXACT。
+- 画面按最近一次判定更新。前一次碰雷不影响后续判定，尾点判定后结束。
+
+示例：
+
+```text
+bombarea(4000, 1, 4, 1, 3, 4, 1, 0, 0, 1500, 10)
+```
 
 ## 12. `skynote`
 
@@ -576,3 +656,16 @@ skynote(time_ms, center_num, denominator, width_num)
 - 鼠标位于音符横向范围内时，左键按下或滚轮上／下均可判定；长按左键不会重复触发。
 - 仅接受含边界的 ±100ms，命中即为大 EXACT；过早输入忽略，晚于 100ms 仍未命中才判 Miss。同一操作允许命中多个重叠 Skynote。
 - Skynote 的具体判定数量在最终结算中归属于 Tap 一栏。
+
+## 13. 自由地键 `tap_f`、`bomb_f`、`hold_f`
+
+```text
+tap_f(time_ms, width, center, denominator)
+bomb_f(time_ms, width, center, denominator)
+hold_f(time_ms, center, width, denominator, duration_ms)
+```
+
+整颗音符采用一轨宽的地面素材横向缩放。只要与六轨范围 [−0.25, 1.25] 有实际重叠，就按覆盖轨判定，贴边不算。完全越界仍计入物量，不响应按键。Tap 和 Hold 的各判定点超窗后记 BREAK，Bomb 视为避开，记大 EXACT。普通 Auto 接管地键时均记大 EXACT。noinput、noclip 组仍不计分。
+
+- Tap 与 Hold 各交给游戏一颗覆盖相同轨道的普通键。一次按下只消费一次。Hold 可在范围内换手，保持至少一轨按下。
+- Bomb 沿用地雷判定，在触发窗内任一覆盖轨新按下即 BREAK。已按住另一轨也一样。

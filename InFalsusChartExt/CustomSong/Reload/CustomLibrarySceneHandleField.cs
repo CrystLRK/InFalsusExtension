@@ -1,9 +1,9 @@
 using System;
 using Il2CppInterop.Runtime;
 #if MELONLOADER
-using Il2Cpp_g;
+using IfceRef0090;
 #elif BEPINEX
-using _g;
+using IfceRef0091;
 #endif
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceProviders;
@@ -13,14 +13,14 @@ namespace InFalsusChartExt
     /// <summary>Metadata writes of the manager's single unload slot, with reference barriers.</summary>
     internal sealed unsafe class CustomLibrarySceneHandleField
     {
-        private readonly _YE _manager;
+        private readonly IfceRef0092 _manager;
         private readonly IntPtr _field, _type;
         private readonly AsyncOperationHandle<SceneInstance> _empty;
 
-        internal CustomLibrarySceneHandleField(_YE manager, string name = "_IPA")
+        internal CustomLibrarySceneHandleField(IfceRef0092 manager, string name = "IfceLookup0104")
         {
             _manager = manager ?? throw new InvalidOperationException("Scene manager is unavailable");
-            if (name != "_IPA" && name != "_iPA") throw new ArgumentException("Unsupported owned scene operation slot");
+            if (name != "IfceLookup0104" && name != "IfceLookup0105") throw new ArgumentException("Unsupported owned scene operation slot");
             _field = IL2CPP.il2cpp_class_get_field_from_name(IL2CPP.il2cpp_object_get_class(manager.Pointer), name);
             if (_field == IntPtr.Zero || (IL2CPP.il2cpp_field_get_flags(_field) & 0x10) != 0)
                 throw new MissingFieldException("Native unload operation slot is unavailable");

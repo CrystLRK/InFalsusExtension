@@ -19,6 +19,7 @@ namespace InFalsusChartExt
         private CopiedHoldLayout.Segment _lastSegment;
         private double _lastScale;
         private float _lastRepeat, _lastConsumed;
+        private Vector3 _lastFlightDelta;
         internal readonly float Length;
 
         internal OwnedHoldContinuousMesh(MeshFilter filter, MeshRenderer renderer, bool front, Mesh originalBack, int slabs)
@@ -47,12 +48,23 @@ namespace InFalsusChartExt
             filter.transform.localPosition = Vector3.zero; filter.transform.localRotation = Quaternion.identity; filter.transform.localScale = Vector3.one;
             renderer.sharedMaterial.SetFloat("_ModulateProgress", 0); renderer.sharedMaterial.SetInt("_Held", 0);
         }
-        internal void Update(CopiedHoldLayout.Segment segment, SignedHoldVisualPath path, double scale, bool back, float repeat, float consumed)
+        internal void Update(CopiedHoldLayout.Segment segment, SignedHoldVisualPath path, double scale,
+            bool back, float repeat, float consumed, Transform trackParent, Vector3? trackFlightAxis)
         {
+            Vector3 flightDelta = default;
+            if (trackFlightAxis.HasValue && trackParent != null)
+            {
+                Transform transform = _filter.transform;
+                float longitudinal = trackParent.InverseTransformVector(transform.TransformVector(Vector3.forward)).z;
+                Vector3 deltaInTrack = (trackFlightAxis.Value - Vector3.forward) * longitudinal;
+                flightDelta = transform.InverseTransformVector(trackParent.TransformVector(deltaInTrack));
+            }
             if (_hasState && segment.Position == _lastSegment.Position && segment.Scale == _lastSegment.Scale && segment.Width == _lastSegment.Width && segment.Enabled == _lastSegment.Enabled &&
-                scale == _lastScale && repeat == _lastRepeat && consumed == _lastConsumed) return;
+                scale == _lastScale && repeat == _lastRepeat && consumed == _lastConsumed &&
+                _lastFlightDelta.Equals(flightDelta)) return;
             _hasState = true; _lastSegment = segment; _lastScale = scale; _lastRepeat = repeat; _lastConsumed = consumed;
-            _geometry.Fill(segment, path, scale, back, repeat, consumed);
+            _lastFlightDelta = flightDelta;
+            _geometry.Fill(segment, path, scale, back, repeat, consumed, flightDelta);
             int count = _geometry.Count;
             _renderer.enabled = count > 0;
             if (count == 0) return;

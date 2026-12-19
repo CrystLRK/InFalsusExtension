@@ -36,6 +36,9 @@ namespace InFalsusChartExt
             public Il2Cppifapp.Game.Scenes.Game.TapNote Note;
             public MeshRenderer MainRenderer;
             public Material Material;
+            public OwnedTapAlpha GroupAlpha;
+            public bool GroupAlphaPrepared;
+            public List<Material> OwnedGuideMaterials;
         }
 
         private struct VisualPose
@@ -44,6 +47,7 @@ namespace InFalsusChartExt
             public Quaternion Rotation;
             public Vector3 Scale;
             public float TapState;
+            public int TimingGroup;
         }
 
         private sealed class VisualPool
@@ -61,7 +65,7 @@ namespace InFalsusChartExt
         private static readonly VisualPool SideRightPool = new VisualPool();
         private static bool _templatesReady;
         private static Transform _parent;
-        private static Il2Cppifapp.Game.Scenes.Game.Track.__c _tapPoolCallback;
+        private static Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252 _tapPoolCallback;
         private static IntPtr _cachedTrack;
         private static int _chartGeneration = -1;
 
@@ -101,10 +105,10 @@ namespace InFalsusChartExt
                 if (!_templatesReady) return;
 
                 CollectActive(track, plan);
-                PresentPool(CenterSinglePool);
-                PresentPool(CenterSpanPool);
-                PresentPool(SideLeftPool);
-                PresentPool(SideRightPool);
+                PresentPool(CenterSinglePool, central: true);
+                PresentPool(CenterSpanPool, central: true);
+                PresentPool(SideLeftPool, central: false);
+                PresentPool(SideRightPool, central: false);
             }
             catch (Exception e)
             {
@@ -121,6 +125,20 @@ namespace InFalsusChartExt
             _templatesReady = false;
             _parent = null;
             _sharedNow = 0;
+        }
+
+        internal static void HideReplayOutput()
+        {
+            HidePool(CenterSinglePool);
+            HidePool(CenterSpanPool);
+            HidePool(SideLeftPool);
+            HidePool(SideRightPool);
+        }
+
+        private static void HidePool(VisualPool pool)
+        {
+            foreach (var slot in pool.Slots)
+                if (slot.Go != null) slot.Go.SetActive(false);
         }
 
         internal static void ResetForChartSwitch()
@@ -215,7 +233,8 @@ namespace InFalsusChartExt
             for (int i = 0; i < plan.NativeMembers.Count; i++)
             {
                 BombDescriptor bomb = plan.NativeMembers[i];
-                if (SceneControlRuntime.IsNoteHidden(bomb.NativeId) ||
+                if (ChartExtState.IndependentNativeVisualIds.Contains(bomb.NativeId) ||
+                    SceneControlRuntime.IsNoteHidden(bomb.NativeId) ||
                     IsNativeBombFinal(bomb.NativeId))
                     continue;
 
@@ -260,13 +279,14 @@ namespace InFalsusChartExt
                     (float)(Math.Abs(distance) / absBaseSpeed);
                 float poseT = Mathf.Clamp01((1f - normalized) / 0.1f);
                 float tapState = (4f - 2f * poseT) * poseT * poseT;
-                var pose = new VisualPose { TapState = tapState };
+                var pose = new VisualPose { TapState = tapState, TimingGroup = bomb.TimingGroup };
+                float depth = (float)distance;
 
                 switch (kind)
                 {
                     case 1:
-                        pose.Position = new Vector3(
-                            x, 0f, (float)distance);
+                        pose.Position = GroupPointFlight.Apply(
+                            bomb.TimingGroup, new Vector3(x, 0f, depth), 0f, depth);
                         pose.Rotation = centerRotation;
                         pose.Scale = new Vector3(
                             bomb.Width * centerScaleBase.x,
@@ -275,10 +295,10 @@ namespace InFalsusChartExt
                         CenterSpanPool.Requests.Add(pose);
                         break;
                     case 2:
-                        pose.Position = new Vector3(
-                            sideLeftBase.x,
-                            sideLeftBase.y,
-                            sideLeftBase.z + (float)distance);
+                        pose.Position = GroupPointFlight.Apply(
+                            bomb.TimingGroup, new Vector3(
+                                sideLeftBase.x, sideLeftBase.y, sideLeftBase.z + depth),
+                            sideLeftBase.z, depth);
                         pose.Rotation = sideLeftRotation;
                         pose.Scale = new Vector3(
                             SideRootScaleX,
@@ -287,10 +307,10 @@ namespace InFalsusChartExt
                         SideLeftPool.Requests.Add(pose);
                         break;
                     case 3:
-                        pose.Position = new Vector3(
-                            sideRightBase.x,
-                            sideRightBase.y,
-                            sideRightBase.z + (float)distance);
+                        pose.Position = GroupPointFlight.Apply(
+                            bomb.TimingGroup, new Vector3(
+                                sideRightBase.x, sideRightBase.y, sideRightBase.z + depth),
+                            sideRightBase.z, depth);
                         pose.Rotation = sideRightRotation;
                         pose.Scale = new Vector3(
                             SideRootScaleX,
@@ -299,8 +319,8 @@ namespace InFalsusChartExt
                         SideRightPool.Requests.Add(pose);
                         break;
                     default:
-                        pose.Position = new Vector3(
-                            x, 0f, (float)distance);
+                        pose.Position = GroupPointFlight.Apply(
+                            bomb.TimingGroup, new Vector3(x, 0f, depth), 0f, depth);
                         pose.Rotation = centerRotation;
                         pose.Scale = new Vector3(
                             bomb.Width * centerScaleBase.x,
@@ -317,19 +337,19 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.LogicalNotePlayer player =
-                    Il2Cppifapp.Game.LogicalNotePlayer._Qe;
+                    Il2Cppifapp.Game.LogicalNotePlayer.IfceRef0028;
                 if (player == null || player.Pointer == IntPtr.Zero)
                     return false;
-                Il2Cpp_b._T compiled = player._ve;
+                IfceRef0008.IfceRef0024 compiled = player.IfceRef0222;
                 if (compiled == null ||
                     compiled.Pointer == IntPtr.Zero)
                     return false;
-                var records = compiled._XC;
+                var records = compiled.IfceRef0223;
                 if (records == null ||
                     records.Pointer == IntPtr.Zero ||
                     !records.ContainsKey(nativeId))
                     return false;
-                Il2CppSystem.Memory<Il2Cpp_K._cH> memory =
+                Il2CppSystem.Memory<IfceRef0012.IfceRef0021> memory =
                     records[nativeId];
                 if (memory._object == null ||
                     memory._object.Pointer == IntPtr.Zero)
@@ -360,7 +380,7 @@ namespace InFalsusChartExt
             }
         }
 
-        private static void PresentPool(VisualPool pool)
+        private static void PresentPool(VisualPool pool, bool central)
         {
             if (pool.Prefab == null || pool.Prefab.Pointer == IntPtr.Zero)
             {
@@ -403,9 +423,12 @@ namespace InFalsusChartExt
                             slot.Root.localScale = pose.Scale;
                         }
                         if (!slot.Go.activeSelf) slot.Go.SetActive(true);
-                        if (slot.Note != null &&
-                            slot.Note.Pointer != IntPtr.Zero)
-                            slot.Note._ybA(pose.TapState);
+                        if (slot.Note != null && slot.Note.Pointer != IntPtr.Zero)
+                        {
+                            if (!slot.GroupAlphaPrepared && ChartExtState.HasGroupAlphaTarget(pose.TimingGroup))
+                                PrepareGroupAlpha(slot, side: !central);
+                            slot.Note.IfceRef0253(slot.GroupAlpha.Apply(slot.Note, pose.TimingGroup, _sharedNow, pose.TapState));
+                        }
                     }
                     else if (slot.Go.activeSelf)
                     {
@@ -450,11 +473,11 @@ namespace InFalsusChartExt
                 if (source == null || source.Pointer == IntPtr.Zero)
                     return false;
                 originalMaterial = source;
-                originalRuntimeMaterial = note._bMA;
+                originalRuntimeMaterial = note.IfceRef0254;
                 ownedMaterial = new Material(source);
                 TryHardenMaterial(ownedMaterial);
                 main.sharedMaterial = ownedMaterial;
-                note._bMA = ownedMaterial;
+                note.IfceRef0254 = ownedMaterial;
                 ApplyNativeTapPoolVisuals(gameObject, root, note);
                 main.forceRenderingOff = false;
                 main.enabled = true;
@@ -464,7 +487,7 @@ namespace InFalsusChartExt
             catch (Exception e)
             {
                 try { main.sharedMaterial = originalMaterial; } catch { }
-                try { note._bMA = originalRuntimeMaterial; } catch { }
+                try { note.IfceRef0254 = originalRuntimeMaterial; } catch { }
                 DestroyBombVisualResources(null, ownedMaterial);
                 material = null;
                 if (_errorLogs < 20)
@@ -475,6 +498,20 @@ namespace InFalsusChartExt
                 }
                 return false;
             }
+        }
+
+        private static void PrepareGroupAlpha(VisualSlot slot, bool side)
+        {
+            var owned = new List<Material>(side ? 3 : 1) { slot.Material };
+            if (side)
+            {
+                slot.OwnedGuideMaterials = owned;
+                VisualNoteObjectUtil.CloneMaterials(slot.Go, owned, slot.MainRenderer);
+            }
+            slot.GroupAlpha = OwnedTapAlpha.Bind(slot.Go, slot.MainRenderer, slot.Material, owned, side);
+            if (side)
+                owned.RemoveAt(0); // Keep the main material under the existing pool owner.
+            slot.GroupAlphaPrepared = true;
         }
 
         private static VisualSlot CreateVisualSlot(GameObject prefab)
@@ -516,7 +553,7 @@ namespace InFalsusChartExt
                 material = new Material(source);
                 TryHardenMaterial(material);
                 main.sharedMaterial = material;
-                note._bMA = material;
+                note.IfceRef0254 = material;
                 ApplyNativeTapPoolVisuals(go, root, note);
 
                 // Only the bomb body renderer is ours to force visible. The
@@ -573,11 +610,11 @@ namespace InFalsusChartExt
         {
             if (_tapPoolCallback == null)
                 _tapPoolCallback =
-                    new Il2Cppifapp.Game.Scenes.Game.Track.__c();
+                    new Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0252();
             var tuple = new Il2CppSystem.ValueTuple<
                 GameObject, Transform,
                 Il2Cppifapp.Game.Scenes.Game.TapNote>(go, root, note);
-            _tapPoolCallback._LBA(tuple);
+            _tapPoolCallback.IfceRef0255(tuple);
         }
 
         private static void TryPrepareTemplates(
@@ -646,6 +683,9 @@ namespace InFalsusChartExt
                         UnityEngine.Object.Destroy(slot.Material);
                 }
                 catch { }
+                if (slot.OwnedGuideMaterials != null)
+                    foreach (Material guide in slot.OwnedGuideMaterials)
+                        DestroyBombVisualResources(null, guide);
             }
             pool.Slots.Clear();
             pool.Requests.Clear();

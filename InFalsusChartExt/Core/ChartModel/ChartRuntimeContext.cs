@@ -1,5 +1,6 @@
 // Code organization: chart runtime context. Runtime behavior is unchanged.
 using System;
+using System.Collections.Generic;
 
 namespace InFalsusChartExt
 {
@@ -11,8 +12,52 @@ namespace InFalsusChartExt
         internal bool IsExtension;
         internal NativeChart NativeChart;
         internal VisualChart VisualChart;
+        internal bool CrossingsRestored;
+        internal OutsideGround Outside;
+        // Bound after _Ib. Never carry this timing across attempts or recompiles.
+        internal (IntPtr Player, int Compile, double EndMs) JudgmentTail;
+        internal bool SkyMirrored, BombsMirrored, SelectiveVisualsMirrored;
         internal ChartRuntimeRules Rules;
         internal SkyBlockPlan SkyBlocks;
+        internal TimingNoInputSkyVisualRuntime.Geometry SkyGeometry;
+        internal TimingNoInputSkyVisualRuntime.DecorationHeads PracticeSkyHeads;
+        // Per-attempt views. Never serialize these or share them with a sliced plan.
+        internal SkyBlock[] BombBlocks = Array.Empty<SkyBlock>();
+        internal SkyBlockMember[] BombMembers = Array.Empty<SkyBlockMember>();
+
+        // These display decisions are attempt-local, including for deserialized charts.
+        // Mesh adjacency and judgement blocks keep their original ownership.
+        private HashSet<long> _bracketHeads;
+
+        internal bool HasBracket(SkyBlockMember member) =>
+            _bracketHeads != null && _bracketHeads.Contains(member.Id);
+
+        internal void IndexBrackets()
+        {
+            if (SkyBlocks == null || SkyBlocks.Members.Count == 0) return;
+            var previous = new Dictionary<(SkyBlockMode, int, long), SkyBlockMember>();
+            var heads = new HashSet<long>();
+            foreach (var current in SkyBlocks.Members)
+            {
+                var key = (current.Mode, current.TimingGroup, current.AuthoredGroup);
+                bool continuation = previous.TryGetValue(key, out var prior) &&
+                    prior.StartMs < current.StartMs &&
+                    Math.Abs((long)current.StartMs - prior.EndMs) <= 2;
+                if (current.IsFirst && !continuation) heads.Add(current.Id);
+                previous[key] = current;
+            }
+            _bracketHeads = heads;
+        }
+
+        internal void IndexBombAreas()
+        {
+            if (SkyBlocks == null) return;
+            BombBlocks = SkyBlocks.Blocks.FindAll(b => b.Mode == SkyBlockMode.BombArea).ToArray();
+            // Members are ordered by start time. JudgeMembers are ordered by ID.
+            var ids = SkyBlocks.JudgeMemberIds;
+            BombMembers = SkyBlocks.Members.FindAll(m => m.Mode == SkyBlockMode.BombArea && ids.Contains(m.Id)).ToArray();
+        }
+
         internal BombPlan Bombs;
         internal SkynotePlan Skynotes;
 
@@ -21,11 +66,19 @@ namespace InFalsusChartExt
             NativeChart?.Clear();
             VisualChart?.Clear();
             Rules?.Clear();
+            BombBlocks = Array.Empty<SkyBlock>();
+            BombMembers = Array.Empty<SkyBlockMember>();
             SkyBlocks?.Clear();
+            Outside = null;
+            JudgmentTail = default;
             NativeChart = null;
             VisualChart = null;
             Rules = null;
             SkyBlocks = null;
+            SkyGeometry = null;
+            PracticeSkyHeads = null;
+            _bracketHeads = null;
+            SkyMirrored = BombsMirrored = SelectiveVisualsMirrored = false;
             Bombs = null;
             Skynotes = null;
         }
@@ -70,6 +123,8 @@ namespace InFalsusChartExt
                 Bombs = ingress.Bombs,
                 Skynotes = ingress.Skynotes,
             };
+            prepared.IndexBombAreas();
+            prepared.IndexBrackets();
             ingress.NativeChart = null;
             ingress.VisualChart = null;
             ingress.Rules = null;
@@ -89,6 +144,7 @@ namespace InFalsusChartExt
             }
             DisposeCurrent();
             _current = prepared;
+            ReplayDiagnostics.Begin(prepared);
 
             if (_beginLogs < 24)
             {
@@ -137,6 +193,7 @@ namespace InFalsusChartExt
             ChartRuntimeFrame current = _current;
             _current = null;
             if (current == null) return;
+            ReplayDiagnostics.Finish("dispose");
             try
             {
                 current.Dispose();

@@ -2,7 +2,11 @@ using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
+#if LAYER_CANVAS
+using PP = UnityEngine.Rendering.Universal.BloomPostProcessPass;
+#else
 using PP = UnityEngine.Rendering.Universal.PostProcessPassRenderGraph;
+#endif
 
 namespace InFalsusChartExt
 {
@@ -71,10 +75,18 @@ namespace InFalsusChartExt
                 Stage("validate"); _count = 0; _completedDraws = 0;
                 if (data == null || context == null || context.cmd == null)
                     throw new InvalidOperationException("独立Bloom缺少执行数据或上下文");
+#if LAYER_CANVAS
+                var pyramid = data.mipPyramid ?? throw new InvalidOperationException("Missing Bloom pyramid");
+                int count = pyramid.mipCount; _count = count;
+                var up = pyramid.mipUpTextures; var down = pyramid.mipDownTextures;
+                Material material = data.material;
+                var upsample = data.mipMaterials;
+#else
                 int count = data.mipCount; _count = count;
                 var up = data.bloomMipUp; var down = data.bloomMipDown;
                 Material material = data.material;
                 var upsample = data.upsampleMaterials;
+#endif
                 if (count < 1 || count > 6 || down == null || down.Length < count || material == null ||
                     (count > 1 && (up == null || up.Length < count || upsample == null || upsample.Length < count - 1)))
                     throw new InvalidOperationException("独立Bloom层数、数组或材质无效");

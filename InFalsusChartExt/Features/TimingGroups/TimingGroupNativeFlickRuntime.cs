@@ -22,13 +22,13 @@ namespace InFalsusChartExt
 
         internal static void InjectSpawnList(
             Il2CppSystem.Collections.Generic.Dictionary<
-                Il2Cpp_b._CA,
+                IfceRef0008.IfceRef0030,
                 Il2Cppifapp.Game.Common.UnorderedListVal<int>> lists)
         {
             try
             {
                 if (lists == null || lists.Pointer == IntPtr.Zero) return;
-                var track = Il2Cppifapp.Game.Scenes.Game.Track._a;
+                var track = Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 if (track == null || track.Pointer == IntPtr.Zero) return;
                 IntPtr tp = track.Pointer;
                 double a = BitConverter.Int64BitsToDouble(
@@ -42,11 +42,12 @@ namespace InFalsusChartExt
                 double nowMs = TimingGroupRuntime.CurrentMs();
                 if (double.IsNaN(nowMs)) return;
 
-                for (int i = 0; i < ChartExtState.GroupedSlots.Count; i++)
+                NegativeFlickVisualRuntime.EnsureChart(track);
+                var candidates = GroupSlotWindows.Native();
+                for (int i = 0; i < candidates.Count; i++)
                 {
-                    ChartExtState.GroupSlot slot = ChartExtState.GroupedSlots[i];
-                    if (slot.Type != 2 && slot.Type != 4 &&
-                        slot.Type != 5)
+                    ChartExtState.GroupSlot slot = candidates[i];
+                    if (slot.Type == 4 && NegativeFlickVisualRuntime.IsNegativeFlick(slot.Id))
                         continue;
                     if (!TimingGroupRuntime.TryResolveGroupedSlot(
                             slot, out IntPtr note, out _, false))
@@ -57,17 +58,16 @@ namespace InFalsusChartExt
                     int be = Marshal.ReadInt32(
                         note + NativeLayoutCatalog.Note.StartMs);
                     double visualLead = TimingGroupRuntime.DebugWGroup(slot.Group, be) -
-                                        TimingGroupRuntime.DebugWGroup(slot.Group, nowMs);
+                                        GroupSlotWindows.Position(slot.Group, nowMs);
                     if (visualLead < 0.0 ||
                         visualLead > maxLeadMs)
                         continue;
 
-                    var key = (Il2Cpp_b._CA)slot.Side;
+                    var key = (IfceRef0008.IfceRef0030)slot.Side;
                     if (!lists.ContainsKey(key)) continue;
                     var list = lists[key];
                     if (list == null || list.Pointer == IntPtr.Zero) continue;
-                    bool appended =
-                        AppendUnique(list.Pointer, slot.Position);
+                    AppendUnique(list.Pointer, slot.Position);
                 }
             }
             catch (Exception e)

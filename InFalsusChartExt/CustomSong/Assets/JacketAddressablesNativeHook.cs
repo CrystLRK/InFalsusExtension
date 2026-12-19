@@ -52,6 +52,98 @@ namespace InFalsusChartExt.CustomSong.Assets
         private static AcquireFn _acquire;
         private static bool _installed;
 
+#if LAYER_CANVAS
+        private static IntPtr _textureMethod;
+        private static readonly Dictionary<IntPtr, Replacement> Textures = new();
+        private static readonly Queue<TextureLease> Retired = new();
+
+        internal sealed class TextureLease
+        {
+            private readonly Il2CppSystem.Object _key;
+            private readonly AsyncOperationHandle<Texture2D> _handle;
+            private readonly AsyncOperationHandle<Texture2D> _observer;
+            private readonly Texture2D _texture;
+            private bool _warned;
+            internal readonly AssetReferenceT<Texture2D> Reference;
+            private bool _retired;
+
+            internal TextureLease(Texture2D texture)
+            {
+                Reference = new AssetReferenceT<Texture2D>(Guid.NewGuid().ToString("N"));
+                _key = Reference.RuntimeKey;
+                if (!Reference.RuntimeKeyIsValid() || _key == null || Reference.RuntimeKey?.Pointer != _key.Pointer)
+                    throw new InvalidOperationException("Unstable jacket texture key");
+                _texture = texture;
+                _handle = (AsyncOperationHandle<Texture2D>)CreateCompletedHandle(texture, out var handle);
+                try
+                {
+                    // Release clears its own handle. Preserve the original version without Acquire.
+                    var copy = IL2CPP.il2cpp_value_box(Il2CppClassPointerStore<AsyncOperationHandle<Texture2D>>.NativeClassPtr,
+                        IL2CPP.il2cpp_object_unbox(_handle.Pointer));
+                    if (copy == IntPtr.Zero) throw new InvalidOperationException("Cannot track loading art lifetime");
+                    _observer = new AsyncOperationHandle<Texture2D>(copy);
+                    if (!_observer.IsValid()) throw new InvalidOperationException("Invalid loading art handle");
+                    lock (Gate) Textures.Add(_key.Pointer, new Replacement(handle, this));
+                }
+                catch
+                {
+                    lock (Gate) Textures.Remove(_key.Pointer);
+                    _handle.Release();
+                    throw;
+                }
+            }
+
+            internal void Retire()
+            {
+                lock (Gate)
+                {
+                    if (_retired) return;
+                    _retired = true;
+                    Textures.Remove(_key.Pointer);
+                }
+                Retired.Enqueue(this);
+                try { _handle.Release(); }
+                catch (Exception e) { ChartExtMod.Log.Warning("[Jacket] Release: " + e.Message); }
+            }
+
+            internal bool TryCollect()
+            {
+                try
+                {
+                    if (_observer.IsValid()) return false;
+                    if (_texture != null) UnityEngine.Object.Destroy(_texture);
+                    return true;
+                }
+                catch (Exception e)
+                {
+                    if (!_warned) ChartExtMod.Log.Warning("[Jacket] Retained loading art: " + e.Message);
+                    _warned = true;
+                    return false;
+                }
+            }
+        }
+
+        internal static TextureLease TryTexture(Texture2D texture)
+        {
+            if (_textureMethod == IntPtr.Zero) return null;
+            try { return new TextureLease(texture); }
+            catch (Exception error)
+            {
+                ChartExtMod.Log.Warning("[Jacket] Using default loading art: " + error.Message);
+                return null;
+            }
+        }
+
+        internal static void CollectReleased(bool shutdown = false)
+        {
+            int count = shutdown ? Retired.Count : Math.Min(4, Retired.Count);
+            while (count-- > 0)
+            {
+                var lease = Retired.Dequeue();
+                if (!lease.TryCollect()) Retired.Enqueue(lease);
+            }
+        }
+#endif
         internal static bool Installed => _installed;
 
         internal static bool Install()
@@ -80,6 +172,12 @@ namespace InFalsusChartExt.CustomSong.Assets
                             "native target is unavailable.");
                     }
 
+#if LAYER_CANVAS
+                    try { _textureMethod = NativePatchTargetResolver.TextureLoadMethod(loadTarget); }
+                    catch (Exception e) { ChartExtMod.Log.Warning("[Jacket] Texture method: " + e.Message); }
+                    if (_textureMethod == IntPtr.Zero)
+                        ChartExtMod.Log.Warning("[Jacket] Texture loading method unavailable, using default art.");
+#endif
                     _acquireMethodInfo = acquireMethod;
                     _acquire = Marshal.GetDelegateForFunctionPointer<
                         AcquireFn>(acquireTarget);
@@ -149,6 +247,10 @@ namespace InFalsusChartExt.CustomSong.Assets
             lock (Gate)
             {
                 Replacements.Clear();
+#if LAYER_CANVAS
+                _textureMethod = IntPtr.Zero;
+                CollectReleased(shutdown: true);
+#endif
                 try { _hook?.Detach(); }
                 catch { }
                 _hook = null;
@@ -167,6 +269,19 @@ namespace InFalsusChartExt.CustomSong.Assets
         {
             try
             {
+#if LAYER_CANVAS
+                if (key != IntPtr.Zero && methodInfo != IntPtr.Zero && methodInfo == _textureMethod)
+                {
+                    lock (Gate)
+                    {
+                        if (Textures.TryGetValue(key, out var texture))
+                        {
+                            var operation = texture.Handle;
+                            return _acquire(result, ref operation, _acquireMethodInfo);
+                        }
+                    }
+                }
+#endif
                 Replacement replacement;
                 lock (Gate)
                 {
@@ -202,7 +317,7 @@ namespace InFalsusChartExt.CustomSong.Assets
         }
 
         private static object CreateCompletedHandle(
-            Material material,
+            UnityEngine.Object material,
             out NativeAsyncOperationHandle handle)
         {
             if (material is null ||
@@ -230,7 +345,7 @@ namespace InFalsusChartExt.CustomSong.Assets
             }
 
             object boxed = factory
-                .MakeGenericMethod(typeof(Material))
+                .MakeGenericMethod(material is Texture2D ? typeof(Texture2D) : typeof(Material))
                 .Invoke(
                     manager,
                     new object[] { material, null });

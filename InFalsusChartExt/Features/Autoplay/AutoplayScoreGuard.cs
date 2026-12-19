@@ -20,6 +20,8 @@ namespace InFalsusChartExt
         private static GUIStyle _warningStyle;
         private static int _errors;
 
+        internal static bool UsedAutoplayThisChart { get; private set; }
+
         internal static bool SuppressScores { get; set; } = true;
 
         internal static bool FreezeActive =>
@@ -42,6 +44,7 @@ namespace InFalsusChartExt
         /// </summary>
         internal static void BeginChartSession()
         {
+            UsedAutoplayThisChart = false;
             if (_usedThisChart || _freezeActive)
             {
                 try
@@ -68,6 +71,8 @@ namespace InFalsusChartExt
         /// </summary>
         internal static bool EnsureRunGuard()
         {
+            if (PracticeRuntime.OwnsNativeGame)
+                return PracticeRuntime.PracticeAutoplayActive;
             if (!SuppressScores)
                 return true;
             if (!BuildProfile.Supports(
@@ -81,8 +86,8 @@ namespace InFalsusChartExt
                 return true;
             try
             {
-                Il2Cpp_E._VD judge =
-                    Il2Cppifapp.Game.Scenes.GameScene._DN;
+                IfceRef0010.IfceRef0026 judge =
+                    Il2Cppifapp.Game.Scenes.GameScene.IfceRef0224;
                 if (judge == null ||
                     judge.Pointer == IntPtr.Zero)
                     return true;
@@ -109,6 +114,9 @@ namespace InFalsusChartExt
         /// </summary>
         internal static void MarkUsed()
         {
+            if (PracticeRuntime.OwnsNativeGame)
+                return;
+            UsedAutoplayThisChart = true;
             if (_usedThisChart)
                 return;
             if (!SuppressScores)
@@ -127,8 +135,10 @@ namespace InFalsusChartExt
                 AutoplayRuntime.Mode == AutoplayMode.Engine
                     ? "ENGINE"
                     : "AUTO";
-            return AutoplayRuntime.GroundOnly
-                ? $"AUTOPLAY ({mode} / GROUND ONLY)"
+            if (AutoplayRuntime.GroundOnly)
+                return $"AUTOPLAY ({mode} / GROUND ONLY)";
+            return AutoplayRuntime.SkyOnly
+                ? $"AUTOPLAY ({mode} / SKY ONLY)"
                 : $"AUTOPLAY ({mode})";
         }
 
@@ -157,6 +167,49 @@ namespace InFalsusChartExt
             _resultSuppression = false;
         }
 
+#if LAYER_CANVAS
+        private static Canvas _marker;
+        private static readonly PlaybackNotice GuardNotice = new("IFCE.ScoreWarning", 70);
+
+        internal static void TickMarker()
+        {
+            GuardNotice.Tick();
+            if (!_showResultMarker)
+            {
+                ClearMarker();
+                return;
+            }
+            if (_marker != null) return;
+            try
+            {
+                _marker = RuntimeCanvasUi.CreateCanvas("IFCE.ResultMode", 31999);
+                _marker.GetComponent<CanvasGroup>().blocksRaycasts = false;
+                var label = RuntimeCanvasUi.CreateText(_marker.transform, _resultLabel, 30,
+                    new Vector2(520, 50), Vector2.zero, TextAnchor.UpperRight);
+                var rect = label.rectTransform;
+                rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+                rect.anchoredPosition = new Vector2(-24, -18);
+                label.color = new Color(1f, .86f, .25f, 1f);
+                label.raycastTarget = false;
+            }
+            catch (Exception e)
+            {
+                _showResultMarker = false;
+                ClearMarker();
+                LogError(e);
+            }
+        }
+
+        private static void ClearMarker()
+        {
+            if (ReferenceEquals(_marker, null)) return;
+            var canvas = _marker;
+            _marker = null;
+            if (canvas != null) UnityEngine.Object.Destroy(canvas.gameObject);
+        }
+
+        internal static void ClearView() { ClearMarker(); GuardNotice.Clear(); }
+#else
         internal static void OnGUI()
         {
             try
@@ -215,6 +268,7 @@ namespace InFalsusChartExt
             }
         }
 
+#endif
         private static void MarkGuardUnavailable(string reason)
         {
             _usedThisChart = true;
@@ -226,6 +280,9 @@ namespace InFalsusChartExt
                     "suppression is unavailable: " + reason);
             }
             _guardUnavailable = true;
+#if LAYER_CANVAS
+            GuardNotice.Report("AUTOPLAY DISABLED: SCORE GUARD UNAVAILABLE", 8f);
+#endif
             _guardWarningUntil =
                 Time.realtimeSinceStartup + 8f;
         }

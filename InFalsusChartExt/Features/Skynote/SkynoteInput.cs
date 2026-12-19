@@ -19,12 +19,14 @@ namespace InFalsusChartExt
         private static Il2CppSystem.Action<InputEventPtr, InputDevice> _handler;
 
         internal static bool GameplayGate =>
-            (byte)Il2Cpp_E._VD._a == 2 && !TimingGroupRuntime.IsPauseLayerActive();
+            (byte)IfceRef0010.IfceRef0026.IfceRef0001 == 2 && !TimingGroupRuntime.IsPauseLayerActive();
         internal static bool Gate => Application.isFocused && GameplayGate;
+        private static bool AcceptDeviceAction =>
+            Gate && !AutoplayRuntime.EngineOwnsSkyInput && !ReplayNativeWatch.OwnsActiveGame;
 
         internal static void ObserveGate()
         {
-            if (!Gate) Suppress();
+            if (!AcceptDeviceAction) Suppress();
         }
 
         internal static void Start()
@@ -47,7 +49,7 @@ namespace InFalsusChartExt
             if (!_active || _failed) return;
             try
             {
-                if (!Gate) { Suppress(); return; }
+                if (!AcceptDeviceAction) { Suppress(); return; }
                 if (!_armed || !inputEvent.valid || device == null ||
                     (!inputEvent.IsA<StateEvent>() && !inputEvent.IsA<DeltaStateEvent>())) return;
                 Mouse mouse = device.TryCast<Mouse>();
@@ -72,7 +74,7 @@ namespace InFalsusChartExt
         internal static bool ReadAction()
         {
             int frame = Time.frameCount;
-            if (!_active || !Gate) { Suppress(); return false; }
+            if (!_active || !AcceptDeviceAction) { Suppress(); return false; }
             if (!_armed) { _armed = true; _frame = frame; return false; }
             if (_frame == frame) return false;
             bool action = !_failed && _pendingFrame == frame;

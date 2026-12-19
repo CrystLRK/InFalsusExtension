@@ -15,6 +15,9 @@ namespace InFalsusChartExt
         private readonly MeshRenderer _renderer;
         private readonly bool _shadow;
         private readonly Material _material;
+        private readonly Transform _transform;
+        private Vector3 _flightAxis, _flightNormal;
+        private bool _hasFlight;
         private readonly Mesh _mesh;
         private Il2CppStructArray<Vector3> _vertices;
         private Il2CppStructArray<Vector3> _normals;
@@ -22,13 +25,54 @@ namespace InFalsusChartExt
         private Il2CppStructArray<Vector2> _endpointTimes;
         private Il2CppStructArray<int> _triangles;
         private ContinuousVisualPath _path;
-        private int _segments;
+        private int _segments, _boundary = -1;
+        private bool _cached;
+        // Only the plain, owned shader can reuse these writes. A style may
+        // rewrite _Color.a after interpolation, even for identical source colors.
+        private struct MaterialState
+        {
+            internal IntPtr Shader;
+            internal Vector4 Range;
+            internal float Start, Length;
+            internal bool Head, Tail;
+            internal Color Body, Center, Glow, Cap;
+        }
+        private MaterialState _plain;
+        internal void InvalidateMaterial() => _plain = default;
         private double _cut = double.NaN, _lastWidth = double.NaN, _lastScale = double.NaN;
         private double _center, _startWidth, _endCenter, _endWidth;
         private int _leftEase, _rightEase;
         private Vector4 _endpointWindows;
+        private float _groupOpacity = float.NaN;
+        private bool _flat, _flatHasAlpha, _needsSigned, _flatRestorePending;
         private bool _signed, _signedLayout, _signedUnavailable, _eligible;
         private bool _disposed, _meshDetached, _restorePending, _restoreRetried;
+        private SkyAreaOpacity.NativeBody _nativeOpacity;
+        private bool _nativeOpacityAttempted;
+
+        internal bool HasOpacityOutput => (_signed || _flat || _nativeOpacity != null) && !_meshDetached && !_restorePending;
+
+        internal bool HasSubmission => _cached && !_disposed && !_meshDetached && !_restorePending;
+
+        // Called only on inactive, privately owned decoration strips. Keep the
+        // allocated buffers, never the previous chart path or shader overrides.
+        internal bool TryRetire()
+        {
+            if (!HasSubmission || _signedUnavailable || _restoreRetried || _flatRestorePending ||
+                _filter == null || _renderer == null || _material == null || _mesh == null ||
+                _filter.sharedMesh != _mesh || _renderer.sharedMaterial != _material)
+                return false;
+            RestoreNativeOpacity();
+            if (!RestoreFlat() || (_signed && !SkyColorMaterials.RestoreSigned(_material))) return false;
+            _signed = _needsSigned = _eligible = _nativeOpacityAttempted = false;
+            _cached = false;
+            _path = null;
+            _boundary = -1;
+            _cut = double.NaN;
+            _groupOpacity = float.NaN;
+            InvalidateMaterial();
+            return true;
+        }
 
         internal OwnedSkyContinuousMesh(GameObject target, bool shadow)
         {
@@ -37,6 +81,7 @@ namespace InFalsusChartExt
             if (_filter == null || _renderer == null || _renderer.sharedMaterial == null)
                 throw new InvalidOperationException("Owned SkyArea mesh resources are unavailable");
             _shadow = shadow;
+            _transform = _filter.transform;
             // The caller already cloned every target material; this handle
             // neither mutates nor owns the prefab's shared asset.
             _material = _renderer.sharedMaterial;
@@ -52,23 +97,51 @@ namespace InFalsusChartExt
             double materialDepthScale, float red, bool head, bool tail,
             Vector2 previousRange, Vector2 nextRange,
             Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors,
-            bool signedSkyEligible = false)
+            bool signedSkyEligible = false, Vector3? flightAxis = null, float groupAlpha = 1f,
+            bool useGroupOpacity = false)
         {
             if (_restorePending)
             {
                 if (_restoreRetried) return;
                 _restoreRetried = true;
-                if (!SkyColorMaterials.RestoreSigned(_material)) return;
+                if (_flatRestorePending)
+                {
+                    if (!SkyColorMaterials.RestoreOwned(_material)) return;
+                    _flatRestorePending = _flat = false;
+                    _groupOpacity = float.NaN;
+                    _path = null;
+                }
+                else
+                {
+                    if (!SkyColorMaterials.RestoreSigned(_material)) return;
+                    _signedUnavailable = true;
+                }
                 _restorePending = false;
                 _signed = false;
-                _signedUnavailable = true;
+            }
+            Vector3 meshAxis = default;
+            if (flightAxis.HasValue)
+            {
+                Vector3 scale = _transform.localScale;
+                Vector3 rotated = Quaternion.Inverse(_transform.localRotation) * flightAxis.Value;
+                meshAxis = new Vector3(rotated.x / scale.x, rotated.y / scale.y, rotated.z / scale.z);
+            }
+            bool flightChanged = _hasFlight != flightAxis.HasValue || !_flightAxis.Equals(meshAxis);
+            if (flightChanged)
+            {
+                _hasFlight = flightAxis.HasValue;
+                _flightAxis = meshAxis;
+                Vector3 towardBack = Vector3.Cross(meshAxis, Vector3.right);
+                _flightNormal = towardBack.sqrMagnitude > 1e-12f ? towardBack.normalized : Vector3.back;
             }
             bool pathChanged = !ReferenceEquals(_path, path);
             bool eligible = signedSkyEligible && !_shadow;
-            bool changed = pathChanged || _cut != authoredCut ||
+            bool geometryChanged = pathChanged || flightChanged ||
                 _lastWidth != horizontalScale || _lastScale != zPerMs ||
                 _center != center || _startWidth != startWidth || _endCenter != endCenter ||
                 _endWidth != endWidth || _leftEase != leftEase || _rightEase != rightEase;
+            if (geometryChanged) _cached = false;
+            bool changed = geometryChanged || _cut != authoredCut;
             bool modeChanged = pathChanged || _eligible != eligible;
             _path = path;
             _center = center; _startWidth = startWidth; _endCenter = endCenter; _endWidth = endWidth;
@@ -77,15 +150,18 @@ namespace InFalsusChartExt
             var stage = SkyColorMaterials.SignedStage.MaterialBinding;
             try
             {
+                if (modeChanged || _meshDetached) InvalidateMaterial();
                 if (modeChanged)
                 {
-                    bool signed = eligible && !_signedUnavailable &&
-                        TryGetEndpointWindows(path, out _endpointWindows);
+                    _needsSigned = eligible && TryGetEndpointWindows(path, out _endpointWindows);
+                    bool signed = _needsSigned && !_signedUnavailable;
                     if (signed && !_signed)
                     {
                         DetachMesh();
-                        SkyColorMaterials.RestoreOwned(_material);
+                        RestoreNativeOpacity();
+                        if (!RestoreFlat()) return;
                         signed = SkyColorMaterials.TryBindSigned(_material, out _restorePending);
+                        _groupOpacity = float.NaN;
                         _signedUnavailable = !signed;
                         if (_restorePending) return;
                     }
@@ -100,6 +176,38 @@ namespace InFalsusChartExt
                     }
                     _signed = signed;
                 }
+                SkyColorRuntime.Style style = default;
+                bool styled = !_shadow && colors != null && SkyColorRuntime.TryGetCloneStyle(colors.Pointer, out style);
+                if (eligible && !_needsSigned && styled && !style.Glow && SkyColorMaterials.Prepare())
+                {
+                    if (!_flat)
+                    {
+                        RestoreNativeOpacity();
+                        InvalidateMaterial();
+                        _groupOpacity = float.NaN;
+                    }
+                    if (!_flat || _flatHasAlpha != style.HasAlpha)
+                    {
+                        _flat = SkyColorMaterials.ApplyOwned(_material, style, out _flatRestorePending);
+                        if (_flatRestorePending)
+                        {
+                            _restorePending = true;
+                            DetachMesh();
+                            return;
+                        }
+                        _flatHasAlpha = style.HasAlpha;
+                    }
+                }
+                else if (!RestoreFlat()) return;
+                if (useGroupOpacity && !_signed && !_flat && !_shadow && !_nativeOpacityAttempted)
+                {
+                    InvalidateMaterial();
+                    _nativeOpacity = SkyAreaOpacity.TryBindNativeBody(_material);
+                    _nativeOpacityAttempted = true;
+                    _groupOpacity = float.NaN;
+                }
+                else if (!useGroupOpacity)
+                    RestoreNativeOpacity();
                 bool submittingSigned = _signed && !_signedLayout;
                 stage = SkyColorMaterials.SignedStage.MeshLayout;
                 if (changed || _meshDetached || _signedLayout != _signed)
@@ -107,7 +215,9 @@ namespace InFalsusChartExt
                 stage = SkyColorMaterials.SignedStage.MaterialParameters;
                 if (!_shadow)
                     UpdateMaterial(path, zPerMs, visualNow, visualStart, materialDepthScale,
-                        red, head, tail, previousRange, nextRange, colors);
+                        red, head, tail, previousRange, nextRange, colors, styled, style);
+                if (_signed || _flat || _nativeOpacity != null)
+                    ApplyGroupOpacity(groupAlpha);
                 stage = SkyColorMaterials.SignedStage.MeshLayout;
                 AttachMesh();
                 if (submittingSigned)
@@ -126,7 +236,7 @@ namespace InFalsusChartExt
                 _signed = false;
                 Fill(authoredCut, horizontalScale, zPerMs);
                 UpdateMaterial(path, zPerMs, visualNow, visualStart, materialDepthScale,
-                    red, head, tail, previousRange, nextRange, colors);
+                    red, head, tail, previousRange, nextRange, colors, false, default);
                 AttachMesh();
             }
         }
@@ -155,36 +265,93 @@ namespace InFalsusChartExt
             _meshDetached = false;
         }
 
+        private static bool Same(in Color a, in Color b) =>
+            a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+
         private void UpdateMaterial(ContinuousVisualPath path, double zPerMs,
             double visualNow, double visualStart, double materialDepthScale, float red,
             bool head, bool tail, Vector2 previousRange, Vector2 nextRange,
-            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors)
+            Il2Cppifapp.Game.Scenes.Game.SafeAreaColorDetails colors, bool styled, SkyColorRuntime.Style style)
         {
-            _material.SetVector("_MissingRange", new Vector4(previousRange.x, previousRange.y, nextRange.x, nextRange.y));
-            _material.SetFloat("_VisualStart", (float)(visualStart / 1000.0 * materialDepthScale));
-            _material.SetFloat("_VisualLength", (float)((path.Wind[path.Count - 1] - path.Wind[0]) * zPerMs));
+            IntPtr shader = !styled && !_signed && _nativeOpacity == null && colors != null
+                ? _material.shader?.Pointer ?? IntPtr.Zero : IntPtr.Zero;
+            bool refresh = shader == IntPtr.Zero || _plain.Shader != shader;
+            // A failed or partial submission must never mark its inputs as current.
+            _plain.Shader = IntPtr.Zero;
+            var range = new Vector4(previousRange.x, previousRange.y, nextRange.x, nextRange.y);
+            float start = (float)(visualStart / 1000.0 * materialDepthScale);
+            float length = (float)((path.Wind[path.Count - 1] - path.Wind[0]) * zPerMs);
+            if (refresh || range.x != _plain.Range.x || range.y != _plain.Range.y ||
+                range.z != _plain.Range.z || range.w != _plain.Range.w)
+                _material.SetVector("_MissingRange", range);
+            if (refresh || start != _plain.Start) _material.SetFloat("_VisualStart", start);
+            if (refresh || length != _plain.Length) _material.SetFloat("_VisualLength", length);
             _material.SetFloat("_VisualChartProgress", (float)(visualNow / 1000.0 * materialDepthScale));
-            _material.SetFloat("_IsFirstOfGroup", head ? 1f : 0f);
-            _material.SetFloat("_IsLastOfGroup", tail ? 1f : 0f);
+            if (refresh || head != _plain.Head) _material.SetFloat("_IsFirstOfGroup", head ? 1f : 0f);
+            if (refresh || tail != _plain.Tail) _material.SetFloat("_IsLastOfGroup", tail ? 1f : 0f);
             if (colors != null)
             {
                 float blend = red * red;
-                _material.SetColor("_Color", Color.Lerp(colors.MainColorDefault, colors.MainColorRed, blend));
-                _material.SetColor("_EdgeCenterColor", Color.Lerp(colors.EdgeCenterColorDefault, colors.EdgeCenterColorRed, blend));
-                _material.SetColor("_EdgeGlowColor", Color.Lerp(colors.EdgeGlowColorDefault, colors.EdgeGlowColorRed, blend));
-                _material.SetColor("_FrontBackColor", Color.Lerp(colors.FrontBackDefault, colors.FrontBackRed, blend));
+                Color body = Color.Lerp(colors.MainColorDefault, colors.MainColorRed, blend);
+                if (_flat && style.HasAlpha) body.a = (style.Rgba & 255) / 255f;
+                Color center = Color.Lerp(colors.EdgeCenterColorDefault, colors.EdgeCenterColorRed, blend);
+                Color glow = Color.Lerp(colors.EdgeGlowColorDefault, colors.EdgeGlowColorRed, blend);
+                Color cap = Color.Lerp(colors.FrontBackDefault, colors.FrontBackRed, blend);
+                if (refresh || !Same(body, _plain.Body)) _material.SetColor("_Color", body);
+                if (refresh || !Same(center, _plain.Center)) _material.SetColor("_EdgeCenterColor", center);
+                if (refresh || !Same(glow, _plain.Glow)) _material.SetColor("_EdgeGlowColor", glow);
+                if (refresh || !Same(cap, _plain.Cap)) _material.SetColor("_FrontBackColor", cap);
+                _plain.Body = body; _plain.Center = center; _plain.Glow = glow; _plain.Cap = cap;
             }
-            uint rgba = 0;
-            bool glow = true;
-            bool styled = colors != null && SkyColorRuntime.TryGetCloneStyle(colors.Pointer, out rgba, out glow);
             if (_signed)
             {
                 _material.SetVector("_IFEndpointWindows", _endpointWindows);
-                SkyColorMaterials.ApplySignedStyle(_material, styled, rgba, glow);
+                SkyColorMaterials.ApplySignedStyle(_material, styled, style);
             }
-            else if (styled)
-                SkyColorMaterials.ApplyOwned(_material, rgba, glow);
-            else SkyColorMaterials.RestoreOwned(_material);
+            _plain.Range = range;
+            _plain.Start = start;
+            _plain.Length = length;
+            _plain.Head = head;
+            _plain.Tail = tail;
+            _plain.Shader = shader;
+        }
+
+        internal void RestoreGroupOpacity()
+        {
+            if (HasOpacityOutput)
+                ApplyGroupOpacity(1f);
+        }
+
+        private bool RestoreFlat()
+        {
+            if (!_flat && !_flatRestorePending) return true;
+            if (!SkyColorMaterials.RestoreOwned(_material))
+            {
+                _restorePending = _flatRestorePending = true;
+                if (!_disposed) DetachMesh();
+                return false;
+            }
+            _flat = false;
+            _groupOpacity = float.NaN;
+            InvalidateMaterial();
+            return true;
+        }
+
+        private void RestoreNativeOpacity()
+        {
+            if (_nativeOpacity == null) return;
+            InvalidateMaterial();
+            _nativeOpacity.Restore();
+            _nativeOpacity = null;
+            _nativeOpacityAttempted = false;
+        }
+
+        private void ApplyGroupOpacity(float opacity)
+        {
+            if (_groupOpacity == opacity)
+                return;
+            _material.SetFloat(SkyAreaOpacity.BodyProperty, opacity);
+            _groupOpacity = opacity;
         }
 
         private void Fill(double cut, float horizontalScale, double zPerMs)
@@ -211,42 +378,66 @@ namespace InFalsusChartExt
             }
             if (_signed && (_endpointTimes == null || _endpointTimes.Length != _vertices.Length))
                 _endpointTimes = new Il2CppStructArray<Vector2>(_vertices.Length);
-            for (int i = 0; i < segments; i++)
+            // Only the cut segment differs from absolute authored rows. Restore
+            // the old boundary even on forward seeks, ready for any rewind.
+            bool rebuild = !_cached || _signedLayout != _signed || _meshDetached;
+            _cached = false;
+            int boundary = Math.Clamp(_path.FirstRowAfter(first) - 1, 0, segments);
+            // The visible index slice changes at a boundary. Within the same
+            // slice only the cut segment can change its winding on a reverse leg.
+            bool submitIndices = rebuild || _boundary != boundary;
+            if (rebuild)
             {
-                // Spent segments become degenerate at the exact authored cut;
-                // fixed-capacity buffers survive every frame and pool reuse.
-                double previous = Math.Max(first, _path.Times[i]);
-                double end = Math.Max(first, _path.Times[i + 1]);
-                WriteRow(i * 4, previous, horizontalScale, zPerMs, false);
-                WriteRow(i * 4 + 1, end, horizontalScale, zPerMs, false);
-                WriteRow(i * 4 + 2, end, horizontalScale, zPerMs, true);
-                WriteRow(i * 4 + 3, previous, horizontalScale, zPerMs, true);
-                // Preserve front-facing winding for each reverse leg, as the
-                // former independent mirrored strip did for a whole span.
-                int b = i * 4, ti = i * 6;
-                bool reverse = _path.WindAt(end) < _path.WindAt(previous);
-                _triangles[ti] = b;
-                _triangles[ti + 1] = b + (reverse ? 3 : 1);
-                _triangles[ti + 2] = b + (reverse ? 1 : 3);
-                _triangles[ti + 3] = b + 3;
-                _triangles[ti + 4] = b + (reverse ? 2 : 1);
-                _triangles[ti + 5] = b + (reverse ? 1 : 2);
+                for (int i = 0; i < segments; ++i)
+                    WriteSegment(i, i == boundary ? first : _path.Times[i], horizontalScale, zPerMs);
+                _mesh.Clear(_signedLayout == _signed);
             }
-            if (_signedLayout != _signed) _mesh.Clear(false);
-            else _mesh.Clear();
-            _signedLayout = _signed;
+            else
+            {
+                if (_boundary != boundary && _boundary >= 0 && _boundary < segments)
+                    WriteSegment(_boundary, _path.Times[_boundary], horizontalScale, zPerMs);
+                if (boundary < segments)
+                {
+                    int winding = _triangles[boundary * 6 + 1];
+                    WriteSegment(boundary, first, horizontalScale, zPerMs);
+                    submitIndices |= winding != _triangles[boundary * 6 + 1];
+                }
+            }
             if (segments > 0)
             {
                 _mesh.vertices = _vertices;
-                _mesh.normals = _normals;
+                if (rebuild) _mesh.normals = _normals;
                 _mesh.uv = _uv0;
                 _mesh.uv2 = _uv1;
                 _mesh.uv3 = _uv2;
                 if (_signed) _mesh.uv4 = _endpointTimes;
-                _mesh.triangles = _triangles;
+                if (submitIndices)
+                    _mesh.SetTriangles(_triangles, boundary * 6, (segments - boundary) * 6, 0, false, 0);
                 _mesh.RecalculateBounds();
             }
+            _boundary = boundary;
+            _signedLayout = _signed;
+            _cached = true;
             _cut = cut; _lastWidth = horizontalScale; _lastScale = zPerMs;
+        }
+
+        private void WriteSegment(int i, double previous, float horizontalScale, double zPerMs)
+        {
+            double end = _path.Times[i + 1];
+            WriteRow(i * 4, previous, horizontalScale, zPerMs, false);
+            WriteRow(i * 4 + 1, end, horizontalScale, zPerMs, false);
+            WriteRow(i * 4 + 2, end, horizontalScale, zPerMs, true);
+            WriteRow(i * 4 + 3, previous, horizontalScale, zPerMs, true);
+            // Preserve front-facing winding for each reverse leg, as the
+            // former independent mirrored strip did for a whole span.
+            int b = i * 4, ti = i * 6;
+            bool reverse = _path.WindAt(end) < _path.WindAt(previous);
+            _triangles[ti] = b;
+            _triangles[ti + 1] = b + (reverse ? 3 : 1);
+            _triangles[ti + 2] = b + (reverse ? 1 : 3);
+            _triangles[ti + 3] = b + 3;
+            _triangles[ti + 4] = b + (reverse ? 2 : 1);
+            _triangles[ti + 5] = b + (reverse ? 1 : 2);
         }
 
         private void WriteRow(int vertex, double time, float scale, double zPerMs, bool right)
@@ -260,8 +451,11 @@ namespace InFalsusChartExt
             double rightValue = rightStart + (rightEnd - rightStart) * Ease(_rightEase, u);
             double wind = _path.WindAt(time);
             float z = (float)((wind - _path.Wind[0]) * zPerMs);
-            _vertices[vertex] = new Vector3((float)((right ? rightValue : left) * scale), z, 0f);
-            _normals[vertex] = Vector3.back;
+            float x = (float)((right ? rightValue : left) * scale);
+            _vertices[vertex] = _hasFlight
+                ? new Vector3(x + _flightAxis.x * z, _flightAxis.y * z, _flightAxis.z * z)
+                : new Vector3(x, z, 0f);
+            _normals[vertex] = _hasFlight ? _flightNormal : Vector3.back;
             // Native three UV channels: absolute vertex X & authored progress;
             // side & signed depth; current width & total longitudinal span.
             _uv0[vertex] = new Vector2((float)((right ? rightValue : left) + _center), (float)u);
@@ -340,8 +534,9 @@ namespace InFalsusChartExt
             if (_mesh != null) UnityEngine.Object.Destroy(_mesh);
             if (!_shadow)
             {
-                if (_signed || _restorePending) SkyColorMaterials.RestoreSigned(_material);
-                else SkyColorMaterials.RestoreOwned(_material);
+                RestoreNativeOpacity();
+                if (_signed || (_restorePending && !_flatRestorePending)) SkyColorMaterials.RestoreSigned(_material);
+                else if (!RestoreFlat()) return;
             }
             _endpointTimes = null;
             _path = null;

@@ -16,7 +16,7 @@ namespace InFalsusChartExt
 
         [HarmonyPriority(Priority.Last)]
         [HarmonyPostfix]
-        private static void Postfix(Il2Cpp_E._VD __instance)
+        private static void Postfix(IfceRef0010.IfceRef0026 __instance)
             => BombJudgeRuntime.AfterNativeJudge(__instance);
     }
 }

@@ -139,7 +139,7 @@ namespace InFalsusChartExt
                     Scanner.SideNoteSiteCount)
                 {
                     Abort(
-                        $"_hA side sites={sideOffsets.Count}, " +
+                        $"IfceLookup0001 side sites={sideOffsets.Count}, " +
                         $"expected {Scanner.SideNoteSiteCount}; " +
                         "all capacity writes skipped");
                     return;
@@ -148,7 +148,7 @@ namespace InFalsusChartExt
                 targets.Add(new PatchTarget(
                     sideConstructor,
                     new ImmediateSite(
-                        "_hA._ye(per-side notes)",
+                        "IfceLookup0001.IfceLookup0002(per-side notes)",
                         sideOffset,
                         OriginalSideNoteCapacity,
                         SideNoteCapacity)));
@@ -158,7 +158,7 @@ namespace InFalsusChartExt
                     chartSites.Count != Scanner.ChartSiteCount)
                 {
                     Abort(
-                        $"_T chart sites={chartSites.Count}, " +
+                        $"IfceLookup0003 chart sites={chartSites.Count}, " +
                         $"expected {Scanner.ChartSiteCount}; " +
                         "all capacity writes skipped");
                     return;
@@ -173,7 +173,7 @@ namespace InFalsusChartExt
                     Scanner.JudgeStateSiteCount)
                 {
                     Abort(
-                        $"_VD judge-state sites={judgeOffsets.Count}, " +
+                        $"IfceLookup0004 judge-state sites={judgeOffsets.Count}, " +
                         $"expected {Scanner.JudgeStateSiteCount}; " +
                         "all capacity writes skipped");
                     return;
@@ -182,7 +182,7 @@ namespace InFalsusChartExt
                     targets.Add(new PatchTarget(
                         judgeConstructor,
                         new ImmediateSite(
-                            $"_VD.judgeState[{i}]",
+                            $"IfceLookup0004.judgeState[{i}]",
                             judgeOffsets[i],
                             OriginalJudgeStateCapacity,
                             JudgeStateCapacity)));

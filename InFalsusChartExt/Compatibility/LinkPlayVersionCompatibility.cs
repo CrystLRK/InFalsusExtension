@@ -65,20 +65,23 @@ namespace InFalsusChartExt
 #if MELONLOADER
                 const string attributeName = "MelonLoader.MelonInfoAttribute";
                 const string attributeSource = "System.Reflection.Assembly";
-                IList<CustomAttributeData> ownAttributes = typeof(ChartExtMod).Assembly.GetCustomAttributesData();
+                IList<CustomAttributeData> ownAttributes = ChartExtMod.HostType.Assembly.GetCustomAttributesData();
 #else
                 const string attributeName = "BepInEx.BepInPlugin";
                 const string attributeSource = "System.Reflection.MemberInfo";
                 if (!outer.Any(i => Equals(i.Operand, "InFalsusChartExt.BepInExChartExtPlugin")))
                     throw new InvalidOperationException("Unknown LinkPlay BepInEx attribute source");
-                IList<CustomAttributeData> ownAttributes = typeof(BepInExChartExtPlugin).GetCustomAttributesData();
+                IList<CustomAttributeData> ownAttributes = ChartExtMod.HostType.GetCustomAttributesData();
 #endif
                 if (!outer.Any(i => i.Operand is MethodInfo method &&
                     method.Name == "GetCustomAttributesData" && method.DeclaringType?.FullName == attributeSource))
                     throw new InvalidOperationException("Unknown LinkPlay attribute read");
                 if (ownAttributes.Count(a => a.AttributeType.FullName == attributeName &&
                     a.ConstructorArguments.Count > 2 && Equals(a.ConstructorArguments[2].Value, "0.5.0")) != 1)
-                    throw new InvalidOperationException("Unsupported Extension compatibility version");
+                {
+                    ChartExtMod.Log.Msg("[LinkPlayCompat] Legacy 0.5.0 version shim is unavailable for this release.");
+                    return;
+                }
                 MethodInfo[] predicates = outer.Where(i => i.Code == OpCodes.Ldftn)
                     .Select(i => i.Operand as MethodInfo)
                     .Where(m => m != null && m.ReturnType == typeof(bool) &&

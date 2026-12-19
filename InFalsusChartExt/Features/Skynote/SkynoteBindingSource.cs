@@ -10,13 +10,13 @@ namespace InFalsusChartExt
         internal readonly ChartRuntimeFrame Frame;
         private readonly int _generation;
         private readonly string _key;
-        private readonly Il2Cpp_b._R _modelRoot;
+        private readonly IfceRef0008.IfceRef0062 _modelRoot;
         private readonly IntPtr _notes, _events;
         private readonly OwnedNativeValueCodec.NativeValues _expected;
         private static bool _validated;
         internal const int TupleOffset = 32, CompiledOffset = 64, KeyOffset = 72;
 
-        internal SkynoteBindingSource(ChartRuntimeFrame frame, string key, Il2Cpp_b._R model)
+        internal SkynoteBindingSource(ChartRuntimeFrame frame, string key, IfceRef0008.IfceRef0062 model)
         {
             Validate();
             Frame = frame; _generation = frame.Generation; _key = key;
@@ -80,14 +80,14 @@ namespace InFalsusChartExt
         {
             if (_validated) return;
             IntPtr player = Il2CppClassPointerStore<Il2Cppifapp.Game.LogicalNotePlayer>.NativeClassPtr;
-            IntPtr tuple = Il2CppClassPointerStore<Il2CppSystem.ValueTuple<Il2Cpp_b._t,
-                Il2CppSystem.Collections.Generic.List<Il2Cpp_b._fA>,
-                Il2CppSystem.Collections.Generic.List<Il2Cpp_b._eA>>>.NativeClassPtr;
+            IntPtr tuple = Il2CppClassPointerStore<Il2CppSystem.ValueTuple<IfceRef0008.IfceRef0170,
+                Il2CppSystem.Collections.Generic.List<IfceRef0008.IfceRef0022>,
+                Il2CppSystem.Collections.Generic.List<IfceRef0008.IfceRef0169>>>.NativeClassPtr;
             uint alignment = 0;
             if (!BuildProfile.SupportsNativeRead ||
-                InteropUtil.FieldOffset(player, "_Ue") != TupleOffset ||
-                InteropUtil.FieldOffset(player, "_ve") != CompiledOffset ||
-                InteropUtil.FieldOffset(player, "_Ve") != KeyOffset ||
+                InteropUtil.FieldOffset(player, "IfceLookup0139") != TupleOffset ||
+                InteropUtil.FieldOffset(player, "IfceLookup0140") != CompiledOffset ||
+                InteropUtil.FieldOffset(player, "IfceLookup0141") != KeyOffset ||
                 IL2CPP.il2cpp_class_value_size(tuple, ref alignment) != 32 ||
                 InteropUtil.FieldOffset(tuple, "Item2") - NativeLayoutCatalog.BoxedValueHeader != 16 ||
                 InteropUtil.FieldOffset(tuple, "Item3") - NativeLayoutCatalog.BoxedValueHeader != 24)
@@ -95,7 +95,7 @@ namespace InFalsusChartExt
             _validated = true;
         }
 
-        internal static IntPtr SideView(Il2Cpp_b._hA list, out int count)
+        internal static IntPtr SideView(IfceRef0008.IfceRef0023 list, out int count)
         {
             count = 0;
             if (list == null || list.Pointer == IntPtr.Zero) return IntPtr.Zero;
@@ -104,7 +104,7 @@ namespace InFalsusChartExt
             int index = array == IntPtr.Zero ? 0 : Marshal.ReadInt32(p + NativeLayoutCatalog.CompiledSide.MemoryIndex);
             int length = array == IntPtr.Zero ? -1 : Marshal.ReadInt32(p + NativeLayoutCatalog.CompiledSide.MemoryIndex + 4);
             if (array == IntPtr.Zero) array = Marshal.ReadIntPtr(p + NativeLayoutCatalog.CompiledSide.PositionArray);
-            count = list._ze;
+            count = list.IfceRef0250;
             if (array == IntPtr.Zero)
             {
                 if (count == 0) return IntPtr.Zero;

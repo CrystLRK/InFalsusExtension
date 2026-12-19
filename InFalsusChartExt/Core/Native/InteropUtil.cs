@@ -34,7 +34,7 @@ namespace InFalsusChartExt
         internal static bool ResolveRecordLayout()
         {
             if (_cHClass != IntPtr.Zero) return true;
-            IntPtr klass = Il2CppClassPointerStore<Il2Cpp_K._cH>.NativeClassPtr;
+            IntPtr klass = Il2CppClassPointerStore<IfceRef0012.IfceRef0021>.NativeClassPtr;
             if (klass == IntPtr.Zero) return false;
             IL2CPP.il2cpp_runtime_class_init(klass);
             uint alignment = 0;
@@ -42,17 +42,17 @@ namespace InFalsusChartExt
             if (size != RecordStride) return false;
             _cHElemSize = size;
             _judgmentOffset =
-                FieldOffset(klass, "_wdb") - NativeLayoutCatalog.BoxedValueHeader;
+                FieldOffset(klass, "IfceLookup0005") - NativeLayoutCatalog.BoxedValueHeader;
             _finalOffset =
-                FieldOffset(klass, "_Wdb") - NativeLayoutCatalog.BoxedValueHeader;
+                FieldOffset(klass, "IfceLookup0006") - NativeLayoutCatalog.BoxedValueHeader;
             _relTimeOffset =
-                FieldOffset(klass, "_udb") - NativeLayoutCatalog.BoxedValueHeader;
+                FieldOffset(klass, "IfceLookup0007") - NativeLayoutCatalog.BoxedValueHeader;
             _absTimeOffset =
-                FieldOffset(klass, "_Udb") - NativeLayoutCatalog.BoxedValueHeader;
+                FieldOffset(klass, "IfceLookup0008") - NativeLayoutCatalog.BoxedValueHeader;
             _recordTypeOffset =
-                FieldOffset(klass, "_vdb") - NativeLayoutCatalog.BoxedValueHeader;
+                FieldOffset(klass, "IfceLookup0009") - NativeLayoutCatalog.BoxedValueHeader;
             _recordStateOffset =
-                FieldOffset(klass, "_Vdb") - NativeLayoutCatalog.BoxedValueHeader;
+                FieldOffset(klass, "IfceLookup0010") - NativeLayoutCatalog.BoxedValueHeader;
             if (_judgmentOffset != JudgmentByte ||
                 _finalOffset != FinalByte ||
                 _relTimeOffset != NativeLayoutCatalog.Record.RelativeTime ||

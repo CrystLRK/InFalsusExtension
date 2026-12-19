@@ -298,7 +298,7 @@ namespace InFalsusChartExt.CustomSong.Install
             for (int i = 0; i < installedPacks.Count; i++)
                 nextPacks[oldPacks.Length + i] = installedPacks[i];
 
-            if (songData._Ffb is not null)
+            if (songData.IfceRef0054 is not null)
             {
                 if (Resources.FindObjectsOfTypeAll(
                         Il2CppType.Of<
@@ -309,8 +309,8 @@ namespace InFalsusChartExt.CustomSong.Install
                         "SongSelectScene already cached the stock library; " +
                         "refusing a late resize.");
                 }
-                songData._Ffb = null;
-                songData._Efb = null;
+                songData.IfceRef0054 = null;
+                songData.IfceRef0055 = null;
             }
 
             var snapshot = new SongDataInstallSnapshot(
@@ -337,7 +337,7 @@ namespace InFalsusChartExt.CustomSong.Install
                 strings.OnAfterDeserialize();
                 songData.OnAfterDeserialize();
                 SongDataNativeCache.Reset(songData);
-                songData._yOA();
+                songData.IfceRef0053();
                 packData.OnAfterDeserialize();
 
                 AssignChartTemplates(installedSongs, plan);
@@ -451,7 +451,7 @@ namespace InFalsusChartExt.CustomSong.Install
                 ArtistReadingOverride = template.ArtistReadingOverride,
                 GameplayBackground = template.GameplayBackground,
                 RewardStyle = template.RewardStyle,
-                Copyright = template.Copyright,
+                Copyright = song.Copyright,
             };
 
             var charts =
@@ -463,7 +463,11 @@ namespace InFalsusChartExt.CustomSong.Install
                     Id = string.Empty,
                     Available = false,
                     Difficulty = DifficultyForSlot(slot),
+#if LAYER_CANVAS
+                    DisplayChartDesigners = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray(0),
+#else
                     DisplayChartDesigner = string.Empty,
+#endif
                     DisplayJacketDesigner = string.Empty,
                     Rating = 0,
                     LevelSectionIndicator = "?",
@@ -484,9 +488,15 @@ namespace InFalsusChartExt.CustomSong.Install
                     Id = chartPlan.LogicalChartKey,
                     Available = true,
                     Difficulty = chartPlan.Difficulty,
+#if LAYER_CANVAS
+                    DisplayChartDesigners = string.IsNullOrWhiteSpace(chartPlan.ChartDesigner(0))
+                        ? templateChart.DisplayChartDesigners
+                        : new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray(new[] { chartPlan.ChartDesigner(0) }),
+#else
                     DisplayChartDesigner = NonEmpty(
                         chartPlan.ChartDesigner(0),
                         templateChart.DisplayChartDesigner),
+#endif
                     DisplayJacketDesigner = NonEmpty(
                         chartPlan.JacketDesigner(0),
                         templateChart.DisplayJacketDesigner),
@@ -554,107 +564,11 @@ namespace InFalsusChartExt.CustomSong.Install
             IReadOnlyList<SongInfo> songs,
             CustomLibraryPlan plan)
         {
-            SongJacketEntry selectorTemplate =
-                FindSongJacket(songData, templateSong.Id);
-            var selector =
-                songData.songIdJacketMaterials;
-            var charts =
-                songData.chartIdJacketMaterials;
-            var parserByLogicalKey =
-                new Dictionary<string, string>(
-                    StringComparer.OrdinalIgnoreCase);
-            foreach (CustomPackPlan pack in plan.Packs)
-            {
-                foreach (CustomSongPlan song in pack.Songs)
-                {
-                    foreach (CustomChartPlan chart in song.Charts)
-                    {
-                        parserByLogicalKey[chart.LogicalChartKey] =
-                            chart.ParserKey;
-                    }
-                }
-            }
-
-            var ownership = new JacketAliasOwnership(songData.Pointer);
-            var logicalIds = new HashSet<string>(
-                parserByLogicalKey.Keys, StringComparer.OrdinalIgnoreCase);
-            var parserCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            foreach (string key in parserByLogicalKey.Values)
-            {
-                string stem = System.IO.Path.GetFileNameWithoutExtension(key);
-                parserCounts.TryGetValue(stem, out int count);
-                parserCounts[stem] = count + 1;
-            }
-
-            var addedChartIds = new HashSet<string>(
-                StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < charts.Length; i++)
-                addedChartIds.Add(charts[i].ChartId);
-
-            foreach (SongInfo song in songs)
-            {
-                ownership.AddSong(song.Id.Value, selector.Length);
-                selector = Append(selector, new SongJacketEntry
-                {
-                    SongId = song.Id,
-                    JacketLargeMaterial =
-                        selectorTemplate.JacketLargeMaterial,
-                    JacketSmallMaterial =
-                        selectorTemplate.JacketSmallMaterial,
-                });
-                foreach (SongChartInfo chart in song.ChartInfos)
-                {
-                    if (!chart.Available) continue;
-                    SongDataChartJacketEntry template =
-                        FindChartJacket(
-                            charts,
-                            FindTemplateSongChartId(
-                                templateSong,
-                                SlotForDifficulty(
-                                    chart.Difficulty)));
-                    var chartIds = new List<string>
-                    {
-                        chart.Id,
-                    };
-                    if (parserByLogicalKey.TryGetValue(
-                            chart.Id,
-                            out string parserKey))
-                    {
-                        string parserStem =
-                            System.IO.Path.GetFileNameWithoutExtension(
-                                parserKey);
-                        if (!logicalIds.Contains(parserStem) &&
-                            parserCounts[parserStem] == 1 &&
-                            !chartIds.Contains(parserStem, StringComparer.OrdinalIgnoreCase))
-                        {
-                            chartIds.Add(parserStem);
-                        }
-                    }
-                    foreach (string chartId in chartIds)
-                    {
-                        if (!addedChartIds.Add(chartId))
-                        {
-                            if (string.Equals(chartId, chart.Id, StringComparison.OrdinalIgnoreCase))
-                                throw new InvalidOperationException("logical jacket alias already exists: " + chartId);
-                            continue; // Stock aliases are never registered as ours.
-                        }
-                        ownership.AddChart(chartId, chart.Id, charts.Length);
-                        charts = Append(
-                            charts,
-                            new SongDataChartJacketEntry
-                            {
-                                ChartId = chartId,
-                                JacketLargeMaterial =
-                                    template.JacketLargeMaterial,
-                                JacketSmallMaterial =
-                                    template.JacketSmallMaterial,
-                            });
-                    }
-                }
-            }
-            songData.songIdJacketMaterials = selector;
-            songData.chartIdJacketMaterials = charts;
-            return ownership;
+            var tables = JacketTableBuilder.Build(songData, templateSong, songs, plan, songData.Pointer,
+                slot => FindTemplateSongChartId(templateSong, slot), validateAll: false);
+            songData.songIdJacketMaterials = tables.Songs;
+            songData.chartIdJacketMaterials = tables.Charts;
+            return tables.Ownership;
         }
 
         private static string FindTemplateSongChartId(
@@ -671,32 +585,6 @@ namespace InFalsusChartExt.CustomSong.Install
                 }
             }
             return FindTemplateChart(song, slot).Id;
-        }
-
-        private static SongJacketEntry FindSongJacket(
-            SongData data,
-            SongId id)
-        {
-            var entries = data.songIdJacketMaterials;
-            for (int i = 0; i < entries.Length; i++)
-                if (entries[i].SongId.Value == id.Value)
-                    return entries[i];
-            throw new InvalidOperationException(
-                "template song jacket was not found");
-        }
-
-        private static SongDataChartJacketEntry FindChartJacket(
-            Il2CppReferenceArray<SongDataChartJacketEntry> entries,
-            string chartId)
-        {
-            for (int i = 0; i < entries.Length; i++)
-                if (string.Equals(
-                        entries[i].ChartId,
-                        chartId,
-                        StringComparison.OrdinalIgnoreCase))
-                    return entries[i];
-            throw new InvalidOperationException(
-                $"template chart jacket '{chartId}' was not found");
         }
 
         private static void AssignChartTemplates(
@@ -821,20 +709,6 @@ namespace InFalsusChartExt.CustomSong.Install
                 _ => throw new ArgumentOutOfRangeException(
                     nameof(slot)),
             };
-
-        private static Il2CppReferenceArray<T> Append<T>(
-            Il2CppReferenceArray<T> source,
-            T value)
-            where T : Il2CppSystem.ValueType
-        {
-            source ??= new Il2CppReferenceArray<T>(0);
-            var result =
-                new Il2CppReferenceArray<T>(source.Length + 1);
-            for (int i = 0; i < source.Length; i++)
-                result[i] = source[i];
-            result[source.Length] = value;
-            return result;
-        }
 
         private static DataAccess FindLoadedDataAccess()
         {

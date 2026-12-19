@@ -6,12 +6,17 @@ using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 #if MELONLOADER
 using HubFeature = Il2Cpp.CommandBufferHubFeature;
-using NativePassData = Il2Cpp_E._bE._BE;
-using NativeDrawTarget = Il2Cpp_E._bE.__c;
+using NativePassData = IfceRef0010.IfceRef0352.IfceRef0353;
+using NativeDrawTarget = IfceRef0010.IfceRef0352.IfceRef0252;
 #else
 using HubFeature = CommandBufferHubFeature;
-using NativePassData = _E._bE._BE;
-using NativeDrawTarget = _E._bE.__c;
+#if LAYER_CANVAS
+using NativePassData = IfceRef0413.IfceRef0352.IfceRef0353;
+using NativeDrawTarget = IfceRef0413.IfceRef0352.IfceRef0252;
+#else
+using NativePassData = IfceRef0011.IfceRef0352.IfceRef0353;
+using NativeDrawTarget = IfceRef0011.IfceRef0352.IfceRef0252;
+#endif
 #endif
 
 namespace InFalsusChartExt
@@ -34,15 +39,24 @@ namespace InFalsusChartExt
         {
             _resources = resources;
             _timeline = timeline;
+#if !LAYER_CANVAS
             if (timeline != null) _common = new CommonScreenRenderGraph(resources, timeline);
+#endif
             // These complete native callbacks read only our DTO and native context.
             // RasterGraphContext must never cross an Il2Cpp-to-managed delegate thunk.
             _drawTarget = new NativeDrawTarget();
-            _effectDraw = BindNativeDraw("NativeMethodInfoPtr__obA_Internal_Void__BE_RasterGraphContext_0");
-            _copyDraw = BindNativeDraw("NativeMethodInfoPtr__ObA_Internal_Void__BE_RasterGraphContext_0");
+            _effectDraw = BindNativeDraw("IfceLookup0130");
+            _copyDraw = BindNativeDraw("IfceLookup0131");
             _record = (Action<RenderGraph, ContextContainer>)Record;
             // Original special-scene registration uses MainCamera and literal event 600.
             _handle = HubFeature.Hub.AddRenderGraph(resources.Camera, (RenderPassEvent)600, _record);
+#if LAYER_CANVAS
+            if (resources.NeedsCommon && timeline != null)
+            {
+                try { _common = new CommonScreenRenderGraph(resources, timeline); }
+                catch (Exception error) { ScreenResourceNotice.Report("common.* / " + error.Message); }
+            }
+#endif
         }
 
         private BaseRenderFunc<NativePassData, RasterGraphContext> BindNativeDraw(string fieldName)
@@ -117,7 +131,7 @@ namespace InFalsusChartExt
                 // New data instances of the existing compiled DTO; no original instance is reused or written.
                 // Both original callbacks receive source+temporary in these same fields.
                 // The effect callback reads _yLA; the copy callback reads _YLA.
-                data._XLA = material; data._yLA = source; data._YLA = temporary;
+                data.IfceRef0354 = material; data.IfceRef0355 = source; data.IfceRef0356 = temporary;
                 var usage = builder.Cast<IBaseRenderGraphBuilder>();
                 usage.UseTexture(ref input, AccessFlags.Read);
                 usage.AllowPassCulling(false);

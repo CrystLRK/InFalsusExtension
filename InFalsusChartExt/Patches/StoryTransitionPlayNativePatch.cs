@@ -33,7 +33,9 @@ namespace InFalsusChartExt
                 if (NativeAbiProfileStore.Selected is null ||
                     !NativeAbiProfileStore.Selected.PatchTargets.TryGetValue(
                         "songSelectStoryPlay", out var profile) ||
-                    profile.Method != "_tN" ||
+                    profile.GenericArity != 0 || profile.ReturnType != "System.Void" ||
+                    profile.Class != nameof(Il2Cppifapp.Game.Scenes.SongSelectScene) ||
+                    string.IsNullOrEmpty(profile.Method) ||
                     profile.ParameterTypes.Length != 0)
                 {
                     ChartExtMod.Log.Msg(
@@ -87,6 +89,7 @@ namespace InFalsusChartExt
             {
                 if (instance != IntPtr.Zero)
                 {
+                    if (PracticeRuntime.TryOpenDefault(instance)) return;
                     if(CustomSongLaunchRoutes.TrySongSelect(instance)) return;
                     if (StoryTransitionLaunchRuntime.StoryReplayMode &&
                         _diagnostics++ < 8)
@@ -95,7 +98,7 @@ namespace InFalsusChartExt
                         {
                             ChartExtMod.Log.Msg(
                                 "[ChartExt] story replay native play callback " +
-                                "entry=SongSelectScene._tN enabled=true");
+                                "entry=SongSelectScene.IfceLookup0155 enabled=true");
                         }
                         catch { }
                     }

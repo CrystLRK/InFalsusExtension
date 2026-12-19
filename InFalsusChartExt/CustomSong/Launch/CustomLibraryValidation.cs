@@ -79,7 +79,9 @@ namespace InFalsusChartExt
                             string configPath = Path.Combine(song.Directory, IfConfigReader.IfFileName);
                             if (!discovery.ContentDigests.TryGetValue(configPath, out string digest))
                                 throw new InvalidDataException("configuration identity was not captured");
-                            blueprint = new ValidatedCustomChartBlueprint(generation, chart, input.digest, digest, snapshot, bindings);
+                            blueprint = new ValidatedCustomChartBlueprint(generation, chart, input.digest, digest,
+                                snapshot, bindings, compiled.AnomalyOnlyScreen,
+                                graph.Ingress?.VisualChart?.Notes.Exists(FreeGround.IsOutside) == true);
                         }
                         catch (Exception error) when (error is not OperationCanceledException && error is not OutOfMemoryException && error is not CustomNativeValidationException)
                         {
@@ -99,7 +101,7 @@ namespace InFalsusChartExt
                     }
                     if (passed.Count == 0) continue;
                     var accepted = new CustomSongPlan(song.Directory, song.Config, song.BaseName,
-                        song.Titles, song.Composers, song.Illustrators, song.AudioPaths, song.PreviewPaths,
+                        song.Titles, song.Copyright, song.Composers, song.Illustrators, song.AudioPaths, song.PreviewPaths,
                         song.PreviewStarts, song.PreviewEnds, song.BackgroundPaths, song.JacketLargePaths,
                         song.JacketSmallPaths, passed);
                     foreach (CustomChartPlan chart in passed) chart.Song = accepted;

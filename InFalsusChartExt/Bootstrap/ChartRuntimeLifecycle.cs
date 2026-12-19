@@ -17,6 +17,7 @@ namespace InFalsusChartExt
 
         internal static void OnSceneLoaded(int buildIndex, string sceneName)
         {
+            SpecialLevelRuntime.RequestBindings();
         }
 
         internal static void MarkChartActive()
@@ -24,6 +25,7 @@ namespace InFalsusChartExt
             _sceneCleanupPending = false;
             GameplayStateGuard.Reset();
             CustomSongAudioController.OnChartActivated();
+            CustomRatingRun.Cancel();
             AutoplayScoreGuard.BeginChartSession();
         }
 
@@ -42,7 +44,7 @@ namespace InFalsusChartExt
             try
             {
                 Il2Cppifapp.Game.Scenes.Game.Track track =
-                    Il2Cppifapp.Game.Scenes.Game.Track._a;
+                    Il2Cppifapp.Game.Scenes.Game.Track.IfceRef0001;
                 if (track != null && track.Pointer != IntPtr.Zero)
                     return;
             }
@@ -72,6 +74,7 @@ namespace InFalsusChartExt
         private static void Dispose(bool disposeChartContext)
         {
             _sceneCleanupPending = false;
+            Run("native-sky-group-visual", NativeSkyGroupVisualRuntime.Reset);
             Run("sky-block-judge", SkyBlockJudgeRuntime.ResetForChartSwitch);
             Run("sky-block-visual", SkyBlockVisualRuntime.ResetForChartSwitch);
             Run("sky-block-line-glow", SkyBlockLineGlowRuntime.ResetForChartSwitch);
@@ -84,15 +87,17 @@ namespace InFalsusChartExt
                 // The gameplay session is over; a stale custom selection must
                 // not be installed into the next (possibly official) chart's
                 // audio worker.
+                CustomRatingRun.DiscardUnfinished();
                 Run("custom-song-selection", CustomSongRuntime.ClearSelection);
             }
             Run("showtext", ShowTextRuntime.DisposeResources);
             Run("custom-prepared-bindings", CustomPreparedBindingScope.Clear);
-            Run("special-level", SpecialLevelRuntime.ResetForScene);
+            Run("special-level", SpecialLevelRuntime.ResetForChart);
             Run("bomb", BombSkinRuntime.DisposeForSceneUnload);
             Run("timing-group", TimingGroupRuntime.ResetForChartSwitch);
             Run("independent-visual-clock", IndependentVisualClock.ResetForChartSwitch);
             Run("timing-group-visual", TimingGroupVisualRuntime.ResetForChartSwitch);
+            Run("ordinary-hold-visual", OrdinaryHoldVisualRuntime.Reset);
             Run(
                 "negative-speed-visual",
                 NegativeSpeedVisualRuntime.ResetForChartSwitch);
@@ -124,6 +129,7 @@ namespace InFalsusChartExt
         internal static void DisposeForModUnload()
         {
             Dispose();
+            Run("special-level", SpecialLevelRuntime.ResetForScene);
             Run(
                 "story-transition",
                 StoryTransitionLaunchRuntime.Reset);
