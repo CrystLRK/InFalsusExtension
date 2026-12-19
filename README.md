@@ -96,15 +96,15 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
 | Windows 游戏版本 | MelonLoader | BepInEx 6 IL2CPP x64 |
 | --- | --- | --- |
-| **1.5.0b（当前游戏版本）** | **0.7.4-ci.2708（Windows x64）及以上** | **特制版 be.999 v108** |
+| **1.5.0b（当前游戏版本）** | **0.7.4-ci.2708（version.dll）** | **特制版 be.999 v108** |
 | 1.5 | 请更新游戏或使用 BepInEx 版 | 特制版 be.999 v108 |
 | 1.0.7b、1.0.5 | 0.7.3 | be.793 |
 
 ### 第一次安装
 
 1. 完全退出游戏。若已安装表中对应的加载器，直接跳到第 3 步。
-2. 只安装所选的加载器。切换加载器时，先按原加载器的说明卸载，避免两个加载器同时启动。**MelonLoader 0.7.4-ci.2708 与 BepInEx 都使用 `winhttp.dll`，请勿混用两套文件。**
-   - **MelonLoader**　从 [MelonLoader](https://github.com/LavaGang/MelonLoader) 获取对应的 Windows x64 包。游戏 1.5.0b 请使用表中的开发构建。将包内文件完整解压到游戏根目录。
+2. 只安装所选的加载器。切换加载器时，先按原加载器的说明卸载，避免两个加载器同时启动。**MelonLoader 使用 `version.dll`，BepInEx be.999 v108 使用 `winhttp.dll`，请勿同时安装两种加载器。**
+   - **MelonLoader**　从本项目 Release 下载 `MelonLoader-0.7.4-ci.2708-versiondll-win-x64.zip`，完整解压到游戏根目录。该包基于官方 CI 构建，仅将代理文件固定为 `version.dll`，其他文件保持原样。
    - **BepInEx**　游戏 1.5 和 1.5.0b 请使用[特制版 BepInEx be.999 v108](https://github.com/REDDRAGON-HL/InFalsus-BepInEx/releases/tag/v6.0.0-be.999-v108)，下载 `BepInEx-6.0.0-be.999-v108-win-x64.zip`。完整解压到游戏根目录，确认 `BepInEx/`、`dotnet/`、`doorstop_config.ini` 和 `winhttp.dll` 与 `infalsus.exe` 同级。旧版游戏可使用表中的常规 IL2CPP x64 包。
 3. 从 [模组发布页](https://github.com/CrystLRK/InFalsusExtension/releases) 下载与加载器同名的 ZIP，将**全部内容**解压到游戏根目录。检查下面两处路径，避免多套一层文件夹。
 
@@ -117,9 +117,11 @@ InFalsusExtension 是 In Falsus 的一个模组，包含了包括但不限于加
 
 ### 从旧版更新
 
-1. 退出游戏，备份自制曲库、加载器配置、成绩和回放。保留游戏根目录下已有的 `InFalsusChartExt/` 文件夹。
-2. **如果游戏也升级了，先按表格核对加载器。使用 BepInEx 的玩家从 be.793 升至特制版时，完整解压特制加载器包到游戏根目录并覆盖同名文件。只更新模组无法升级加载器。**
-3. 将对应的模组 ZIP 完整解压到游戏根目录，合并文件夹并覆盖同名文件，保留个人数据。若旧版 DLL 直接放在 `BepInEx/plugins/`，请将那份旧 DLL 移出插件目录，只保留上表所列的一份。
+1. 完全退出游戏，备份自制曲库、加载器配置、成绩和回放。保留游戏根目录下已有的 `InFalsusChartExt/`、`Mods/`、`UserData/` 和 `MelonLoader/` 文件夹。
+2. 按上表下载与游戏版本匹配的加载器包，完整解压到游戏根目录并覆盖同名文件。不要把新包解压到额外的子目录，也不要同时保留两套加载器入口。
+   - 从 MelonLoader 0.7.3 更新到 1.5.0b 使用 `MelonLoader-0.7.4-ci.2708-versiondll-win-x64.zip`。新旧入口都使用 `version.dll`，完整解压并覆盖即可，不需要另行改名或移动 DLL。
+   - BepInEx 更新同样完整覆盖对应包。BepInEx 仍使用 `winhttp.dll`，请只选择一种加载器。
+3. 将对应的模组 ZIP 完整解压到游戏根目录并覆盖同名文件。若旧版 DLL 直接放在 `BepInEx/plugins/`，请移出旧 DLL，只保留上表所列的一份。个人配置、成绩和曲库文件不要删除。
 4. 重启游戏并在设置中检查扩展入口。仅更新模组无需重新导入已有歌曲。
 
 ## 导入自制谱
